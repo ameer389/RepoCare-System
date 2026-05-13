@@ -1,0 +1,24 @@
+# OS and editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Java and Gradle
+.gradle/
+build/
+out/
+
+# Android
+local.properties
+*.apk
+*.aab
+captures/
+
+# Firebase and secrets
+*.json
+!.vscode/extensions.json
+!.github/**/*.json
+*.env
+.env*
+
