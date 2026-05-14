@@ -52,6 +52,8 @@ The Android app is an API consumer. It should not contain report analysis, bioma
 
 Activities and Fragments render UI, observe ViewModels, and forward user events. They must not access Firebase, call AI providers, parse medical reports, calculate health scores, or contain business workflows.
 
+Team ownership boundaries are documented in `docs/TEAM_OWNERSHIP.md`.
+
 ## Future Scalability Path
 
 - Add feature modules only after the starter boundaries are stable.

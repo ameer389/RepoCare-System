@@ -1,4 +1,4 @@
-package com.repocare.app.core.base;
+package com.repocare.app.features.home.viewmodel;
 
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
@@ -11,4 +11,3 @@ public class HomeViewModel extends ViewModel {
         return screenTitle;
     }
 }
-

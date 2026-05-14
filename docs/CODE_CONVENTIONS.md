@@ -23,6 +23,8 @@ utils/
 
 Activities and Fragments must stay thin. They should render views, collect user actions, and observe ViewModel state.
 
+Feature-specific ViewModels must live inside their feature package. `core/base` is reserved for reusable generic base classes only.
+
 ## Backend Organization
 
 - Controllers expose REST endpoints and delegate immediately.
@@ -36,4 +38,5 @@ Activities and Fragments must stay thin. They should render views, collect user 
 - Do not place Firebase calls in Android UI classes.
 - Do not place medical logic in adapters, views, or controllers.
 - Do not commit credentials, generated build outputs, or local IDE files.
-
+- Do not let AI modules directly depend on Firebase, raw reports, or raw sensor sources.
+- Do not build OCR as one giant parser. Prefer report-specific parser strategies and canonical biomarker normalization.

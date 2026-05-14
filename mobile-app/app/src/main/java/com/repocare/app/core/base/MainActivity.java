@@ -7,6 +7,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.lifecycle.ViewModelProvider;
 
 import com.repocare.app.R;
+import com.repocare.app.features.home.viewmodel.HomeViewModel;
 
 public class MainActivity extends AppCompatActivity {
     private HomeViewModel viewModel;
@@ -21,4 +22,3 @@ public class MainActivity extends AppCompatActivity {
         viewModel.getScreenTitle().observe(this, title::setText);
     }
 }
-
