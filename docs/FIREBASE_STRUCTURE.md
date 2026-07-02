@@ -1,37 +1,175 @@
 # RepoCare Firebase Structure
 
-Firebase is infrastructure, not the architecture boundary. Backend services own Firestore and Storage access through Firebase Admin SDK.
+This document defines the official Firebase structure for RepoCare.
 
-## Authentication
+Firebase is considered infrastructure only. All Firestore, Storage, and Authentication access must go through the Spring Boot backend using Firebase Admin SDK.
 
-- Android signs users in with Firebase Authentication.
-- Android sends Firebase ID tokens to backend APIs.
-- Backend verifies ID tokens before accessing user-owned data.
+---
 
-## Firestore Collections
+# Authentication
 
-Suggested collections:
+Authentication is handled by Firebase Authentication.
 
-- `users`
-- `healthProfiles`
-- `reports`
-- `reportInsights`
-- `chatSessions`
-- `mealAnalyses`
-- `reminders`
-- `sensorReadings`
+Flow:
 
-## Storage Organization
+```
+Flutter
+    │
+    ▼
+Firebase Authentication
+    │
+Firebase ID Token
+    │
+    ▼
+Spring Boot Backend
+    │
+Firebase Admin SDK
+    │
+    ▼
+Firestore
+```
 
-Suggested paths:
+Rules
 
-- `users/{userId}/reports/{reportId}/original`
-- `users/{userId}/reports/{reportId}/ocr`
-- `users/{userId}/meal-images/{mealId}`
+- Flutter authenticates users using Firebase Authentication.
+- Flutter sends the Firebase ID Token with every protected request.
+- Backend verifies every token before accessing user data.
+- Flutter never accesses Firestore directly.
 
-## Rules
+---
 
-- Do not commit Firebase service account files.
-- Do not call Firestore directly from Activities or Fragments.
-- Prefer backend-owned data validation and access control.
+# Firestore Collections
 
+## users
+
+Stores account-related information.
+
+Example fields:
+
+```
+uid
+email
+displayName
+profileCompleted
+createdAt
+updatedAt
+```
+
+---
+
+## healthProfiles
+
+Stores the user's health profile and personalization settings.
+
+Example fields:
+
+```
+uid
+age
+gender
+heightCm
+weightKg
+chronicConditions
+healthGoals
+allergies
+medications
+updatedAt
+```
+
+---
+
+## medicalReports
+
+Stores uploaded medical report metadata.
+
+---
+
+## reportInsights
+
+Stores extracted biomarkers and report analysis results.
+
+---
+
+## sensorReadings
+
+Stores raw readings received from hardware devices.
+
+---
+
+## mealAnalyses
+
+Stores meal image analysis and nutrition information.
+
+---
+
+## reminders
+
+Stores medication and health reminders.
+
+---
+
+## chatSessions
+
+Stores AI conversation history.
+
+---
+
+## healthSummary
+
+Stores AI-generated summaries and aggregated health information.
+
+Example fields:
+
+```
+uid
+overallHealthScore
+activeAlerts
+latestSummary
+importantBiomarkers
+latestRecommendations
+lastAnalyzedReportId
+lastUpdated
+```
+
+This document is generated and updated by backend services.
+
+It serves as a lightweight context source for AI services and dashboards without scanning all historical user data.
+
+---
+
+# Firebase Storage
+
+## Medical Reports
+
+```
+users/{uid}/reports/{reportId}/original
+```
+
+Original uploaded report.
+
+```
+users/{uid}/reports/{reportId}/ocr
+```
+
+OCR output.
+
+---
+
+## Meal Images
+
+```
+users/{uid}/meal-images/{mealId}
+```
+
+Uploaded meal images.
+
+---
+
+# General Rules
+
+- Never access Firestore directly from Flutter.
+- Never expose Firestore document structures through public APIs.
+- Always communicate using backend DTOs.
+- Every document must contain timestamps where applicable.
+- Every collection must use the user's Firebase UID as the owner reference.
+- Business validation must always be performed by the backend.
