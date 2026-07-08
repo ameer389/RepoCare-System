@@ -1,6 +1,8 @@
 # RepoCare API Structure
 
-This document defines the global standards that every backend API in RepoCare must follow. All teams (Backend, Mobile, AI, and Hardware) must adhere to these conventions to ensure consistency across the system.
+This document defines the global standards that every backend API in RepoCare must follow.
+
+All teams including Backend, Flutter, AI, and Hardware must follow these conventions to keep the system consistent.
 
 ---
 
@@ -8,17 +10,23 @@ This document defines the global standards that every backend API in RepoCare mu
 
 All backend APIs use the following base path:
 
-```
+```text
 /api/v1
 ```
 
-Example:
+Examples:
 
-```
-/api/v1/auth/login
+```text
+/api/v1/auth/me
 /api/v1/reports
 /api/v1/profile
-/api/v1/ai/chat
+/api/v1/health-summary
+/api/v1/alerts
+/api/v1/meals/analyze
+/api/v1/devices
+/api/v1/sensor-readings/latest
+/api/v1/hardware/readings
+/api/v1/ai-chat
 ```
 
 ---
@@ -27,14 +35,17 @@ Example:
 
 | Endpoint | Purpose |
 |----------|---------|
-| `/auth` | Authentication and session management |
+| `/auth` | Authentication status and registration completion |
 | `/profile` | User profile and health profile |
 | `/reports` | Medical report upload and management |
+| `/health-summary` | Dashboard health summary |
+| `/alerts` | Backend-generated health alerts and notification-like messages |
+| `/meals` | Meal image analysis and nutrition summaries |
+| `/devices` | Connected devices and external data sources |
+| `/sensor-readings` | User-facing sensor reading retrieval and Flutter BLE submissions |
+| `/hardware/readings` | Raspberry Pi / Gateway hardware ingestion |
 | `/ai-chat` | AI assistant conversations |
 | `/trends` | Health trends and summaries |
-| `/reminders` | Reminder management |
-| `/meals` | Meal analysis |
-| `/hardware` | Sensor and wearable communication |
 
 ---
 
@@ -43,7 +54,7 @@ Example:
 | Method | Purpose |
 |---------|---------|
 | GET | Retrieve resources |
-| POST | Create resources |
+| POST | Create resources or trigger actions |
 | PUT | Replace an existing resource |
 | PATCH | Partially update a resource |
 | DELETE | Remove a resource |
@@ -60,11 +71,11 @@ Every successful API response should follow this structure:
   "message": "Operation completed successfully.",
   "data": {},
   "errors": null,
-  "timestamp": "2026-07-02T20:00:00Z"
+  "timestamp": "2026-07-03T17:30:00Z"
 }
 ```
 
-Error responses should follow this structure:
+Every error response should follow this structure:
 
 ```json
 {
@@ -77,7 +88,7 @@ Error responses should follow this structure:
       "message": "Email is required."
     }
   ],
-  "timestamp": "2026-07-02T20:00:00Z"
+  "timestamp": "2026-07-03T17:30:00Z"
 }
 ```
 
@@ -89,12 +100,15 @@ Error responses should follow this structure:
 |------|---------|
 | 200 | Success |
 | 201 | Resource created |
+| 202 | Accepted for processing or ingestion |
 | 204 | Success with no content |
 | 400 | Bad request |
 | 401 | Unauthorized |
 | 403 | Forbidden |
 | 404 | Resource not found |
 | 409 | Conflict |
+| 413 | Payload too large |
+| 415 | Unsupported media type |
 | 422 | Validation failed |
 | 500 | Internal server error |
 
@@ -104,17 +118,38 @@ Error responses should follow this structure:
 
 ## API Endpoints
 
+Rules:
+
 - Use lowercase.
 - Use nouns instead of verbs.
 - Use plural resource names whenever appropriate.
 - Use RESTful naming conventions.
+- Use kebab-case only when the endpoint name contains multiple words.
 
 Examples:
 
-```
+```text
 /reports
-/reminders
+/alerts
 /meals
+/devices
+/sensor-readings
+/health-summary
+/ai-chat
+```
+
+Do not use uppercase endpoint names.
+
+Correct:
+
+```text
+/alerts
+```
+
+Incorrect:
+
+```text
+/Alerts
 ```
 
 ---
@@ -127,8 +162,8 @@ Example:
 
 ```json
 {
-  "displayName": "John",
-  "createdAt": "...",
+  "displayName": "Ahmed Ali",
+  "createdAt": "2026-07-03T17:30:00Z",
   "reportType": "CBC"
 }
 ```
@@ -137,32 +172,81 @@ Example:
 
 ## Firestore
 
-Firestore collection names must use:
+Firestore collection names must use **camelCase**.
 
-- lowercase
-- snake_case
-- plural
+Official collection names:
 
-Example:
-
-```
+```text
 users
-medical_reports
-sensor_readings
-chat_sessions
+healthProfiles
+medicalReports
+reportInsights
+mealAnalyses
+devices
+gateways
+sensorReadings
+healthAlerts
+chatSessions
+healthSummary
 ```
+
+Rules:
+
+- Use camelCase for collection names.
+- Do not use snake_case collection names.
+- Do not expose Firestore document structures through public APIs.
+- Firestore access must go through the Spring Boot backend only.
+- Flutter must never access Firestore directly.
+- Flutter must never access Firebase Storage directly.
+- Hardware must never write directly to Firestore.
+- AI modules must never read raw Firestore documents directly.
 
 ---
 
 # Authentication
 
-Protected endpoints must require:
+Most protected user-facing endpoints require:
 
-```
-Authorization: Bearer <JWT Token>
+```text
+Authorization: Bearer <Firebase ID Token>
 ```
 
-Authentication is handled using Firebase Authentication with backend-issued authorization.
+Authentication is handled using Firebase Authentication.
+
+Flutter authenticates users directly with Firebase Authentication, receives a Firebase ID Token, and sends it to the Spring Boot backend with every protected user-facing request.
+
+The backend verifies the Firebase ID Token using Firebase Admin SDK before executing authorization rules or business logic.
+
+Flutter must never access Firestore or Firebase Storage directly.
+
+---
+
+# Hardware Authentication
+
+Hardware ingestion endpoints do not use Firebase user authentication.
+
+Raspberry Pi, gateway devices, or trusted hardware bridges must use backend-controlled gateway authentication.
+
+Recommended header:
+
+```text
+X-Gateway-Token: <Gateway Token>
+```
+
+Example hardware endpoint:
+
+```text
+POST /api/v1/hardware/readings
+```
+
+Rules:
+
+- Gateway tokens are issued and managed by the backend.
+- Gateway tokens must never be stored in Flutter.
+- Gateway tokens must never be committed to GitHub.
+- Hardware must never receive Firebase service account credentials.
+- Hardware must communicate only through backend ingestion APIs.
+- Backend maps gateway and device identifiers to the correct user.
 
 ---
 
@@ -172,7 +256,7 @@ All endpoints must include the API version.
 
 Current version:
 
-```
+```text
 /api/v1
 ```
 
@@ -180,11 +264,113 @@ Future versions must remain backward compatible whenever possible.
 
 ---
 
+# Feature Endpoint Summary
+
+## Authentication
+
+```text
+GET /api/v1/auth/me
+POST /api/v1/auth/complete-registration
+```
+
+## Profile
+
+```text
+GET /api/v1/profile
+PUT /api/v1/profile
+```
+
+## Medical Reports
+
+```text
+POST /api/v1/reports/upload
+GET /api/v1/reports
+GET /api/v1/reports/{reportId}
+POST /api/v1/reports/{reportId}/retry
+DELETE /api/v1/reports/{reportId}
+```
+
+## Health Summary
+
+```text
+GET /api/v1/health-summary
+```
+
+## Health Alerts
+
+```text
+GET /api/v1/alerts
+PATCH /api/v1/alerts/{alertId}/status
+```
+
+## Meal Analysis
+
+```text
+POST /api/v1/meals/analyze
+GET /api/v1/meals
+GET /api/v1/meals/{mealId}
+DELETE /api/v1/meals/{mealId}
+```
+
+## Devices
+
+```text
+GET /api/v1/devices
+GET /api/v1/devices/{deviceId}
+POST /api/v1/devices/register
+DELETE /api/v1/devices/{deviceId}
+```
+
+## Sensor Readings
+
+```text
+GET /api/v1/sensor-readings/latest
+GET /api/v1/sensor-readings
+POST /api/v1/sensor-readings
+```
+
+## Hardware Ingestion
+
+```text
+POST /api/v1/hardware/readings
+```
+
+## AI Chat
+
+```text
+GET /api/v1/ai-chat/sessions
+POST /api/v1/ai-chat/sessions
+GET /api/v1/ai-chat/sessions/{sessionId}
+POST /api/v1/ai-chat/sessions/{sessionId}/messages
+DELETE /api/v1/ai-chat/sessions/{sessionId}
+```
+
+## Trends
+
+```text
+GET /api/v1/trends
+```
+
+Trends endpoint details may be finalized later.
+
+---
+
 # General Rules
 
 - Never expose Firestore document structures directly.
+- Never expose Firebase Storage paths directly.
+- Never expose gateway tokens, device secrets, API keys, or credentials.
 - Always communicate using DTOs.
 - Keep request and response models explicit.
 - Business logic belongs only in the backend.
-- Mobile applications communicate only through REST APIs.
+- Flutter communicates with the system through REST APIs.
+- Flutter may use Firebase Authentication only for user authentication and token retrieval.
+- Flutter must never calculate health scores.
+- Flutter must never generate health alerts.
+- Flutter must never run OCR.
+- Flutter must never call AI providers directly.
+- Flutter must never normalize sensor readings as the source of truth.
+- Hardware communicates through documented ingestion APIs only.
+- AI modules consume processed context through backend retrieval boundaries.
 - AI and Hardware integrations must use documented API contracts.
+- API contracts in `shared/` are the source of truth before implementation.

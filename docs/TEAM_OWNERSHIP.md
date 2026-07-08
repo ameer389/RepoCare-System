@@ -7,16 +7,20 @@ This document defines lightweight ownership boundaries so the capstone team can 
 Owns:
 
 - `mobile-app/`
-- Android `ui/`, `adapter/`, and `navigation/`
-- Android ViewModels and UI state
-- API consumption and screen-level validation
+- Flutter screens, widgets, navigation, UI state, and presentation logic
+- Flutter API consumption through repositories/datasources
+- Firebase Authentication client flow
+- Screen-level validation and user feedback
 
 Does not own:
 
 - Backend business rules
 - Firebase Admin access
+- Direct Firestore access
+- Direct Firebase Storage access
 - AI prompt orchestration
 - OCR or biomarker extraction logic
+- Health score calculation logic
 
 ## Backend Team
 
@@ -30,7 +34,7 @@ Owns:
 
 Does not own:
 
-- Android screen rendering
+- Flutter screen rendering
 - Device firmware
 - Raw AI model behavior
 
@@ -46,7 +50,7 @@ Owns:
 Does not own:
 
 - Direct Firebase access from AI modules
-- Android UI flow
+- Flutter UI flow
 - Hardware transport protocols
 
 ## Hardware Team
@@ -63,4 +67,4 @@ Does not own:
 
 - Medical interpretation
 - Backend insight generation
-- Android feature business logic
+- Flutter feature business logic

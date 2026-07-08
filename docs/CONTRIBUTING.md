@@ -27,5 +27,13 @@ Every pull request should explain:
 
 ## Architecture Protection
 
-Pull requests should be rejected if they add business logic to Activities, direct Firestore calls from UI, AI logic in Android, or circular dependencies.
+Pull requests should be rejected if they add:
 
+- Business logic inside Flutter screens or widgets.
+- Direct Firestore calls from Flutter.
+- Direct Firebase Storage calls from Flutter.
+- AI logic inside Flutter.
+- OCR or biomarker extraction logic inside Flutter.
+- Backend business rules inside controllers.
+- Circular dependencies between features.
+- Direct Firebase access from AI modules.

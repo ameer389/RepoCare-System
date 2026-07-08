@@ -1,0 +1,564 @@
+# Devices API Contract
+
+## Overview
+
+The Devices module allows Flutter to display, register, view, and unlink connected health-related devices or data sources.
+
+Devices may include physical sensors, Raspberry Pi gateway-connected devices, Flutter BLE devices, or optional external API sources such as glucose data providers.
+
+Flutter does not directly write to Firestore.
+
+Flutter communicates with devices only through documented backend APIs.
+
+The backend owns device validation, ownership, registration, status updates, and persistence.
+
+Device data is informational only.
+
+RepoCare does not provide clinical-grade monitoring, emergency detection, diagnosis, treatment, or real-time medical supervision.
+
+---
+
+# Authentication
+
+Every Devices endpoint requires authentication.
+
+Authorization Header:
+
+```text
+Authorization: Bearer <Firebase ID Token>
+```
+
+The Spring Boot backend validates the Firebase ID Token using Firebase Admin SDK before executing any business logic.
+
+Users may only access devices linked to their own Firebase UID.
+
+---
+
+# Base Path
+
+All endpoints in this contract use:
+
+```text
+/api/v1
+```
+
+---
+
+# Device Rules
+
+The following rules apply to every Devices endpoint:
+
+- Every device belongs to exactly one authenticated user.
+- Users may only access their own devices.
+- Device ownership is enforced by the backend.
+- Flutter must never read or write Firestore directly.
+- Flutter must never be the final source of truth for device ownership.
+- Backend validates device registration.
+- Backend validates device status and sync information.
+- Backend may update Health Summary after device registration, sync, disconnection, or unlinking.
+- Device data is informational and non-clinical.
+
+---
+
+# Device Type Values
+
+Allowed values:
+
+| Device Type | Description |
+|------------|-------------|
+| HEART_RATE_SENSOR | Device that provides heart rate readings. |
+| OXIMETER | Device that provides oxygen saturation readings. |
+| GSR_STRESS_SENSOR | Device that provides stress-related GSR readings. |
+| GLUCOSE_API_SOURCE | Optional external glucose API source. |
+| UNKNOWN_DEVICE | Device type is unknown or not classified yet. |
+
+---
+
+# Connection Source Values
+
+Allowed values:
+
+| Source | Description |
+|--------|-------------|
+| RASPBERRY_PI_GATEWAY | Device is connected through Raspberry Pi or gateway. |
+| FLUTTER_BLE | Device is connected through Flutter BLE pairing. |
+| EXTERNAL_API | Device data comes from an external API source. |
+| MANUAL_TEST | Device is used for prototype or testing purposes. |
+| UNKNOWN | Source is unknown or not classified. |
+
+---
+
+# Device Status Values
+
+Allowed values:
+
+| Status | Description |
+|--------|-------------|
+| CONNECTED | Device is currently connected or available. |
+| SYNCED | Device or source has synced recently. |
+| DISCONNECTED | Device is not currently connected. |
+| LOW_BATTERY | Device reported low battery. |
+| UNKNOWN | Device status cannot be determined. |
+
+---
+
+# Endpoints
+
+## GET /api/v1/devices
+
+### Purpose
+
+Returns the authenticated user's connected or registered devices.
+
+This endpoint is used by the Connected Devices screen.
+
+---
+
+### Authentication
+
+Required.
+
+Authorization Header:
+
+```text
+Authorization: Bearer <Firebase ID Token>
+```
+
+---
+
+### Query Parameters
+
+No query parameters are required in the current prototype.
+
+Devices are returned as a simple list sorted by `updatedAt` descending.
+
+---
+
+### Success Response
+
+Status Code:
+
+```text
+200 OK
+```
+
+Response:
+
+```json
+{
+  "success": true,
+  "message": "Devices retrieved successfully.",
+  "data": {
+    "devices": [
+      {
+        "deviceId": "dev_001",
+        "deviceName": "Oximeter Sensor",
+        "deviceType": "OXIMETER",
+        "connectionSource": "RASPBERRY_PI_GATEWAY",
+        "gatewayId": "gateway_001",
+        "status": "SYNCED",
+        "batteryLevel": 82,
+        "lastSyncAt": "2026-07-04T12:00:00Z",
+        "createdAt": "2026-07-01T10:00:00Z",
+        "updatedAt": "2026-07-04T12:00:00Z"
+      }
+    ]
+  },
+  "errors": null,
+  "timestamp": "2026-07-04T12:05:00Z"
+}
+```
+
+DTO Reference:
+
+```text
+shared/dto-specs/Devices/GetDevicesResponse.md
+```
+
+---
+
+### Possible Errors
+
+| Status | Description |
+|----------|-------------|
+| 401 | Authentication required. |
+| 403 | Unauthorized access. |
+| 500 | Unexpected server error. |
+
+---
+
+## GET /api/v1/devices/{deviceId}
+
+### Purpose
+
+Returns details for one device owned by the authenticated user.
+
+This endpoint is used when Flutter opens a device details screen.
+
+---
+
+### Authentication
+
+Required.
+
+Authorization Header:
+
+```text
+Authorization: Bearer <Firebase ID Token>
+```
+
+---
+
+### Path Parameters
+
+| Parameter | Required | Description |
+|----------|----------|-------------|
+| deviceId | Yes | Device identifier. |
+
+---
+
+### Success Response
+
+Status Code:
+
+```text
+200 OK
+```
+
+Response:
+
+```json
+{
+  "success": true,
+  "message": "Device retrieved successfully.",
+  "data": {
+    "deviceId": "dev_001",
+    "deviceName": "Oximeter Sensor",
+    "deviceType": "OXIMETER",
+    "connectionSource": "RASPBERRY_PI_GATEWAY",
+    "gatewayId": "gateway_001",
+    "status": "SYNCED",
+    "batteryLevel": 82,
+    "lastSyncAt": "2026-07-04T12:00:00Z",
+    "createdAt": "2026-07-01T10:00:00Z",
+    "updatedAt": "2026-07-04T12:00:00Z"
+  },
+  "errors": null,
+  "timestamp": "2026-07-04T12:05:00Z"
+}
+```
+
+DTO Reference:
+
+```text
+shared/dto-specs/Devices/DeviceResponse.md
+```
+
+---
+
+### Possible Errors
+
+| Status | Description |
+|----------|-------------|
+| 401 | Authentication required. |
+| 403 | Unauthorized access. |
+| 404 | Device not found. |
+| 500 | Unexpected server error. |
+
+---
+
+## POST /api/v1/devices/register
+
+### Purpose
+
+Registers or links a device/source to the authenticated user.
+
+This endpoint may be used after Flutter BLE pairing, gateway pairing, or optional external API source linking.
+
+For Raspberry Pi or gateway-based integration, the gateway may still use a separate hardware ingestion contract.
+
+This endpoint is mainly for user-facing device registration from Flutter.
+
+---
+
+### Authentication
+
+Required.
+
+Authorization Header:
+
+```text
+Authorization: Bearer <Firebase ID Token>
+```
+
+---
+
+### Request
+
+DTO Reference:
+
+```text
+shared/dto-specs/Devices/RegisterDeviceRequest.md
+```
+
+Request Example:
+
+```json
+{
+  "deviceName": "Oximeter Sensor",
+  "deviceType": "OXIMETER",
+  "connectionSource": "RASPBERRY_PI_GATEWAY",
+  "gatewayId": "gateway_001"
+}
+```
+
+For Flutter BLE:
+
+```json
+{
+  "deviceName": "Heart Rate Sensor",
+  "deviceType": "HEART_RATE_SENSOR",
+  "connectionSource": "FLUTTER_BLE",
+  "gatewayId": null
+}
+```
+
+For optional glucose API source:
+
+```json
+{
+  "deviceName": "Glucose Source",
+  "deviceType": "GLUCOSE_API_SOURCE",
+  "connectionSource": "EXTERNAL_API",
+  "gatewayId": null
+}
+```
+
+---
+
+### Success Response
+
+Status Code:
+
+```text
+201 Created
+```
+
+Response:
+
+```json
+{
+  "success": true,
+  "message": "Device registered successfully.",
+  "data": {
+    "deviceId": "dev_001",
+    "deviceName": "Oximeter Sensor",
+    "deviceType": "OXIMETER",
+    "connectionSource": "RASPBERRY_PI_GATEWAY",
+    "gatewayId": "gateway_001",
+    "status": "CONNECTED",
+    "batteryLevel": null,
+    "lastSyncAt": null,
+    "createdAt": "2026-07-04T12:05:00Z",
+    "updatedAt": "2026-07-04T12:05:00Z"
+  },
+  "errors": null,
+  "timestamp": "2026-07-04T12:05:00Z"
+}
+```
+
+DTO Reference:
+
+```text
+shared/dto-specs/Devices/DeviceResponse.md
+```
+
+---
+
+### Validation Rules
+
+The backend validates:
+
+- Firebase ID Token.
+- Authenticated user identity.
+- Device name.
+- Device type.
+- Connection source.
+- Gateway ID when required.
+- Duplicate device registration.
+- Whether the device can be linked to the authenticated user.
+
+---
+
+### Possible Errors
+
+| Status | Description |
+|----------|-------------|
+| 400 | Invalid request. |
+| 401 | Authentication required. |
+| 409 | Device is already registered or linked. |
+| 422 | Validation failed. |
+| 500 | Unexpected server error. |
+
+---
+
+## DELETE /api/v1/devices/{deviceId}
+
+### Purpose
+
+Unlinks a device from the authenticated user.
+
+This endpoint is used when the user removes a device from the app.
+
+Unlinking a device does not automatically delete historical sensor readings unless a future requirement explicitly says so.
+
+---
+
+### Authentication
+
+Required.
+
+Authorization Header:
+
+```text
+Authorization: Bearer <Firebase ID Token>
+```
+
+---
+
+### Path Parameters
+
+| Parameter | Required | Description |
+|----------|----------|-------------|
+| deviceId | Yes | Device identifier. |
+
+---
+
+### Success Response
+
+Status Code:
+
+```text
+200 OK
+```
+
+Response:
+
+```json
+{
+  "success": true,
+  "message": "Device unlinked successfully.",
+  "data": null,
+  "errors": null,
+  "timestamp": "2026-07-04T12:10:00Z"
+}
+```
+
+---
+
+### Possible Errors
+
+| Status | Description |
+|----------|-------------|
+| 401 | Authentication required. |
+| 403 | Unauthorized access. |
+| 404 | Device not found. |
+| 500 | Unexpected server error. |
+
+---
+
+# Standard Response Structure
+
+All Devices endpoints follow the standard RepoCare API response format.
+
+Successful Response:
+
+```json
+{
+  "success": true,
+  "message": "Operation completed successfully.",
+  "data": {},
+  "errors": null,
+  "timestamp": "2026-07-04T12:05:00Z"
+}
+```
+
+Validation Error:
+
+```json
+{
+  "success": false,
+  "message": "Validation failed.",
+  "data": null,
+  "errors": [
+    {
+      "field": "deviceType",
+      "message": "Device type is required."
+    }
+  ],
+  "timestamp": "2026-07-04T12:05:00Z"
+}
+```
+
+---
+
+# Security Rules
+
+The backend enforces the following rules:
+
+- Every request requires a valid Firebase ID Token.
+- Users may only access their own devices.
+- Device ownership is enforced by the backend.
+- Flutter must never access Firestore directly.
+- Flutter must never write device records directly to Firestore.
+- Gateway ownership must be validated before linking a gateway-connected device.
+- Device registration must not expose credentials, device secrets, or gateway tokens.
+- Device data is informational and non-clinical.
+
+---
+
+# Update Behavior
+
+After device registration, sync, disconnection, or unlinking, the backend may:
+
+- Update the device status.
+- Update `lastSyncAt`.
+- Update Health Summary connected device data.
+- Generate a Health Alert if needed.
+- Make device status available for AI RAG context.
+
+---
+
+# Related DTO Specifications
+
+```text
+shared/dto-specs/Devices/RegisterDeviceRequest.md
+shared/dto-specs/Devices/DeviceResponse.md
+shared/dto-specs/Devices/GetDevicesResponse.md
+```
+
+---
+
+# Related Documents
+
+```text
+docs/FIREBASE_STRUCTURE.md
+docs/API_STRUCTURE.md
+shared/domain/sensor-readings.md
+shared/api-contracts/sensor-readings.md
+shared/api-contracts/hardware-ingestion.md
+```
+
+---
+
+# Future Endpoints
+
+The following endpoints may be introduced in future releases:
+
+```text
+PATCH /api/v1/devices/{deviceId}/display-name
+GET /api/v1/devices/{deviceId}/sync-status
+POST /api/v1/devices/{deviceId}/resync
+```
+
+These endpoints are not required in the current prototype.

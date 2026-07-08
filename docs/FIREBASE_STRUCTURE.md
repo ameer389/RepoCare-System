@@ -2,7 +2,15 @@
 
 This document defines the official Firebase structure for RepoCare.
 
-Firebase is considered infrastructure only. All Firestore, Storage, and Authentication access must go through the Spring Boot backend using Firebase Admin SDK.
+Firebase is considered infrastructure only.
+
+All Firestore, Firebase Storage, and authorization-related data access must go through the Spring Boot backend using Firebase Admin SDK.
+
+Flutter must never access Firestore or Firebase Storage directly.
+
+Hardware must never write directly to Firestore.
+
+AI modules must never read raw Firestore documents directly.
 
 ---
 
@@ -10,31 +18,98 @@ Firebase is considered infrastructure only. All Firestore, Storage, and Authenti
 
 Authentication is handled by Firebase Authentication.
 
-Flow:
+Flutter is responsible only for user-facing authentication operations:
 
-```
+- Register
+- Login
+- Password reset
+- Firebase ID Token retrieval
+
+After successful authentication, Flutter sends the Firebase ID Token with every protected backend request.
+
+## Authentication Flow
+
+```text
 Flutter
     │
     ▼
 Firebase Authentication
     │
+    ▼
 Firebase ID Token
     │
     ▼
 Spring Boot Backend
     │
+    ▼
 Firebase Admin SDK
     │
     ▼
-Firestore
+Firestore / Firebase Storage
 ```
 
-Rules
+## Authentication Rules
 
 - Flutter authenticates users using Firebase Authentication.
-- Flutter sends the Firebase ID Token with every protected request.
-- Backend verifies every token before accessing user data.
+- Flutter sends the Firebase ID Token with every protected user-facing request.
+- Spring Boot backend verifies every token before accessing user data.
+- Spring Boot backend owns authorization and business validation.
 - Flutter never accesses Firestore directly.
+- Flutter never accesses Firebase Storage directly.
+
+---
+
+# Hardware Authentication
+
+Raspberry Pi, gateway devices, and trusted hardware bridges do not use Firebase user authentication.
+
+Hardware ingestion uses backend-controlled gateway authentication.
+
+Recommended header:
+
+```text
+X-Gateway-Token: <Gateway Token>
+```
+
+Rules:
+
+- Gateway tokens are issued and managed by the backend.
+- Gateway tokens must never be stored in Flutter.
+- Gateway tokens must never be committed to GitHub.
+- Hardware must never receive Firebase service account credentials.
+- Hardware must communicate only through backend ingestion APIs.
+- Backend maps gateway and device identifiers to the correct user.
+
+---
+
+# Firestore Collection Naming Rule
+
+Firestore collection names must use **camelCase**.
+
+Official collections:
+
+```text
+users
+healthProfiles
+medicalReports
+reportInsights
+mealAnalyses
+devices
+gateways
+sensorReadings
+healthAlerts
+chatSessions
+healthSummary
+```
+
+Rules:
+
+- Do not use snake_case collection names.
+- Do not expose Firestore document structures through public APIs.
+- Every user-owned document must include the owner's Firebase UID.
+- Every document must contain timestamps where applicable.
+- Backend DTOs are the only objects exposed to Flutter.
+- Firestore is not the API contract.
 
 ---
 
@@ -44,9 +119,13 @@ Rules
 
 Stores account-related information.
 
+This collection contains identity and account status data only.
+
+It does not store detailed health profile data.
+
 Example fields:
 
-```
+```text
 uid
 email
 displayName
@@ -56,19 +135,25 @@ createdAt
 updatedAt
 ```
 
+Rules:
+
+- Created or updated by backend services after Firebase Authentication.
+- Used to determine whether onboarding is completed.
+- Does not store medical reports, biomarkers, health scores, sensor readings, or AI insights.
+
 ---
 
 ## healthProfiles
 
 Stores the user's editable health information.
 
-This collection contains information entered directly by the user.
+This collection contains information entered directly by the user during onboarding or profile updates.
 
-It does not store AI-generated insights, dashboard summaries, or derived health data.
+It does not store AI-generated insights, dashboard summaries, report results, or derived health data.
 
 Example fields:
 
-```
+```text
 uid
 age
 gender
@@ -81,25 +166,140 @@ medications
 updatedAt
 ```
 
+Rules:
+
+- One health profile belongs to one authenticated user.
+- Backend validates all profile updates.
+- Flutter reads and updates this data only through backend APIs.
+- Health calculations must not be performed directly by Flutter.
+
 ---
 
 ## medicalReports
 
-Stores uploaded medical reports and their processing status.
+Stores uploaded laboratory reports together with extracted biomarkers, OCR output, processing status, and report metadata.
 
-Each report references files stored in Firebase Storage and progresses through the OCR and analysis pipeline.
+Each document represents one medical report uploaded by one user.
+
+The collection serves as the primary source of structured laboratory data within RepoCare.
+
+Example fields:
+
+```text
+uid
+reportName
+reportType
+status
+reportDate
+uploadedAt
+processedAt
+fileName
+storagePath
+rawOcrText
+extractionVersion
+biomarkers[]
+createdAt
+updatedAt
+```
+
+## Report Status Values
+
+Internal lifecycle values may include:
+
+```text
+UPLOADING
+PROCESSING
+COMPLETED
+FAILED
+UNSUPPORTED
+DELETED
+```
+
+API-visible values are:
+
+```text
+PROCESSING
+COMPLETED
+FAILED
+UNSUPPORTED
+```
+
+Rules:
+
+- `DELETED` is not returned by the API because reports are hard deleted.
+- `UPLOADING` is an internal lifecycle state and should not be returned to Flutter.
+- Users may only access reports that belong to their own Firebase UID.
+- Original uploaded files remain stored in Firebase Storage unless the report is deleted.
+- Raw OCR output is not exposed directly to Flutter.
+
+---
+
+## Biomarker Structure
+
+Each report stores all extracted biomarkers directly inside the medical report document.
+
+Firestore subcollections are intentionally not used for biomarkers.
+
+Each biomarker contains:
+
+```text
+code
+displayName
+value
+unit
+referenceMin
+referenceMax
+flag
+order
+```
+
+Biomarker flag values:
+
+```text
+LOW
+NORMAL
+HIGH
+```
+
+Rules:
+
+- Missing biomarkers may be stored as null values to preserve a consistent schema across supported report types.
+- Raw OCR output is preserved for future processing improvements and debugging.
+- Raw OCR output is not exposed directly to Flutter.
+- Firestore document structures are never exposed through public APIs.
+- All communication uses backend DTOs.
 
 ---
 
 ## reportInsights
 
-Stores biomarkers, extracted values, AI-generated report insights, and validation results produced after report processing.
+Stores backend-generated insights related to processed medical reports.
 
----
+This collection contains derived, non-diagnostic explanations and report-level summaries generated from structured biomarkers.
 
-## sensorReadings
+It does not store raw AI provider responses as the main source of truth.
 
-Stores raw readings received from hardware devices.
+Example fields:
+
+```text
+uid
+reportId
+summary
+abnormalFindings
+recommendedFollowUp
+riskLevel
+generatedAt
+updatedAt
+```
+
+Rules:
+
+- This collection is generated and updated by backend services only.
+- Flutter must never write directly to this collection.
+- Insights must remain non-diagnostic.
+- Each insight must reference the related medical report.
+- Insights must be based on structured biomarkers, not raw Firestore documents.
+- AI provider details must not be hardcoded into the collection design.
 
 ---
 
@@ -107,17 +307,328 @@ Stores raw readings received from hardware devices.
 
 Stores meal image analysis and nutrition information.
 
+Each document represents one meal analysis request submitted by a user.
+
+Meal analysis is handled as a direct request-response workflow in the current prototype.
+
+Example fields:
+
+```text
+uid
+mealId
+mealName
+imagePath
+status
+detectedFoods
+estimatedCalories
+nutritionSummary
+riskLevel
+createdAt
+updatedAt
+```
+
+Status values:
+
+```text
+COMPLETED
+FAILED
+```
+
+Risk level values:
+
+```text
+LOW
+MEDIUM
+HIGH
+UNKNOWN
+```
+
+Rules:
+
+- Original meal images are stored in Firebase Storage.
+- Backend performs image analysis and stores the structured result.
+- Flutter uploads meal images through backend APIs only.
+- Flutter must never upload directly to Firebase Storage.
+- Flutter must never call AI providers directly.
+- Meal analysis results are informational and non-diagnostic.
+- Storage paths are never exposed as public API response fields.
+
 ---
 
-## reminders
+## devices
 
-Stores medication and health reminders.
+Stores connected devices, gateway-linked devices, Flutter BLE devices, and optional external API sources.
+
+A device represents a physical sensor, wearable source, gateway-connected source, or external API source that can provide readings.
+
+Example fields:
+
+```text
+uid
+deviceId
+deviceName
+deviceType
+connectionSource
+gatewayId
+status
+batteryLevel
+lastSyncAt
+createdAt
+updatedAt
+```
+
+Device type values:
+
+```text
+HEART_RATE_SENSOR
+OXIMETER
+GSR_STRESS_SENSOR
+GLUCOSE_API_SOURCE
+UNKNOWN_DEVICE
+```
+
+Connection source values:
+
+```text
+RASPBERRY_PI_GATEWAY
+FLUTTER_BLE
+EXTERNAL_API
+MANUAL_TEST
+UNKNOWN
+```
+
+Device status values:
+
+```text
+CONNECTED
+SYNCED
+DISCONNECTED
+LOW_BATTERY
+UNKNOWN
+```
+
+Rules:
+
+- Every device belongs to one authenticated user.
+- Backend owns device registration, validation, ownership, and status updates.
+- Flutter may request device registration through backend APIs.
+- Flutter must never write device records directly to Firestore.
+- Gateway-linked devices must be validated by the backend.
+- Device records must not expose device secrets, gateway tokens, credentials, or external API secrets.
+- Device data is informational and non-clinical.
+
+---
+
+## gateways
+
+Stores Raspberry Pi or gateway device metadata.
+
+Gateways are trusted bridge devices that send sensor readings to the backend through hardware ingestion APIs.
+
+Example fields:
+
+```text
+gatewayId
+uid
+displayName
+status
+tokenHash
+linkedDeviceIds
+lastSeenAt
+createdAt
+updatedAt
+```
+
+Gateway status values:
+
+```text
+ACTIVE
+INACTIVE
+BLOCKED
+UNKNOWN
+```
+
+Rules:
+
+- Gateway tokens must be stored as hashes or backend-managed secrets, not plaintext when possible.
+- Gateway tokens must never be exposed to Flutter.
+- Gateway tokens must never be sent to AI modules.
+- Gateway tokens must never be committed to GitHub.
+- Hardware must never receive Firebase service account credentials.
+- Backend validates every gateway request before accepting readings.
+- Backend maps gateway and device identifiers to the correct user.
+- Unknown or unauthorized gateways must be rejected.
+
+---
+
+## sensorReadings
+
+Stores raw or normalized readings received from hardware devices, Flutter BLE, external API sources, or manual prototype testing.
+
+Example fields:
+
+```text
+uid
+readingId
+deviceId
+readingType
+value
+unit
+quality
+recordedAt
+receivedAt
+source
+syncBatchId
+metadata
+createdAt
+```
+
+Supported reading types:
+
+```text
+heartRate
+spo2
+stressLevel
+glucose
+```
+
+Common units:
+
+```text
+heartRate -> bpm
+spo2 -> percent
+stressLevel -> score
+glucose -> mg/dL
+```
+
+Quality values:
+
+```text
+VALID
+SUSPECT
+INVALID
+UNKNOWN
+```
+
+Source values:
+
+```text
+RASPBERRY_PI_GATEWAY
+FLUTTER_BLE
+EXTERNAL_API
+MANUAL_TEST
+UNKNOWN
+```
+
+Rules:
+
+- Sensor readings may arrive asynchronously or in batches.
+- Raspberry Pi and gateway readings must use backend hardware ingestion APIs.
+- Flutter BLE readings may use user-facing sensor reading APIs when approved.
+- Backend validates and normalizes readings before storage.
+- Backend owns reading quality evaluation.
+- Flutter must never assign reading quality as the source of truth.
+- Sensor data is used for trends, health summaries, alerts, and AI context.
+- Sensor data must not be treated as clinical-grade monitoring.
+- Glucose readings must not be used for insulin decisions inside RepoCare.
+- Raw hardware packets must not be exposed directly to Flutter.
+- Hardware must never write directly to Firestore.
+
+---
+
+## healthAlerts
+
+Stores backend-generated health alerts and notification-like messages.
+
+This collection contains informational alerts generated from processed health data such as abnormal biomarkers, failed report processing, incomplete profiles, sensor sync issues, meal risk results, device issues, or system health notices.
+
+Flutter does not create health alerts.
+
+Flutter may only read alerts through backend APIs and request simple status changes such as marking an alert as read or dismissed.
+
+Example fields:
+
+```text
+uid
+alertId
+title
+message
+severity
+sourceType
+sourceId
+status
+createdAt
+readAt
+dismissedAt
+updatedAt
+```
+
+Severity values:
+
+```text
+LOW
+MEDIUM
+HIGH
+```
+
+Status values:
+
+```text
+UNREAD
+READ
+DISMISSED
+```
+
+Source type values:
+
+```text
+SYSTEM
+PROFILE
+MEDICAL_REPORT
+REPORT_INSIGHT
+SENSOR_READING
+MEAL_ANALYSIS
+HEALTH_SUMMARY
+```
+
+Rules:
+
+- Health alerts belong to exactly one authenticated user.
+- Health alerts are generated by backend services only.
+- Flutter must never create alerts directly.
+- Flutter must never write directly to this collection.
+- Flutter manages alert status only through backend APIs.
+- Dismissed alerts are hidden from the default alerts list.
+- Health alerts are informational and non-diagnostic.
+- Alert severity is application-level priority, not clinical emergency severity.
 
 ---
 
 ## chatSessions
 
-Stores AI conversation history.
+Stores AI conversation history and related context references.
+
+Each document represents one chat session.
+
+Example fields:
+
+```text
+uid
+sessionId
+title
+createdAt
+updatedAt
+messages[]
+contextReferences[]
+```
+
+Rules:
+
+- AI responses must remain non-diagnostic.
+- Chat history may reference reports, biomarkers, sensor summaries, meal analyses, health alerts, or health summary data.
+- Raw Firebase documents must not be passed directly to AI modules.
+- AI modules consume processed context through backend retrieval boundaries.
+- AI provider details must not be hardcoded into the collection design.
 
 ---
 
@@ -125,13 +636,13 @@ Stores AI conversation history.
 
 Stores aggregated health information generated by backend services.
 
-The backend updates this collection after report analysis, AI processing, reminder updates, or hardware synchronization.
-
 This collection provides fast access for dashboards, notifications, and AI context building without scanning all historical user data.
+
+The backend updates this collection after report processing, AI interactions, health alert updates, meal analysis, device status changes, sensor reading ingestion, or hardware synchronization.
 
 Example fields:
 
-```
+```text
 uid
 healthScore
 overallStatus
@@ -140,49 +651,83 @@ latestReportId
 latestReportDate
 latestBiomarkers
 activeAlerts
-activeReminders
 connectedDevices
 lastSensorSync
 lastUpdated
 ```
 
-This collection is read-only for clients.
+Rules:
 
-Flutter must never update this collection directly.
+- This collection is generated and updated by backend services only.
+- Flutter must never update this collection directly.
+- This collection is read-only from the client perspective.
+- Health summary values are informational and non-diagnostic.
+- Health summary must be rebuilt or updated when related source data changes.
+- Health summary stores lightweight dashboard-ready data, not every raw reading.
+
 ---
 
 # Firebase Storage
 
 ## Medical Reports
 
-```
+Original uploaded report files are stored using this path:
+
+```text
 users/{uid}/reports/{reportId}/original
 ```
 
-Original uploaded report.
+Purpose:
 
-```
-users/{uid}/reports/{reportId}/ocr
-```
+- Preserve the original uploaded laboratory report.
+- Allow users to view the original report later.
+- Support future processing improvements.
+- Support reprocessing without requiring another upload.
 
-OCR output.
+Rules:
+
+- Flutter does not upload directly to this path.
+- Spring Boot backend uploads files to Firebase Storage.
+- Spring Boot backend validates ownership before returning access to a file.
+- Storage paths are never exposed as public API response fields.
 
 ---
 
 ## Meal Images
 
-```
-users/{uid}/meal-images/{mealId}
+Uploaded meal images are stored using this path:
+
+```text
+users/{uid}/meal-images/{mealId}/original
 ```
 
-Uploaded meal images.
+Purpose:
+
+- Preserve the original meal image.
+- Support analysis review.
+- Support future improvements to meal analysis.
+
+Rules:
+
+- Flutter does not upload directly to this path.
+- Backend validates the image before storing it.
+- Backend owns the meal analysis workflow.
+- Storage paths are never exposed as public API response fields.
 
 ---
-# General Rules
+
+# General Firebase Rules
 
 - Never access Firestore directly from Flutter.
+- Never access Firebase Storage directly from Flutter.
 - Never expose Firestore document structures through public APIs.
+- Never expose Firebase Storage paths through public APIs.
+- Never expose gateway tokens, device secrets, API keys, or credentials.
 - Always communicate using backend DTOs.
-- Every document must contain timestamps where applicable.
 - Every user-owned document must include the owner's Firebase UID.
+- Every document must contain timestamps where applicable.
+- Medical report biomarkers must be embedded inside the corresponding `medicalReports` document.
+- Firestore subcollections must not be used for biomarker storage.
 - Business validation must always be performed by the backend.
+- AI, OCR, biomarker extraction, health scoring, alert generation, sensor normalization, and insight generation must stay inside backend services.
+- Firebase service account files must never be committed to GitHub.

@@ -4,29 +4,29 @@ RepoCare uses layered architecture to keep the system scalable and maintainable.
 
 ## Layers
 
-- Presentation Layer: Android Activities, Fragments, adapters, layouts, UI state, and ViewModels.
-- Application Layer: backend services for workflows such as OCR, AI orchestration, reminder generation, health scoring, and report analysis.
-- Data Layer: backend repositories, Firebase Admin services, Firestore, Storage, and external API clients.
+- Presentation Layer: Flutter screens, widgets, state management, navigation, UI state, and visualization.
+- Application Layer: backend services for workflows such as OCR, AI orchestration, health alert generation, health scoring, report analysis, and health summary generation.
+- Data Layer: backend repositories, Firebase Admin services, Firestore, Firebase Storage, and external API clients.
 - Hardware Layer: BLE communication, sensor normalization, wearable integration, and device ingestion.
 
 ## Data Flow
 
-1. Android collects user input or displays existing state.
-2. ViewModels call repositories.
-3. Android repositories call remote datasources and REST APIs.
-4. Backend controllers validate HTTP boundaries and delegate to services.
-5. Backend services coordinate OCR, AI, Firebase, repositories, and hardware processing.
-6. Backend returns DTOs to Android for display.
+1. Flutter collects user input or displays existing state.
+2. Flutter state/repository layer calls backend REST APIs.
+3. Flutter sends the Firebase ID Token with every protected request.
+4. Backend security verifies the Firebase ID Token using Firebase Admin SDK.
+5. Backend controllers validate HTTP boundaries and delegate to services.
+6. Backend services coordinate OCR, AI, Firebase, repositories, health summaries, and hardware processing.
+7. Backend returns DTOs to Flutter for display.
 
 ## Communication Rules
 
-- Activities and Fragments may communicate with ViewModels only.
-- ViewModels may communicate with repositories.
-- Android repositories may communicate with datasources and API clients.
+- Flutter screens and widgets may communicate only with Flutter state/repository layers.
+- Flutter repositories may communicate only with backend REST APIs and Firebase Authentication.
+- Flutter must not communicate directly with Firestore or Firebase Storage.
 - Controllers may communicate with services.
-- Services may communicate with repositories, Firebase, AI, OCR, and hardware adapters.
+- Services may communicate with repositories, Firebase Admin, AI, OCR, and hardware adapters.
 - Repositories handle persistence boundaries only.
-
 ## AI Module Boundaries
 
 The AI layer is split into orchestration, retrieval, prompting, insights, recommendations, validation, and models.
@@ -61,8 +61,9 @@ Report uploads, OCR completion, biomarker extraction, and AI insight generation 
 
 ## Forbidden Patterns
 
-- No business logic inside Activities or Fragments.
-- No direct UI-to-Firebase or UI-to-database communication.
-- No AI, OCR, biomarker, reminder, or health score logic inside Android UI.
+- No business logic inside Flutter screens or widgets.
+- No direct Flutter-to-Firestore communication.
+- No direct Flutter-to-Firebase Storage communication.
+- No AI, OCR, biomarker extraction, health alert generation, or health score logic inside Flutter UI.
 - No God classes or feature managers that own unrelated workflows.
 - No circular dependencies between features.
