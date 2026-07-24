@@ -2,7 +2,29 @@
 
 This document defines coding and organization conventions for the RepoCare system.
 
-All teams must follow these conventions to keep the Flutter app, Spring Boot backend, AI modules, OCR modules, and hardware integrations clean and maintainable.
+All teams must follow these conventions to keep the Flutter app, Spring Boot backend, AI modules, OCR modules, and hardware integrations clean, consistent, and maintainable.
+
+---
+
+# General Principles
+
+RepoCare code should be:
+
+- Simple
+- Readable
+- Modular
+- Explicit
+- Easy for the team to understand
+- Easy to test later
+
+Avoid:
+
+- Over-engineering
+- Hidden business logic
+- Large files with unrelated responsibilities
+- Copy-pasted validation rules
+- Provider-specific AI assumptions inside shared contracts
+- Direct access to infrastructure from the wrong layer
 
 ---
 
@@ -71,6 +93,71 @@ medical_report_model.dart
 
 ---
 
+# JSON Naming
+
+All API JSON properties must use `camelCase`.
+
+Correct:
+
+```json
+{
+  "displayName": "Ahmed Ali",
+  "createdAt": "2026-07-03T17:30:00Z",
+  "reportType": "CBC"
+}
+```
+
+Incorrect:
+
+```json
+{
+  "display_name": "Ahmed Ali",
+  "created_at": "2026-07-03T17:30:00Z"
+}
+```
+
+---
+
+# Firestore Naming
+
+Firestore collection names must use `camelCase`.
+
+Official collection names:
+
+```text
+users
+healthProfiles
+medicalReports
+reportInsights
+mealAnalyses
+devices
+gateways
+sensorReadings
+healthAlerts
+chatSessions
+healthSummary
+```
+
+Do not use snake_case collection names.
+
+Incorrect:
+
+```text
+medical_reports
+health_alerts
+sensor_readings
+```
+
+Correct:
+
+```text
+medicalReports
+healthAlerts
+sensorReadings
+```
+
+---
+
 # Flutter Organization
 
 Each Flutter feature should use a clear structure.
@@ -117,27 +204,116 @@ features/
       report_status_mapper.dart
 ```
 
-Rules:
+---
 
-- Screens and widgets must stay thin.
-- Screens collect user actions and render UI only.
-- Business logic must not be placed inside Flutter widgets.
-- API calls should go through repository or datasource layers.
-- Firebase Authentication may be used in Flutter only for login, registration, password reset, and obtaining the Firebase ID Token.
-- Firestore must never be accessed directly from Flutter.
-- Firebase Storage must never be accessed directly from Flutter.
-- Flutter must not calculate health scores.
-- Flutter must not extract biomarkers.
-- Flutter must not run OCR.
-- Flutter must not call AI providers directly.
+# Recommended Flutter Feature Folders
+
+Recommended Flutter feature folders:
+
+```text
+features/
+  authentication/
+  profile/
+  medical_reports/
+  report_insights/
+  health_summary/
+  alerts/
+  meal_analysis/
+  devices/
+  sensor_readings/
+  ai_chat/
+  trends/
+```
+
+Hardware ingestion is not a Flutter feature because it is used by Raspberry Pi / Gateway devices through backend APIs.
+
+---
+
+# Flutter Rules
+
+Flutter screens and widgets must stay thin.
+
+Flutter owns:
+
+- Screens
+- Widgets
+- Navigation
+- UI state
+- User interaction
+- Loading states
+- Empty states
+- Error display
+- Calling backend APIs
+- Firebase Authentication client flow
+- Firebase ID Token retrieval
+
+Flutter must not:
+
+- Access Firestore directly.
+- Access Firebase Storage directly.
+- Call AI providers directly.
+- Build AI prompts.
+- Select raw RAG context.
+- Parse medical reports.
+- Run OCR.
+- Extract biomarkers.
+- Classify biomarkers.
+- Calculate health scores.
+- Generate health alerts.
+- Generate report insights.
+- Calculate trends as the source of truth.
+- Normalize sensor readings as the source of truth.
+- Contain backend business workflows.
+
+Recommended Flutter flow:
+
+```text
+Screen
+    ↓
+State / Controller
+    ↓
+Repository
+    ↓
+Remote Datasource
+    ↓
+Backend API
+```
+
+---
+
+# Flutter API Consumption Rules
+
+Flutter API calls should go through repository or datasource layers.
+
+Do not call APIs directly inside widgets.
+
+Correct:
+
+```text
+Screen -> Controller -> Repository -> Remote Datasource -> API
+```
+
+Incorrect:
+
+```text
+Screen -> HTTP Client -> API
+```
+
+Flutter models should be created from:
+
+```text
+shared/dto-specs/
+```
+
+Flutter should not invent DTO fields that are not documented.
 
 ---
 
 # Backend Organization
 
-The Spring Boot backend owns business logic, validation, security, persistence, OCR, AI orchestration, and health processing workflows.
+The Spring Boot backend owns business logic, validation, security, persistence, OCR, AI orchestration, health processing workflows, and hardware ingestion.
 
-Recommended structure:
+Recommended backend structure:
 
 ```text
 backend/
@@ -145,17 +321,28 @@ backend/
     auth/
     profile/
     reports/
+    reportinsights/
     healthsummary/
-    meals/
     alerts/
+    meals/
+    devices/
+    sensorreadings/
     hardware/
+    aichat/
+    trends/
     ai/
     ocr/
     firebase/
     common/
 ```
 
-Feature package example:
+---
+
+# Backend Feature Package Structure
+
+Each backend feature should follow a consistent structure when needed.
+
+Example:
 
 ```text
 reports/
@@ -168,18 +355,205 @@ reports/
   validator/
 ```
 
-Rules:
+Not every feature needs every folder from day one.
 
-- Controllers expose REST endpoints and delegate immediately.
-- Controllers must not contain business logic.
-- Services own workflows and business rules.
-- Repositories own persistence access.
-- DTOs define request and response shapes.
-- Mappers convert between Firestore/internal models and API DTOs.
-- Validators handle feature-specific validation rules.
-- Firebase, AI, OCR, and hardware packages must isolate external systems.
-- OCR should be implemented as modular report-specific parser strategies.
-- AI modules must consume processed context through retrieval boundaries, not raw Firebase documents.
+Start simple, but keep responsibilities separated.
+
+---
+
+# Backend Package Responsibilities
+
+## auth
+
+Owns:
+
+- Firebase ID Token verification support
+- Current user endpoint
+- Complete registration workflow
+- Authenticated user context
+
+---
+
+## profile
+
+Owns:
+
+- User profile APIs
+- Health profile APIs
+- Profile validation
+- Profile persistence
+
+---
+
+## reports
+
+Owns:
+
+- Report upload
+- Report list
+- Report details
+- Report retry
+- Report delete
+- Report processing orchestration
+
+---
+
+## reportinsights
+
+Owns:
+
+- Report insight retrieval
+- Report insight generation workflow support
+- Report insight persistence
+- Non-diagnostic report explanation output
+
+---
+
+## healthsummary
+
+Owns:
+
+- Dashboard health summary generation
+- Health score calculation
+- Latest biomarkers summary
+- Active alerts summary
+- Connected devices summary
+- Last sensor sync summary
+
+---
+
+## alerts
+
+Owns:
+
+- Health alert generation
+- Alert retrieval
+- Mark alert as read
+- Dismiss alert
+- Alert source tracking
+
+---
+
+## meals
+
+Owns:
+
+- Meal image upload workflow
+- Meal analysis workflow
+- Meal analysis retrieval
+- Meal analysis delete
+
+---
+
+## devices
+
+Owns:
+
+- Device registration
+- Device list
+- Device details
+- Device unlink/delete
+- Device ownership validation
+- Device status updates
+
+---
+
+## sensorreadings
+
+Owns:
+
+- Latest sensor readings
+- Historical sensor readings
+- Flutter BLE reading submission when approved
+- Reading validation
+- Reading normalization
+- Reading quality evaluation
+
+---
+
+## hardware
+
+Owns:
+
+- Gateway authentication
+- Hardware ingestion endpoint
+- Batch reading ingestion
+- Gateway-to-user mapping
+- Duplicate sync batch handling
+- Hardware payload validation
+
+---
+
+## aichat
+
+Owns:
+
+- Chat sessions
+- Chat messages
+- AI Chat REST endpoints
+- AI Chat service workflow
+- Context reference storage
+- AI Chat response handling
+
+---
+
+## trends
+
+Owns:
+
+- Trend aggregation
+- Trend point generation
+- Trend direction calculation
+- Trend insight generation
+- Trends API response
+
+---
+
+## ai
+
+Owns:
+
+- AI provider adapter
+- RetrievalManager
+- Prompt construction support
+- AI response safety validation
+- RAG context preparation
+
+---
+
+## ocr
+
+Owns:
+
+- Google Vision OCR adapter
+- OCR extraction
+- OCR output cleaning
+- Report type detection support
+- Parser strategy interfaces
+
+---
+
+## firebase
+
+Owns:
+
+- Firebase Admin initialization
+- Firestore access helpers
+- Firebase Storage access helpers
+- Firebase user utilities
+
+---
+
+## common
+
+Owns:
+
+- Standard API response wrapper
+- Common errors
+- Common exceptions
+- Shared validators
+- Shared mappers
+- Constants used across backend packages
 
 ---
 
@@ -188,8 +562,8 @@ Rules:
 Controllers should:
 
 - Receive HTTP requests.
-- Validate request boundaries where appropriate.
 - Read authenticated user context.
+- Validate request boundaries where appropriate.
 - Call services.
 - Return standard API responses.
 
@@ -201,6 +575,9 @@ Controllers should not:
 - Extract biomarkers.
 - Build AI prompts.
 - Calculate health scores.
+- Generate health alerts.
+- Generate report insights.
+- Calculate trends.
 - Contain large workflow logic.
 
 ---
@@ -214,17 +591,24 @@ Examples:
 - Report upload workflow.
 - OCR processing workflow.
 - Biomarker extraction workflow.
+- Report insight generation workflow.
 - Health summary generation workflow.
-- Health alert generation workflow
-- AI context building workflow.
+- Health alert generation workflow.
+- Meal analysis workflow.
+- Device registration workflow.
+- Sensor reading normalization workflow.
+- Hardware ingestion workflow.
+- AI Chat workflow.
+- Trends aggregation workflow.
 
 Services may coordinate:
 
 - Repositories
 - Firebase Admin services
+- Firebase Storage services
 - OCR adapters
 - AI adapters
-- Hardware adapters
+- Hardware validators
 - Validators
 - Mappers
 
@@ -240,6 +624,7 @@ Repositories should:
 - Write to Firestore.
 - Query user-owned data.
 - Keep persistence logic isolated.
+- Return internal models or persistence models.
 
 Repositories should not:
 
@@ -248,62 +633,10 @@ Repositories should not:
 - Generate AI prompts.
 - Execute OCR.
 - Calculate health scores.
-
----
-
-# Firebase Rules
-
-Firebase is infrastructure only.
-
-Rules:
-
-- Firebase Admin SDK is used only in the backend.
-- Flutter uses Firebase Authentication only.
-- Flutter sends Firebase ID Tokens to backend APIs.
-- Backend verifies Firebase ID Tokens.
-- Backend accesses Firestore and Firebase Storage.
-- Firebase service account files must never be committed to GitHub.
-
----
-
-# OCR Rules
-
-OCR logic belongs in the backend.
-
-Rules:
-
-- Use Google Vision OCR through a backend adapter.
-- Do not put OCR logic inside Flutter.
-- Do not build one giant parser.
-- Use report-specific parser strategies.
-
-Examples:
-
-```text
-CbcReportParser
-LftReportParser
-KftReportParser
-LipidProfileParser
-BloodGlucoseParser
-```
-
-Each parser should focus on one report type.
-
----
-
-# AI Rules
-
-AI logic belongs in the backend.
-
-Rules:
-
-- AI provider must remain generic in contracts.
-- Do not hardcode provider-specific assumptions in shared contracts.
-- AI modules must consume processed context through `RetrievalManager`.
-- AI modules must not read raw Firestore documents directly.
-- AI modules must not receive Firebase Storage paths.
-- AI responses must remain non-diagnostic.
-- AI must not prescribe treatment or replace healthcare professionals.
+- Generate health alerts.
+- Generate report insights.
+- Normalize sensor readings.
+- Aggregate trends as business logic.
 
 ---
 
@@ -314,11 +647,22 @@ DTOs define public request and response shapes.
 Rules:
 
 - DTO fields use `camelCase`.
+- DTOs must match files in `shared/dto-specs/`.
 - DTOs must not expose Firestore document structures.
 - DTOs must not expose Firebase Storage paths.
 - DTOs must not expose raw OCR text unless explicitly approved for a backend-only endpoint.
+- DTOs must not expose raw hardware packets.
+- DTOs must not expose gateway tokens.
+- DTOs must not expose device secrets.
 - DTOs must not expose credentials or internal metadata.
-- DTOs must be documented in `shared/dto-specs/` before implementation.
+
+DTOs must be documented in:
+
+```text
+shared/dto-specs/
+```
+
+before implementation.
 
 ---
 
@@ -355,6 +699,142 @@ Error response example:
 
 ---
 
+# Firebase Rules
+
+Firebase is infrastructure only.
+
+Rules:
+
+- Firebase Admin SDK is used only in the backend.
+- Flutter uses Firebase Authentication only.
+- Flutter sends Firebase ID Tokens to backend APIs.
+- Backend verifies Firebase ID Tokens.
+- Backend accesses Firestore and Firebase Storage.
+- Flutter never accesses Firestore directly.
+- Flutter never accesses Firebase Storage directly.
+- Hardware never writes directly to Firestore.
+- AI modules never read raw Firestore documents directly.
+- Firebase service account files must never be committed to GitHub.
+
+---
+
+# Firebase Storage Rules
+
+Backend may store files in Firebase Storage.
+
+Flutter must not upload directly to Firebase Storage.
+
+Storage paths must not be exposed through public API responses.
+
+Examples of storage-owned files:
+
+```text
+Medical report originals
+Meal images
+```
+
+Storage paths are internal infrastructure details.
+
+---
+
+# OCR Rules
+
+OCR logic belongs in the backend.
+
+Rules:
+
+- Use Google Vision OCR through a backend adapter.
+- Do not put OCR logic inside Flutter.
+- Do not expose raw OCR text directly to Flutter.
+- Do not build one giant parser.
+- Use report-specific parser strategies.
+
+Examples:
+
+```text
+CbcReportParser
+LftReportParser
+KftReportParser
+LipidProfileParser
+BloodGlucoseParser
+```
+
+Each parser should focus on one report type.
+
+---
+
+# AI Rules
+
+AI logic belongs in the backend.
+
+Rules:
+
+- AI provider must remain generic in contracts.
+- Do not hardcode provider-specific assumptions in shared contracts.
+- AI modules must consume processed context through `RetrievalManager`.
+- AI modules must not read raw Firestore documents directly.
+- AI modules must not receive Firebase Storage paths.
+- AI modules must not receive gateway tokens.
+- AI modules must not receive device secrets.
+- AI modules must not receive Firebase service account credentials.
+- AI responses must remain non-diagnostic.
+- AI must not prescribe treatment.
+- AI must not recommend insulin dosing.
+- AI must not replace healthcare professionals.
+- AI must not make emergency decisions.
+
+---
+
+# Hardware Rules
+
+Hardware logic communicates with backend ingestion APIs only.
+
+Rules:
+
+- Hardware must not write directly to Firestore.
+- Hardware must not receive Firebase service account credentials.
+- Gateway tokens must not be stored in Flutter.
+- Gateway tokens must not be committed to GitHub.
+- Backend validates gateway identity before accepting readings.
+- Backend maps gateway and device identifiers to the correct user.
+- Sensor readings are informational only.
+- Sensor readings must not be treated as clinical-grade monitoring.
+- Sensor readings must not be used for emergency detection.
+- Glucose readings must not be used for insulin decisions inside RepoCare.
+
+---
+
+# Trends Rules
+
+Trends are generated by backend services.
+
+Rules:
+
+- Flutter displays trends only.
+- Flutter must not calculate trends as the source of truth.
+- Backend aggregates processed and validated source data.
+- Backend calculates simple trend direction.
+- Backend returns empty trends or `UNKNOWN` direction when data is insufficient.
+- Backend must not invent missing values.
+- Trends are informational and non-diagnostic.
+
+---
+
+# Health Alerts Rules
+
+Health alerts are generated by backend services.
+
+Rules:
+
+- Flutter may read alerts.
+- Flutter may mark alerts as read.
+- Flutter may dismiss alerts.
+- Flutter must not create alerts.
+- Alert severity is application-level priority, not clinical emergency severity.
+- Health alerts are informational and non-diagnostic.
+
+---
+
 # File Rules
 
 Do not commit:
@@ -362,6 +842,8 @@ Do not commit:
 - Firebase service account files
 - `.env` files
 - API keys
+- Gateway tokens
+- Device secrets
 - Local IDE files
 - Generated build outputs
 - Temporary files
@@ -377,6 +859,7 @@ Do not place:
 - AI prompt logic in Flutter
 - OCR logic in Flutter
 - Direct Firebase access inside AI modules
+- Hardware ingestion logic inside Flutter
 
 ---
 
@@ -388,29 +871,72 @@ Reject code changes that introduce:
 - Direct Flutter-to-Firestore access.
 - Direct Flutter-to-Firebase Storage access.
 - AI logic inside Flutter.
+- AI provider calls from Flutter.
+- AI prompt construction inside Flutter.
 - OCR or biomarker extraction logic inside Flutter.
+- Health score calculation inside Flutter.
+- Health alert generation inside Flutter.
+- Report insight generation inside Flutter.
+- Trend calculation as source of truth inside Flutter.
 - Backend business rules inside controllers.
-- Circular dependencies between features.
+- Firestore access inside controllers.
+- Firebase Storage access inside controllers.
 - Direct Firebase access from AI modules.
+- Hardware writing directly to Firestore.
+- Gateway tokens stored in Flutter.
 - One large God service that owns unrelated workflows.
+- Circular dependencies between features.
 
 ---
 
-# General Style
+# Shared Contract Rule
 
-Use code that is:
+Before coding any feature, check:
 
-- Simple
-- Readable
-- Modular
-- Explicit
-- Easy for the team to understand
-- Easy to test later
+```text
+shared/api-contracts/
+shared/dto-specs/
+shared/domain/
+```
 
-Avoid:
+Do not invent:
 
-- Over-engineering
-- Hidden business logic
-- Large files with unrelated responsibilities
-- Copy-pasted validation rules
-- Provider-specific AI assumptions inside shared contracts
+- Endpoint paths
+- HTTP methods
+- DTO fields
+- Enum values
+- Firestore collection names
+- Storage path rules
+- Safety behavior
+
+without updating shared contracts first.
+
+---
+
+# Pull Request Review Rule
+
+Before accepting a pull request, reviewers should check:
+
+- Does the code follow the correct layer?
+- Does Flutter only call APIs and Firebase Auth?
+- Does backend own business logic?
+- Are DTOs matching shared specs?
+- Are endpoint paths matching shared contracts?
+- Are forbidden secrets excluded?
+- Are AI outputs non-diagnostic?
+- Are sensor readings presented as informational only?
+- Are Firestore collections named correctly?
+- Are Firebase Storage paths hidden from public responses?
+
+---
+
+# Summary
+
+RepoCare code must keep responsibilities clear:
+
+- Flutter displays and calls APIs.
+- Backend owns workflows, validation, Firebase access, and persistence.
+- AI works through backend retrieval and provider boundaries.
+- OCR works through backend adapters and parser strategies.
+- Hardware sends readings through backend ingestion APIs.
+- Trends, alerts, insights, health summaries, meals, and sensor outputs remain informational and non-diagnostic.

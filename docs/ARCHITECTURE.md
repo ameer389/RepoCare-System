@@ -1,69 +1,640 @@
 # RepoCare Architecture
 
-RepoCare uses layered architecture to keep the system scalable and maintainable.
+RepoCare uses layered architecture to keep the system scalable, maintainable, and clear for all teams.
 
-## Layers
+The main architectural rule is:
 
-- Presentation Layer: Flutter screens, widgets, state management, navigation, UI state, and visualization.
-- Application Layer: backend services for workflows such as OCR, AI orchestration, health alert generation, health scoring, report analysis, and health summary generation.
-- Data Layer: backend repositories, Firebase Admin services, Firestore, Firebase Storage, and external API clients.
-- Hardware Layer: BLE communication, sensor normalization, wearable integration, and device ingestion.
+```text
+Flutter displays and sends requests.
+Spring Boot owns business logic and data access.
+Firebase is infrastructure.
+AI and Hardware work through backend-controlled boundaries.
+```
 
-## Data Flow
+---
+
+# Layers
+
+RepoCare is divided into four main layers:
+
+```text
+Presentation Layer
+Application Layer
+Data Layer
+Hardware Layer
+```
+
+---
+
+## Presentation Layer
+
+The Presentation Layer is the Flutter mobile application.
+
+It owns:
+
+- Screens
+- Widgets
+- Navigation
+- UI state
+- User interaction
+- Visualization
+- Calling backend APIs
+- Firebase Authentication client flow
+
+Flutter is an API consumer.
+
+Flutter must not contain:
+
+- Backend business logic
+- Direct Firestore access
+- Direct Firebase Storage access
+- OCR processing
+- Medical report parsing
+- Biomarker extraction
+- Biomarker classification
+- Health score calculation
+- Health alert generation
+- Report insight generation
+- Sensor reading normalization as the source of truth
+- AI prompt orchestration
+- RAG context selection
+- Direct AI provider calls
+
+---
+
+## Application Layer
+
+The Application Layer is handled by the Spring Boot backend.
+
+It owns workflows such as:
+
+- Authentication verification
+- Authorization
+- Profile management
+- Medical report processing
+- OCR orchestration
+- Biomarker extraction
+- Report insight generation
+- Health summary generation
+- Health alert generation
+- Meal analysis workflows
+- Device management
+- Sensor reading validation and normalization
+- Hardware ingestion
+- AI orchestration
+- RAG context preparation
+- Trends aggregation
+
+Backend controllers expose REST APIs.
+
+Backend services own workflows and business rules.
+
+Backend repositories own persistence boundaries.
+
+---
+
+## Data Layer
+
+The Data Layer is owned by backend services and repositories.
+
+It includes:
+
+- Firebase Admin SDK
+- Cloud Firestore
+- Firebase Storage
+- External API clients
+- Repository classes
+- Persistence boundaries
+
+Flutter must never access Firestore directly.
+
+Flutter must never access Firebase Storage directly.
+
+Hardware must never write directly to Firestore.
+
+AI modules must never read raw Firestore documents directly.
+
+---
+
+## Hardware Layer
+
+The Hardware Layer covers:
+
+- BLE sensors
+- Wearable device concepts
+- Raspberry Pi / Gateway integration
+- External API source support
+- Sensor payload structure
+- Offline buffering concepts
+- Hardware reading metadata
+
+Hardware sends readings to backend ingestion APIs only.
+
+Hardware must not write directly to Firestore.
+
+Hardware must not receive Firebase service account credentials.
+
+---
+
+# Data Flow
+
+The normal user-facing data flow is:
+
+```text
+Flutter screen
+    ↓
+Flutter state / controller
+    ↓
+Flutter repository
+    ↓
+Flutter remote datasource
+    ↓
+Spring Boot REST API
+    ↓
+Backend controller
+    ↓
+Backend service
+    ↓
+Backend repository / adapter
+    ↓
+Firebase Admin SDK / External provider
+    ↓
+Backend DTO response
+    ↓
+Flutter display
+```
+
+Steps:
 
 1. Flutter collects user input or displays existing state.
 2. Flutter state/repository layer calls backend REST APIs.
-3. Flutter sends the Firebase ID Token with every protected request.
+3. Flutter sends the Firebase ID Token with every protected user-facing request.
 4. Backend security verifies the Firebase ID Token using Firebase Admin SDK.
 5. Backend controllers validate HTTP boundaries and delegate to services.
-6. Backend services coordinate OCR, AI, Firebase, repositories, health summaries, and hardware processing.
+6. Backend services coordinate OCR, AI, Firebase, repositories, health summaries, alerts, trends, and hardware processing.
 7. Backend returns DTOs to Flutter for display.
 
-## Communication Rules
+---
 
-- Flutter screens and widgets may communicate only with Flutter state/repository layers.
+# Communication Rules
+
+- Flutter screens and widgets may communicate only with Flutter state, controller, repository, or datasource layers.
 - Flutter repositories may communicate only with backend REST APIs and Firebase Authentication.
-- Flutter must not communicate directly with Firestore or Firebase Storage.
+- Flutter must not communicate directly with Firestore.
+- Flutter must not communicate directly with Firebase Storage.
+- Flutter must not call AI providers directly.
+- Flutter must not build AI prompts.
 - Controllers may communicate with services.
-- Services may communicate with repositories, Firebase Admin, AI, OCR, and hardware adapters.
+- Services may communicate with repositories, Firebase Admin services, AI adapters, OCR adapters, and hardware adapters.
 - Repositories handle persistence boundaries only.
-## AI Module Boundaries
+- AI modules receive processed context through backend retrieval boundaries.
+- Hardware communicates with backend ingestion APIs only.
 
-The AI layer is split into orchestration, retrieval, prompting, insights, recommendations, validation, and models.
+---
 
-- `RetrievalManager` is the abstraction between AI and system data.
-- AI modules consume processed context, not raw reports, raw sensor data, or Firebase documents.
-- AI orchestration coordinates specialized components instead of becoming one large engine.
+# Authentication Flow
 
-## OCR And Biomarker Pipeline
+RepoCare uses Firebase Authentication for user authentication.
 
-The OCR pipeline is organized as modular stages: extraction, cleaning, report type detection, parsing, normalization, validation, aggregation, and storage handoff.
+Flutter performs:
 
-Report-specific parsers such as CBC, lipid profile, and glucose parsers should be added behind parser interfaces. Avoid one giant regex parser.
+- Register
+- Login
+- Password reset
+- Firebase ID Token retrieval
 
-Canonical biomarkers should support aliases, unit mappings, reference ranges, categories, and confidence scores.
+Backend performs:
 
-## Hardware Event Integration
+- Firebase ID Token verification
+- Authorization
+- Ownership validation
+- Business validation
 
-RepoCare is not a fully event-driven distributed system. The core backend remains request/response based, service-oriented, and API-driven.
-
-Publisher-subscriber concepts are limited to hardware and sensor communication because sensor data is asynchronous, periodic, and may arrive in batches.
-
-Expected hardware flow:
+Authentication flow:
 
 ```text
-Sensor Device -> Gateway -> Publish Sensor Event -> Backend Consumer Services
+Flutter
+    ↓
+Firebase Authentication
+    ↓
+Firebase ID Token
+    ↓
+Spring Boot Backend
+    ↓
+Firebase Admin SDK verification
+    ↓
+Protected backend service
 ```
 
-Hardware events include `SensorReadingReceived`, `SensorDisconnected`, `LowBatteryDetected`, and `SyncCompleted`.
+Rules:
 
-Report uploads, OCR completion, biomarker extraction, and AI insight generation should stay synchronous pipeline or service workflows unless a future requirement explicitly changes that boundary.
+- Flutter may use Firebase Authentication directly.
+- Flutter sends Firebase ID Token to backend APIs.
+- Backend verifies Firebase ID Token.
+- Backend owns authorization.
+- Flutter must not access Firestore directly.
+- Flutter must not access Firebase Storage directly.
 
-## Forbidden Patterns
+---
 
-- No business logic inside Flutter screens or widgets.
-- No direct Flutter-to-Firestore communication.
-- No direct Flutter-to-Firebase Storage communication.
-- No AI, OCR, biomarker extraction, health alert generation, or health score logic inside Flutter UI.
-- No God classes or feature managers that own unrelated workflows.
-- No circular dependencies between features.
+# Medical Report Processing Flow
+
+Medical report processing is owned by the backend.
+
+Flow:
+
+```text
+Flutter uploads report through backend API
+    ↓
+Backend validates file and user
+    ↓
+Backend stores original report in Firebase Storage
+    ↓
+Backend sends file to Google Vision OCR
+    ↓
+Backend normalizes OCR output
+    ↓
+Backend validates report type
+    ↓
+Backend extracts biomarkers
+    ↓
+Backend normalizes biomarker units
+    ↓
+Backend classifies biomarker flags
+    ↓
+Backend stores structured report data in Firestore
+    ↓
+Backend generates report insight
+    ↓
+Backend updates Health Summary and Health Alerts when needed
+    ↓
+Backend makes processed context available for AI Chat
+```
+
+Rules:
+
+- Flutter does not run OCR.
+- Flutter does not parse reports.
+- Flutter does not extract biomarkers.
+- Flutter does not classify biomarkers.
+- Flutter does not upload directly to Firebase Storage.
+- Raw OCR text is not exposed directly to Flutter.
+- Firebase Storage paths are not exposed through public APIs.
+
+---
+
+# AI Module Boundaries
+
+The AI layer works through backend-controlled services.
+
+The AI layer may support:
+
+- AI Chat
+- Report insights
+- Meal analysis explanation
+- Trend explanation
+- RAG-based health context retrieval
+
+`RetrievalManager` is the abstraction between AI and system data.
+
+AI modules consume processed context, not raw reports, raw sensor packets, raw Firestore documents, or Firebase Storage paths.
+
+Expected AI Chat flow:
+
+```text
+Flutter sends user message
+    ↓
+Backend validates user and session
+    ↓
+RetrievalManager selects safe processed context
+    ↓
+Backend builds AI prompt
+    ↓
+Backend calls AI provider through adapter
+    ↓
+Backend validates or filters response
+    ↓
+Backend stores assistant message and context references
+    ↓
+Flutter displays assistant response
+```
+
+AI modules must not receive:
+
+- Raw Firestore documents
+- Firebase Storage paths
+- Gateway tokens
+- Device secrets
+- Firebase service account credentials
+- External API secrets
+- Raw hardware packets
+- Raw OCR text by default
+
+AI responses must remain informational and non-diagnostic.
+
+---
+
+# OCR And Biomarker Pipeline
+
+The OCR pipeline is organized as modular stages:
+
+```text
+Extraction
+Cleaning
+Report type detection
+Parsing
+Normalization
+Validation
+Aggregation
+Storage handoff
+Insight input preparation
+```
+
+Report-specific parsers should be added behind parser interfaces.
+
+Examples:
+
+```text
+CbcReportParser
+LftReportParser
+KftReportParser
+LipidProfileParser
+BloodGlucoseParser
+```
+
+Avoid one giant regex parser.
+
+Canonical biomarkers should support:
+
+- Codes
+- Display names
+- Aliases
+- Units
+- Unit mappings
+- Reference ranges
+- Categories
+- Confidence scores
+- Flags
+
+---
+
+# Hardware Integration
+
+RepoCare is not a fully event-driven distributed system.
+
+The core backend remains:
+
+```text
+Request / Response
+Service-oriented
+API-driven
+```
+
+Sensor data is asynchronous and may arrive periodically or in batches.
+
+For the current prototype, the primary hardware integration path is:
+
+```text
+Sensor / Device
+    ↓
+Raspberry Pi / Gateway
+    ↓
+POST /api/v1/hardware/readings
+    ↓
+Backend hardware ingestion controller
+    ↓
+Backend validation and normalization
+    ↓
+Firestore sensorReadings
+    ↓
+Health Summary / Health Alerts / Trends / AI Context
+    ↓
+Flutter display through backend APIs
+```
+
+Hardware ingestion uses gateway authentication, not Firebase user authentication.
+
+Recommended header:
+
+```text
+X-Gateway-Token: <Gateway Token>
+```
+
+Hardware events or publisher-subscriber concepts may exist inside the hardware layer or gateway implementation, but they are not required as backend infrastructure in the current prototype.
+
+Examples of hardware-side events:
+
+```text
+SensorReadingCollected
+SensorDisconnected
+LowBatteryDetected
+SyncCompleted
+```
+
+Backend-facing communication remains documented through REST API contracts.
+
+Rules:
+
+- Hardware sends readings to backend ingestion APIs only.
+- Hardware must not write directly to Firestore.
+- Hardware must not receive Firebase service account credentials.
+- Gateway tokens must not be stored in Flutter.
+- Gateway tokens must not be committed to GitHub.
+- Backend validates gateway identity before accepting readings.
+- Backend maps gateway and device identifiers to the correct user.
+- Sensor readings are informational only.
+- Sensor readings are not clinical-grade monitoring.
+- Sensor readings must not be used for emergency detection.
+- Glucose readings must not be used for insulin decisions inside RepoCare.
+
+---
+
+# Health Summary Flow
+
+Health Summary is generated by backend services.
+
+It may use processed data from:
+
+- Health profile
+- Medical reports
+- Report insights
+- Meal analyses
+- Devices
+- Sensor readings
+- Health alerts
+- AI context when appropriate
+
+Flow:
+
+```text
+Source data changes
+    ↓
+Backend evaluates summary update
+    ↓
+Backend calculates health summary fields
+    ↓
+Backend stores lightweight dashboard-ready summary
+    ↓
+Flutter reads Health Summary through backend API
+```
+
+Rules:
+
+- Flutter must not calculate health score.
+- Flutter must not update Health Summary directly.
+- Health Summary is informational and non-diagnostic.
+- Health Summary should store lightweight dashboard-ready data only.
+
+---
+
+# Health Alerts Flow
+
+Health Alerts are generated by backend services.
+
+Possible alert sources:
+
+- Medical report abnormal findings
+- Report insight risk level
+- Failed or unsupported report processing
+- Incomplete health profile
+- Sensor reading quality or abnormal readings
+- Device sync issues
+- Meal analysis risk level
+- Health Summary state
+
+Flow:
+
+```text
+Processed health event
+    ↓
+Backend evaluates alert rule
+    ↓
+Backend creates or updates health alert
+    ↓
+Flutter reads alert through backend API
+    ↓
+Flutter may mark alert as read or dismissed
+```
+
+Rules:
+
+- Flutter does not create health alerts.
+- Flutter does not write health alerts directly to Firestore.
+- Alert severity is application-level priority, not clinical emergency severity.
+- Health Alerts are informational and non-diagnostic.
+
+---
+
+# Trends Flow
+
+Trends are generated by backend services.
+
+Trends may use:
+
+- Structured biomarkers from completed medical reports
+- Normalized sensor readings
+- Health score history when available
+- Supporting report insight or alert context
+
+Flow:
+
+```text
+Processed source data
+    ↓
+Backend aggregates time-based points
+    ↓
+Backend calculates simple trend direction
+    ↓
+Backend generates non-diagnostic trend insights
+    ↓
+Flutter displays charts and trend cards
+```
+
+Rules:
+
+- Flutter must not calculate trends as the source of truth.
+- Flutter must not read Firestore directly.
+- Trends are informational and non-diagnostic.
+- Trends must return empty data or UNKNOWN direction when data is insufficient.
+- Backend must not invent missing values.
+
+---
+
+# Meal Analysis Flow
+
+Meal Analysis is handled by backend services.
+
+Current prototype flow:
+
+```text
+Flutter uploads meal image through backend API
+    ↓
+Backend validates image and user
+    ↓
+Backend stores meal image in Firebase Storage
+    ↓
+Backend analyzes meal image
+    ↓
+Backend stores structured meal analysis
+    ↓
+Backend returns detected foods, estimated calories, nutrition summary, and risk level
+```
+
+Rules:
+
+- Flutter does not upload meal images directly to Firebase Storage.
+- Flutter does not call AI providers directly.
+- Meal analysis is informational and non-diagnostic.
+- Calorie estimates are approximate.
+
+---
+
+# Forbidden Patterns
+
+Reject code changes that introduce:
+
+- Business logic inside Flutter screens or widgets.
+- Direct Flutter-to-Firestore communication.
+- Direct Flutter-to-Firebase Storage communication.
+- AI logic inside Flutter.
+- AI provider calls from Flutter.
+- AI prompt construction inside Flutter.
+- OCR or biomarker extraction logic inside Flutter.
+- Health score calculation inside Flutter.
+- Health alert generation inside Flutter.
+- Report insight generation inside Flutter.
+- Trend calculation as source of truth inside Flutter.
+- Backend business rules inside controllers.
+- Firestore access inside controllers.
+- Firebase Storage access inside controllers.
+- Direct Firebase access from AI modules.
+- Hardware writing directly to Firestore.
+- Gateway tokens stored in Flutter.
+- One large God service that owns unrelated workflows.
+- Circular dependencies between features.
+
+---
+
+# Implementation Rule
+
+Before implementing any feature:
+
+1. Read the related file in `shared/domain/` if it exists.
+2. Read the related API contract in `shared/api-contracts/`.
+3. Read the related DTO specs in `shared/dto-specs/`.
+4. Confirm the feature's Firebase structure in `docs/FIREBASE_STRUCTURE.md` if it stores data.
+5. Confirm the endpoint group in `docs/API_STRUCTURE.md`.
+6. Then start coding.
+
+---
+
+# Summary
+
+RepoCare architecture is designed to keep responsibilities separated:
+
+- Flutter displays and calls APIs.
+- Spring Boot owns business logic and Firebase access.
+- Firebase stores infrastructure data.
+- AI works through backend retrieval and provider boundaries.
+- Hardware sends data through backend ingestion APIs.
+- All user-facing health outputs remain informational and non-diagnostic.

@@ -19,6 +19,7 @@ Examples:
 ```text
 /api/v1/auth/me
 /api/v1/reports
+/api/v1/reports/{reportId}/insight
 /api/v1/profile
 /api/v1/health-summary
 /api/v1/alerts
@@ -27,6 +28,7 @@ Examples:
 /api/v1/sensor-readings/latest
 /api/v1/hardware/readings
 /api/v1/ai-chat
+/api/v1/trends
 ```
 
 ---
@@ -37,7 +39,7 @@ Examples:
 |----------|---------|
 | `/auth` | Authentication status and registration completion |
 | `/profile` | User profile and health profile |
-| `/reports` | Medical report upload and management |
+| `/reports` | Medical report upload, management, and report insights |
 | `/health-summary` | Dashboard health summary |
 | `/alerts` | Backend-generated health alerts and notification-like messages |
 | `/meals` | Meal image analysis and nutrition summaries |
@@ -290,6 +292,12 @@ POST /api/v1/reports/{reportId}/retry
 DELETE /api/v1/reports/{reportId}
 ```
 
+## Report Insights
+
+```text
+GET /api/v1/reports/{reportId}/insight
+```
+
 ## Health Summary
 
 ```text
@@ -351,7 +359,11 @@ DELETE /api/v1/ai-chat/sessions/{sessionId}
 GET /api/v1/trends
 ```
 
-Trends endpoint details may be finalized later.
+Trends endpoint details are defined in:
+
+```text
+shared/api-contracts/trends.md
+```
 
 ---
 
@@ -370,6 +382,7 @@ Trends endpoint details may be finalized later.
 - Flutter must never run OCR.
 - Flutter must never call AI providers directly.
 - Flutter must never normalize sensor readings as the source of truth.
+- Flutter must never generate report insights.
 - Hardware communicates through documented ingestion APIs only.
 - AI modules consume processed context through backend retrieval boundaries.
 - AI and Hardware integrations must use documented API contracts.

@@ -1,0 +1,541 @@
+# AI Chat Domain Design
+
+---
+
+# Document Information
+
+## Purpose
+
+This document defines the domain design of the AI Chat feature in RepoCare.
+
+It explains how the AI assistant works, what data it may use, what data it must not use, how RAG context is prepared, how chat sessions are stored, and what safety boundaries must be respected.
+
+This document does not define API endpoints, DTO shapes, Flutter UI implementation, AI provider implementation, or backend code.
+
+---
+
+## Scope
+
+This document covers:
+
+- AI Chat purpose
+- Chat session concept
+- Message concept
+- RAG context boundaries
+- Allowed context sources
+- Forbidden context sources
+- AI response safety rules
+- Backend responsibilities
+- Flutter responsibilities
+- AI team responsibilities
+- Relationship with Medical Reports, Health Summary, Alerts, Meals, Sensors, and Trends
+
+---
+
+## Related Documents
+
+```text
+docs/ARCHITECTURE.md
+docs/API_STRUCTURE.md
+docs/FIREBASE_STRUCTURE.md
+shared/domain/health-summary.md
+shared/domain/medical-reports.md
+shared/domain/sensor-readings.md
+shared/api-contracts/ai-chat.md
+shared/api-contracts/alerts.md
+shared/api-contracts/meal-analysis.md
+shared/api-contracts/sensor-readings.md
+```
+
+---
+
+# Overview
+
+AI Chat allows users to ask health-related questions about their available RepoCare data.
+
+The AI assistant may explain medical report summaries, biomarker highlights, meal analysis results, sensor reading summaries, alerts, and health summary information.
+
+The AI assistant must use backend-approved processed context only.
+
+The AI assistant must not directly access raw Firestore documents, Firebase Storage paths, raw OCR text, raw hardware packets, credentials, gateway tokens, or device secrets.
+
+AI Chat is informational only.
+
+It does not diagnose diseases, prescribe treatment, replace healthcare professionals, make emergency decisions, or provide clinical monitoring.
+
+---
+
+# Feature Boundaries
+
+## AI Chat Owns
+
+AI Chat owns:
+
+- Chat sessions
+- Chat messages
+- AI assistant responses
+- RAG context selection
+- Context reference tracking
+- AI safety boundaries
+- Non-diagnostic explanations
+- User-facing AI conversation flow
+
+---
+
+## AI Chat Does Not Own
+
+AI Chat does not own:
+
+- Medical report upload
+- OCR processing
+- Biomarker extraction
+- Meal image analysis
+- Sensor reading ingestion
+- Device pairing
+- Hardware ingestion
+- Health score calculation
+- Health alert generation
+- Clinical diagnosis
+- Emergency detection
+- Medical treatment decisions
+
+Other features produce processed data.
+
+AI Chat consumes approved processed context.
+
+---
+
+# Chat Session Concept
+
+A chat session represents one conversation between the authenticated user and the AI assistant.
+
+A user may have multiple chat sessions.
+
+Each chat session belongs to exactly one authenticated user.
+
+A chat session may contain:
+
+- sessionId
+- title
+- messages
+- contextReferences
+- createdAt
+- updatedAt
+
+The backend owns chat session creation, ownership validation, message storage, and context preparation.
+
+Flutter displays chat sessions and messages through backend APIs only.
+
+---
+
+# Message Concept
+
+A message represents one user or assistant message inside a chat session.
+
+A message may contain:
+
+- messageId
+- role
+- content
+- createdAt
+- contextReferences
+
+Allowed message roles:
+
+```text
+USER
+ASSISTANT
+SYSTEM
+```
+
+`SYSTEM` messages are backend/internal messages and should not normally be created by Flutter.
+
+Flutter sends user messages.
+
+Backend creates assistant messages after AI processing.
+
+---
+
+# RAG Context Concept
+
+RAG means Retrieval-Augmented Generation.
+
+In RepoCare, RAG means the backend prepares safe, processed, relevant context before calling the AI provider.
+
+The AI provider should receive only the minimum context needed to answer the user's question.
+
+The AI provider must not receive raw database records or sensitive internal data.
+
+Expected backend flow:
+
+```text
+Flutter sends user message
+    ↓
+Backend validates user and session
+    ↓
+RetrievalManager selects safe processed context
+    ↓
+Backend builds AI prompt using approved context
+    ↓
+AI provider generates response
+    ↓
+Backend validates or filters response
+    ↓
+Backend stores assistant message
+    ↓
+Flutter displays response
+```
+
+---
+
+# Allowed Context Sources
+
+AI Chat may use processed context from:
+
+| Source | Allowed Usage |
+|--------|---------------|
+| `healthSummary` | Overall status, health score, latest summary, active alerts, connected devices, latest biomarkers. |
+| `medicalReports` | Structured biomarkers, report type, report date, status, normalized values. |
+| `reportInsights` | Non-diagnostic report summaries and abnormal finding explanations. |
+| `mealAnalyses` | Detected foods, estimated calories, nutrition summary, risk level. |
+| `sensorReadings` | Latest readings, recent summaries, normalized values, quality status. |
+| `healthAlerts` | Active informational alerts and alert source references. |
+| `healthProfiles` | User-provided profile context when needed for personalization. |
+| `chatSessions` | Previous messages in the same chat session when needed for conversation continuity. |
+
+---
+
+# Forbidden Context Sources
+
+AI Chat must not use or expose:
+
+- Raw Firestore documents
+- Firebase Storage paths
+- Raw OCR text by default
+- Raw hardware packets
+- Gateway tokens
+- Device secrets
+- Firebase service account credentials
+- External API secrets
+- User passwords
+- Unvalidated sensor readings
+- Full internal backend metadata
+- Provider-specific hidden prompts
+- Direct medical diagnosis labels not produced by approved backend logic
+
+Raw OCR text may be used only by backend-internal workflows when explicitly approved.
+
+It must not be exposed directly to Flutter or used freely in user-facing AI context.
+
+---
+
+# Context References
+
+AI responses may reference the data sources used to answer the question.
+
+A context reference is a lightweight pointer to processed data.
+
+Examples:
+
+```text
+reportId
+mealId
+alertId
+deviceId
+readingType
+healthSummary
+```
+
+Context references help the system explain what the response was based on without exposing raw Firestore structures.
+
+Context references must not expose:
+
+- Storage paths
+- Firestore document internals
+- Gateway tokens
+- Device secrets
+- Credentials
+
+---
+
+# AI Response Rules
+
+AI responses must:
+
+- Be informational.
+- Be clear and understandable.
+- Avoid claiming diagnosis.
+- Avoid prescribing treatment.
+- Encourage professional consultation when appropriate.
+- Explain uncertainty when data is incomplete.
+- Use available RepoCare data only when relevant.
+- Avoid pretending to know data that is not available.
+- Avoid emergency medical decisions.
+
+AI responses must not:
+
+- Diagnose diseases.
+- Prescribe medication.
+- Change medication plans.
+- Recommend insulin dosing.
+- Replace doctors or healthcare professionals.
+- Claim clinical-grade accuracy.
+- Claim real-time emergency monitoring.
+- Provide emergency response instructions as a substitute for medical care.
+- Expose raw system data or credentials.
+
+---
+
+# Safety Behavior
+
+If the user asks for diagnosis, medication decisions, emergency interpretation, or treatment plans, the AI assistant should provide a safe informational response and recommend consulting a qualified healthcare professional.
+
+If the user asks about urgent symptoms or emergencies, the AI assistant should encourage the user to seek urgent medical help or local emergency services.
+
+AI Chat must remain a health information assistant, not a doctor.
+
+---
+
+# Backend Responsibilities
+
+Backend services own:
+
+- User authentication validation
+- Chat session ownership enforcement
+- Message validation
+- RetrievalManager
+- RAG context preparation
+- Prompt construction
+- AI provider adapter calls
+- Response safety validation
+- Message persistence
+- Context reference persistence
+- Firestore access
+- AI provider isolation
+
+Backend must not expose raw Firestore structures through AI Chat APIs.
+
+---
+
+# Flutter Responsibilities
+
+Flutter owns:
+
+- AI Chat screen
+- Chat session list screen
+- Message input UI
+- Message display UI
+- Loading states
+- Error display
+- Calling backend APIs
+- Firebase ID Token retrieval
+
+Flutter must not:
+
+- Call AI providers directly.
+- Read Firestore directly.
+- Build AI prompts.
+- Select RAG context.
+- Access raw medical reports.
+- Access Firebase Storage paths.
+- Access raw sensor readings from Firestore.
+- Generate medical interpretation locally.
+
+---
+
+# AI Team Responsibilities
+
+The AI Team owns:
+
+- Retrieval strategy concepts
+- Prompting strategy
+- AI safety rules
+- Response validation concepts
+- Context reference design
+- Non-diagnostic explanation style
+- Provider adapter concepts
+
+The AI Team must not:
+
+- Bypass backend retrieval boundaries.
+- Read raw Firestore documents directly.
+- Receive Firebase credentials.
+- Receive gateway tokens.
+- Store provider-specific secrets in shared contracts.
+- Expose hidden prompts to Flutter.
+
+---
+
+# Relationship With Medical Reports
+
+AI Chat may answer questions about processed medical reports.
+
+Allowed:
+
+- Explain report summary.
+- Explain biomarker meaning in simple language.
+- Compare available structured biomarkers.
+- Refer to report insights.
+- Explain abnormal flags as informational.
+
+Not allowed:
+
+- Diagnose the user.
+- Claim a disease based on biomarkers.
+- Prescribe treatment.
+- Use raw OCR text directly in user-facing responses.
+
+---
+
+# Relationship With Health Summary
+
+AI Chat may use Health Summary as a high-level context source.
+
+Allowed:
+
+- Overall status
+- Health score explanation
+- Latest summary
+- Active alerts
+- Connected device summary
+- Latest biomarker highlights
+
+Health Summary is often the safest first context source for general dashboard questions.
+
+---
+
+# Relationship With Health Alerts
+
+AI Chat may explain active health alerts.
+
+Allowed:
+
+- Explain why an alert may have appeared.
+- Explain the source of an alert.
+- Explain alert severity as app-level priority.
+- Suggest reviewing the relevant report or reading.
+
+Not allowed:
+
+- Treat alert severity as clinical emergency severity.
+- Diagnose the user based on an alert.
+
+---
+
+# Relationship With Meal Analysis
+
+AI Chat may use meal analysis results.
+
+Allowed:
+
+- Explain detected foods.
+- Explain estimated calories.
+- Explain nutrition summary.
+- Explain risk level as informational.
+
+Not allowed:
+
+- Prescribe strict diets.
+- Make clinical nutrition decisions.
+- Claim exact calorie accuracy.
+
+---
+
+# Relationship With Sensor Readings
+
+AI Chat may use normalized sensor summaries and latest readings.
+
+Allowed:
+
+- Explain latest readings.
+- Explain sensor sync status.
+- Explain recent reading summaries.
+- Mention data quality if available.
+
+Not allowed:
+
+- Treat readings as clinical-grade monitoring.
+- Make emergency decisions.
+- Recommend medication or insulin decisions.
+- Use raw hardware packets.
+
+---
+
+# Storage
+
+AI chat sessions may be stored in the `chatSessions` collection.
+
+Example fields:
+
+```text
+uid
+sessionId
+title
+createdAt
+updatedAt
+messages[]
+contextReferences[]
+```
+
+Messages may be embedded in the chat session document for the prototype.
+
+If messages become large, a future version may use a separate collection or subcollection.
+
+---
+
+# Business Rules
+
+## Ownership Rules
+
+- Every chat session belongs to exactly one authenticated user.
+- Users may only access their own chat sessions.
+- Backend enforces ownership.
+- Flutter must not enforce ownership as the source of truth.
+
+---
+
+## Message Rules
+
+- Flutter may create user messages.
+- Backend creates assistant messages.
+- Backend may create internal system messages.
+- Empty messages must be rejected.
+- Message content length should be limited by backend validation.
+- Messages must remain linked to one chat session.
+
+---
+
+## Context Rules
+
+- Backend decides what context is included.
+- Flutter must not choose raw context sources directly.
+- Context must be processed and safe.
+- The AI provider should receive only the minimum context needed.
+- Context references may be stored for traceability.
+
+---
+
+## Safety Rules
+
+- AI Chat is informational only.
+- AI Chat must not diagnose.
+- AI Chat must not prescribe treatment.
+- AI Chat must not replace healthcare professionals.
+- AI Chat must not make emergency decisions.
+- AI Chat must not expose secrets or raw internal data.
+
+---
+
+# Future Extensions
+
+Future improvements may include:
+
+- Better source citation inside AI responses.
+- Chat title generation.
+- Context preview before answering.
+- User feedback on AI responses.
+- Conversation summarization.
+- Separate message storage for large chats.
+- AI response quality checks.
+- More advanced RAG retrieval.
+- OpenAPI-generated AI Chat contracts.
