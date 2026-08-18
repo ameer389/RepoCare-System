@@ -5,8 +5,8 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 
 @SpringBootApplication
 public class RepoCareBackendApplication {
+
     public static void main(String[] args) {
         SpringApplication.run(RepoCareBackendApplication.class, args);
     }
 }
-
