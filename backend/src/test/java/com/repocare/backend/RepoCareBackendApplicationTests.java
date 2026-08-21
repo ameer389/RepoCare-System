@@ -1,5 +1,6 @@
 package com.repocare.backend;
 
+import com.google.cloud.firestore.Firestore;
 import com.repocare.backend.security.FirebaseTokenVerifier;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -12,6 +13,9 @@ class RepoCareBackendApplicationTests {
 
     @MockitoBean
     private FirebaseTokenVerifier tokenVerifier;
+
+    @MockitoBean
+    private Firestore firestore;
 
     @Test
     void contextLoads() {

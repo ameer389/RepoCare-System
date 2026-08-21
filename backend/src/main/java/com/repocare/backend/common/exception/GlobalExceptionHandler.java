@@ -2,6 +2,7 @@ package com.repocare.backend.common.exception;
 
 import com.repocare.backend.common.response.ApiError;
 import com.repocare.backend.common.response.ApiResponse;
+import com.repocare.backend.firebase.FirestorePersistenceException;
 import jakarta.validation.ConstraintViolationException;
 import java.util.List;
 import org.springframework.http.HttpStatus;
@@ -37,6 +38,20 @@ public class GlobalExceptionHandler {
         return ResponseEntity
                 .status(HttpStatus.UNPROCESSABLE_ENTITY)
                 .body(ApiResponse.failure("Validation failed.", errors));
+    }
+
+    @ExceptionHandler(FirestorePersistenceException.class)
+    ResponseEntity<ApiResponse<Void>> handleFirestorePersistence(FirestorePersistenceException exception) {
+        return ResponseEntity
+                .status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body(ApiResponse.failure("Internal server error.", null));
+    }
+
+    @ExceptionHandler(ResourceNotFoundException.class)
+    ResponseEntity<ApiResponse<Void>> handleResourceNotFound(ResourceNotFoundException exception) {
+        return ResponseEntity
+                .status(HttpStatus.NOT_FOUND)
+                .body(ApiResponse.failure(exception.getMessage(), null));
     }
 
     private ApiError toApiError(FieldError fieldError) {

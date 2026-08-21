@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.google.cloud.firestore.Firestore;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -36,6 +37,9 @@ class SecurityIntegrationTests {
 
     @MockitoBean
     private FirebaseTokenVerifier tokenVerifier;
+
+    @MockitoBean
+    private Firestore firestore;
 
     @Test
     void healthWorksWithoutAuthorizationHeader() throws Exception {
