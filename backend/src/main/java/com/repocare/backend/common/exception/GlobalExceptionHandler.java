@@ -54,6 +54,13 @@ public class GlobalExceptionHandler {
                 .body(ApiResponse.failure(exception.getMessage(), null));
     }
 
+    @ExceptionHandler(InvalidFilterException.class)
+    ResponseEntity<ApiResponse<Void>> handleInvalidFilter(InvalidFilterException exception) {
+        return ResponseEntity
+                .status(HttpStatus.UNPROCESSABLE_ENTITY)
+                .body(ApiResponse.failure("Validation failed.", exception.getErrors()));
+    }
+
     private ApiError toApiError(FieldError fieldError) {
         return new ApiError(fieldError.getField(), fieldError.getDefaultMessage());
     }
