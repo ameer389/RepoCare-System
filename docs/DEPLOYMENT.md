@@ -1,0 +1,182 @@
+# RepoCare Shared Dev Backend Deployment
+
+## Purpose
+
+RepoCare uses a Shared Dev Backend so Flutter, QA, AI, and integration testing can work against one deployed Spring Boot backend connected to Firebase Dev.
+
+Approved flow:
+
+```text
+Local Spring Boot development
+    -> tests
+    -> merge/push to main
+    -> Render builds Docker image
+    -> Docker container runs Spring Boot
+    -> Shared Dev Backend URL
+    -> Flutter / QA / AI integration
+```
+
+The first deployment is verified manually before Render Auto Deploy is enabled.
+
+## Render Service Model
+
+RepoCare uses one Render Web Service for the Spring Boot backend.
+
+Render service:
+
+- Service type: Web Service
+- Runtime: Docker
+- Branch: `main`
+- Backend source location: `backend`
+- Java runtime inside container: Java 17
+
+Docker is used only as deployment packaging for Render. Normal Backend and AI local development does not require Docker.
+
+Do not add these services unless a future feature explicitly requires one:
+
+- Render PostgreSQL
+- Redis
+- Key Value
+- Worker
+- Cron service
+- Persistent disk
+
+## Repository Configuration
+
+Render Root Directory:
+
+```text
+backend
+```
+
+Render uses the Dockerfile in the backend source location.
+
+Docker image build behavior:
+
+```bash
+./mvnw clean package
+```
+
+The Docker builder stage runs this package build during image creation, including the project's tests through the Maven default lifecycle.
+
+Docker container start behavior:
+
+```bash
+java -jar /app/app.jar
+```
+
+Render should use the Dockerfile `ENTRYPOINT` as the source of truth for starting the container. Do not configure a separate native Java start command for this Docker runtime deployment.
+
+The JAR name comes from `backend/pom.xml`:
+
+- `artifactId`: `backend`
+- `version`: `0.0.1-SNAPSHOT`
+- `packaging`: `jar`
+
+Java version requirement:
+
+```text
+Java 17
+```
+
+## Port
+
+Render provides the HTTP port through the `PORT` environment variable.
+
+Spring Boot is configured to bind to:
+
+```text
+${PORT:8080}
+```
+
+This means:
+
+- Render: use `PORT`.
+- Local development: fall back to `8080`.
+
+## Firebase Admin Credentials On Render
+
+RepoCare uses Google Application Default Credentials for Firebase Admin.
+
+Approved Render Secret File:
+
+```text
+firebase-service-account.json
+```
+
+Runtime location:
+
+```text
+/etc/secrets/firebase-service-account.json
+```
+
+Render environment variable:
+
+```text
+GOOGLE_APPLICATION_CREDENTIALS=/etc/secrets/firebase-service-account.json
+```
+
+The JSON file is entered into Render securely as a Secret File. It is never committed to Git.
+
+Render secret files are mounted as runtime secrets and are not copied into the Docker image.
+
+Firebase credentials are never returned by APIs. Flutter, QA, and Hardware developers never receive Firebase Admin credentials.
+
+The existing Firebase Admin ADC mechanism uses `GOOGLE_APPLICATION_CREDENTIALS` to load this credential at runtime.
+
+## Environment Variables
+
+Required:
+
+```text
+GOOGLE_APPLICATION_CREDENTIALS=/etc/secrets/firebase-service-account.json
+```
+
+Platform-provided:
+
+```text
+PORT
+```
+
+Optional:
+
+```text
+SPRING_PROFILES_ACTIVE
+```
+
+No current backend deployment variable is required for Medical Reports, AI providers, OCR, or Hardware secrets.
+
+## Health Check
+
+Render Health Check Path:
+
+```text
+/actuator/health
+```
+
+This endpoint is intentionally unauthenticated.
+
+## Logging
+
+Spring Boot application logs go to standard output/error.
+
+Use Render logs to inspect startup, request handling, Firebase credential loading failures, and deployment errors.
+
+No custom logging system is required at this stage.
+
+## Auto Deploy
+
+Intended final behavior:
+
+```text
+main
+    -> Render Auto Deploy
+    -> Docker build/tests
+    -> deployment
+```
+
+Auto Deploy should only be enabled after the first manually triggered deployment is successfully verified.
+
+## Rollback
+
+If a deployment fails or causes a regression, use the previous successful Render deployment while the team fixes the issue locally and verifies tests before merging again.

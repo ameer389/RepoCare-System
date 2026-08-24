@@ -100,13 +100,13 @@ Recommended Flutter flow:
 
 ```text
 Screen
-    ↓
+    ->
 State / Controller
-    ↓
+    ->
 Repository
-    ↓
+    ->
 Remote Datasource
-    ↓
+    ->
 Backend API
 ```
 
@@ -158,6 +158,26 @@ The Backend Team owns:
 - Error handling
 - Integration boundaries
 
+Backend Core owns:
+
+- Spring Security
+- Authentication and authorization
+- Firebase Admin infrastructure
+- Firestore boundaries
+- Firebase Storage boundaries
+- API contracts
+- DTO contracts
+- Domain contracts
+- Feature ownership boundaries
+- Business validation
+- User ownership validation
+- Feature workflow orchestration
+- General backend integration boundaries
+- Safe data access boundaries exposed to AI
+- Final integration of AI modules into backend feature workflows
+
+Backend Core is responsible for ensuring AI code follows RepoCare architecture and cannot bypass backend-controlled data boundaries.
+
 ---
 
 ## Feature Areas
@@ -169,15 +189,15 @@ Backend owns the implementation for:
 - Medical report upload workflow
 - Google Vision OCR orchestration
 - Biomarker extraction workflow
-- Report insight generation
+- Report insight workflow integration
 - Health Summary generation
 - Health Alert generation
 - Meal Analysis workflow
 - Device management
 - Sensor Reading validation and normalization
 - Hardware Ingestion API
-- AI Chat orchestration
-- RAG context preparation
+- AI Chat workflow orchestration
+- AI integration boundaries
 - Trends aggregation
 
 ---
@@ -219,20 +239,71 @@ Backend does not own:
 
 ## Owns
 
-The AI Team owns AI-related concepts inside backend boundaries.
+The AI Team is a backend sub-team that owns implementation of AI-specific infrastructure and intelligence behind backend-controlled boundaries.
 
-The AI Team owns:
+The AI Team owns reusable AI infrastructure under approximately:
 
-- AI Chat strategy
-- RAG retrieval strategy
-- Prompting strategy
-- AI response safety rules
-- Context reference design
-- Report insight generation concepts
-- Meal analysis explanation concepts
-- Trend explanation concepts
-- Non-diagnostic response style
-- Response validation concepts
+```text
+backend/.../ai/
+```
+
+This includes:
+
+- AI provider integration
+- LLM provider adapters
+- RAG implementation
+- RetrievalManager
+- Knowledge retrieval
+- Embeddings when needed
+- Vector store when needed
+- Chunking
+- Ranking
+- Prompt construction
+- Context preparation
+- Context selection
+- AI response parsing
+- AI safety and output safety
+- Reusable AI utilities needed by multiple RepoCare features
+
+The AI Team also owns AI-specific intelligence used by features:
+
+- AI Chat intelligence
+- AI-generated report explanations / report insight intelligence
+- Meal AI
+- Trend explanations when needed
+
+The AI Team may choose:
+
+- AI provider
+- LLM
+- RAG technique
+- Retrieval implementation
+- Embeddings approach
+- Vector storage approach
+- Ranking strategy
+
+These choices must stay within RepoCare architecture, existing contracts, and backend-controlled data boundaries.
+
+---
+
+## AI Chat Package Boundary
+
+The AI Chat package:
+
+```text
+backend/.../aichat/
+```
+
+Owns AI Chat feature workflow concerns:
+
+- Chat sessions
+- Messages
+- Chat controllers
+- Chat services and workflow
+- Chat persistence
+- Chat-specific DTO mapping
+
+Reusable RAG, provider, retrieval, prompt, context, and AI safety infrastructure belongs under `backend/.../ai/`, not inside `aichat`.
 
 ---
 
@@ -266,19 +337,35 @@ AI Team does not own:
 - Firebase Admin credentials
 - Gateway tokens
 - Device secrets
+- External API secrets unless they are required for an approved AI provider integration
 - Flutter UI implementation
 - Hardware transport protocols
+- Raw hardware packets
+- Raw OCR text by default
+- Public API contract changes without coordination
 - Clinical diagnosis
 - Treatment decisions
 - Emergency decisions
 
-AI modules must consume processed backend-approved context only.
+Authorized AI developers may receive Firebase Dev service-account credentials only when they need to run the complete Spring Boot backend locally through normal backend infrastructure.
+
+AI modules, AI provider adapters, RAG code, retrieval code, and prompt code must never receive or use Firebase Admin credentials.
+
+AI code must not use Firebase Admin SDK directly.
+
+AI modules must not bypass backend repositories or services.
+
+AI provider calls must not be placed in Flutter.
+
+AI modules must consume backend-approved processed context through controlled boundaries such as `RetrievalManager` or equivalent backend abstractions.
 
 ---
 
 # OCR / Report Processing Work
 
-OCR and report processing may be handled by Backend and AI members together.
+OCR infrastructure and medical report processing workflow remain Backend Core / Medical Reports feature responsibilities.
+
+The AI Team may consume approved structured outputs from report processing and may implement AI explanations from those outputs.
 
 ## Owns
 
@@ -294,6 +381,8 @@ This work owns:
 - Biomarker flag classification
 - Confidence scoring concepts
 - Insight input preparation
+
+Do not assign Google Vision OCR orchestration, report parsing, biomarker extraction, unit normalization, or biomarker validation to the AI Team.
 
 ---
 
@@ -453,19 +542,19 @@ QA should verify that:
 # Feature Ownership Matrix
 
 | Feature | Flutter | Backend | AI | Hardware | QA |
-|--------|---------|---------|----|----------|----|
+| --- | --- | --- | --- | --- | --- |
 | Authentication | UI + Firebase Auth client | Token verification + user sync | No | No | Yes |
 | Profile | UI + API calls | Validation + persistence | Optional context only | No | Yes |
-| Medical Reports | Upload UI + display | Upload, OCR orchestration, storage, biomarkers | Extraction concepts + explanation support | No | Yes |
-| Report Insights | Display only | Generate + store + return | Insight strategy | No | Yes |
+| Medical Reports | Upload UI + display | Upload, OCR orchestration, storage, parsing, biomarkers | Report explanation intelligence from approved structured outputs | No | Yes |
+| Report Insights | Display only | Feature workflow + integration | Insight intelligence / explanation generation | No | Yes |
 | Health Summary | Display only | Generate + update + return | Optional explanation context | No | Yes |
 | Health Alerts | Read/read-status/dismiss UI | Generate + status updates | Optional explanation context | No | Yes |
-| Meal Analysis | Image submit UI + display | Store + analyze + return | Explanation concept | No | Yes |
+| Meal Analysis | Image submit UI + display | Workflow + storage boundary | Meal AI intelligence | No | Yes |
 | Devices | Device UI + API calls | Register + validate + store | No | Device concepts | Yes |
 | Sensor Readings | Display only | Validate + normalize + store + return | Optional context | Sensor payload concepts | Yes |
 | Hardware Ingestion | No | Ingestion API + gateway validation | No | Gateway sends payloads | Yes |
-| AI Chat | Chat UI + API calls | Session, RAG, provider adapter, storage | Prompting + retrieval strategy | No | Yes |
-| Trends | Charts + display | Aggregate + direction + insights | Trend explanation concept | Data source support | Yes |
+| AI Chat | Chat UI + API calls | Chat workflow + final integration | Reusable AI infrastructure + chat intelligence | No | Yes |
+| Trends | Charts + display | Aggregate + direction + API | Trend explanation intelligence when needed | Data source support | Yes |
 
 ---
 
@@ -511,7 +600,7 @@ Do not silently change DTO fields, endpoint paths, enum values, or collection na
 RepoCare teams should work with clear boundaries:
 
 - Flutter builds the mobile experience.
-- Backend builds APIs, workflows, security, and persistence.
-- AI designs safe assistant and explanation behavior inside backend boundaries.
+- Backend builds APIs, workflows, security, persistence, contracts, validation, and integration boundaries.
+- AI implements AI infrastructure and intelligence inside backend-controlled boundaries.
 - Hardware defines sensor and gateway integration details.
 - QA validates contracts, architecture boundaries, and safety rules.

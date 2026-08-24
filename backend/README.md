@@ -57,4 +57,6 @@ Spring Boot verifies the token and uses the Firebase UID as the canonical authen
 
 Revoked-token checking is intentionally deferred; this phase uses Firebase Admin `verifyIdToken(idToken)`.
 
-Clients must not directly access Cloud Firestore or Firebase Storage. Firestore and Storage business integration remain deferred to later phases.
+Auth/Profile Firestore persistence exists, and thin authenticated read APIs currently read health data from Firestore through backend repositories.
+
+Clients must not directly access Cloud Firestore or Firebase Storage. Firebase Storage feature integration remains deferred until its actual feature workflow is implemented.

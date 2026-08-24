@@ -2,10 +2,12 @@
 
 ## Branch Strategy
 
-- `main`: stable project foundation.
-- `develop`: integration branch for active work.
-- `feature/<name>`: feature branches.
-- `fix/<name>`: bug fix branches.
+- `main`: integration branch and shared development deployment branch.
+- No required `develop` branch is used for the current workflow.
+- Use short-lived branches for focused changes.
+- Examples: `feature/<name>`, `fix/<name>`, `docs/<name>`.
+- Run relevant tests before merging to `main`.
+- After Render Auto Deploy is enabled, changes merged or pushed to `main` may trigger Shared Dev Backend deployment.
 
 ## Commit Naming
 

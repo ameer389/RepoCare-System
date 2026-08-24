@@ -5,6 +5,9 @@ spring:
     exclude:
       - org.springframework.boot.autoconfigure.security.servlet.UserDetailsServiceAutoConfiguration
 
+server:
+  port: ${PORT:8080}
+
 management:
   endpoints:
     web:

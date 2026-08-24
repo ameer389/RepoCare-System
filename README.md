@@ -218,7 +218,9 @@ Hardware must not write directly to Firestore.
 ## Tooling
 
 - GitHub
-- Gradle
+- Java 17
+- Spring Boot
+- Maven / Maven Wrapper
 - Android Studio
 - VS Code
 - IntelliJ IDEA
@@ -722,7 +724,7 @@ Short version:
 
 - Flutter Team owns mobile UI and API consumption.
 - Backend Team owns APIs, business rules, security, Firebase Admin access, persistence, processing workflows, and integration boundaries.
-- AI Team owns AI strategy, retrieval, prompting, non-diagnostic response rules, and AI explanation concepts inside backend boundaries.
+- AI Team owns AI infrastructure and intelligence implementation inside backend-controlled boundaries.
 - Hardware Team owns sensor concepts, gateway integration notes, BLE notes, payload format, and hardware integration plans.
 - QA Team validates endpoints, DTOs, ownership rules, empty states, and safety boundaries.
 
