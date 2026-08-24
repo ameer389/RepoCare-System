@@ -2,9 +2,9 @@
 
 Last Updated: 2026-08-24
 
-Current Main Checkpoint: Local Development + Render Shared Dev Backend preparation before first feature implementation.
+Current Main Checkpoint: Local Development + Render Shared Dev Backend completed and verified before first feature implementation.
 
-Current Phase: Backend Foundation and Thin Read APIs are complete. The project is completing shared development setup before beginning the first real feature. The Render Shared Dev Backend is prepared for first deployment, but it has not been deployed and verified yet.
+Current Phase: Backend Foundation and Thin Read APIs are complete. The shared development setup is completed and verified. The Render Shared Dev Backend is deployed and available for Flutter, QA, AI, and integration testing before beginning the first real feature.
 
 This document is not a changelog, commit history, daily journal, or source of truth for contracts.
 
@@ -22,11 +22,11 @@ Update this dashboard only when there is a meaningful change in feature state, t
 
 | Team | Current Status | Completed | Current Work | Next | Blocker |
 |------|----------------|-----------|--------------|------|---------|
-| Backend | Foundation complete; shared development setup prepared | Spring Boot / Java 17 / Maven foundation; common API response/error handling; security; Firebase Admin; Firebase ID Token authentication; Firestore persistence; Authentication/Profile APIs; Thin Read APIs; Local/Render deployment preparation | First Shared Dev Backend deployment verification | Medical Reports real feature after the three pre-feature tasks are closed | No code blocker documented; first Render deployment still pending verification |
+| Backend | Foundation complete; Shared Dev Backend deployed and verified | Spring Boot / Java 17 / Maven foundation; common API response/error handling; security; Firebase Admin; Firebase ID Token authentication; Firestore persistence; Authentication/Profile APIs; Thin Read APIs; Local/Render deployment preparation; first Render Shared Dev Backend deployment verification | Ready to begin the first real feature | Medical Reports real feature after the pre-feature checkpoint is committed | No current pre-feature deployment blocker documented |
 | Flutter | Implementation progress not documented in current repository evidence | Firebase Authentication client responsibility and backend API boundaries are documented | Use backend APIs for application data and Firebase Authentication for token retrieval | Integrate with Shared Dev Backend URL after verification where appropriate | Detailed current Flutter implementation state is not documented here |
 | AI | Ownership boundaries documented/prepared; implementation not started in repository evidence | AI architecture boundaries and backend-controlled context rules documented | Prepare to implement AI infrastructure and intelligence behind backend boundaries | Begin AI work only when a feature requires approved AI integration | No AI provider, RAG, retrieval, or AI Chat implementation exists yet |
 | Hardware | Implementation progress not documented in current repository evidence | Hardware ownership boundaries and ingestion expectations are documented | Follow backend ingestion boundaries; no direct Firestore writes | Implement hardware ingestion only when that feature starts | Detailed current Hardware implementation state is not documented here |
-| QA / Integration | Ready to validate shared backend once deployed | Contract, authentication, ownership, and boundary validation responsibilities are documented | Prepare first Shared Dev Backend verification | Validate deployed backend health and authenticated API behavior | Shared Dev Backend is not yet deployed and verified |
+| QA / Integration | Shared Dev Backend baseline verified | Contract, authentication, ownership, and boundary validation responsibilities are documented; deployed health check and protected API behavior verified | Use the Shared Dev Backend for integration validation | Continue validating feature behavior as real features are implemented | No current shared backend availability blocker documented |
 
 ---
 
@@ -58,8 +58,14 @@ Update this dashboard only when there is a meaningful change in feature state, t
 - The backend verifies Firebase ID Tokens with Firebase Admin SDK.
 - Firebase Dev currently contains deterministic seeded health data used by Thin Read APIs.
 - The nine Thin Read endpoints have already been manually verified against Firebase Dev.
-- The Shared Dev Backend target is Render.
-- Render deployment is prepared, but the first deployment is still pending verification.
+- The Shared Dev Backend is deployed on Render as `repocare-dev-backend`.
+- Shared Dev Backend URL: `https://repocare-dev-backend.onrender.com`.
+- Render service configuration: branch `main`, Docker runtime, Frankfurt region, health check `/actuator/health`.
+- Render Auto Deploy is enabled on commits to `main`.
+- The first Render deployment succeeded.
+- `/actuator/health` was verified `UP`.
+- Protected `/api/v1/auth/me` was verified to return `401` without a token and success with a real Firebase ID Token.
+- `/api/v1/health-summary` was verified successfully against real Firebase Dev Firestore data.
 - Backend and AI developers work locally first.
 - Flutter and QA do not receive Firebase Admin credentials.
 - AI uses processed backend-approved context.
