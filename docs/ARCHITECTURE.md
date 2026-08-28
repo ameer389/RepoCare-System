@@ -250,23 +250,23 @@ Backend validates file and user
     ↓
 Backend stores original report in Firebase Storage
     ↓
-Backend sends file to Google Vision OCR
+Backend sets report to PROCESSING and dispatches background job
     ↓
-Backend normalizes OCR output
+Backend extracts document text/layout through native PDF extraction or OCR
     ↓
-Backend validates report type
+Backend converts extraction output into a common extracted-document model
     ↓
-Backend extracts biomarkers
+Backend performs text/layout normalization and contextual panel detection
     ↓
-Backend normalizes biomarker units
+Backend runs report-specific parsers for detected panels
     ↓
-Backend classifies biomarker flags
+Backend maps, validates, resolves conflicts, completes detected schemas, normalizes units, resolves references, and calculates flags
     ↓
 Backend stores structured report data in Firestore
     ↓
-Backend generates report insight
+Backend marks MedicalReport COMPLETED
     ↓
-Backend updates Health Summary and Health Alerts when needed
+Downstream Report Insight, Health Summary, and Health Alerts may run
     ↓
 Backend makes processed context available for AI Chat
 ```
@@ -278,8 +278,9 @@ Rules:
 - Flutter does not extract biomarkers.
 - Flutter does not classify biomarkers.
 - Flutter does not upload directly to Firebase Storage.
-- Raw OCR text is not exposed directly to Flutter.
+- Raw extracted text is not exposed directly to Flutter.
 - Firebase Storage paths are not exposed through public APIs.
+- Report Insight or AI generation failure must not change a safely persisted `COMPLETED` MedicalReport to `FAILED`.
 
 ---
 
@@ -328,29 +329,53 @@ AI modules must not receive:
 - Firebase service account credentials
 - External API secrets
 - Raw hardware packets
-- Raw OCR text by default
+- Raw extracted text by default
 
 AI responses must remain informational and non-diagnostic.
 
 ---
 
-# OCR And Biomarker Pipeline
+# Document Extraction And Biomarker Pipeline
 
-The OCR pipeline is organized as modular stages:
+The Medical Reports pipeline is organized as modular stages:
 
 ```text
-Extraction
-Cleaning
-Report type detection
-Parsing
-Normalization
-Validation
-Aggregation
-Storage handoff
-Insight input preparation
+Upload Request
+Request Validation
+Store Original File
+PROCESSING / background dispatch
+Document Extraction
+Common Extracted Document
+Text/Layout Normalization
+Panel Detection
+Report-Specific Parsing
+Raw Biomarker Candidates
+Canonical Biomarker Mapping
+Candidate Validation / Conflict Resolution
+Schema Completion
+Unit Normalization
+Reference Range Resolution
+Reference Validation
+Flag Calculation
+Optional Internal Interpretation Category
+Final Structured Report Validation
+Persist MedicalReport
+COMPLETED
+Downstream Report Insight / Health Alerts / Health Summary / AI context
 ```
 
-Report-specific parsers should be added behind parser interfaces.
+Document extraction must be source-agnostic after the common extracted-document boundary. Parsers must not depend directly on PDFBox, Google Vision, Document AI, or another provider SDK.
+
+Panel detection uses contextual evidence:
+
+- Explicit or clear evidence allows a low-threshold fast path.
+- Ambiguous evidence requires stronger local evidence.
+- Contradictory specimen/context blocks only that local evidence.
+- The selected `reportType` is an expectation only and never creates detection evidence.
+
+Urinalysis remains a negative context for false positives such as Urine Glucose, Urine Albumin, Urine Creatinine, and urine WBC/RBC.
+
+Report-specific parsers should be added behind a replaceable parser boundary where useful.
 
 Examples:
 
@@ -372,9 +397,24 @@ Canonical biomarkers should support:
 - Units
 - Unit mappings
 - Reference ranges
-- Categories
-- Confidence scores
+- Reference rule
+- Reference source internally
+- Reference range raw text internally
+- Panel type
+- Optional internal interpretation categories
+- Extraction confidence or metadata internally
 - Flags
+
+Replaceable or external Medical Reports boundaries may include:
+
+- ReportProcessingDispatcher
+- ReportFileStorage
+- OcrProvider
+- PanelParser
+- MedicalReportRepository
+- ReferenceRangeCatalog / TrustedReferenceResolver
+
+Internal deterministic stages may remain regular Spring services. The MedicalReportProcessingOrchestrator coordinates the pipeline only and must not become a God service.
 
 ---
 

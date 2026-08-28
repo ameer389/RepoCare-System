@@ -57,8 +57,9 @@ The following rules apply to the Health Summary feature:
 - Health Summary must use processed and validated data only.
 - Health Summary must not expose Firestore document structures.
 - Health Summary must not expose Firebase Storage paths.
-- Health Summary must not expose raw OCR text.
+- Health Summary must not expose raw extracted text.
 - Health Summary must not expose internal processing metadata.
+- If Health Summary exposes a Medical Reports biomarker value, it must preserve `valueComparator` and must not flatten bounded values into exact values.
 - Health Summary results are informational and non-diagnostic.
 
 ---
@@ -146,6 +147,7 @@ Response:
         "code": "HGB",
         "displayName": "Hemoglobin",
         "value": 14.2,
+        "valueComparator": "EQ",
         "unit": "g/dL",
         "flag": "NORMAL",
         "sourceReportId": "rep_123456",
@@ -155,6 +157,7 @@ Response:
         "code": "GLUCOSE",
         "displayName": "Glucose",
         "value": 104.0,
+        "valueComparator": "EQ",
         "unit": "mg/dL",
         "flag": "HIGH",
         "sourceReportId": "rep_123456",

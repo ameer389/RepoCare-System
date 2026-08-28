@@ -55,7 +55,7 @@ The following rules apply to Report Insights:
 - Flutter must never create report insights directly.
 - Flutter must never write directly to Firestore.
 - Report insights must be based on structured biomarkers and processed report data.
-- Report insights must not expose raw OCR text.
+- Report insights must not expose raw extracted text.
 - Report insights must not expose Firebase Storage paths.
 - Report insights must not expose raw AI provider responses as the main source of truth.
 - Report insights are informational and non-diagnostic.
@@ -237,7 +237,7 @@ The backend enforces the following rules:
 - Report ownership is enforced by the backend.
 - Flutter must never read `reportInsights` directly from Firestore.
 - Flutter must never create or update report insights directly.
-- Raw OCR text must not be exposed through this endpoint.
+- Raw extracted text must not be exposed through this endpoint.
 - Firebase Storage paths must not be exposed through this endpoint.
 - AI provider secrets and raw provider responses must not be exposed.
 

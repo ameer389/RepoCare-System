@@ -116,7 +116,7 @@ The backend validates:
 - Backend decides final context selection.
 - Flutter must not send raw Firestore documents.
 - Flutter must not send Firebase Storage paths.
-- Flutter must not send raw OCR text.
+- Flutter must not send raw extracted text.
 - Flutter must not send raw hardware packets.
 - Flutter must not send gateway tokens, device secrets, credentials, or API keys.
 - AI Chat responses are informational and non-diagnostic.

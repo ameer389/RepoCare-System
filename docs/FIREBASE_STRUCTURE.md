@@ -177,9 +177,9 @@ Rules:
 
 ## medicalReports
 
-Stores uploaded laboratory reports together with extracted biomarkers, OCR output, processing status, and report metadata.
+Stores uploaded laboratory reports together with extracted biomarkers, internal raw extraction data, processing status, and report metadata.
 
-Each document represents one medical report uploaded by one user.
+Each document represents one physical medical report uploaded by one user.
 
 The collection serves as the primary source of structured laboratory data within RepoCare.
 
@@ -188,19 +188,50 @@ Example fields:
 ```text
 uid
 reportName
-reportType
+selectedReportType
+detectedReportTypes[]
 status
 reportDate
 uploadedAt
 processedAt
 fileName
 storagePath
-rawOcrText
+rawExtractedText
+extractionSource
+ocrProvider
+ocrProviderVersion
+processingAttempt
+processingStartedAt
 extractionVersion
 biomarkers[]
 createdAt
 updatedAt
 ```
+
+`selectedReportType` stores the user-selected upload expectation. Allowed values are:
+
+```text
+CBC
+LFT
+KFT
+LIPID_PROFILE
+BLOOD_GLUCOSE
+MIXED
+```
+
+`detectedReportTypes[]` stores backend-confirmed supported panels. Allowed values inside this list are only:
+
+```text
+CBC
+LFT
+KFT
+LIPID_PROFILE
+BLOOD_GLUCOSE
+```
+
+`MIXED` must never appear inside `detectedReportTypes[]`.
+
+The public API may retain the field name `reportType`, but Firestore structure is internal and not the API contract.
 
 ## Report Status Values
 
@@ -228,9 +259,12 @@ Rules:
 
 - `DELETED` is not returned by the API because reports are hard deleted.
 - `UPLOADING` is an internal lifecycle state and should not be returned to Flutter.
+- `COMPLETED` means safe supported structured medical data was persisted successfully.
+- `UNSUPPORTED` means readable/processable content did not contain sufficient evidence for any supported v1 panel.
+- `FAILED` means a technical, processing, persistence, or readability failure prevented reliable processing or classification.
 - Users may only access reports that belong to their own Firebase UID.
 - Original uploaded files remain stored in Firebase Storage unless the report is deleted.
-- Raw OCR output is not exposed directly to Flutter.
+- Raw extracted text and extraction provenance are not exposed directly to Flutter.
 
 ---
 
@@ -245,10 +279,15 @@ Each biomarker contains:
 ```text
 code
 displayName
+panelType
 value
+valueComparator
 unit
 referenceMin
 referenceMax
+referenceRule
+referenceSource
+referenceRangeRaw
 flag
 order
 ```
@@ -261,11 +300,29 @@ NORMAL
 HIGH
 ```
 
+`valueComparator` stores the patient result comparator:
+
+```text
+EQ
+LT
+LTE
+GT
+GTE
+```
+
+Exact numeric results use `EQ`. Bounded results preserve their operator while `value` remains numeric. If `value` is null, `valueComparator` is null.
+
 Rules:
 
 - Missing biomarkers may be stored as null values to preserve a consistent schema across supported report types.
-- Raw OCR output is preserved for future processing improvements and debugging.
-- Raw OCR output is not exposed directly to Flutter.
+- Do not store bounded results such as `>60` as strings; store `value = 60` and `valueComparator = GT`.
+- `valueComparator` describes the patient result and `referenceRule` describes the reference rule. Do not merge them.
+- Schema completion applies only to backend-detected panels.
+- The user-selected report type must never create null-filled biomarkers for an undetected panel.
+- Biomarkers remain one flat embedded array; do not persist nested `panels[]` in v1.
+- Do not persist `isMixed`; it is derived from `detectedReportTypes.size > 1`.
+- Raw extracted text is preserved for future processing improvements and debugging.
+- Raw extracted text is not exposed directly to Flutter.
 - Firestore document structures are never exposed through public APIs.
 - All communication uses backend DTOs.
 
@@ -661,6 +718,7 @@ Rules:
 - This collection is generated and updated by backend services only.
 - Flutter must never update this collection directly.
 - This collection is read-only from the client perspective.
+- If `latestBiomarkers` stores a Medical Reports biomarker value, it must preserve `valueComparator` and must not flatten bounded values into exact values.
 - Health summary values are informational and non-diagnostic.
 - Health summary must be rebuilt or updated when related source data changes.
 - Health summary stores lightweight dashboard-ready data, not every raw reading.

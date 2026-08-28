@@ -146,6 +146,8 @@ The backend reads biomarker values from processed medical reports.
 
 Flutter must not calculate biomarker trends directly from Firestore.
 
+Comparator-aware Medical Reports values must not be flattened for trends. Exact `EQ` values may be plotted where appropriate. Bounded `LT`, `LTE`, `GT`, and `GTE` values must not be plotted as though the numeric threshold were an exact result. If trend arithmetic or charting cannot correctly support bounded values, exclude them from plotted trend points rather than flattening them.
+
 ---
 
 ## SENSOR Trends
@@ -296,7 +298,7 @@ Trends may use processed data from:
 
 Trends must not use or expose:
 
-- Raw OCR text.
+- Raw extracted text.
 - Raw Firestore document structures.
 - Firebase Storage paths.
 - Raw hardware packets.
@@ -361,12 +363,14 @@ Allowed:
 
 - Compare biomarker values across multiple reports.
 - Display values, units, dates, and flags.
+- Preserve comparator-aware meaning for bounded Medical Reports values.
 - Show simple direction such as increasing or stable.
 - Show non-diagnostic trend insight.
 
 Not allowed:
 
-- Use raw OCR text.
+- Use raw extracted text.
+- Plot bounded Medical Reports values as exact numeric points.
 - Diagnose disease based on biomarker movement.
 - Prescribe treatment.
 

@@ -64,6 +64,7 @@ Represents an important biomarker shown in the dashboard summary.
 | code | String | No | Standard biomarker code. |
 | displayName | String | No | User-facing biomarker name. |
 | value | Decimal | Yes | Biomarker value. |
+| valueComparator | String | Yes | Comparator for the biomarker value: EQ, LT, LTE, GT, or GTE. Null when `value` is null. |
 | unit | String | Yes | Measurement unit. |
 | flag | String | Yes | Informational biomarker flag. |
 | sourceReportId | String | No | Medical report that produced this biomarker. |
@@ -80,6 +81,8 @@ Possible values:
 The flag is informational only.
 
 It is not a diagnosis.
+
+If a highlight exposes a bounded Medical Reports biomarker value, it must preserve `valueComparator` instead of silently flattening the result. Exact values use `EQ`; bounded values use `LT`, `LTE`, `GT`, or `GTE`; when `value` is null, `valueComparator` is null.
 
 ---
 
@@ -159,6 +162,7 @@ Possible values:
       "code": "HGB",
       "displayName": "Hemoglobin",
       "value": 14.2,
+      "valueComparator": "EQ",
       "unit": "g/dL",
       "flag": "NORMAL",
       "sourceReportId": "rep_123456",
@@ -168,6 +172,7 @@ Possible values:
       "code": "GLUCOSE",
       "displayName": "Glucose",
       "value": 104.0,
+      "valueComparator": "EQ",
       "unit": "mg/dL",
       "flag": "HIGH",
       "sourceReportId": "rep_123456",
@@ -261,7 +266,7 @@ Possible values:
 - Backend generates and updates this DTO from processed data.
 - This DTO must not expose Firestore document structures.
 - This DTO must not expose Firebase Storage paths.
-- This DTO must not expose raw OCR text.
+- This DTO must not expose raw extracted text.
 - This DTO must not expose internal processing metadata.
 - Health Summary is read-only from Flutter's perspective.
 - All values are informational and non-diagnostic.

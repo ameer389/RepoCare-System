@@ -57,7 +57,7 @@ The AI assistant may explain medical report summaries, biomarker highlights, mea
 
 The AI assistant must use backend-approved processed context only.
 
-The AI assistant must not directly access raw Firestore documents, Firebase Storage paths, raw OCR text, raw hardware packets, credentials, gateway tokens, or device secrets.
+The AI assistant must not directly access raw Firestore documents, Firebase Storage paths, raw extracted text, raw hardware packets, credentials, gateway tokens, or device secrets.
 
 AI Chat is informational only.
 
@@ -211,7 +211,7 @@ AI Chat must not use or expose:
 
 - Raw Firestore documents
 - Firebase Storage paths
-- Raw OCR text by default
+- Raw extracted text by default
 - Raw hardware packets
 - Gateway tokens
 - Device secrets
@@ -223,7 +223,7 @@ AI Chat must not use or expose:
 - Provider-specific hidden prompts
 - Direct medical diagnosis labels not produced by approved backend logic
 
-Raw OCR text may be used only by backend-internal workflows when explicitly approved.
+Raw extracted text may be used only by backend-internal workflows when explicitly approved.
 
 It must not be exposed directly to Flutter or used freely in user-facing AI context.
 
@@ -383,7 +383,7 @@ Not allowed:
 - Diagnose the user.
 - Claim a disease based on biomarkers.
 - Prescribe treatment.
-- Use raw OCR text directly in user-facing responses.
+- Use raw extracted text directly in user-facing responses.
 
 ---
 

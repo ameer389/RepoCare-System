@@ -35,7 +35,7 @@ multipart/form-data
 | Field | Type | Required | Description |
 |---------|------|----------|-------------|
 | file | MultipartFile | Yes | Original laboratory report in PDF or image format. |
-| reportType | String | Yes | Selected laboratory report type. |
+| reportType | String | Yes | User-selected expected or primary report type. |
 | reportName | String | No | User-facing report display name. |
 | reportDate | LocalDate | Yes | Date when the laboratory report was issued. |
 
@@ -60,7 +60,7 @@ Rules:
 - Must not be empty.
 - Must be a supported file type.
 - Must not exceed the backend maximum upload size.
-- One file represents one medical report.
+- One physical file represents one medical report.
 - Multiple files are not allowed in one request.
 
 ---
@@ -69,20 +69,25 @@ Rules:
 
 The report type selected by the user before upload.
 
+This field remains public as `reportType`, but its v1 meaning is the user-selected expectation or primary report type. It is not the final truth about report contents.
+
 Allowed values:
 
 - CBC
 - LFT
 - KFT
-- Lipid Profile
-- Blood Glucose
+- LIPID_PROFILE
+- BLOOD_GLUCOSE
+- MIXED
 
 Rules:
 
 - Required.
-- Must match one of the supported report types.
-- Backend validates that the uploaded document matches the selected report type during processing.
-- If the uploaded file does not match the selected type, the report status becomes `UNSUPPORTED`.
+- Must match one of the allowed upload expectation values.
+- Backend detection is the source of truth for processed report contents.
+- `MIXED` means the user expects that the file may contain multiple supported panels.
+- `MIXED` must never appear inside processed `detectedReportTypes[]`.
+- A selected/detected type mismatch does not by itself make the report `UNSUPPORTED`.
 
 ---
 
@@ -94,7 +99,7 @@ Rules:
 
 - Optional.
 - If provided, it must not be empty.
-- If not provided, the backend may generate a display name using the report type and report date.
+- If not provided, the backend may generate a display name using the selected report type and report date.
 
 Example generated name:
 
@@ -131,7 +136,7 @@ The backend validates:
 - File existence.
 - File type.
 - File size.
-- Report type.
+- Upload `reportType` expectation value.
 - Report date.
 - Optional report name.
 
@@ -142,9 +147,9 @@ Invalid requests are rejected before a report is created.
 # Example
 
 ```text
-file = cbc_report.pdf
-reportType = CBC
-reportName = Annual CBC
+file = chemistry_report.pdf
+reportType = MIXED
+reportName = Annual Lab Report
 reportDate = 2026-06-20
 ```
 

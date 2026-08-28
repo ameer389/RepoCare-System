@@ -285,9 +285,10 @@ PUT /api/v1/profile
 ## Medical Reports
 
 ```text
-POST /api/v1/reports/upload
+POST /api/v1/reports
 GET /api/v1/reports
 GET /api/v1/reports/{reportId}
+GET /api/v1/reports/{reportId}/file
 POST /api/v1/reports/{reportId}/retry
 DELETE /api/v1/reports/{reportId}
 ```

@@ -101,11 +101,12 @@ This is not a blocker for the current Thin Read APIs.
 
 # Known Contract Consistency Note
 
-Before implementing Medical Reports upload, resolve the current endpoint inconsistency between:
+The Medical Reports upload endpoint inconsistency has been resolved in documentation.
 
-- `docs/API_STRUCTURE.md`: `POST /api/v1/reports/upload`
-- `shared/api-contracts/medical-reports.md`: `POST /api/v1/reports`
+The synchronized contract is:
 
-Do not implement upload until this is deliberately resolved.
+```text
+POST /api/v1/reports
+```
 
-The shared feature contract remains the stronger implementation reference until the inconsistency is deliberately resolved.
+Production upload implementation should follow `shared/api-contracts/medical-reports.md`.

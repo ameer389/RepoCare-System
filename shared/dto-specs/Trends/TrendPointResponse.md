@@ -121,7 +121,7 @@ Possible values when available:
 
 - This DTO must not expose raw Firestore document structures.
 - This DTO must not expose Firebase Storage paths.
-- This DTO must not expose raw OCR text.
+- This DTO must not expose raw extracted text.
 - This DTO must not expose raw hardware packets.
 - This DTO must not expose gateway tokens, device secrets, credentials, or API keys.
 - Values are informational and non-diagnostic.

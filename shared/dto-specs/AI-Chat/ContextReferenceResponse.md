@@ -4,7 +4,7 @@
 
 Represents a lightweight reference to processed context used by AI Chat.
 
-Context references help explain what data the assistant response was based on without exposing raw Firestore documents, Firebase Storage paths, raw OCR text, raw hardware packets, credentials, or secrets.
+Context references help explain what data the assistant response was based on without exposing raw Firestore documents, Firebase Storage paths, raw extracted text, raw hardware packets, credentials, or secrets.
 
 ---
 

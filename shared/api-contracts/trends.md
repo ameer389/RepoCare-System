@@ -335,9 +335,11 @@ Trends may use processed data from:
 - Report insights as supporting explanation context.
 - Health alerts as optional explanation context.
 
+For Medical Reports biomarkers, trends may use exact `EQ` values where appropriate. Bounded values with `LT`, `LTE`, `GT`, or `GTE` comparators must not be plotted as though the numeric threshold were exact. If trend arithmetic or charting cannot safely support bounded values, the backend must exclude those values from plotted trend points.
+
 Trends must not use or expose:
 
-- Raw OCR text.
+- Raw extracted text.
 - Raw Firestore document structures.
 - Firebase Storage paths.
 - Raw hardware packets.

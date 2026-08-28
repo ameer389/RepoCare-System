@@ -525,9 +525,9 @@ Owns:
 
 Owns:
 
-- Google Vision OCR adapter
-- OCR extraction
-- OCR output cleaning
+- OCR provider adapter
+- Document extraction
+- Extracted document normalization
 - Report type detection support
 - Parser strategy interfaces
 
@@ -650,7 +650,7 @@ Rules:
 - DTOs must match files in `shared/dto-specs/`.
 - DTOs must not expose Firestore document structures.
 - DTOs must not expose Firebase Storage paths.
-- DTOs must not expose raw OCR text unless explicitly approved for a backend-only endpoint.
+- DTOs must not expose raw extracted text unless explicitly approved for a backend-only endpoint.
 - DTOs must not expose raw hardware packets.
 - DTOs must not expose gateway tokens.
 - DTOs must not expose device secrets.
@@ -743,9 +743,9 @@ OCR logic belongs in the backend.
 
 Rules:
 
-- Use Google Vision OCR through a backend adapter.
+- Use OCR providers through backend adapters.
 - Do not put OCR logic inside Flutter.
-- Do not expose raw OCR text directly to Flutter.
+- Do not expose raw extracted text directly to Flutter.
 - Do not build one giant parser.
 - Use report-specific parser strategies.
 

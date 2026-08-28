@@ -126,7 +126,7 @@ It is not a clinical diagnosis.
 - Flutter must not generate this DTO locally.
 - Flutter must not write report insights directly to Firestore.
 - Backend generates report insights from processed report data and structured biomarkers.
-- This DTO must not expose raw OCR text.
+- This DTO must not expose raw extracted text.
 - This DTO must not expose Firebase Storage paths.
 - This DTO must not expose raw AI provider responses.
 - This DTO must not diagnose disease.

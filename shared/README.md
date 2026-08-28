@@ -197,7 +197,7 @@ AI modules must not:
 - Receive Firebase service account credentials.
 - Receive gateway tokens.
 - Receive device secrets.
-- Use raw OCR text freely in user-facing responses.
+- Use raw extracted text freely in user-facing responses.
 - Generate diagnosis.
 - Prescribe treatment.
 - Make emergency decisions.
@@ -220,8 +220,8 @@ shared/dto-specs/Report-Insights/
 
 This team owns:
 
-- OCR extraction
-- OCR text cleaning
+- Document extraction
+- OCR/native text cleaning
 - Report type detection
 - Biomarker extraction
 - Unit normalization
@@ -232,7 +232,7 @@ This team owns:
 
 OCR/report processing must not:
 
-- Expose raw OCR text directly to Flutter.
+- Expose raw extracted text directly to Flutter.
 - Expose Firebase Storage paths.
 - Store biomarkers in unsupported structures.
 - Mix report parsing logic inside Flutter.

@@ -187,7 +187,7 @@ Backend owns the implementation for:
 - Authentication verification
 - Profile management
 - Medical report upload workflow
-- Google Vision OCR orchestration
+- OCR provider orchestration
 - Biomarker extraction workflow
 - Report insight workflow integration
 - Health Summary generation
@@ -341,7 +341,7 @@ AI Team does not own:
 - Flutter UI implementation
 - Hardware transport protocols
 - Raw hardware packets
-- Raw OCR text by default
+- Raw extracted text by default
 - Public API contract changes without coordination
 - Clinical diagnosis
 - Treatment decisions
@@ -371,8 +371,8 @@ The AI Team may consume approved structured outputs from report processing and m
 
 This work owns:
 
-- OCR extraction
-- OCR output cleaning
+- Document extraction
+- OCR/native text cleaning
 - Report type detection
 - Report-specific parsing
 - Biomarker extraction
@@ -382,7 +382,7 @@ This work owns:
 - Confidence scoring concepts
 - Insight input preparation
 
-Do not assign Google Vision OCR orchestration, report parsing, biomarker extraction, unit normalization, or biomarker validation to the AI Team.
+Do not assign OCR provider orchestration, report parsing, biomarker extraction, unit normalization, or biomarker validation to the AI Team.
 
 ---
 
@@ -407,7 +407,7 @@ OCR / Report Processing does not own:
 
 - Flutter report UI
 - Direct Flutter file parsing
-- Exposing raw OCR text to Flutter
+- Exposing raw extracted text to Flutter
 - Exposing Firebase Storage paths
 - Diagnosis
 - Treatment recommendations

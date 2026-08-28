@@ -62,7 +62,7 @@ The following rules apply to every AI Chat endpoint:
 - Flutter must never expose Firebase Storage paths.
 - AI Chat must use processed context only.
 - AI Chat must not expose raw Firestore documents.
-- AI Chat must not expose raw OCR text by default.
+- AI Chat must not expose raw extracted text by default.
 - AI Chat must not expose raw hardware packets.
 - AI Chat must not expose gateway tokens, device secrets, credentials, or API keys.
 - AI responses must remain informational and non-diagnostic.
@@ -678,7 +678,7 @@ Forbidden context includes:
 
 - Raw Firestore documents
 - Firebase Storage paths
-- Raw OCR text by default
+- Raw extracted text by default
 - Raw hardware packets
 - Gateway tokens
 - Device secrets

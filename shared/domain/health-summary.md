@@ -115,7 +115,7 @@ Health Summary must use processed and validated data only.
 
 It must not use raw Firestore documents directly as AI input.
 
-It must not expose raw OCR text, Firebase Storage paths, or internal processing metadata.
+It must not expose raw extracted text, Firebase Storage paths, or internal processing metadata.
 
 ---
 
@@ -214,6 +214,7 @@ Each biomarker highlight may include:
 - code
 - displayName
 - value
+- valueComparator
 - unit
 - flag
 - sourceReportId
@@ -224,6 +225,8 @@ Only important or recent biomarkers should be included.
 Health Summary is not required to include every biomarker from every report.
 
 Full biomarker details remain inside the Medical Reports feature.
+
+If a biomarker highlight exposes a bounded Medical Reports value, it must preserve `valueComparator` instead of silently flattening the result. Exact values use `EQ`; bounded values use `LT`, `LTE`, `GT`, or `GTE`; when `value` is null, `valueComparator` is null.
 
 ---
 
@@ -360,7 +363,7 @@ Allowed AI context from Health Summary:
 Not allowed:
 
 - Raw Firestore documents
-- Raw OCR text
+- Raw extracted text
 - Firebase Storage paths
 - Credentials
 - Internal processing metadata

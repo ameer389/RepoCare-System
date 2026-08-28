@@ -2,11 +2,11 @@
 
 ## Purpose
 
-Represents a standardized laboratory biomarker extracted from a processed medical report.
+Represents a standardized laboratory biomarker returned from a processed medical report.
 
-Every supported report type follows a predefined biomarker schema.
+Every backend-detected supported panel follows a predefined biomarker schema.
 
-Missing biomarkers are returned with `null` values to keep the report structure consistent across different laboratories.
+Missing or unsafe biomarkers are returned with `null` values to keep the detected panel structure consistent without guessing.
 
 This DTO is informational only and must not be treated as a medical diagnosis.
 
@@ -30,31 +30,21 @@ GetMedicalReportResponse.biomarkers
 
 | Field | Type | Nullable | Description |
 |---------|------|----------|-------------|
-| displayName | String | No | User-facing biomarker name. |
 | code | String | No | Standard biomarker code. |
-| value | Decimal | Yes | Measured biomarker value extracted from the report. |
-| unit | String | Yes | Measurement unit. |
-| referenceMin | Decimal | Yes | Minimum reference value. |
-| referenceMax | Decimal | Yes | Maximum reference value. |
+| displayName | String | No | User-facing biomarker name. |
+| panelType | String | No | Backend-detected owning panel type. |
+| value | Decimal | Yes | Measured biomarker value extracted from the report, or null when missing/unsafe. |
+| valueComparator | String | Yes | Comparator for the patient result value: EQ, LT, LTE, GT, or GTE. Null when `value` is null. |
+| unit | String | Yes | Standardized measurement unit. |
+| referenceMin | Decimal | Yes | Minimum reference value, when applicable. |
+| referenceMax | Decimal | Yes | Maximum reference value, when applicable. |
+| referenceRule | String | No | Reference comparison rule: RANGE, LT, LTE, GT, GTE, or NONE. |
 | flag | String | Yes | Informational evaluation flag. |
+| order | Integer | No | Display order inside the owning panel schema. |
 
 ---
 
 # Field Details
-
-## displayName
-
-User-facing name displayed in Flutter.
-
-Examples:
-
-- Hemoglobin
-- White Blood Cells
-- Platelets
-- Total Cholesterol
-- Glucose
-
----
 
 ## code
 
@@ -67,9 +57,9 @@ Examples:
 - PLT
 - ALT
 - AST
-- LDL
-- HDL
-- GLUCOSE
+- LDL_C
+- HDL_C
+- GLUCOSE_FASTING
 
 Rules:
 
@@ -79,15 +69,57 @@ Rules:
 
 ---
 
+## panelType
+
+The backend-detected panel that owns this canonical biomarker.
+
+Possible values:
+
+- CBC
+- LFT
+- KFT
+- LIPID_PROFILE
+- BLOOD_GLUCOSE
+
+`MIXED` must never be used as a biomarker `panelType`.
+
+---
+
 ## value
 
 The numeric value extracted from the report.
 
 Rules:
 
-- May be `null` if the biomarker is part of the predefined schema but was not found in the uploaded report.
-- Must not be interpreted without its unit and reference range.
+- May be `null` if the biomarker is part of a detected panel schema but was not found in the uploaded report.
+- May be `null` if extraction was ambiguous or unsafe.
+- Must not be interpreted without its comparator, unit, and reference rule/range.
 - Must be validated by backend services before being returned.
+- Must remain numeric. Do not store bounded values such as `>60` as strings.
+
+---
+
+## valueComparator
+
+Comparator for the patient result value.
+
+Possible values:
+
+- EQ
+- LT
+- LTE
+- GT
+- GTE
+
+Rules:
+
+- Exact numeric results use `EQ`.
+- Bounded result values preserve their operator.
+- If `value` is `null`, `valueComparator` is also `null`.
+- `valueComparator` is generic and must not be eGFR-specific.
+- Do not add a redundant `displayValue` field.
+- `valueComparator` describes the patient result; `referenceRule` describes the reference interval/rule.
+- If extraction loses a comparator and it cannot be recovered deterministically, use safe unresolved behavior: `value = null`, `valueComparator = null`, and `flag = null`.
 
 ---
 
@@ -99,7 +131,7 @@ Examples:
 
 ```text
 g/dL
-10³/uL
+10^3/µL
 mg/dL
 U/L
 mmol/L
@@ -107,7 +139,7 @@ mmol/L
 
 Rules:
 
-- May be `null` when the biomarker value is missing.
+- May be `null` when the biomarker value is missing or the biomarker is dimensionless.
 - Backend should normalize units when needed.
 - Flutter displays the returned unit as-is.
 
@@ -120,7 +152,8 @@ Minimum reference value.
 Rules:
 
 - May be `null` if the reference range is unavailable.
-- Used with `referenceMax` to determine the informational flag.
+- May be `null` for less-than or less-than-or-equal reference rules.
+- Must be interpreted together with `referenceRule`.
 - Must not be treated as a diagnosis boundary by Flutter.
 
 ---
@@ -132,8 +165,26 @@ Maximum reference value.
 Rules:
 
 - May be `null` if the reference range is unavailable.
-- Used with `referenceMin` to determine the informational flag.
+- May be `null` for greater-than or greater-than-or-equal reference rules.
+- Must be interpreted together with `referenceRule`.
 - Must not be treated as a diagnosis boundary by Flutter.
+
+---
+
+## referenceRule
+
+Reference comparison rule used for flag calculation.
+
+Possible values:
+
+- RANGE
+- LT
+- LTE
+- GT
+- GTE
+- NONE
+
+`referenceRule` is public because `referenceMin` and `referenceMax` alone cannot distinguish `<` from `<=` or `>` from `>=`.
 
 ---
 
@@ -150,56 +201,84 @@ Possible values:
 May be `null` when:
 
 - Biomarker value is missing.
-- Reference range is missing.
-- Backend cannot safely classify the value.
+- Biomarker value comparator is missing.
+- Reference data is missing.
+- `referenceRule` is `NONE`.
+- Backend cannot safely classify the value with mathematical certainty.
+
+Flag calculation must be comparator-aware. A bounded result threshold must not be treated as an exact value.
 
 ---
 
-# Example - Normal Biomarker
+# Examples
+
+## Normal Biomarker
 
 ```json
 {
-  "displayName": "Hemoglobin",
   "code": "HGB",
+  "displayName": "Hemoglobin",
+  "panelType": "CBC",
   "value": 14.2,
+  "valueComparator": "EQ",
   "unit": "g/dL",
   "referenceMin": 13.0,
   "referenceMax": 17.0,
-  "flag": "NORMAL"
+  "referenceRule": "RANGE",
+  "flag": "NORMAL",
+  "order": 1
 }
 ```
 
----
-
-# Example - High Biomarker
+## One-Sided Reference
 
 ```json
 {
-  "displayName": "Glucose",
-  "code": "GLUCOSE",
-  "value": 145.0,
-  "unit": "mg/dL",
-  "referenceMin": 70.0,
-  "referenceMax": 99.0,
-  "flag": "HIGH"
+  "code": "EGFR",
+  "displayName": "Estimated Glomerular Filtration Rate",
+  "panelType": "KFT",
+  "value": 60.0,
+  "valueComparator": "GT",
+  "unit": "mL/min/1.73m²",
+  "referenceMin": 60.0,
+  "referenceMax": null,
+  "referenceRule": "GTE",
+  "flag": "NORMAL",
+  "order": 2
 }
 ```
 
----
-
-# Example - Missing Biomarker
+## Missing Biomarker
 
 ```json
 {
-  "displayName": "Platelets",
   "code": "PLT",
+  "displayName": "Platelet Count",
+  "panelType": "CBC",
   "value": null,
-  "unit": "10³/uL",
-  "referenceMin": 150.0,
-  "referenceMax": 450.0,
-  "flag": null
+  "valueComparator": null,
+  "unit": "10^3/µL",
+  "referenceMin": 135.0,
+  "referenceMax": 317.0,
+  "referenceRule": "RANGE",
+  "flag": null,
+  "order": 8
 }
 ```
+
+---
+
+# Internal Fields Not Exposed
+
+The following remain internal in v1 unless another locked contract explicitly requires otherwise:
+
+- `referenceSource`
+- `referenceRangeRaw`
+- `interpretationCategory`
+- OCR confidence
+- Extraction metadata
+- Provider metadata
+- Raw extracted text
 
 ---
 
@@ -207,9 +286,11 @@ May be `null` when:
 
 - Biomarker flags are informational only.
 - The system must not diagnose diseases based on biomarker flags.
-- Missing biomarkers should not be removed from the response if they belong to the predefined report schema.
+- Missing biomarkers should not be removed from the response if they belong to a backend-detected panel schema.
+- The user-selected `reportType` must not cause null-filled biomarkers for an undetected panel.
 - Backend returns biomarkers in the correct display order.
 - Flutter should not recalculate biomarker flags.
 - Flutter should not apply medical interpretation rules.
+- Flutter should use `value` plus `valueComparator` to distinguish exact and bounded results such as `60`, `>60`, `>=60`, `<60`, and `<=60`.
 - Firebase document structure must not be exposed through this DTO.
-- Raw OCR text must not be exposed through this DTO.
+- Raw extracted text must not be exposed through this DTO.

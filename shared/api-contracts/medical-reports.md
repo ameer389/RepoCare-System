@@ -4,11 +4,11 @@
 
 The Medical Reports module allows authenticated users to upload, manage, retrieve, view, delete, and retry laboratory report processing.
 
-Medical reports are processed asynchronously by the Spring Boot backend using the medical report processing pipeline.
+Medical reports are processed asynchronously by the Spring Boot backend using the locked Medical Reports v1 pipeline.
 
-Each uploaded report is permanently stored in Firebase Storage unless the user deletes it.
+Each uploaded physical file is stored in Firebase Storage unless the user deletes it. One uploaded physical file remains one `MedicalReport`, even when more than one supported panel is detected.
 
-Extracted biomarkers, OCR output, processing status, and report metadata are stored in Cloud Firestore inside the `medicalReports` collection.
+Processed biomarkers, internal raw extraction data, processing status, and report metadata are stored in Cloud Firestore inside the `medicalReports` collection.
 
 The backend is responsible for:
 
@@ -17,11 +17,17 @@ The backend is responsible for:
 - Authorization
 - Firebase Storage access
 - Firestore access
-- Google Vision OCR execution
-- OCR output normalization
-- Report type validation
-- Biomarker extraction
-- Biomarker validation
+- Native PDF text extraction
+- OCR provider execution through an abstracted provider boundary
+- Text and layout normalization
+- Contextual panel detection
+- Report-specific parsing
+- Canonical biomarker mapping
+- Candidate validation and conflict resolution
+- Schema completion for backend-detected panels only
+- Unit normalization
+- Reference range resolution and validation
+- Comparator-aware biomarker flag calculation
 - Structured data storage
 - Report retrieval
 - Report deletion
@@ -66,30 +72,45 @@ The following rules apply to every Medical Reports endpoint:
 - Every report belongs to exactly one authenticated user.
 - Users may only access their own reports.
 - Supported report formats are PDF and image files.
-- One uploaded file represents one laboratory report.
-- Users must select the report type before uploading.
+- One uploaded physical file represents one `MedicalReport`.
+- Users must select the expected or primary report type before uploading.
+- The public upload request field remains `reportType`.
+- `reportType` means the user-selected expectation, not the final detected truth.
+- Backend detection is the source of truth for processed report contents.
 - Report processing is asynchronous.
 - Reports cannot be modified after upload.
 - Original report files remain stored in Firebase Storage unless deleted.
-- Biomarkers are embedded inside the `medicalReports` document.
+- Biomarkers are embedded as one flat array inside the `medicalReports` document.
 - Firestore document structures are never exposed directly to Flutter.
 - Firebase Storage paths are never exposed directly to Flutter.
+- Raw extracted text is never exposed directly to Flutter.
 - All communication uses backend DTOs.
 - Medical report results are informational and non-diagnostic.
 
 ---
 
-# Supported Report Types
+# Report Type Values
 
-Current supported report types:
+Allowed upload `reportType` expectation values:
 
 - CBC
 - LFT
 - KFT
-- Lipid Profile
-- Blood Glucose
+- LIPID_PROFILE
+- BLOOD_GLUCOSE
+- MIXED
 
-Uploading unsupported report types results in processing termination and the report entering the `UNSUPPORTED` state.
+`MIXED` means the user expects the file may contain multiple supported panels. It is not a detected medical panel.
+
+Processed reports expose `detectedReportTypes[]` based on backend-confirmed supported panels. Allowed detected values are only:
+
+- CBC
+- LFT
+- KFT
+- LIPID_PROFILE
+- BLOOD_GLUCOSE
+
+`MIXED` must never appear inside `detectedReportTypes[]`.
 
 ---
 
@@ -99,14 +120,73 @@ Medical reports may have one of the following API-visible statuses:
 
 | Status | Description |
 |----------|-------------|
-| PROCESSING | Report has been uploaded and is currently being processed. |
-| COMPLETED | Report processing completed successfully. |
-| FAILED | Processing failed unexpectedly. The user may retry or delete the report. |
-| UNSUPPORTED | Uploaded report is unsupported or does not match the selected report type. |
+| PROCESSING | Report has been uploaded and is currently being processed asynchronously. |
+| COMPLETED | The processing pipeline produced safe supported structured medical data and persisted it successfully. Partial supported panels and individual null biomarkers may still be completed. |
+| FAILED | A technical, processing, persistence, or readability failure prevented reliable processing or classification. The user may retry or delete the report. |
+| UNSUPPORTED | The document was readable and processable, but no supported v1 panel could be identified with sufficient evidence. |
+
+Mismatch between the user-selected `reportType` and backend-detected panels is not a lifecycle status. Do not add public statuses such as `MISMATCH`, `QUEUED`, or `RETRYING`.
 
 Internal lifecycle states such as `UPLOADING` and `DELETED` are not returned by the API.
 
 Deleted reports are permanently removed and therefore are not returned by the API.
+
+---
+
+# Status Semantics
+
+## COMPLETED
+
+`COMPLETED` means the processing pipeline produced safe supported structured medical data and persisted it successfully.
+
+A partial supported panel may still be `COMPLETED`. Individual biomarkers that cannot be extracted safely may remain `null` without failing the entire report.
+
+Report Insight and AI generation are downstream. If Report Insight generation fails later, the `MedicalReport` must not be changed from `COMPLETED` to `FAILED` solely because of that downstream failure.
+
+## UNSUPPORTED
+
+`UNSUPPORTED` means the document was readable and processable, but no supported v1 panel could be identified with sufficient evidence.
+
+Examples:
+
+- Urinalysis only
+- Thyroid report only
+- Vitamin report only
+- Readable laboratory content with insufficient evidence for any supported v1 panel
+
+Poor readability must not be classified as `UNSUPPORTED` when the system cannot determine what the document actually contains.
+
+## FAILED
+
+`FAILED` means a technical, processing, persistence, or readability failure prevented reliable processing or classification.
+
+Examples:
+
+- OCR provider timeout or outage
+- Storage read failure
+- PDF decode failure after report creation
+- Unexpected processing exception
+- Persistence failure
+- Image or document too unreadable to obtain usable text
+
+Retry remains allowed only for `FAILED` in v1.
+
+---
+
+# Type Mismatch Behavior
+
+The user-selected `reportType` is an expectation only. It must never create detection evidence and must never cause schema completion for a panel that was not actually detected.
+
+Behavior:
+
+| Scenario | Result |
+|----------|--------|
+| Selected type is present in `detectedReportTypes[]` | `COMPLETED` |
+| Selected type is absent but another supported panel is detected | `COMPLETED`; mismatch may be derived for UI or business messaging |
+| Selected `MIXED` and one supported panel is detected | `COMPLETED` |
+| Selected `MIXED` and multiple supported panels are detected | `COMPLETED` |
+
+Mismatch is not persisted as a lifecycle status and does not make an otherwise supported report `UNSUPPORTED`.
 
 ---
 
@@ -118,9 +198,9 @@ Deleted reports are permanently removed and therefore are not returned by the AP
 
 Uploads a new medical report and starts asynchronous processing.
 
-The uploaded report is immediately stored in Firebase Storage.
+The uploaded report is immediately stored in Firebase Storage and represented by one `MedicalReport`.
 
-After upload completes successfully, the backend starts Google Vision OCR extraction and biomarker processing independently.
+After upload completes successfully, the backend dispatches bounded asynchronous processing independently.
 
 This endpoint does not wait for processing completion.
 
@@ -151,7 +231,7 @@ Fields:
 | Field | Type | Required | Description |
 |---------|------|----------|-------------|
 | file | File | Yes | Original laboratory report file. |
-| reportType | String | Yes | Selected laboratory report type. |
+| reportType | String | Yes | User-selected expected or primary report type. |
 | reportName | String | No | User-facing report display name. |
 | reportDate | LocalDate | Yes | Date when the laboratory report was issued. |
 
@@ -195,7 +275,7 @@ The backend validates:
 - User authentication.
 - Uploaded file exists.
 - Supported file type.
-- Valid report type.
+- Valid upload `reportType` expectation value.
 - Valid report date.
 - Future report dates are not allowed.
 - Maximum upload size.
@@ -212,7 +292,7 @@ Validation errors prevent report creation.
 | 400 | Invalid request. |
 | 400 | Missing uploaded file. |
 | 400 | Unsupported file format. |
-| 400 | Invalid report type. |
+| 400 | Invalid report type value. |
 | 400 | Invalid report date. |
 | 401 | Authentication required. |
 | 403 | Unauthorized access. |
@@ -281,6 +361,7 @@ Response:
         "reportId": "rep_123456",
         "reportName": "Annual CBC",
         "reportType": "CBC",
+        "detectedReportTypes": ["CBC"],
         "status": "COMPLETED",
         "reportDate": "2026-06-20",
         "uploadedAt": "2026-06-20T13:25:11Z"
@@ -360,28 +441,24 @@ Response:
     "reportId": "rep_123456",
     "reportName": "Annual CBC",
     "reportType": "CBC",
+    "detectedReportTypes": ["CBC"],
     "status": "COMPLETED",
     "reportDate": "2026-06-20",
     "uploadedAt": "2026-06-20T13:25:11Z",
     "processedAt": "2026-06-20T13:26:05Z",
     "biomarkers": [
       {
-        "displayName": "Hemoglobin",
         "code": "HGB",
+        "displayName": "Hemoglobin",
+        "panelType": "CBC",
         "value": 14.2,
+        "valueComparator": "EQ",
         "unit": "g/dL",
         "referenceMin": 13.0,
         "referenceMax": 17.0,
-        "flag": "NORMAL"
-      },
-      {
-        "displayName": "White Blood Cells",
-        "code": "WBC",
-        "value": 7.1,
-        "unit": "10³/uL",
-        "referenceMin": 4.0,
-        "referenceMax": 10.0,
-        "flag": "NORMAL"
+        "referenceRule": "RANGE",
+        "flag": "NORMAL",
+        "order": 1
       }
     ]
   },
@@ -403,12 +480,26 @@ shared/dto-specs/Medical-Reports/GetMedicalReportResponse.md
 The response never exposes:
 
 - Firebase Storage paths
-- Raw OCR output
+- Raw extracted text
+- Internal extraction provenance
 - Internal processing metadata
 - Firestore document structure
 - AI provider details
 
 Only client-facing DTO fields are returned.
+
+Public processed biomarker output includes `valueComparator` so Flutter can distinguish exact values from bounded patient results such as `>60`, `>=60`, `<60`, and `<=60`. Do not add a redundant `displayValue` field.
+
+`valueComparator` is separate from `referenceRule`:
+
+- `valueComparator` describes the patient result.
+- `referenceRule` describes the reference interval or reference rule.
+
+Exact numeric results use `valueComparator = EQ`. Bounded results preserve the operator while `value` remains numeric. If `value` is `null`, `valueComparator` is also `null`.
+
+Do not store values such as `>60` as strings.
+
+Flag calculation must be comparator-aware. If `LOW`, `NORMAL`, or `HIGH` cannot be determined with mathematical certainty from the bounded result and final validated reference rule, `flag` must be `null`.
 
 ---
 
@@ -508,7 +599,7 @@ Deleting a report permanently removes:
 - Original uploaded file
 - Report metadata
 - Extracted biomarkers
-- OCR output
+- Internal raw extraction data
 - Related report insights
 
 The operation cannot be undone.
@@ -573,6 +664,8 @@ Deletion permanently removes the report from the system.
 Deleted reports cannot be restored.
 
 Deleted reports are not returned by the API.
+
+Workers must not recreate or overwrite a report that was deleted during processing.
 
 ---
 
@@ -754,6 +847,7 @@ The backend enforces the following security rules for every request:
 - Firestore is never accessed directly by Flutter.
 - Firestore document structures are never exposed through public APIs.
 - Firebase Storage paths are never exposed through public APIs.
+- Raw extracted text is never exposed through public APIs.
 - Authorization is enforced entirely by the backend.
 - Business rules are validated before every operation.
 

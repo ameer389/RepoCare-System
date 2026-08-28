@@ -34,22 +34,40 @@ GET /api/v1/reports
 |---------|------|-------------|
 | reportId | String | Unique medical report identifier. |
 | reportName | String | User-facing report display name. |
-| reportType | String | Laboratory report type. |
+| reportType | String | User-selected expected or primary report type. |
+| detectedReportTypes | List<String> | Backend-detected supported panel types. Empty unless processing has identified supported panels. |
 | status | String | Current processing status. |
 | reportDate | LocalDate | Date when the laboratory report was issued. |
 | uploadedAt | Instant | Timestamp when the report was uploaded. |
 
 ---
 
-# Report Type Values
+# Upload Report Type Values
 
-Possible values:
+Possible `reportType` values:
 
 - CBC
 - LFT
 - KFT
-- Lipid Profile
-- Blood Glucose
+- LIPID_PROFILE
+- BLOOD_GLUCOSE
+- MIXED
+
+`reportType` is the user's upload expectation. It is not the final detected truth.
+
+---
+
+# Detected Report Type Values
+
+Possible values inside `detectedReportTypes`:
+
+- CBC
+- LFT
+- KFT
+- LIPID_PROFILE
+- BLOOD_GLUCOSE
+
+`MIXED` must never appear inside `detectedReportTypes`.
 
 ---
 
@@ -62,6 +80,8 @@ Possible API-visible values:
 - FAILED
 - UNSUPPORTED
 
+No public `MISMATCH`, `QUEUED`, or `RETRYING` status is introduced in v1.
+
 ---
 
 # Example
@@ -73,15 +93,17 @@ Possible API-visible values:
       "reportId": "rep_123456",
       "reportName": "Annual CBC",
       "reportType": "CBC",
+      "detectedReportTypes": ["CBC"],
       "status": "COMPLETED",
       "reportDate": "2026-06-20",
       "uploadedAt": "2026-06-20T13:25:11Z"
     },
     {
       "reportId": "rep_789101",
-      "reportName": "Lipid Profile - July",
-      "reportType": "Lipid Profile",
-      "status": "PROCESSING",
+      "reportName": "Chemistry Report",
+      "reportType": "MIXED",
+      "detectedReportTypes": ["LFT", "KFT", "BLOOD_GLUCOSE"],
+      "status": "COMPLETED",
       "reportDate": "2026-07-01",
       "uploadedAt": "2026-07-01T09:10:45Z"
     }
@@ -103,6 +125,7 @@ Possible API-visible values:
         "reportId": "rep_123456",
         "reportName": "Annual CBC",
         "reportType": "CBC",
+        "detectedReportTypes": ["CBC"],
         "status": "COMPLETED",
         "reportDate": "2026-06-20",
         "uploadedAt": "2026-06-20T13:25:11Z"
@@ -120,7 +143,7 @@ Possible API-visible values:
 
 - This DTO does not include biomarkers.
 - This DTO does not expose Firebase Storage paths.
-- This DTO does not expose raw OCR text.
+- This DTO does not expose raw extracted text.
 - This DTO does not expose Firestore document structures.
 - Reports should be sorted by `uploadedAt` in descending order.
 - Deleted reports are not returned.
