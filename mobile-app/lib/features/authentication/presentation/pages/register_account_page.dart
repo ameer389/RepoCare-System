@@ -2,12 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/app_radius.dart';
 import '../../../../core/widgets/app_button.dart';
-import '../../../../core/widgets/app_card.dart';
-import '../../../../core/widgets/app_text_field.dart';
-import '../widgets/auth_header.dart';
-import '../widgets/auth_step_indicator.dart';
 
 class RegisterAccountPage extends StatelessWidget {
   const RegisterAccountPage({super.key});
@@ -17,92 +13,371 @@ class RegisterAccountPage extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              AuthHeader(
-                title: 'Account info',
-                subtitle: 'Create your secure account.',
-                onBack: () => context.go('/splash'),
-                trailing: const SizedBox(
-                  width: 150,
-                  child: AuthStepIndicator(currentStep: 1, totalSteps: 3),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final isCompact = constraints.maxHeight < 720;
+
+            return SingleChildScrollView(
+              padding: EdgeInsets.fromLTRB(24, isCompact ? 12 : 22, 24, 24),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  minHeight: constraints.maxHeight - (isCompact ? 12 : 22) - 24,
                 ),
-              ),
-              const SizedBox(height: AppSpacing.xl),
-              AppCard(
-                padding: const EdgeInsets.all(AppSpacing.lg),
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    _RegisterTopBar(onBack: () => context.go('/splash')),
+                    SizedBox(height: isCompact ? 20 : 24),
+                    const _StepProgress(),
+                    SizedBox(height: isCompact ? 20 : 26),
+                    const _SecureAccountCard(),
+                    SizedBox(height: isCompact ? 22 : 26),
                     Text(
                       'Account info',
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        color: AppColors.textPrimary,
-                        fontWeight: FontWeight.w700,
-                      ),
+                      style: Theme.of(context).textTheme.headlineSmall
+                          ?.copyWith(
+                            color: AppColors.ink,
+                            fontSize: 28,
+                            height: 1.1,
+                            fontWeight: FontWeight.w800,
+                          ),
                     ),
-                    const SizedBox(height: AppSpacing.xs),
+                    const SizedBox(height: 6),
                     Text(
-                      'Create your secure account.',
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      'Start with the basics.',
+                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                         color: AppColors.textSecondary,
+                        height: 1.3,
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
-                    const SizedBox(height: AppSpacing.lg),
-                    const AppTextField(
+                    const SizedBox(height: 22),
+                    const _AccountTextField(
                       label: 'Full name',
+                      hint: 'Ahmed',
+                      icon: Icons.person_outline_rounded,
                       textInputAction: TextInputAction.next,
-                      prefixIcon: Icons.person_outline_rounded,
                     ),
-                    const SizedBox(height: AppSpacing.md),
-                    const AppTextField(
+                    const SizedBox(height: 14),
+                    const _AccountTextField(
                       label: 'Email',
+                      hint: 'ahmed@example.com',
+                      icon: Icons.file_copy_outlined,
                       keyboardType: TextInputType.emailAddress,
                       textInputAction: TextInputAction.next,
-                      prefixIcon: Icons.mail_outline_rounded,
                     ),
-                    const SizedBox(height: AppSpacing.md),
-                    const AppTextField(
+                    const SizedBox(height: 14),
+                    const _AccountTextField(
                       label: 'Password',
+                      hint: 'At least 8 characters',
+                      icon: Icons.lock_outline_rounded,
+                      obscureText: true,
+                      textInputAction: TextInputAction.next,
+                    ),
+                    const SizedBox(height: 14),
+                    const _AccountTextField(
+                      label: 'Confirm password',
+                      hint: 'Re-enter your password',
+                      icon: Icons.lock_outline_rounded,
                       obscureText: true,
                       textInputAction: TextInputAction.done,
-                      prefixIcon: Icons.lock_outline_rounded,
                     ),
-                    const SizedBox(height: AppSpacing.md),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Icon(
-                          Icons.lock_rounded,
-                          color: AppColors.primary,
-                          size: 18,
-                        ),
-                        const SizedBox(width: AppSpacing.sm),
-                        Expanded(
-                          child: Text(
-                            'Your account details are used only to protect your RepoCare access.',
-                            style: Theme.of(context).textTheme.bodySmall
-                                ?.copyWith(color: AppColors.textSecondary),
-                          ),
-                        ),
-                      ],
+                    SizedBox(height: isCompact ? 20 : 26),
+                    AppButton(
+                      label: 'Continue',
+                      icon: Icons.arrow_forward_rounded,
+                      iconPosition: AppButtonIconPosition.trailing,
+                      onPressed: () {
+                        // TODO: Validate that password and confirm password match.
+                        context.go('/register/personal');
+                      },
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: AppSpacing.xl),
-              AppButton(
-                label: 'Continue',
-                icon: Icons.arrow_forward_rounded,
-                onPressed: () => context.go('/register/personal'),
-              ),
-            ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+class _RegisterTopBar extends StatelessWidget {
+  const _RegisterTopBar({required this.onBack});
+
+  final VoidCallback onBack;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        IconButton(
+          tooltip: 'Back',
+          onPressed: onBack,
+          icon: const Icon(Icons.arrow_back_ios_new_rounded),
+          color: AppColors.ink,
+          iconSize: 20,
+          padding: EdgeInsets.zero,
+          constraints: const BoxConstraints.tightFor(width: 40, height: 40),
+        ),
+        const SizedBox(width: 4),
+        Text(
+          'STEP 1 OF 3',
+          style: Theme.of(context).textTheme.labelLarge?.copyWith(
+            color: AppColors.textSecondary,
+            fontWeight: FontWeight.w800,
+            letterSpacing: 0,
+          ),
+        ),
+        const Spacer(),
+        Image.asset(
+          'assets/images/repocare_app_icon.png',
+          width: 34,
+          height: 34,
+          fit: BoxFit.contain,
+        ),
+      ],
+    );
+  }
+}
+
+class _StepProgress extends StatelessWidget {
+  const _StepProgress();
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: const [
+        Expanded(
+          child: _StepNode(number: '1', label: 'Account', isActive: true),
+        ),
+        _StepLine(isActive: false),
+        Expanded(
+          child: _StepNode(number: '2', label: 'Profile'),
+        ),
+        _StepLine(isActive: false),
+        Expanded(
+          child: _StepNode(number: '3', label: 'Health'),
+        ),
+      ],
+    );
+  }
+}
+
+class _StepNode extends StatelessWidget {
+  const _StepNode({
+    required this.number,
+    required this.label,
+    this.isActive = false,
+  });
+
+  final String number;
+  final String label;
+  final bool isActive;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Container(
+          width: 40,
+          height: 40,
+          decoration: BoxDecoration(
+            color: isActive ? AppColors.blue : AppColors.surface,
+            shape: BoxShape.circle,
+            border: Border.all(
+              color: isActive
+                  ? AppColors.blue.withValues(alpha: 0.22)
+                  : AppColors.textSecondary.withValues(alpha: 0.16),
+              width: isActive ? 5 : 2,
+            ),
+          ),
+          alignment: Alignment.center,
+          child: Text(
+            number,
+            style: TextStyle(
+              color: isActive ? Colors.white : AppColors.textSecondary,
+              fontSize: 15,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          label,
+          style: Theme.of(context).textTheme.labelMedium?.copyWith(
+            color: isActive ? AppColors.blue : AppColors.textSecondary,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _StepLine extends StatelessWidget {
+  const _StepLine({required this.isActive});
+
+  final bool isActive;
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 24),
+        child: Container(
+          height: 3,
+          decoration: BoxDecoration(
+            color: isActive
+                ? AppColors.blue
+                : AppColors.textSecondary.withValues(alpha: 0.14),
+            borderRadius: BorderRadius.circular(999),
           ),
         ),
       ),
+    );
+  }
+}
+
+class _SecureAccountCard extends StatelessWidget {
+  const _SecureAccountCard();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: AppColors.surface.withValues(alpha: 0.82),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        border: Border.all(color: AppColors.sky.withValues(alpha: 0.12)),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.deep.withValues(alpha: 0.05),
+            blurRadius: 26,
+            offset: const Offset(0, 14),
+          ),
+        ],
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Container(
+            width: 54,
+            height: 54,
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(AppRadius.md),
+            ),
+            child: const Icon(
+              Icons.lock_outline_rounded,
+              color: AppColors.blue,
+              size: 26,
+            ),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Secure account',
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    color: AppColors.ink,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  "Encrypted at rest and in transit. You're in control.",
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: AppColors.textSecondary,
+                    height: 1.25,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Icon(
+            Icons.auto_awesome_rounded,
+            color: AppColors.sky.withValues(alpha: 0.76),
+            size: 18,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AccountTextField extends StatelessWidget {
+  const _AccountTextField({
+    required this.label,
+    required this.hint,
+    required this.icon,
+    this.obscureText = false,
+    this.keyboardType,
+    this.textInputAction,
+  });
+
+  final String label;
+  final String hint;
+  final IconData icon;
+  final bool obscureText;
+  final TextInputType? keyboardType;
+  final TextInputAction? textInputAction;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: Theme.of(context).textTheme.labelLarge?.copyWith(
+            color: AppColors.ink,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        const SizedBox(height: 8),
+        SizedBox(
+          height: 58,
+          child: TextField(
+            obscureText: obscureText,
+            keyboardType: keyboardType,
+            textInputAction: textInputAction,
+            style: const TextStyle(
+              color: AppColors.ink,
+              fontSize: 16,
+              fontWeight: FontWeight.w500,
+            ),
+            decoration: InputDecoration(
+              hintText: hint,
+              hintStyle: TextStyle(
+                color: AppColors.ink.withValues(alpha: 0.54),
+                fontWeight: FontWeight.w500,
+              ),
+              suffixIcon: Icon(icon, color: AppColors.textSecondary, size: 21),
+              filled: true,
+              fillColor: AppColors.surface.withValues(alpha: 0.76),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 20,
+                vertical: 16,
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(AppRadius.md),
+                borderSide: BorderSide(
+                  color: AppColors.textSecondary.withValues(alpha: 0.18),
+                ),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(AppRadius.md),
+                borderSide: const BorderSide(color: AppColors.blue, width: 1.4),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

@@ -33,7 +33,7 @@ void main() {
     expect(find.text('Welcome back'), findsOneWidget);
 
     await tapVisibleText('Create account');
-    expect(find.text('Step 1 of 3'), findsOneWidget);
+    expect(find.text('STEP 1 OF 3'), findsOneWidget);
 
     await tapVisibleText('Continue');
     expect(find.text('Step 2 of 3'), findsOneWidget);
