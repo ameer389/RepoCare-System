@@ -1,14 +1,22 @@
 import 'package:go_router/go_router.dart';
 
+import '../../features/authentication/presentation/pages/consent_page.dart';
 import '../../features/authentication/presentation/pages/login_page.dart';
+import '../../features/authentication/presentation/pages/register_account_page.dart';
+import '../../features/authentication/presentation/pages/register_health_page.dart';
+import '../../features/authentication/presentation/pages/register_personal_page.dart';
+import '../../features/authentication/presentation/pages/splash_page.dart';
 import '../../features/dashboard/presentation/pages/dashboard_page.dart';
 import '../../features/profile/presentation/pages/profile_page.dart';
 import '../../features/reports/presentation/pages/reports_page.dart';
-import '../../features/authentication/presentation/pages/splash_page.dart';
 
 abstract final class AppRoutes {
   static const splash = '/splash';
   static const login = '/login';
+  static const registerAccount = '/register/account';
+  static const registerPersonal = '/register/personal';
+  static const registerHealth = '/register/health';
+  static const consent = '/consent';
   static const dashboard = '/dashboard';
   static const reports = '/reports';
   static const profile = '/profile';
@@ -19,6 +27,19 @@ final GoRouter appRouter = GoRouter(
   routes: [
     GoRoute(path: AppRoutes.splash, builder: (_, _) => const SplashPage()),
     GoRoute(path: AppRoutes.login, builder: (_, _) => const LoginPage()),
+    GoRoute(
+      path: AppRoutes.registerAccount,
+      builder: (_, _) => const RegisterAccountPage(),
+    ),
+    GoRoute(
+      path: AppRoutes.registerPersonal,
+      builder: (_, _) => const RegisterPersonalPage(),
+    ),
+    GoRoute(
+      path: AppRoutes.registerHealth,
+      builder: (_, _) => const RegisterHealthPage(),
+    ),
+    GoRoute(path: AppRoutes.consent, builder: (_, _) => const ConsentPage()),
     GoRoute(
       path: AppRoutes.dashboard,
       builder: (_, _) => const DashboardPage(),

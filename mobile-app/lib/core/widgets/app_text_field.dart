@@ -6,6 +6,9 @@ class AppTextField extends StatelessWidget {
     this.label,
     this.hint,
     this.obscureText = false,
+    this.keyboardType,
+    this.textInputAction,
+    this.prefixIcon,
     super.key,
   });
 
@@ -13,13 +16,22 @@ class AppTextField extends StatelessWidget {
   final String? label;
   final String? hint;
   final bool obscureText;
+  final TextInputType? keyboardType;
+  final TextInputAction? textInputAction;
+  final IconData? prefixIcon;
 
   @override
   Widget build(BuildContext context) {
     return TextField(
       controller: controller,
       obscureText: obscureText,
-      decoration: InputDecoration(labelText: label, hintText: hint),
+      keyboardType: keyboardType,
+      textInputAction: textInputAction,
+      decoration: InputDecoration(
+        labelText: label,
+        hintText: hint,
+        prefixIcon: prefixIcon == null ? null : Icon(prefixIcon),
+      ),
     );
   }
 }

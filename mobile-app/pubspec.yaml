@@ -43,7 +43,7 @@ dependencies:
   flutter_svg: ^2.3.0
   intl: ^0.20.3
   image_picker: ^1.2.3
-  file_picker: ^3.0.4
+  file_picker: 12.1.2
   logger: ^2.7.0
   connectivity_plus: ^7.2.0
   flutter_dotenv: ^6.0.1
@@ -70,6 +70,9 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+
+  assets:
+    - assets/images/repocare_app_icon.png
 
   # To add assets to your application, add an assets section, like this:
   # assets:

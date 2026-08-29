@@ -1,27 +1,103 @@
 import 'package:flutter/material.dart';
 
+import '../theme/app_colors.dart';
+import '../theme/app_radius.dart';
+
+enum AppButtonVariant { primary, secondary }
+
+enum AppButtonIconPosition { leading, trailing }
+
 class AppButton extends StatelessWidget {
   const AppButton({
     required this.label,
     required this.onPressed,
     this.isLoading = false,
+    this.variant = AppButtonVariant.primary,
+    this.icon,
+    this.iconPosition = AppButtonIconPosition.leading,
+    this.expand = true,
     super.key,
   });
 
   final String label;
   final VoidCallback? onPressed;
   final bool isLoading;
+  final AppButtonVariant variant;
+  final IconData? icon;
+  final AppButtonIconPosition iconPosition;
+  final bool expand;
 
   @override
   Widget build(BuildContext context) {
-    return FilledButton(
-      onPressed: isLoading ? null : onPressed,
-      child: isLoading
-          ? const SizedBox.square(
-              dimension: 20,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            )
-          : Text(label),
+    final child = isLoading
+        ? const SizedBox.square(
+            dimension: 20,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          )
+        : _ButtonLabel(label: label, icon: icon, iconPosition: iconPosition);
+
+    final button = switch (variant) {
+      AppButtonVariant.primary => FilledButton(
+        onPressed: isLoading ? null : onPressed,
+        style: FilledButton.styleFrom(
+          backgroundColor: AppColors.primary,
+          foregroundColor: Colors.white,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadius.md),
+          ),
+        ),
+        child: child,
+      ),
+      AppButtonVariant.secondary => OutlinedButton(
+        onPressed: isLoading ? null : onPressed,
+        style: OutlinedButton.styleFrom(
+          foregroundColor: AppColors.ink,
+          side: BorderSide(color: AppColors.ink.withValues(alpha: 0.14)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadius.md),
+          ),
+        ),
+        child: child,
+      ),
+    };
+
+    return SizedBox(
+      width: expand ? double.infinity : null,
+      height: 52,
+      child: button,
+    );
+  }
+}
+
+class _ButtonLabel extends StatelessWidget {
+  const _ButtonLabel({
+    required this.label,
+    required this.iconPosition,
+    this.icon,
+  });
+
+  final String label;
+  final IconData? icon;
+  final AppButtonIconPosition iconPosition;
+
+  @override
+  Widget build(BuildContext context) {
+    if (icon == null) {
+      return Text(label);
+    }
+
+    final children = [
+      Icon(icon, size: 20),
+      const SizedBox(width: 8),
+      Flexible(child: Text(label, overflow: TextOverflow.ellipsis)),
+    ];
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: iconPosition == AppButtonIconPosition.leading
+          ? children
+          : children.reversed.toList(),
     );
   }
 }
