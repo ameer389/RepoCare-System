@@ -3,12 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
-import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/app_button.dart';
-import '../../../../core/widgets/app_card.dart';
-import '../../../../core/widgets/app_text_field.dart';
-import '../widgets/auth_header.dart';
-import '../widgets/auth_step_indicator.dart';
 
 class RegisterPersonalPage extends StatefulWidget {
   const RegisterPersonalPage({super.key});
@@ -18,96 +13,391 @@ class RegisterPersonalPage extends StatefulWidget {
 }
 
 class _RegisterPersonalPageState extends State<RegisterPersonalPage> {
-  String _gender = 'Male';
+  String _gender = 'Female';
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              AuthHeader(
-                title: 'Personal info',
-                subtitle: 'Help us personalize your insights.',
-                onBack: () => context.go('/register/account'),
-                trailing: const SizedBox(
-                  width: 150,
-                  child: AuthStepIndicator(currentStep: 2, totalSteps: 3),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final isCompact = constraints.maxHeight < 720;
+
+            return SingleChildScrollView(
+              padding: EdgeInsets.fromLTRB(24, isCompact ? 12 : 22, 24, 24),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  minHeight: constraints.maxHeight - (isCompact ? 12 : 22) - 24,
                 ),
-              ),
-              const SizedBox(height: AppSpacing.xl),
-              AppCard(
-                padding: const EdgeInsets.all(AppSpacing.lg),
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    _RegisterTopBar(
+                      onBack: () => context.go('/register/account'),
+                    ),
+                    SizedBox(height: isCompact ? 20 : 24),
+                    const _StepProgress(),
+                    SizedBox(height: isCompact ? 20 : 24),
+                    const _HealthProfileCard(),
+                    SizedBox(height: isCompact ? 22 : 26),
                     Text(
                       'Personal info',
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        color: AppColors.textPrimary,
-                        fontWeight: FontWeight.w700,
-                      ),
+                      style: Theme.of(context).textTheme.headlineSmall
+                          ?.copyWith(
+                            color: AppColors.ink,
+                            fontSize: 28,
+                            height: 1.1,
+                            fontWeight: FontWeight.w800,
+                          ),
                     ),
-                    const SizedBox(height: AppSpacing.xs),
+                    const SizedBox(height: 6),
                     Text(
-                      'Help us personalize your insights.',
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      'Helps us personalize your insights.',
+                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                         color: AppColors.textSecondary,
+                        height: 1.3,
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
-                    const SizedBox(height: AppSpacing.lg),
-                    const AppTextField(
+                    const SizedBox(height: 18),
+                    const _PersonalTextField(
                       label: 'Age',
+                      hint: 'Enter the age',
+                      unit: 'yrs',
                       keyboardType: TextInputType.number,
                       textInputAction: TextInputAction.next,
-                      prefixIcon: Icons.cake_outlined,
                     ),
-                    const SizedBox(height: AppSpacing.md),
-                    const AppTextField(
+                    const SizedBox(height: 13),
+                    const _PersonalTextField(
                       label: 'Height',
-                      hint: 'Centimeters',
+                      hint: 'Enter the height',
+                      unit: 'cm',
                       keyboardType: TextInputType.number,
                       textInputAction: TextInputAction.next,
-                      prefixIcon: Icons.height_rounded,
                     ),
-                    const SizedBox(height: AppSpacing.md),
-                    const AppTextField(
+                    const SizedBox(height: 13),
+                    const _PersonalTextField(
                       label: 'Weight',
-                      hint: 'Kilograms',
+                      hint: 'Enter the weight',
+                      unit: 'kg',
                       keyboardType: TextInputType.number,
                       textInputAction: TextInputAction.done,
-                      prefixIcon: Icons.monitor_weight_outlined,
                     ),
-                    const SizedBox(height: AppSpacing.lg),
+                    const SizedBox(height: 15),
                     Text(
                       'Gender',
                       style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                        color: AppColors.textPrimary,
+                        color: AppColors.ink,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
-                    const SizedBox(height: AppSpacing.sm),
+                    const SizedBox(height: 9),
                     _GenderSelector(
                       selectedGender: _gender,
                       onChanged: (gender) => setState(() => _gender = gender),
                     ),
+                    SizedBox(height: isCompact ? 24 : 30),
+                    AppButton(
+                      label: 'Continue',
+                      icon: Icons.arrow_forward_rounded,
+                      iconPosition: AppButtonIconPosition.trailing,
+                      onPressed: () => context.go('/register/health'),
+                    ),
                   ],
                 ),
               ),
-              const SizedBox(height: AppSpacing.xl),
-              AppButton(
-                label: 'Continue',
-                icon: Icons.arrow_forward_rounded,
-                onPressed: () => context.go('/register/health'),
-              ),
-            ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+class _RegisterTopBar extends StatelessWidget {
+  const _RegisterTopBar({required this.onBack});
+
+  final VoidCallback onBack;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        IconButton(
+          tooltip: 'Back',
+          onPressed: onBack,
+          icon: const Icon(Icons.arrow_back_ios_new_rounded),
+          color: AppColors.ink,
+          iconSize: 20,
+          padding: EdgeInsets.zero,
+          constraints: const BoxConstraints.tightFor(width: 40, height: 40),
+        ),
+        const SizedBox(width: 4),
+        Text(
+          'STEP 2 OF 3',
+          style: Theme.of(context).textTheme.labelLarge?.copyWith(
+            color: AppColors.textSecondary,
+            fontWeight: FontWeight.w800,
+            letterSpacing: 0,
+          ),
+        ),
+        const Spacer(),
+        Image.asset(
+          'assets/images/repocare_app_icon.png',
+          width: 34,
+          height: 34,
+          fit: BoxFit.contain,
+        ),
+      ],
+    );
+  }
+}
+
+class _StepProgress extends StatelessWidget {
+  const _StepProgress();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Row(
+      children: [
+        Expanded(
+          child: _StepNode(number: '1', label: 'Account', isCompleted: true),
+        ),
+        _StepLine(isActive: true),
+        Expanded(
+          child: _StepNode(number: '2', label: 'Profile', isActive: true),
+        ),
+        _StepLine(isActive: false),
+        Expanded(
+          child: _StepNode(number: '3', label: 'Health'),
+        ),
+      ],
+    );
+  }
+}
+
+class _StepNode extends StatelessWidget {
+  const _StepNode({
+    required this.number,
+    required this.label,
+    this.isActive = false,
+    this.isCompleted = false,
+  });
+
+  final String number;
+  final String label;
+  final bool isActive;
+  final bool isCompleted;
+
+  @override
+  Widget build(BuildContext context) {
+    final highlighted = isActive || isCompleted;
+
+    return Column(
+      children: [
+        Container(
+          width: 40,
+          height: 40,
+          decoration: BoxDecoration(
+            color: highlighted ? AppColors.blue : AppColors.surface,
+            shape: BoxShape.circle,
+            border: Border.all(
+              color: highlighted
+                  ? AppColors.blue.withValues(alpha: 0.22)
+                  : AppColors.textSecondary.withValues(alpha: 0.16),
+              width: isActive ? 5 : 2,
+            ),
+          ),
+          alignment: Alignment.center,
+          child: isCompleted
+              ? const Icon(Icons.check_rounded, color: Colors.white, size: 20)
+              : Text(
+                  number,
+                  style: TextStyle(
+                    color: highlighted ? Colors.white : AppColors.textSecondary,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          label,
+          style: Theme.of(context).textTheme.labelMedium?.copyWith(
+            color: highlighted ? AppColors.blue : AppColors.textSecondary,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _StepLine extends StatelessWidget {
+  const _StepLine({required this.isActive});
+
+  final bool isActive;
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 24),
+        child: Container(
+          height: 3,
+          decoration: BoxDecoration(
+            color: isActive
+                ? AppColors.blue
+                : AppColors.textSecondary.withValues(alpha: 0.14),
+            borderRadius: BorderRadius.circular(999),
           ),
         ),
       ),
+    );
+  }
+}
+
+class _HealthProfileCard extends StatelessWidget {
+  const _HealthProfileCard();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: AppColors.surface.withValues(alpha: 0.82),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        border: Border.all(color: AppColors.sky.withValues(alpha: 0.12)),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.deep.withValues(alpha: 0.05),
+            blurRadius: 26,
+            offset: const Offset(0, 14),
+          ),
+        ],
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Container(
+            width: 54,
+            height: 54,
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(AppRadius.md),
+            ),
+            child: const Icon(
+              Icons.person_outline_rounded,
+              color: AppColors.blue,
+              size: 28,
+            ),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Your health profile',
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    color: AppColors.ink,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  "We'll calibrate ranges and insights to your body.",
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: AppColors.textSecondary,
+                    height: 1.25,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Icon(
+            Icons.auto_awesome_rounded,
+            color: AppColors.sky.withValues(alpha: 0.76),
+            size: 18,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PersonalTextField extends StatelessWidget {
+  const _PersonalTextField({
+    required this.label,
+    required this.hint,
+    required this.unit,
+    this.keyboardType,
+    this.textInputAction,
+  });
+
+  final String label;
+  final String hint;
+  final String unit;
+  final TextInputType? keyboardType;
+  final TextInputAction? textInputAction;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: Theme.of(context).textTheme.labelLarge?.copyWith(
+            color: AppColors.ink,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        const SizedBox(height: 8),
+        SizedBox(
+          height: 58,
+          child: TextField(
+            keyboardType: keyboardType,
+            textInputAction: textInputAction,
+            style: const TextStyle(
+              color: AppColors.ink,
+              fontSize: 16,
+              fontWeight: FontWeight.w500,
+            ),
+            decoration: InputDecoration(
+              hintText: hint,
+              hintStyle: TextStyle(
+                color: AppColors.ink.withValues(alpha: 0.64),
+                fontWeight: FontWeight.w500,
+              ),
+              suffixText: unit,
+              suffixStyle: TextStyle(
+                color: AppColors.textSecondary.withValues(alpha: 0.8),
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+              ),
+              filled: true,
+              fillColor: AppColors.surface.withValues(alpha: 0.76),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 20,
+                vertical: 16,
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(AppRadius.md),
+                borderSide: BorderSide(
+                  color: AppColors.textSecondary.withValues(alpha: 0.18),
+                ),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(AppRadius.md),
+                borderSide: const BorderSide(color: AppColors.blue, width: 1.4),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -123,28 +413,22 @@ class _GenderSelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.xs),
-      decoration: BoxDecoration(
-        color: AppColors.primary.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(AppRadius.md),
-      ),
-      child: Row(
-        children: [
-          _GenderOption(
-            label: 'Male',
-            icon: Icons.male_rounded,
-            isSelected: selectedGender == 'Male',
-            onTap: () => onChanged('Male'),
-          ),
-          _GenderOption(
-            label: 'Female',
-            icon: Icons.female_rounded,
-            isSelected: selectedGender == 'Female',
-            onTap: () => onChanged('Female'),
-          ),
-        ],
-      ),
+    return Row(
+      children: [
+        _GenderOption(
+          label: 'Female',
+          icon: Icons.woman_rounded,
+          isSelected: selectedGender == 'Female',
+          onTap: () => onChanged('Female'),
+        ),
+        const SizedBox(width: 10),
+        _GenderOption(
+          label: 'Male',
+          icon: Icons.man_rounded,
+          isSelected: selectedGender == 'Male',
+          onTap: () => onChanged('Male'),
+        ),
+      ],
     );
   }
 }
@@ -167,29 +451,36 @@ class _GenderOption extends StatelessWidget {
     return Expanded(
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(AppRadius.sm),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 180),
-          padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+          height: 58,
           decoration: BoxDecoration(
-            color: isSelected ? AppColors.surface : Colors.transparent,
-            borderRadius: BorderRadius.circular(AppRadius.sm),
+            color: isSelected
+                ? AppColors.sky.withValues(alpha: 0.14)
+                : AppColors.surface.withValues(alpha: 0.76),
+            borderRadius: BorderRadius.circular(AppRadius.md),
+            border: Border.all(
+              color: isSelected
+                  ? AppColors.sky
+                  : AppColors.textSecondary.withValues(alpha: 0.14),
+              width: isSelected ? 1.6 : 1,
+            ),
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Icon(
                 icon,
-                color: isSelected ? AppColors.primary : AppColors.textSecondary,
+                color: isSelected ? AppColors.blue : AppColors.textSecondary,
+                size: 22,
               ),
-              const SizedBox(width: AppSpacing.sm),
+              const SizedBox(width: 8),
               Text(
                 label,
                 style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                  color: isSelected
-                      ? AppColors.primary
-                      : AppColors.textSecondary,
-                  fontWeight: FontWeight.w700,
+                  color: isSelected ? AppColors.blue : AppColors.ink,
+                  fontWeight: FontWeight.w800,
                 ),
               ),
             ],

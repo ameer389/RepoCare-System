@@ -36,7 +36,7 @@ void main() {
     expect(find.text('STEP 1 OF 3'), findsOneWidget);
 
     await tapVisibleText('Continue');
-    expect(find.text('Step 2 of 3'), findsOneWidget);
+    expect(find.text('STEP 2 OF 3'), findsOneWidget);
 
     await tapVisibleText('Continue');
     expect(find.text('Step 3 of 3'), findsOneWidget);
