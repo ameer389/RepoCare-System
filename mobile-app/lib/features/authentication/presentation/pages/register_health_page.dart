@@ -2,11 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/app_radius.dart';
 import '../../../../core/widgets/app_button.dart';
-import '../../../../core/widgets/app_card.dart';
-import '../widgets/auth_header.dart';
-import '../widgets/auth_step_indicator.dart';
 import '../widgets/selectable_chip_group.dart';
 
 class RegisterHealthPage extends StatefulWidget {
@@ -19,6 +16,13 @@ class RegisterHealthPage extends StatefulWidget {
 class _RegisterHealthPageState extends State<RegisterHealthPage> {
   Set<String> _selectedConditions = {};
   Set<String> _selectedGoals = {};
+  final Set<String> _customConditions = {};
+  final Set<String> _customGoals = {};
+  final TextEditingController _customConditionController =
+      TextEditingController();
+  final TextEditingController _customGoalController = TextEditingController();
+  bool _showCustomConditionField = false;
+  bool _showCustomGoalField = false;
 
   static const _conditions = [
     'Diabetes',
@@ -37,74 +41,469 @@ class _RegisterHealthPageState extends State<RegisterHealthPage> {
   ];
 
   @override
+  void dispose() {
+    _customConditionController.dispose();
+    _customGoalController.dispose();
+    super.dispose();
+  }
+
+  void _addCustomCondition() {
+    final customCondition = _customConditionController.text.trim();
+    if (customCondition.isEmpty) {
+      return;
+    }
+
+    final selectableConditions = _conditions.where(
+      (condition) => condition != 'Other',
+    );
+    final normalizedCondition = customCondition.toLowerCase();
+    final existingCondition = [
+      ...selectableConditions,
+      ..._customConditions,
+    ].where((condition) => condition.toLowerCase() == normalizedCondition);
+
+    if (customCondition.toLowerCase() == 'other') {
+      _customConditionController.clear();
+      setState(() => _showCustomConditionField = false);
+      return;
+    }
+
+    final conditionToSelect = existingCondition.isEmpty
+        ? customCondition
+        : existingCondition.first;
+
+    setState(() {
+      if (existingCondition.isEmpty) {
+        _customConditions.add(customCondition);
+      }
+      _selectedConditions.add(conditionToSelect);
+      _customConditionController.clear();
+      _showCustomConditionField = false;
+    });
+  }
+
+  void _addCustomGoal() {
+    final customGoal = _customGoalController.text.trim();
+    if (customGoal.isEmpty) {
+      return;
+    }
+
+    final normalizedGoal = customGoal.toLowerCase();
+    final existingGoal = [
+      ..._goals,
+      ..._customGoals,
+    ].where((goal) => goal.toLowerCase() == normalizedGoal);
+    final goalToSelect = existingGoal.isEmpty ? customGoal : existingGoal.first;
+
+    setState(() {
+      if (existingGoal.isEmpty) {
+        _customGoals.add(customGoal);
+      }
+      _selectedGoals.add(goalToSelect);
+      _customGoalController.clear();
+      _showCustomGoalField = false;
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              AuthHeader(
-                title: 'Health info',
-                subtitle: 'This helps us personalize your future insights.',
-                onBack: () => context.go('/register/personal'),
-                trailing: const SizedBox(
-                  width: 150,
-                  child: AuthStepIndicator(currentStep: 3, totalSteps: 3),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final isCompact = constraints.maxHeight < 720;
+
+            return SingleChildScrollView(
+              padding: EdgeInsets.fromLTRB(24, isCompact ? 12 : 22, 24, 24),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  minHeight: constraints.maxHeight - (isCompact ? 12 : 22) - 24,
                 ),
-              ),
-              const SizedBox(height: AppSpacing.xl),
-              AppCard(
-                padding: const EdgeInsets.all(AppSpacing.lg),
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    _RegisterTopBar(
+                      onBack: () => context.go('/register/personal'),
+                    ),
+                    SizedBox(height: isCompact ? 20 : 24),
+                    const _StepProgress(),
+                    SizedBox(height: isCompact ? 18 : 24),
+                    const _InsightsCard(),
+                    SizedBox(height: isCompact ? 22 : 26),
                     Text(
                       'Health info',
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        color: AppColors.textPrimary,
-                        fontWeight: FontWeight.w700,
-                      ),
+                      style: Theme.of(context).textTheme.headlineSmall
+                          ?.copyWith(
+                            color: AppColors.ink,
+                            fontSize: 28,
+                            height: 1.1,
+                            fontWeight: FontWeight.w800,
+                          ),
                     ),
-                    const SizedBox(height: AppSpacing.xs),
+                    const SizedBox(height: 6),
                     Text(
-                      'This helps us personalize your future insights.',
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      'You can change these later.',
+                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                         color: AppColors.textSecondary,
+                        height: 1.3,
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
-                    const SizedBox(height: AppSpacing.lg),
-                    _SectionLabel(label: 'Chronic conditions'),
-                    const SizedBox(height: AppSpacing.sm),
+                    const SizedBox(height: 20),
+                    const _SectionTitle(
+                      title: 'Chronic conditions',
+                      subtitle: 'Select any that apply',
+                    ),
+                    const SizedBox(height: 12),
                     SelectableChipGroup(
-                      options: _conditions,
+                      options: [
+                        ..._conditions.where((condition) {
+                          return condition != 'Other';
+                        }),
+                        ..._customConditions,
+                        'Other',
+                      ],
                       selectedOptions: _selectedConditions,
+                      actionOptions: const {'Other'},
+                      onActionSelected: (_) {
+                        setState(() => _showCustomConditionField = true);
+                      },
                       onChanged: (values) {
                         setState(() => _selectedConditions = values);
                       },
                     ),
-                    const SizedBox(height: AppSpacing.lg),
-                    _SectionLabel(label: 'Health goals'),
-                    const SizedBox(height: AppSpacing.sm),
+                    if (_showCustomConditionField) ...[
+                      const SizedBox(height: 12),
+                      _CustomConditionInput(
+                        controller: _customConditionController,
+                        onAdd: _addCustomCondition,
+                      ),
+                    ],
+                    const SizedBox(height: 22),
+                    const _SectionTitle(
+                      title: 'Health goals',
+                      subtitle: 'What do you want to focus on?',
+                    ),
+                    const SizedBox(height: 12),
                     SelectableChipGroup(
-                      options: _goals,
+                      options: [..._goals, ..._customGoals, '+ Other'],
                       selectedOptions: _selectedGoals,
+                      actionOptions: const {'+ Other'},
+                      onActionSelected: (_) {
+                        setState(() => _showCustomGoalField = true);
+                      },
                       onChanged: (values) {
                         setState(() => _selectedGoals = values);
                       },
                     ),
+                    if (_showCustomGoalField) ...[
+                      const SizedBox(height: 12),
+                      _CustomGoalInput(
+                        controller: _customGoalController,
+                        onAdd: _addCustomGoal,
+                      ),
+                    ],
+                    SizedBox(height: isCompact ? 24 : 30),
+                    AppButton(
+                      label: 'Continue',
+                      icon: Icons.arrow_forward_rounded,
+                      iconPosition: AppButtonIconPosition.trailing,
+                      onPressed: () => context.go('/consent'),
+                    ),
                   ],
                 ),
               ),
-              const SizedBox(height: AppSpacing.xl),
-              AppButton(
-                label: 'Continue',
-                icon: Icons.arrow_forward_rounded,
-                onPressed: () => context.go('/consent'),
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+class _CustomConditionInput extends StatelessWidget {
+  const _CustomConditionInput({required this.controller, required this.onAdd});
+
+  final TextEditingController controller;
+  final VoidCallback onAdd;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+          child: SizedBox(
+            height: 48,
+            child: TextField(
+              controller: controller,
+              textInputAction: TextInputAction.done,
+              onSubmitted: (_) => onAdd(),
+              style: const TextStyle(
+                color: AppColors.ink,
+                fontSize: 15,
+                fontWeight: FontWeight.w500,
               ),
-            ],
+              decoration: InputDecoration(
+                hintText: 'Add your condition',
+                hintStyle: TextStyle(
+                  color: AppColors.ink.withValues(alpha: 0.46),
+                  fontWeight: FontWeight.w500,
+                ),
+                filled: true,
+                fillColor: AppColors.surface.withValues(alpha: 0.78),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 12,
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(AppRadius.md),
+                  borderSide: BorderSide(
+                    color: AppColors.textSecondary.withValues(alpha: 0.16),
+                  ),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(AppRadius.md),
+                  borderSide: const BorderSide(
+                    color: AppColors.blue,
+                    width: 1.4,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 10),
+        SizedBox(
+          width: 48,
+          height: 48,
+          child: IconButton.filled(
+            tooltip: 'Add condition',
+            onPressed: onAdd,
+            style: IconButton.styleFrom(
+              backgroundColor: AppColors.blue,
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(AppRadius.md),
+              ),
+            ),
+            icon: const Icon(Icons.add_rounded),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _CustomGoalInput extends StatelessWidget {
+  const _CustomGoalInput({required this.controller, required this.onAdd});
+
+  final TextEditingController controller;
+  final VoidCallback onAdd;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+          child: SizedBox(
+            height: 48,
+            child: TextField(
+              controller: controller,
+              textInputAction: TextInputAction.done,
+              onSubmitted: (_) => onAdd(),
+              style: const TextStyle(
+                color: AppColors.ink,
+                fontSize: 15,
+                fontWeight: FontWeight.w500,
+              ),
+              decoration: InputDecoration(
+                hintText: 'Add your health goal',
+                hintStyle: TextStyle(
+                  color: AppColors.ink.withValues(alpha: 0.46),
+                  fontWeight: FontWeight.w500,
+                ),
+                filled: true,
+                fillColor: AppColors.surface.withValues(alpha: 0.78),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 12,
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(AppRadius.md),
+                  borderSide: BorderSide(
+                    color: AppColors.textSecondary.withValues(alpha: 0.16),
+                  ),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(AppRadius.md),
+                  borderSide: const BorderSide(
+                    color: AppColors.blue,
+                    width: 1.4,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 10),
+        SizedBox(
+          width: 48,
+          height: 48,
+          child: IconButton.filled(
+            tooltip: 'Add goal',
+            onPressed: onAdd,
+            style: IconButton.styleFrom(
+              backgroundColor: AppColors.blue,
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(AppRadius.md),
+              ),
+            ),
+            icon: const Icon(Icons.add_rounded),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _RegisterTopBar extends StatelessWidget {
+  const _RegisterTopBar({required this.onBack});
+
+  final VoidCallback onBack;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        IconButton(
+          tooltip: 'Back',
+          onPressed: onBack,
+          icon: const Icon(Icons.arrow_back_ios_new_rounded),
+          color: AppColors.ink,
+          iconSize: 20,
+          padding: EdgeInsets.zero,
+          constraints: const BoxConstraints.tightFor(width: 40, height: 40),
+        ),
+        const SizedBox(width: 4),
+        Text(
+          'STEP 3 OF 3',
+          style: Theme.of(context).textTheme.labelLarge?.copyWith(
+            color: AppColors.textSecondary,
+            fontWeight: FontWeight.w800,
+            letterSpacing: 0,
+          ),
+        ),
+        const Spacer(),
+        Image.asset(
+          'assets/images/repocare_app_icon.png',
+          width: 34,
+          height: 34,
+          fit: BoxFit.contain,
+        ),
+      ],
+    );
+  }
+}
+
+class _StepProgress extends StatelessWidget {
+  const _StepProgress();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Row(
+      children: [
+        Expanded(
+          child: _StepNode(number: '1', label: 'Account', isCompleted: true),
+        ),
+        _StepLine(isActive: true),
+        Expanded(
+          child: _StepNode(number: '2', label: 'Profile', isCompleted: true),
+        ),
+        _StepLine(isActive: true),
+        Expanded(
+          child: _StepNode(number: '3', label: 'Health', isActive: true),
+        ),
+      ],
+    );
+  }
+}
+
+class _StepNode extends StatelessWidget {
+  const _StepNode({
+    required this.number,
+    required this.label,
+    this.isActive = false,
+    this.isCompleted = false,
+  });
+
+  final String number;
+  final String label;
+  final bool isActive;
+  final bool isCompleted;
+
+  @override
+  Widget build(BuildContext context) {
+    final highlighted = isActive || isCompleted;
+
+    return Column(
+      children: [
+        Container(
+          width: 40,
+          height: 40,
+          decoration: BoxDecoration(
+            color: highlighted ? AppColors.blue : AppColors.surface,
+            shape: BoxShape.circle,
+            border: Border.all(
+              color: highlighted
+                  ? AppColors.blue.withValues(alpha: 0.22)
+                  : AppColors.textSecondary.withValues(alpha: 0.16),
+              width: isActive ? 5 : 2,
+            ),
+          ),
+          alignment: Alignment.center,
+          child: isCompleted
+              ? const Icon(Icons.check_rounded, color: Colors.white, size: 20)
+              : Text(
+                  number,
+                  style: TextStyle(
+                    color: highlighted ? Colors.white : AppColors.textSecondary,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          label,
+          style: Theme.of(context).textTheme.labelMedium?.copyWith(
+            color: highlighted ? AppColors.blue : AppColors.textSecondary,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _StepLine extends StatelessWidget {
+  const _StepLine({required this.isActive});
+
+  final bool isActive;
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 24),
+        child: Container(
+          height: 3,
+          decoration: BoxDecoration(
+            color: isActive
+                ? AppColors.blue
+                : AppColors.textSecondary.withValues(alpha: 0.14),
+            borderRadius: BorderRadius.circular(999),
           ),
         ),
       ),
@@ -112,19 +511,104 @@ class _RegisterHealthPageState extends State<RegisterHealthPage> {
   }
 }
 
-class _SectionLabel extends StatelessWidget {
-  const _SectionLabel({required this.label});
-
-  final String label;
+class _InsightsCard extends StatelessWidget {
+  const _InsightsCard();
 
   @override
   Widget build(BuildContext context) {
-    return Text(
-      label,
-      style: Theme.of(context).textTheme.labelLarge?.copyWith(
-        color: AppColors.textPrimary,
-        fontWeight: FontWeight.w700,
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: AppColors.surface.withValues(alpha: 0.82),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        border: Border.all(color: AppColors.sky.withValues(alpha: 0.12)),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.deep.withValues(alpha: 0.05),
+            blurRadius: 26,
+            offset: const Offset(0, 14),
+          ),
+        ],
       ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Container(
+            width: 54,
+            height: 54,
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(AppRadius.md),
+            ),
+            child: const Icon(
+              Icons.favorite_border_rounded,
+              color: AppColors.blue,
+              size: 28,
+            ),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Personalize your insights',
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    color: AppColors.ink,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  'We tune AI explanations and alerts to what matters to you.',
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: AppColors.textSecondary,
+                    height: 1.25,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Icon(
+            Icons.auto_awesome_rounded,
+            color: AppColors.sky.withValues(alpha: 0.76),
+            size: 18,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle({required this.title, required this.subtitle});
+
+  final String title;
+  final String subtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title,
+          style: Theme.of(context).textTheme.titleSmall?.copyWith(
+            color: AppColors.ink,
+            fontSize: 16,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          subtitle,
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+            color: AppColors.textSecondary.withValues(alpha: 0.76),
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ],
     );
   }
 }
