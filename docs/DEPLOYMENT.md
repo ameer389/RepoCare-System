@@ -126,7 +126,7 @@ The existing Firebase Admin ADC mechanism uses `GOOGLE_APPLICATION_CREDENTIALS` 
 
 ## Environment Variables
 
-Required:
+Required for Firebase Admin:
 
 ```text
 GOOGLE_APPLICATION_CREDENTIALS=/etc/secrets/firebase-service-account.json
@@ -144,7 +144,24 @@ Optional:
 SPRING_PROFILES_ACTIVE
 ```
 
-No current backend deployment variable is required for Medical Reports, AI providers, OCR, or Hardware secrets.
+Required when the Anthropic-backed generation provider is enabled:
+
+```text
+ANTHROPIC_API_KEY
+```
+
+Required when the RAG embedding implementation is enabled:
+
+```text
+GEMINI_API_KEY
+```
+
+Rules:
+
+- Provider keys must be configured through Render secret/environment variable mechanisms.
+- Provider keys must never be committed, logged, returned by APIs, or sent to Flutter.
+- Gemini is documented only as the embedding provider for Mayo semantic retrieval, not as the AI Chat answer-generation provider.
+- Claude/generation remains behind the shared `AiProvider` abstraction.
 
 ## Health Check
 

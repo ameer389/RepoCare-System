@@ -355,6 +355,7 @@ gateways
 sensorReadings
 healthAlerts
 chatSessions
+mayoKnowledgeChunks
 healthSummary
 ```
 
@@ -362,6 +363,7 @@ Rules:
 
 - Use camelCase collection names.
 - Do not use snake_case collection names.
+- `mayoKnowledgeChunks` is system-owned shared Mayo knowledge for backend RAG retrieval, not user-owned health data.
 - Do not expose Firestore document structures through public APIs.
 - Flutter must never access Firestore directly.
 - Hardware must never write directly to Firestore.

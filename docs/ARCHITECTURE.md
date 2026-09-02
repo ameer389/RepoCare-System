@@ -300,6 +300,31 @@ The AI layer may support:
 
 AI modules consume processed context, not raw reports, raw sensor packets, raw Firestore documents, or Firebase Storage paths.
 
+AI Chat uses Hybrid RAG:
+
+- Personal RepoCare data uses deterministic backend retrieval through approved services and repositories.
+- Mayo Clinic Laboratories knowledge uses semantic vector retrieval through a backend-owned knowledge repository.
+
+Personal structured health data must not be embedded into the Mayo knowledge index. Mayo RAG supports explanation and contextual knowledge only; it does not replace deterministic Medical Reports parsing, reference resolution, comparator-aware value handling, or `LOW`/`NORMAL`/`HIGH` flag calculation.
+
+Generation and embeddings are separate responsibilities:
+
+```text
+AI Chat
+    ->
+AiProvider
+    ->
+configured generation provider
+
+RAG
+    ->
+EmbeddingProvider
+    ->
+Gemini embedding implementation
+```
+
+AI Chat must reuse the shared `AiProvider` abstraction. Provider-specific generation behavior remains behind that layer.
+
 Expected AI Chat flow:
 
 ```text

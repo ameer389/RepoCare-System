@@ -166,6 +166,15 @@ The AI provider should receive only the minimum context needed to answer the use
 
 The AI provider must not receive raw database records or sensitive internal data.
 
+AI Chat v1 uses Hybrid RAG:
+
+- Personal RepoCare data uses deterministic backend retrieval from approved processed sources.
+- Mayo Clinic Laboratories knowledge uses semantic vector retrieval through backend-owned Firestore Vector Search.
+
+Personal health data must not be stored in the Mayo vector knowledge index.
+
+Mayo RAG supports explanation and contextual knowledge. It does not replace Medical Reports as the source of truth for biomarker identity, value, comparator, unit, reference evidence, panel detection, or `LOW`/`NORMAL`/`HIGH` flags.
+
 Expected backend flow:
 
 ```text
@@ -539,3 +548,9 @@ Future improvements may include:
 - AI response quality checks.
 - More advanced RAG retrieval.
 - OpenAPI-generated AI Chat contracts.
+
+The detailed Phase 0 implementation architecture is recorded in:
+
+```text
+docs/AI_CHAT_RAG_IMPLEMENTATION.md
+```

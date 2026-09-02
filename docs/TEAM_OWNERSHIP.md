@@ -284,6 +284,10 @@ The AI Team may choose:
 
 These choices must stay within RepoCare architecture, existing contracts, and backend-controlled data boundaries.
 
+For Faisal's AI Chat + RAG work, the agreed v1 direction is Hybrid RAG: deterministic backend retrieval for personal RepoCare data and semantic vector retrieval for Mayo Clinic Laboratories knowledge. Faisal owns `RetrievalManager`, context selection, Mayo RAG, bounded conversation history, and AI Chat context references. The shared `AiProvider` and provider infrastructure remain Osama-owned/shared and must be reused rather than duplicated.
+
+Phase 0 Firebase/RAG documentation additions were agreed with Amir for Faisal's feature branch. They do not alter public API endpoints, request DTOs, response DTOs, public enum values, existing ContextType values, Medical Reports contracts, or current API behavior.
+
 ---
 
 ## AI Chat Package Boundary
