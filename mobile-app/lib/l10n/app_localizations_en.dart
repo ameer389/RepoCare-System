@@ -1,0 +1,296 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for English (`en`).
+class AppLocalizationsEn extends AppLocalizations {
+  AppLocalizationsEn([String locale = 'en']) : super(locale);
+
+  @override
+  String get appTitle => 'RepoCare';
+
+  @override
+  String get backTooltip => 'Back';
+
+  @override
+  String get repoCareBrand => 'repoCare';
+
+  @override
+  String get smartHealthcare => 'Smart healthcare';
+
+  @override
+  String get splashAiHealthBadge => 'AI Health';
+
+  @override
+  String get splashTitleYourHealth => 'Your health\n';
+
+  @override
+  String get splashTitleIntelligently => 'intelligently\n';
+
+  @override
+  String get splashTitleUnderstood => 'understood';
+
+  @override
+  String get splashDescription =>
+      'Lab reports, sensor data, and AI insights - all in one secure space.';
+
+  @override
+  String get getStarted => 'Get started';
+
+  @override
+  String get alreadyHaveAccount => 'I already have an account';
+
+  @override
+  String get splashDisclaimer =>
+      'repoCare provides educational information, not medical diagnosis. Always consult a clinician.';
+
+  @override
+  String get heartRate => 'Heart rate';
+
+  @override
+  String get beatsPerMinute => 'bpm';
+
+  @override
+  String get sensorLive => 'Sensor live';
+
+  @override
+  String get loginWelcomeBack => 'Welcome back';
+
+  @override
+  String get loginSubtitle => 'Let\'s check in on your health.';
+
+  @override
+  String get email => 'Email';
+
+  @override
+  String get emailHint => 'ahmed@example.com';
+
+  @override
+  String get password => 'Password';
+
+  @override
+  String get passwordHint => 'Enter your password';
+
+  @override
+  String get forgotPassword => 'Forgot password?';
+
+  @override
+  String get loginButton => 'Log in';
+
+  @override
+  String get newHere => 'New here?';
+
+  @override
+  String get createAccount => 'Create account';
+
+  @override
+  String get continueButton => 'Continue';
+
+  @override
+  String registerStepLabel(int currentStep, int totalSteps) {
+    return 'STEP $currentStep OF $totalSteps';
+  }
+
+  @override
+  String authStepLabel(int currentStep, int totalSteps) {
+    return 'Step $currentStep of $totalSteps';
+  }
+
+  @override
+  String get stepAccount => 'Account';
+
+  @override
+  String get stepProfile => 'Profile';
+
+  @override
+  String get stepHealth => 'Health';
+
+  @override
+  String get registerAccountTitle => 'Account info';
+
+  @override
+  String get registerAccountSubtitle => 'Start with the basics.';
+
+  @override
+  String get fullName => 'Full name';
+
+  @override
+  String get fullNameHint => 'Ahmed';
+
+  @override
+  String get passwordMinHint => 'At least 8 characters';
+
+  @override
+  String get confirmPassword => 'Confirm password';
+
+  @override
+  String get confirmPasswordHint => 'Re-enter your password';
+
+  @override
+  String get secureAccountTitle => 'Secure account';
+
+  @override
+  String get secureAccountDescription =>
+      'Encrypted at rest and in transit. You\'re in control.';
+
+  @override
+  String get registerPersonalTitle => 'Personal info';
+
+  @override
+  String get registerPersonalSubtitle => 'Helps us personalize your insights.';
+
+  @override
+  String get age => 'Age';
+
+  @override
+  String get ageHint => 'Enter the age';
+
+  @override
+  String get yearsUnit => 'yrs';
+
+  @override
+  String get height => 'Height';
+
+  @override
+  String get heightHint => 'Enter the height';
+
+  @override
+  String get centimetersUnit => 'cm';
+
+  @override
+  String get weight => 'Weight';
+
+  @override
+  String get weightHint => 'Enter the weight';
+
+  @override
+  String get kilogramsUnit => 'kg';
+
+  @override
+  String get gender => 'Gender';
+
+  @override
+  String get female => 'Female';
+
+  @override
+  String get male => 'Male';
+
+  @override
+  String get healthProfileTitle => 'Your health profile';
+
+  @override
+  String get healthProfileDescription =>
+      'We\'ll calibrate ranges and insights to your body.';
+
+  @override
+  String get registerHealthTitle => 'Health info';
+
+  @override
+  String get registerHealthSubtitle => 'You can change these later.';
+
+  @override
+  String get chronicConditions => 'Chronic conditions';
+
+  @override
+  String get selectAnyThatApply => 'Select any that apply';
+
+  @override
+  String get conditionDiabetes => 'Diabetes';
+
+  @override
+  String get conditionHypertension => 'Hypertension';
+
+  @override
+  String get conditionHeartDisease => 'Heart Disease';
+
+  @override
+  String get conditionKidneyDisease => 'Kidney Disease';
+
+  @override
+  String get conditionThyroidDisorder => 'Thyroid Disorder';
+
+  @override
+  String get conditionOther => 'Other';
+
+  @override
+  String get healthGoals => 'Health goals';
+
+  @override
+  String get healthGoalsSubtitle => 'What do you want to focus on?';
+
+  @override
+  String get goalControlBloodSugar => 'Control Blood Sugar';
+
+  @override
+  String get goalImproveHeartHealth => 'Improve Heart Health';
+
+  @override
+  String get goalMonitorVitalSigns => 'Monitor Vital Signs';
+
+  @override
+  String get goalUnderstandMedicalReports => 'Understand Medical Reports';
+
+  @override
+  String get goalAddOther => '+ Other';
+
+  @override
+  String get addConditionHint => 'Add your condition';
+
+  @override
+  String get addConditionTooltip => 'Add condition';
+
+  @override
+  String get addGoalHint => 'Add your health goal';
+
+  @override
+  String get addGoalTooltip => 'Add goal';
+
+  @override
+  String get insightsCardTitle => 'Personalize your insights';
+
+  @override
+  String get insightsCardDescription =>
+      'We tune AI explanations and alerts to what matters to you.';
+
+  @override
+  String get consentTitle => 'Your data, your control';
+
+  @override
+  String get consentDescription =>
+      'RepoCare securely processes your reports, sensor readings, and AI conversations. Your control and privacy come first.';
+
+  @override
+  String get processHealthData => 'Process health data';
+
+  @override
+  String get requiredLabel => 'Required';
+
+  @override
+  String get processHealthDataDescription =>
+      'Required to analyze reports, summarize readings, and generate insights.';
+
+  @override
+  String get processHealthDataError =>
+      'Please enable Process health data to continue.';
+
+  @override
+  String get shareWithCareTeam => 'Share with care team';
+
+  @override
+  String get optionalLabel => 'Optional';
+
+  @override
+  String get shareWithCareTeamDescription =>
+      'Allow future sharing with care providers you choose.';
+
+  @override
+  String get readPrivacyPolicy => 'Read full Privacy Policy';
+
+  @override
+  String get agreeContinue => 'I agree, continue';
+
+  @override
+  String get aiShortLabel => 'AI';
+}

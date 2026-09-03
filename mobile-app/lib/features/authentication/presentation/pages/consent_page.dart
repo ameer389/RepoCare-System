@@ -5,6 +5,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/app_button.dart';
+import '../../../../l10n/app_localizations.dart';
 import '../widgets/consent_option_card.dart';
 
 class ConsentPage extends StatefulWidget {
@@ -30,6 +31,8 @@ class _ConsentPageState extends State<ConsentPage> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
@@ -39,13 +42,17 @@ class _ConsentPageState extends State<ConsentPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               IconButton(
-                tooltip: 'Back',
+                tooltip: l10n.backTooltip,
                 onPressed: () => context.go('/register/health'),
-                icon: const Icon(Icons.arrow_back_rounded),
+                icon: Icon(
+                  Directionality.of(context) == TextDirection.rtl
+                      ? Icons.arrow_forward_rounded
+                      : Icons.arrow_back_rounded,
+                ),
               ),
               const SizedBox(height: AppSpacing.md),
               Text(
-                'Your data, your control',
+                l10n.consentTitle,
                 style: AppTextStyles.pageTitle.copyWith(
                   fontSize: 28,
                   height: 1.16,
@@ -53,15 +60,14 @@ class _ConsentPageState extends State<ConsentPage> {
               ),
               const SizedBox(height: AppSpacing.md),
               Text(
-                'RepoCare securely processes your reports, sensor readings, and AI conversations. Your control and privacy come first.',
+                l10n.consentDescription,
                 style: AppTextStyles.body.copyWith(height: 1.45),
               ),
               const SizedBox(height: AppSpacing.xl),
               ConsentOptionCard(
-                title: 'Process health data',
-                label: 'Required',
-                description:
-                    'Required to analyze reports, summarize readings, and generate insights.',
+                title: l10n.processHealthData,
+                label: l10n.requiredLabel,
+                description: l10n.processHealthDataDescription,
                 value: _processHealthData,
                 onChanged: (value) {
                   setState(() {
@@ -75,7 +81,7 @@ class _ConsentPageState extends State<ConsentPage> {
               if (_showProcessHealthDataError) ...[
                 const SizedBox(height: AppSpacing.sm),
                 Text(
-                  'Please enable Process health data to continue.',
+                  l10n.processHealthDataError,
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     color: AppColors.error,
                     fontWeight: FontWeight.w600,
@@ -84,10 +90,9 @@ class _ConsentPageState extends State<ConsentPage> {
               ],
               const SizedBox(height: AppSpacing.md),
               ConsentOptionCard(
-                title: 'Share with care team',
-                label: 'Optional',
-                description:
-                    'Allow future sharing with care providers you choose.',
+                title: l10n.shareWithCareTeam,
+                label: l10n.optionalLabel,
+                description: l10n.shareWithCareTeamDescription,
                 value: _shareWithCareTeam,
                 onChanged: (value) {
                   setState(() => _shareWithCareTeam = value);
@@ -98,11 +103,11 @@ class _ConsentPageState extends State<ConsentPage> {
                 onPressed: () {
                   // TODO: Open full privacy policy when policy routing exists.
                 },
-                child: const Text('Read full Privacy Policy'),
+                child: Text(l10n.readPrivacyPolicy),
               ),
               const SizedBox(height: AppSpacing.lg),
               AppButton(
-                label: 'I agree, continue',
+                label: l10n.agreeContinue,
                 icon: Icons.check_rounded,
                 onPressed: _continueToDashboard,
               ),

@@ -82,12 +82,14 @@ class _ButtonLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final resolvedIcon = _resolveDirectionalIcon(context);
+
     if (icon == null) {
       return Text(label);
     }
 
     final children = [
-      Icon(icon, size: 20),
+      Icon(resolvedIcon, size: 20),
       const SizedBox(width: 8),
       Flexible(child: Text(label, overflow: TextOverflow.ellipsis)),
     ];
@@ -99,5 +101,19 @@ class _ButtonLabel extends StatelessWidget {
           ? children
           : children.reversed.toList(),
     );
+  }
+
+  IconData? _resolveDirectionalIcon(BuildContext context) {
+    if (Directionality.of(context) != TextDirection.rtl) {
+      return icon;
+    }
+
+    return switch (icon) {
+      Icons.arrow_forward_rounded => Icons.arrow_back_rounded,
+      Icons.arrow_back_rounded => Icons.arrow_forward_rounded,
+      Icons.arrow_back_ios_new_rounded => Icons.arrow_forward_ios_rounded,
+      Icons.arrow_forward_ios_rounded => Icons.arrow_back_ios_new_rounded,
+      _ => icon,
+    };
   }
 }

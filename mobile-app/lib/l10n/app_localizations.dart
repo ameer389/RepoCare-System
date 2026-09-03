@@ -1,0 +1,680 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations_ar.dart';
+import 'app_localizations_en.dart';
+
+// ignore_for_file: type=lint
+
+/// Callers can lookup localized strings with an instance of AppLocalizations
+/// returned by `AppLocalizations.of(context)`.
+///
+/// Applications need to include `AppLocalizations.delegate()` in their app's
+/// `localizationDelegates` list, and the locales they support in the app's
+/// `supportedLocales` list. For example:
+///
+/// ```dart
+/// import 'l10n/app_localizations.dart';
+///
+/// return MaterialApp(
+///   localizationsDelegates: AppLocalizations.localizationsDelegates,
+///   supportedLocales: AppLocalizations.supportedLocales,
+///   home: MyApplicationHome(),
+/// );
+/// ```
+///
+/// ## Update pubspec.yaml
+///
+/// Please make sure to update your pubspec.yaml to include the following
+/// packages:
+///
+/// ```yaml
+/// dependencies:
+///   # Internationalization support.
+///   flutter_localizations:
+///     sdk: flutter
+///   intl: any # Use the pinned version from flutter_localizations
+///
+///   # Rest of dependencies
+/// ```
+///
+/// ## iOS Applications
+///
+/// iOS applications define key application metadata, including supported
+/// locales, in an Info.plist file that is built into the application bundle.
+/// To configure the locales supported by your app, you’ll need to edit this
+/// file.
+///
+/// First, open your project’s ios/Runner.xcworkspace Xcode workspace file.
+/// Then, in the Project Navigator, open the Info.plist file under the Runner
+/// project’s Runner folder.
+///
+/// Next, select the Information Property List item, select Add Item from the
+/// Editor menu, then select Localizations from the pop-up menu.
+///
+/// Select and expand the newly-created Localizations item then, for each
+/// locale your application supports, add a new item and select the locale
+/// you wish to add from the pop-up menu in the Value field. This list should
+/// be consistent with the languages listed in the AppLocalizations.supportedLocales
+/// property.
+abstract class AppLocalizations {
+  AppLocalizations(String locale)
+    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+
+  final String localeName;
+
+  static AppLocalizations of(BuildContext context) {
+    return Localizations.of<AppLocalizations>(context, AppLocalizations)!;
+  }
+
+  static const LocalizationsDelegate<AppLocalizations> delegate =
+      _AppLocalizationsDelegate();
+
+  /// A list of this localizations delegate along with the default localizations
+  /// delegates.
+  ///
+  /// Returns a list of localizations delegates containing this delegate along with
+  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
+  /// and GlobalWidgetsLocalizations.delegate.
+  ///
+  /// Additional delegates can be added by appending to this list in
+  /// MaterialApp. This list does not have to be used at all if a custom list
+  /// of delegates is preferred or required.
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
+      <LocalizationsDelegate<dynamic>>[
+        delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+      ];
+
+  /// A list of this localizations delegate's supported locales.
+  static const List<Locale> supportedLocales = <Locale>[
+    Locale('ar'),
+    Locale('en'),
+  ];
+
+  /// No description provided for @appTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'RepoCare'**
+  String get appTitle;
+
+  /// No description provided for @backTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get backTooltip;
+
+  /// No description provided for @repoCareBrand.
+  ///
+  /// In en, this message translates to:
+  /// **'repoCare'**
+  String get repoCareBrand;
+
+  /// No description provided for @smartHealthcare.
+  ///
+  /// In en, this message translates to:
+  /// **'Smart healthcare'**
+  String get smartHealthcare;
+
+  /// No description provided for @splashAiHealthBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'AI Health'**
+  String get splashAiHealthBadge;
+
+  /// No description provided for @splashTitleYourHealth.
+  ///
+  /// In en, this message translates to:
+  /// **'Your health\n'**
+  String get splashTitleYourHealth;
+
+  /// No description provided for @splashTitleIntelligently.
+  ///
+  /// In en, this message translates to:
+  /// **'intelligently\n'**
+  String get splashTitleIntelligently;
+
+  /// No description provided for @splashTitleUnderstood.
+  ///
+  /// In en, this message translates to:
+  /// **'understood'**
+  String get splashTitleUnderstood;
+
+  /// No description provided for @splashDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Lab reports, sensor data, and AI insights - all in one secure space.'**
+  String get splashDescription;
+
+  /// No description provided for @getStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'Get started'**
+  String get getStarted;
+
+  /// No description provided for @alreadyHaveAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'I already have an account'**
+  String get alreadyHaveAccount;
+
+  /// No description provided for @splashDisclaimer.
+  ///
+  /// In en, this message translates to:
+  /// **'repoCare provides educational information, not medical diagnosis. Always consult a clinician.'**
+  String get splashDisclaimer;
+
+  /// No description provided for @heartRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Heart rate'**
+  String get heartRate;
+
+  /// No description provided for @beatsPerMinute.
+  ///
+  /// In en, this message translates to:
+  /// **'bpm'**
+  String get beatsPerMinute;
+
+  /// No description provided for @sensorLive.
+  ///
+  /// In en, this message translates to:
+  /// **'Sensor live'**
+  String get sensorLive;
+
+  /// No description provided for @loginWelcomeBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome back'**
+  String get loginWelcomeBack;
+
+  /// No description provided for @loginSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Let\'s check in on your health.'**
+  String get loginSubtitle;
+
+  /// No description provided for @email.
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get email;
+
+  /// No description provided for @emailHint.
+  ///
+  /// In en, this message translates to:
+  /// **'ahmed@example.com'**
+  String get emailHint;
+
+  /// No description provided for @password.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get password;
+
+  /// No description provided for @passwordHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your password'**
+  String get passwordHint;
+
+  /// No description provided for @forgotPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Forgot password?'**
+  String get forgotPassword;
+
+  /// No description provided for @loginButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Log in'**
+  String get loginButton;
+
+  /// No description provided for @newHere.
+  ///
+  /// In en, this message translates to:
+  /// **'New here?'**
+  String get newHere;
+
+  /// No description provided for @createAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Create account'**
+  String get createAccount;
+
+  /// No description provided for @continueButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get continueButton;
+
+  /// No description provided for @registerStepLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'STEP {currentStep} OF {totalSteps}'**
+  String registerStepLabel(int currentStep, int totalSteps);
+
+  /// No description provided for @authStepLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Step {currentStep} of {totalSteps}'**
+  String authStepLabel(int currentStep, int totalSteps);
+
+  /// No description provided for @stepAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get stepAccount;
+
+  /// No description provided for @stepProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile'**
+  String get stepProfile;
+
+  /// No description provided for @stepHealth.
+  ///
+  /// In en, this message translates to:
+  /// **'Health'**
+  String get stepHealth;
+
+  /// No description provided for @registerAccountTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Account info'**
+  String get registerAccountTitle;
+
+  /// No description provided for @registerAccountSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Start with the basics.'**
+  String get registerAccountSubtitle;
+
+  /// No description provided for @fullName.
+  ///
+  /// In en, this message translates to:
+  /// **'Full name'**
+  String get fullName;
+
+  /// No description provided for @fullNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Ahmed'**
+  String get fullNameHint;
+
+  /// No description provided for @passwordMinHint.
+  ///
+  /// In en, this message translates to:
+  /// **'At least 8 characters'**
+  String get passwordMinHint;
+
+  /// No description provided for @confirmPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm password'**
+  String get confirmPassword;
+
+  /// No description provided for @confirmPasswordHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Re-enter your password'**
+  String get confirmPasswordHint;
+
+  /// No description provided for @secureAccountTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Secure account'**
+  String get secureAccountTitle;
+
+  /// No description provided for @secureAccountDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Encrypted at rest and in transit. You\'re in control.'**
+  String get secureAccountDescription;
+
+  /// No description provided for @registerPersonalTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Personal info'**
+  String get registerPersonalTitle;
+
+  /// No description provided for @registerPersonalSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Helps us personalize your insights.'**
+  String get registerPersonalSubtitle;
+
+  /// No description provided for @age.
+  ///
+  /// In en, this message translates to:
+  /// **'Age'**
+  String get age;
+
+  /// No description provided for @ageHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the age'**
+  String get ageHint;
+
+  /// No description provided for @yearsUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'yrs'**
+  String get yearsUnit;
+
+  /// No description provided for @height.
+  ///
+  /// In en, this message translates to:
+  /// **'Height'**
+  String get height;
+
+  /// No description provided for @heightHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the height'**
+  String get heightHint;
+
+  /// No description provided for @centimetersUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'cm'**
+  String get centimetersUnit;
+
+  /// No description provided for @weight.
+  ///
+  /// In en, this message translates to:
+  /// **'Weight'**
+  String get weight;
+
+  /// No description provided for @weightHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the weight'**
+  String get weightHint;
+
+  /// No description provided for @kilogramsUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'kg'**
+  String get kilogramsUnit;
+
+  /// No description provided for @gender.
+  ///
+  /// In en, this message translates to:
+  /// **'Gender'**
+  String get gender;
+
+  /// No description provided for @female.
+  ///
+  /// In en, this message translates to:
+  /// **'Female'**
+  String get female;
+
+  /// No description provided for @male.
+  ///
+  /// In en, this message translates to:
+  /// **'Male'**
+  String get male;
+
+  /// No description provided for @healthProfileTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your health profile'**
+  String get healthProfileTitle;
+
+  /// No description provided for @healthProfileDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'We\'ll calibrate ranges and insights to your body.'**
+  String get healthProfileDescription;
+
+  /// No description provided for @registerHealthTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Health info'**
+  String get registerHealthTitle;
+
+  /// No description provided for @registerHealthSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You can change these later.'**
+  String get registerHealthSubtitle;
+
+  /// No description provided for @chronicConditions.
+  ///
+  /// In en, this message translates to:
+  /// **'Chronic conditions'**
+  String get chronicConditions;
+
+  /// No description provided for @selectAnyThatApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Select any that apply'**
+  String get selectAnyThatApply;
+
+  /// No description provided for @conditionDiabetes.
+  ///
+  /// In en, this message translates to:
+  /// **'Diabetes'**
+  String get conditionDiabetes;
+
+  /// No description provided for @conditionHypertension.
+  ///
+  /// In en, this message translates to:
+  /// **'Hypertension'**
+  String get conditionHypertension;
+
+  /// No description provided for @conditionHeartDisease.
+  ///
+  /// In en, this message translates to:
+  /// **'Heart Disease'**
+  String get conditionHeartDisease;
+
+  /// No description provided for @conditionKidneyDisease.
+  ///
+  /// In en, this message translates to:
+  /// **'Kidney Disease'**
+  String get conditionKidneyDisease;
+
+  /// No description provided for @conditionThyroidDisorder.
+  ///
+  /// In en, this message translates to:
+  /// **'Thyroid Disorder'**
+  String get conditionThyroidDisorder;
+
+  /// No description provided for @conditionOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get conditionOther;
+
+  /// No description provided for @healthGoals.
+  ///
+  /// In en, this message translates to:
+  /// **'Health goals'**
+  String get healthGoals;
+
+  /// No description provided for @healthGoalsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What do you want to focus on?'**
+  String get healthGoalsSubtitle;
+
+  /// No description provided for @goalControlBloodSugar.
+  ///
+  /// In en, this message translates to:
+  /// **'Control Blood Sugar'**
+  String get goalControlBloodSugar;
+
+  /// No description provided for @goalImproveHeartHealth.
+  ///
+  /// In en, this message translates to:
+  /// **'Improve Heart Health'**
+  String get goalImproveHeartHealth;
+
+  /// No description provided for @goalMonitorVitalSigns.
+  ///
+  /// In en, this message translates to:
+  /// **'Monitor Vital Signs'**
+  String get goalMonitorVitalSigns;
+
+  /// No description provided for @goalUnderstandMedicalReports.
+  ///
+  /// In en, this message translates to:
+  /// **'Understand Medical Reports'**
+  String get goalUnderstandMedicalReports;
+
+  /// No description provided for @goalAddOther.
+  ///
+  /// In en, this message translates to:
+  /// **'+ Other'**
+  String get goalAddOther;
+
+  /// No description provided for @addConditionHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Add your condition'**
+  String get addConditionHint;
+
+  /// No description provided for @addConditionTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Add condition'**
+  String get addConditionTooltip;
+
+  /// No description provided for @addGoalHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Add your health goal'**
+  String get addGoalHint;
+
+  /// No description provided for @addGoalTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Add goal'**
+  String get addGoalTooltip;
+
+  /// No description provided for @insightsCardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Personalize your insights'**
+  String get insightsCardTitle;
+
+  /// No description provided for @insightsCardDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'We tune AI explanations and alerts to what matters to you.'**
+  String get insightsCardDescription;
+
+  /// No description provided for @consentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your data, your control'**
+  String get consentTitle;
+
+  /// No description provided for @consentDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'RepoCare securely processes your reports, sensor readings, and AI conversations. Your control and privacy come first.'**
+  String get consentDescription;
+
+  /// No description provided for @processHealthData.
+  ///
+  /// In en, this message translates to:
+  /// **'Process health data'**
+  String get processHealthData;
+
+  /// No description provided for @requiredLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Required'**
+  String get requiredLabel;
+
+  /// No description provided for @processHealthDataDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Required to analyze reports, summarize readings, and generate insights.'**
+  String get processHealthDataDescription;
+
+  /// No description provided for @processHealthDataError.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enable Process health data to continue.'**
+  String get processHealthDataError;
+
+  /// No description provided for @shareWithCareTeam.
+  ///
+  /// In en, this message translates to:
+  /// **'Share with care team'**
+  String get shareWithCareTeam;
+
+  /// No description provided for @optionalLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional'**
+  String get optionalLabel;
+
+  /// No description provided for @shareWithCareTeamDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow future sharing with care providers you choose.'**
+  String get shareWithCareTeamDescription;
+
+  /// No description provided for @readPrivacyPolicy.
+  ///
+  /// In en, this message translates to:
+  /// **'Read full Privacy Policy'**
+  String get readPrivacyPolicy;
+
+  /// No description provided for @agreeContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'I agree, continue'**
+  String get agreeContinue;
+
+  /// No description provided for @aiShortLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'AI'**
+  String get aiShortLabel;
+}
+
+class _AppLocalizationsDelegate
+    extends LocalizationsDelegate<AppLocalizations> {
+  const _AppLocalizationsDelegate();
+
+  @override
+  Future<AppLocalizations> load(Locale locale) {
+    return SynchronousFuture<AppLocalizations>(lookupAppLocalizations(locale));
+  }
+
+  @override
+  bool isSupported(Locale locale) =>
+      <String>['ar', 'en'].contains(locale.languageCode);
+
+  @override
+  bool shouldReload(_AppLocalizationsDelegate old) => false;
+}
+
+AppLocalizations lookupAppLocalizations(Locale locale) {
+  // Lookup logic when only language code is specified.
+  switch (locale.languageCode) {
+    case 'ar':
+      return AppLocalizationsAr();
+    case 'en':
+      return AppLocalizationsEn();
+  }
+
+  throw FlutterError(
+    'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
+    'an issue with the localizations generation tool. Please file an issue '
+    'on GitHub with a reproducible sample app and the gen-l10n configuration '
+    'that was used.',
+  );
+}

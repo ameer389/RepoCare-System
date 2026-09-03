@@ -2,11 +2,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/features/authentication/presentation/pages/splash_page.dart';
+import 'package:mobile/l10n/app_localizations.dart';
 import 'package:mobile/main.dart' show RepoCareApp;
 
 void main() {
   testWidgets('Splash page shows onboarding title', (tester) async {
-    await tester.pumpWidget(const MaterialApp(home: SplashPage()));
+    await tester.pumpWidget(
+      const MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: SplashPage(),
+      ),
+    );
 
     expect(
       find.textContaining('Your health', findRichText: true),

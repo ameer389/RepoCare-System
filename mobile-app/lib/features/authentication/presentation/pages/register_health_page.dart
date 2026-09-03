@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/widgets/app_button.dart';
+import '../../../../l10n/app_localizations.dart';
 import '../widgets/selectable_chip_group.dart';
 
 class RegisterHealthPage extends StatefulWidget {
@@ -39,6 +40,27 @@ class _RegisterHealthPageState extends State<RegisterHealthPage> {
     'Monitor Vital Signs',
     'Understand Medical Reports',
   ];
+
+  Map<String, String> _conditionLabels(AppLocalizations l10n) {
+    return {
+      'Diabetes': l10n.conditionDiabetes,
+      'Hypertension': l10n.conditionHypertension,
+      'Heart Disease': l10n.conditionHeartDisease,
+      'Kidney Disease': l10n.conditionKidneyDisease,
+      'Thyroid Disorder': l10n.conditionThyroidDisorder,
+      'Other': l10n.conditionOther,
+    };
+  }
+
+  Map<String, String> _goalLabels(AppLocalizations l10n) {
+    return {
+      'Control Blood Sugar': l10n.goalControlBloodSugar,
+      'Improve Heart Health': l10n.goalImproveHeartHealth,
+      'Monitor Vital Signs': l10n.goalMonitorVitalSigns,
+      'Understand Medical Reports': l10n.goalUnderstandMedicalReports,
+      '+ Other': l10n.goalAddOther,
+    };
+  }
 
   @override
   void dispose() {
@@ -107,6 +129,8 @@ class _RegisterHealthPageState extends State<RegisterHealthPage> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
@@ -132,7 +156,7 @@ class _RegisterHealthPageState extends State<RegisterHealthPage> {
                     const _InsightsCard(),
                     SizedBox(height: isCompact ? 22 : 26),
                     Text(
-                      'Health info',
+                      l10n.registerHealthTitle,
                       style: Theme.of(context).textTheme.headlineSmall
                           ?.copyWith(
                             color: AppColors.ink,
@@ -143,7 +167,7 @@ class _RegisterHealthPageState extends State<RegisterHealthPage> {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      'You can change these later.',
+                      l10n.registerHealthSubtitle,
                       style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                         color: AppColors.textSecondary,
                         height: 1.3,
@@ -151,9 +175,9 @@ class _RegisterHealthPageState extends State<RegisterHealthPage> {
                       ),
                     ),
                     const SizedBox(height: 20),
-                    const _SectionTitle(
-                      title: 'Chronic conditions',
-                      subtitle: 'Select any that apply',
+                    _SectionTitle(
+                      title: l10n.chronicConditions,
+                      subtitle: l10n.selectAnyThatApply,
                     ),
                     const SizedBox(height: 12),
                     SelectableChipGroup(
@@ -165,6 +189,7 @@ class _RegisterHealthPageState extends State<RegisterHealthPage> {
                         'Other',
                       ],
                       selectedOptions: _selectedConditions,
+                      optionLabels: _conditionLabels(l10n),
                       actionOptions: const {'Other'},
                       onActionSelected: (_) {
                         setState(() => _showCustomConditionField = true);
@@ -177,18 +202,21 @@ class _RegisterHealthPageState extends State<RegisterHealthPage> {
                       const SizedBox(height: 12),
                       _CustomConditionInput(
                         controller: _customConditionController,
+                        hintText: l10n.addConditionHint,
+                        tooltip: l10n.addConditionTooltip,
                         onAdd: _addCustomCondition,
                       ),
                     ],
                     const SizedBox(height: 22),
-                    const _SectionTitle(
-                      title: 'Health goals',
-                      subtitle: 'What do you want to focus on?',
+                    _SectionTitle(
+                      title: l10n.healthGoals,
+                      subtitle: l10n.healthGoalsSubtitle,
                     ),
                     const SizedBox(height: 12),
                     SelectableChipGroup(
                       options: [..._goals, ..._customGoals, '+ Other'],
                       selectedOptions: _selectedGoals,
+                      optionLabels: _goalLabels(l10n),
                       actionOptions: const {'+ Other'},
                       onActionSelected: (_) {
                         setState(() => _showCustomGoalField = true);
@@ -201,12 +229,14 @@ class _RegisterHealthPageState extends State<RegisterHealthPage> {
                       const SizedBox(height: 12),
                       _CustomGoalInput(
                         controller: _customGoalController,
+                        hintText: l10n.addGoalHint,
+                        tooltip: l10n.addGoalTooltip,
                         onAdd: _addCustomGoal,
                       ),
                     ],
                     SizedBox(height: isCompact ? 24 : 30),
                     AppButton(
-                      label: 'Continue',
+                      label: l10n.continueButton,
                       icon: Icons.arrow_forward_rounded,
                       iconPosition: AppButtonIconPosition.trailing,
                       onPressed: () => context.go('/consent'),
@@ -223,9 +253,16 @@ class _RegisterHealthPageState extends State<RegisterHealthPage> {
 }
 
 class _CustomConditionInput extends StatelessWidget {
-  const _CustomConditionInput({required this.controller, required this.onAdd});
+  const _CustomConditionInput({
+    required this.controller,
+    required this.hintText,
+    required this.tooltip,
+    required this.onAdd,
+  });
 
   final TextEditingController controller;
+  final String hintText;
+  final String tooltip;
   final VoidCallback onAdd;
 
   @override
@@ -245,7 +282,7 @@ class _CustomConditionInput extends StatelessWidget {
                 fontWeight: FontWeight.w500,
               ),
               decoration: InputDecoration(
-                hintText: 'Add your condition',
+                hintText: hintText,
                 hintStyle: TextStyle(
                   color: AppColors.ink.withValues(alpha: 0.46),
                   fontWeight: FontWeight.w500,
@@ -278,7 +315,7 @@ class _CustomConditionInput extends StatelessWidget {
           width: 48,
           height: 48,
           child: IconButton.filled(
-            tooltip: 'Add condition',
+            tooltip: tooltip,
             onPressed: onAdd,
             style: IconButton.styleFrom(
               backgroundColor: AppColors.blue,
@@ -296,9 +333,16 @@ class _CustomConditionInput extends StatelessWidget {
 }
 
 class _CustomGoalInput extends StatelessWidget {
-  const _CustomGoalInput({required this.controller, required this.onAdd});
+  const _CustomGoalInput({
+    required this.controller,
+    required this.hintText,
+    required this.tooltip,
+    required this.onAdd,
+  });
 
   final TextEditingController controller;
+  final String hintText;
+  final String tooltip;
   final VoidCallback onAdd;
 
   @override
@@ -318,7 +362,7 @@ class _CustomGoalInput extends StatelessWidget {
                 fontWeight: FontWeight.w500,
               ),
               decoration: InputDecoration(
-                hintText: 'Add your health goal',
+                hintText: hintText,
                 hintStyle: TextStyle(
                   color: AppColors.ink.withValues(alpha: 0.46),
                   fontWeight: FontWeight.w500,
@@ -351,7 +395,7 @@ class _CustomGoalInput extends StatelessWidget {
           width: 48,
           height: 48,
           child: IconButton.filled(
-            tooltip: 'Add goal',
+            tooltip: tooltip,
             onPressed: onAdd,
             style: IconButton.styleFrom(
               backgroundColor: AppColors.blue,
@@ -375,12 +419,18 @@ class _RegisterTopBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+
     return Row(
       children: [
         IconButton(
-          tooltip: 'Back',
+          tooltip: l10n.backTooltip,
           onPressed: onBack,
-          icon: const Icon(Icons.arrow_back_ios_new_rounded),
+          icon: Icon(
+            Directionality.of(context) == TextDirection.rtl
+                ? Icons.arrow_forward_ios_rounded
+                : Icons.arrow_back_ios_new_rounded,
+          ),
           color: AppColors.ink,
           iconSize: 20,
           padding: EdgeInsets.zero,
@@ -388,7 +438,7 @@ class _RegisterTopBar extends StatelessWidget {
         ),
         const SizedBox(width: 4),
         Text(
-          'STEP 3 OF 3',
+          l10n.registerStepLabel(3, 3),
           style: Theme.of(context).textTheme.labelLarge?.copyWith(
             color: AppColors.textSecondary,
             fontWeight: FontWeight.w800,
@@ -412,18 +462,28 @@ class _StepProgress extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Row(
+    final l10n = AppLocalizations.of(context);
+
+    return Row(
       children: [
         Expanded(
-          child: _StepNode(number: '1', label: 'Account', isCompleted: true),
+          child: _StepNode(
+            number: '1',
+            label: l10n.stepAccount,
+            isCompleted: true,
+          ),
         ),
-        _StepLine(isActive: true),
+        const _StepLine(isActive: true),
         Expanded(
-          child: _StepNode(number: '2', label: 'Profile', isCompleted: true),
+          child: _StepNode(
+            number: '2',
+            label: l10n.stepProfile,
+            isCompleted: true,
+          ),
         ),
-        _StepLine(isActive: true),
+        const _StepLine(isActive: true),
         Expanded(
-          child: _StepNode(number: '3', label: 'Health', isActive: true),
+          child: _StepNode(number: '3', label: l10n.stepHealth, isActive: true),
         ),
       ],
     );
@@ -516,6 +576,8 @@ class _InsightsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
@@ -552,7 +614,7 @@ class _InsightsCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Personalize your insights',
+                  l10n.insightsCardTitle,
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
                     color: AppColors.ink,
                     fontWeight: FontWeight.w800,
@@ -560,7 +622,7 @@ class _InsightsCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 3),
                 Text(
-                  'We tune AI explanations and alerts to what matters to you.',
+                  l10n.insightsCardDescription,
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     color: AppColors.textSecondary,
                     height: 1.25,

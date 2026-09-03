@@ -4,12 +4,15 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/widgets/app_button.dart';
+import '../../../../l10n/app_localizations.dart';
 
 class LoginPage extends StatelessWidget {
   const LoginPage({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
@@ -25,11 +28,15 @@ class LoginPage extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Align(
-                      alignment: Alignment.centerLeft,
+                      alignment: AlignmentDirectional.centerStart,
                       child: IconButton(
-                        tooltip: 'Back',
+                        tooltip: l10n.backTooltip,
                         onPressed: () => context.go('/splash'),
-                        icon: const Icon(Icons.arrow_back_ios_new_rounded),
+                        icon: Icon(
+                          Directionality.of(context) == TextDirection.rtl
+                              ? Icons.arrow_forward_ios_rounded
+                              : Icons.arrow_back_ios_new_rounded,
+                        ),
                         color: AppColors.ink,
                         iconSize: 20,
                         padding: EdgeInsets.zero,
@@ -45,7 +52,7 @@ class LoginPage extends StatelessWidget {
                     const _HealthSignalStrip(),
                     const SizedBox(height: 28),
                     Text(
-                      'Welcome back',
+                      l10n.loginWelcomeBack,
                       style: Theme.of(context).textTheme.headlineMedium
                           ?.copyWith(
                             color: AppColors.ink,
@@ -56,7 +63,7 @@ class LoginPage extends StatelessWidget {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      "Let's check in on your health.",
+                      l10n.loginSubtitle,
                       style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                         color: AppColors.textSecondary,
                         height: 1.35,
@@ -64,24 +71,24 @@ class LoginPage extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 24),
-                    const _LoginField(
-                      label: 'Email',
-                      hint: 'ahmed@example.com',
+                    _LoginField(
+                      label: l10n.email,
+                      hint: l10n.emailHint,
                       icon: Icons.mail_outline_rounded,
                       keyboardType: TextInputType.emailAddress,
                       textInputAction: TextInputAction.next,
                     ),
                     const SizedBox(height: 18),
-                    const _LoginField(
-                      label: 'Password',
-                      hint: 'Enter your password',
+                    _LoginField(
+                      label: l10n.password,
+                      hint: l10n.passwordHint,
                       icon: Icons.lock_outline_rounded,
                       obscureText: true,
                       textInputAction: TextInputAction.done,
                     ),
                     const SizedBox(height: 12),
                     Align(
-                      alignment: Alignment.centerRight,
+                      alignment: AlignmentDirectional.centerEnd,
                       child: TextButton(
                         onPressed: () {
                           // TODO: Wire password reset when real auth logic is added.
@@ -93,12 +100,12 @@ class LoginPage extends StatelessWidget {
                             fontWeight: FontWeight.w700,
                           ),
                         ),
-                        child: const Text('Forgot password?'),
+                        child: Text(l10n.forgotPassword),
                       ),
                     ),
                     const SizedBox(height: 118),
                     AppButton(
-                      label: 'Log in',
+                      label: l10n.loginButton,
                       onPressed: () {
                         // TODO: Replace with FirebaseAuth sign-in in the auth logic batch.
                         context.go('/dashboard');
@@ -112,7 +119,7 @@ class LoginPage extends StatelessWidget {
                         spacing: 4,
                         children: [
                           Text(
-                            'New here?',
+                            l10n.newHere,
                             style: Theme.of(context).textTheme.bodyMedium
                                 ?.copyWith(
                                   color: AppColors.textSecondary,
@@ -131,7 +138,7 @@ class LoginPage extends StatelessWidget {
                                 fontWeight: FontWeight.w800,
                               ),
                             ),
-                            child: const Text('Create account'),
+                            child: Text(l10n.createAccount),
                           ),
                         ],
                       ),
@@ -152,6 +159,8 @@ class _LoginBrandHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+
     return Row(
       children: [
         Image.asset(
@@ -165,7 +174,7 @@ class _LoginBrandHeader extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'repoCare',
+              l10n.repoCareBrand,
               style: Theme.of(context).textTheme.titleLarge?.copyWith(
                 color: AppColors.ink,
                 fontSize: 21,
@@ -175,7 +184,7 @@ class _LoginBrandHeader extends StatelessWidget {
             ),
             const SizedBox(height: 2),
             Text(
-              'Smart healthcare',
+              l10n.smartHealthcare,
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                 color: AppColors.sky,
                 height: 1.1,
@@ -194,6 +203,8 @@ class _HealthSignalStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+
     return Container(
       height: 62,
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
@@ -223,7 +234,7 @@ class _HealthSignalStrip extends StatelessWidget {
                 ),
                 const SizedBox(width: 4),
                 Text(
-                  'AI',
+                  l10n.aiShortLabel,
                   style: Theme.of(context).textTheme.labelMedium?.copyWith(
                     color: AppColors.blue,
                     fontWeight: FontWeight.w800,

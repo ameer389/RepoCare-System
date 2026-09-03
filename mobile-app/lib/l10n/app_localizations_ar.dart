@@ -1,0 +1,296 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Arabic (`ar`).
+class AppLocalizationsAr extends AppLocalizations {
+  AppLocalizationsAr([String locale = 'ar']) : super(locale);
+
+  @override
+  String get appTitle => 'RepoCare';
+
+  @override
+  String get backTooltip => 'رجوع';
+
+  @override
+  String get repoCareBrand => 'repoCare';
+
+  @override
+  String get smartHealthcare => 'رعاية صحية ذكية';
+
+  @override
+  String get splashAiHealthBadge => 'صحة ذكية';
+
+  @override
+  String get splashTitleYourHealth => 'صحتك،\n';
+
+  @override
+  String get splashTitleIntelligently => 'مفهومة\n';
+
+  @override
+  String get splashTitleUnderstood => 'بذكاء';
+
+  @override
+  String get splashDescription =>
+      'تقارير المختبر وبيانات الأجهزة والرؤى الذكية في مساحة آمنة واحدة.';
+
+  @override
+  String get getStarted => 'ابدأ الآن';
+
+  @override
+  String get alreadyHaveAccount => 'لدي حساب بالفعل';
+
+  @override
+  String get splashDisclaimer =>
+      'يوفر repoCare معلومات تعليمية، وليس تشخيصًا طبيًا. استشر الطبيب دائمًا.';
+
+  @override
+  String get heartRate => 'معدل نبض القلب';
+
+  @override
+  String get beatsPerMinute => 'نبضة/دقيقة';
+
+  @override
+  String get sensorLive => 'المستشعر مباشر';
+
+  @override
+  String get loginWelcomeBack => 'مرحبًا بعودتك';
+
+  @override
+  String get loginSubtitle => 'لنطمئن على صحتك.';
+
+  @override
+  String get email => 'البريد الإلكتروني';
+
+  @override
+  String get emailHint => 'ahmed@example.com';
+
+  @override
+  String get password => 'كلمة المرور';
+
+  @override
+  String get passwordHint => 'أدخل كلمة المرور';
+
+  @override
+  String get forgotPassword => 'نسيت كلمة المرور؟';
+
+  @override
+  String get loginButton => 'تسجيل الدخول';
+
+  @override
+  String get newHere => 'جديد هنا؟';
+
+  @override
+  String get createAccount => 'إنشاء حساب';
+
+  @override
+  String get continueButton => 'متابعة';
+
+  @override
+  String registerStepLabel(int currentStep, int totalSteps) {
+    return 'الخطوة $currentStep من $totalSteps';
+  }
+
+  @override
+  String authStepLabel(int currentStep, int totalSteps) {
+    return 'الخطوة $currentStep من $totalSteps';
+  }
+
+  @override
+  String get stepAccount => 'الحساب';
+
+  @override
+  String get stepProfile => 'الملف الشخصي';
+
+  @override
+  String get stepHealth => 'الصحة';
+
+  @override
+  String get registerAccountTitle => 'معلومات الحساب';
+
+  @override
+  String get registerAccountSubtitle => 'ابدأ بالمعلومات الأساسية.';
+
+  @override
+  String get fullName => 'الاسم الكامل';
+
+  @override
+  String get fullNameHint => 'أحمد';
+
+  @override
+  String get passwordMinHint => '8 أحرف على الأقل';
+
+  @override
+  String get confirmPassword => 'تأكيد كلمة المرور';
+
+  @override
+  String get confirmPasswordHint => 'أعد إدخال كلمة المرور';
+
+  @override
+  String get secureAccountTitle => 'حساب آمن';
+
+  @override
+  String get secureAccountDescription =>
+      'مشفّر أثناء التخزين والنقل. أنت المتحكم.';
+
+  @override
+  String get registerPersonalTitle => 'المعلومات الشخصية';
+
+  @override
+  String get registerPersonalSubtitle => 'تساعدنا على تخصيص الرؤى الصحية لك.';
+
+  @override
+  String get age => 'العمر';
+
+  @override
+  String get ageHint => 'أدخل العمر';
+
+  @override
+  String get yearsUnit => 'سنة';
+
+  @override
+  String get height => 'الطول';
+
+  @override
+  String get heightHint => 'أدخل الطول';
+
+  @override
+  String get centimetersUnit => 'سم';
+
+  @override
+  String get weight => 'الوزن';
+
+  @override
+  String get weightHint => 'أدخل الوزن';
+
+  @override
+  String get kilogramsUnit => 'كجم';
+
+  @override
+  String get gender => 'الجنس';
+
+  @override
+  String get female => 'أنثى';
+
+  @override
+  String get male => 'ذكر';
+
+  @override
+  String get healthProfileTitle => 'ملفك الصحي';
+
+  @override
+  String get healthProfileDescription =>
+      'سنضبط النطاقات والرؤى بما يناسب جسمك.';
+
+  @override
+  String get registerHealthTitle => 'المعلومات الصحية';
+
+  @override
+  String get registerHealthSubtitle => 'يمكنك تغيير هذه المعلومات لاحقًا.';
+
+  @override
+  String get chronicConditions => 'الحالات المزمنة';
+
+  @override
+  String get selectAnyThatApply => 'اختر ما ينطبق عليك';
+
+  @override
+  String get conditionDiabetes => 'السكري';
+
+  @override
+  String get conditionHypertension => 'ارتفاع ضغط الدم';
+
+  @override
+  String get conditionHeartDisease => 'أمراض القلب';
+
+  @override
+  String get conditionKidneyDisease => 'أمراض الكلى';
+
+  @override
+  String get conditionThyroidDisorder => 'اضطراب الغدة الدرقية';
+
+  @override
+  String get conditionOther => 'أخرى';
+
+  @override
+  String get healthGoals => 'الأهداف الصحية';
+
+  @override
+  String get healthGoalsSubtitle => 'ما الذي تريد التركيز عليه؟';
+
+  @override
+  String get goalControlBloodSugar => 'التحكم بسكر الدم';
+
+  @override
+  String get goalImproveHeartHealth => 'تحسين صحة القلب';
+
+  @override
+  String get goalMonitorVitalSigns => 'متابعة العلامات الحيوية';
+
+  @override
+  String get goalUnderstandMedicalReports => 'فهم التقارير الطبية';
+
+  @override
+  String get goalAddOther => '+ أخرى';
+
+  @override
+  String get addConditionHint => 'أضف حالتك الصحية';
+
+  @override
+  String get addConditionTooltip => 'إضافة حالة';
+
+  @override
+  String get addGoalHint => 'أضف هدفك الصحي';
+
+  @override
+  String get addGoalTooltip => 'إضافة هدف';
+
+  @override
+  String get insightsCardTitle => 'خصّص رؤاك الصحية';
+
+  @override
+  String get insightsCardDescription =>
+      'نضبط تفسيرات الذكاء الاصطناعي والتنبيهات حسب ما يهمك.';
+
+  @override
+  String get consentTitle => 'بياناتك تحت تحكمك';
+
+  @override
+  String get consentDescription =>
+      'يعالج RepoCare تقاريرك وقراءات الأجهزة ومحادثات الذكاء الاصطناعي بأمان. تحكمك وخصوصيتك أولًا.';
+
+  @override
+  String get processHealthData => 'معالجة البيانات الصحية';
+
+  @override
+  String get requiredLabel => 'مطلوب';
+
+  @override
+  String get processHealthDataDescription =>
+      'مطلوب لتحليل التقارير وتلخيص القراءات وإنشاء الرؤى.';
+
+  @override
+  String get processHealthDataError =>
+      'يرجى تفعيل معالجة البيانات الصحية للمتابعة.';
+
+  @override
+  String get shareWithCareTeam => 'المشاركة مع فريق الرعاية';
+
+  @override
+  String get optionalLabel => 'اختياري';
+
+  @override
+  String get shareWithCareTeamDescription =>
+      'السماح بالمشاركة مستقبلًا مع مقدمي الرعاية الذين تختارهم.';
+
+  @override
+  String get readPrivacyPolicy => 'قراءة سياسة الخصوصية كاملة';
+
+  @override
+  String get agreeContinue => 'أوافق، متابعة';
+
+  @override
+  String get aiShortLabel => 'AI';
+}

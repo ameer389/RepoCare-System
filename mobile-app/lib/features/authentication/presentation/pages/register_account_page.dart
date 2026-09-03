@@ -4,12 +4,15 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/widgets/app_button.dart';
+import '../../../../l10n/app_localizations.dart';
 
 class RegisterAccountPage extends StatelessWidget {
   const RegisterAccountPage({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
@@ -33,7 +36,7 @@ class RegisterAccountPage extends StatelessWidget {
                     const _SecureAccountCard(),
                     SizedBox(height: isCompact ? 22 : 26),
                     Text(
-                      'Account info',
+                      l10n.registerAccountTitle,
                       style: Theme.of(context).textTheme.headlineSmall
                           ?.copyWith(
                             color: AppColors.ink,
@@ -44,7 +47,7 @@ class RegisterAccountPage extends StatelessWidget {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      'Start with the basics.',
+                      l10n.registerAccountSubtitle,
                       style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                         color: AppColors.textSecondary,
                         height: 1.3,
@@ -52,39 +55,39 @@ class RegisterAccountPage extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 22),
-                    const _AccountTextField(
-                      label: 'Full name',
-                      hint: 'Ahmed',
+                    _AccountTextField(
+                      label: l10n.fullName,
+                      hint: l10n.fullNameHint,
                       icon: Icons.person_outline_rounded,
                       textInputAction: TextInputAction.next,
                     ),
                     const SizedBox(height: 14),
-                    const _AccountTextField(
-                      label: 'Email',
-                      hint: 'ahmed@example.com',
+                    _AccountTextField(
+                      label: l10n.email,
+                      hint: l10n.emailHint,
                       icon: Icons.file_copy_outlined,
                       keyboardType: TextInputType.emailAddress,
                       textInputAction: TextInputAction.next,
                     ),
                     const SizedBox(height: 14),
-                    const _AccountTextField(
-                      label: 'Password',
-                      hint: 'At least 8 characters',
+                    _AccountTextField(
+                      label: l10n.password,
+                      hint: l10n.passwordMinHint,
                       icon: Icons.lock_outline_rounded,
                       obscureText: true,
                       textInputAction: TextInputAction.next,
                     ),
                     const SizedBox(height: 14),
-                    const _AccountTextField(
-                      label: 'Confirm password',
-                      hint: 'Re-enter your password',
+                    _AccountTextField(
+                      label: l10n.confirmPassword,
+                      hint: l10n.confirmPasswordHint,
                       icon: Icons.lock_outline_rounded,
                       obscureText: true,
                       textInputAction: TextInputAction.done,
                     ),
                     SizedBox(height: isCompact ? 20 : 26),
                     AppButton(
-                      label: 'Continue',
+                      label: l10n.continueButton,
                       icon: Icons.arrow_forward_rounded,
                       iconPosition: AppButtonIconPosition.trailing,
                       onPressed: () {
@@ -110,12 +113,18 @@ class _RegisterTopBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+
     return Row(
       children: [
         IconButton(
-          tooltip: 'Back',
+          tooltip: l10n.backTooltip,
           onPressed: onBack,
-          icon: const Icon(Icons.arrow_back_ios_new_rounded),
+          icon: Icon(
+            Directionality.of(context) == TextDirection.rtl
+                ? Icons.arrow_forward_ios_rounded
+                : Icons.arrow_back_ios_new_rounded,
+          ),
           color: AppColors.ink,
           iconSize: 20,
           padding: EdgeInsets.zero,
@@ -123,7 +132,7 @@ class _RegisterTopBar extends StatelessWidget {
         ),
         const SizedBox(width: 4),
         Text(
-          'STEP 1 OF 3',
+          l10n.registerStepLabel(1, 3),
           style: Theme.of(context).textTheme.labelLarge?.copyWith(
             color: AppColors.textSecondary,
             fontWeight: FontWeight.w800,
@@ -147,18 +156,24 @@ class _StepProgress extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+
     return Row(
-      children: const [
+      children: [
         Expanded(
-          child: _StepNode(number: '1', label: 'Account', isActive: true),
+          child: _StepNode(
+            number: '1',
+            label: l10n.stepAccount,
+            isActive: true,
+          ),
         ),
-        _StepLine(isActive: false),
+        const _StepLine(isActive: false),
         Expanded(
-          child: _StepNode(number: '2', label: 'Profile'),
+          child: _StepNode(number: '2', label: l10n.stepProfile),
         ),
-        _StepLine(isActive: false),
+        const _StepLine(isActive: false),
         Expanded(
-          child: _StepNode(number: '3', label: 'Health'),
+          child: _StepNode(number: '3', label: l10n.stepHealth),
         ),
       ],
     );
@@ -245,6 +260,8 @@ class _SecureAccountCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
@@ -281,7 +298,7 @@ class _SecureAccountCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Secure account',
+                  l10n.secureAccountTitle,
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
                     color: AppColors.ink,
                     fontWeight: FontWeight.w800,
@@ -289,7 +306,7 @@ class _SecureAccountCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 3),
                 Text(
-                  "Encrypted at rest and in transit. You're in control.",
+                  l10n.secureAccountDescription,
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     color: AppColors.textSecondary,
                     height: 1.25,

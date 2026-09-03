@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../l10n/app_localizations.dart';
 
 class AuthStepIndicator extends StatelessWidget {
   const AuthStepIndicator({
@@ -16,11 +17,13 @@ class AuthStepIndicator extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Step $currentStep of $totalSteps',
+          l10n.authStepLabel(currentStep, totalSteps),
           style: Theme.of(context).textTheme.labelLarge?.copyWith(
             color: AppColors.primary,
             fontWeight: FontWeight.w700,

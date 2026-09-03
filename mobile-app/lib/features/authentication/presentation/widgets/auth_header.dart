@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../l10n/app_localizations.dart';
 
 class AuthHeader extends StatelessWidget {
   const AuthHeader({
@@ -19,6 +20,8 @@ class AuthHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -26,9 +29,13 @@ class AuthHeader extends StatelessWidget {
           children: [
             if (onBack != null)
               IconButton(
-                tooltip: 'Back',
+                tooltip: l10n.backTooltip,
                 onPressed: onBack,
-                icon: const Icon(Icons.arrow_back_rounded),
+                icon: Icon(
+                  Directionality.of(context) == TextDirection.rtl
+                      ? Icons.arrow_forward_rounded
+                      : Icons.arrow_back_rounded,
+                ),
               )
             else
               const _BrandMark(),
@@ -62,14 +69,16 @@ class RepoCareBrand extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Row(
+    final l10n = AppLocalizations.of(context);
+
+    return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        _BrandMark(),
-        SizedBox(width: AppSpacing.sm),
+        const _BrandMark(),
+        const SizedBox(width: AppSpacing.sm),
         Text(
-          'repoCare',
-          style: TextStyle(
+          l10n.repoCareBrand,
+          style: const TextStyle(
             color: AppColors.textPrimary,
             fontSize: 18,
             fontWeight: FontWeight.w800,

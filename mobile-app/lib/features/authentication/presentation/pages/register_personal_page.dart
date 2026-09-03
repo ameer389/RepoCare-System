@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/widgets/app_button.dart';
+import '../../../../l10n/app_localizations.dart';
 
 class RegisterPersonalPage extends StatefulWidget {
   const RegisterPersonalPage({super.key});
@@ -13,10 +14,15 @@ class RegisterPersonalPage extends StatefulWidget {
 }
 
 class _RegisterPersonalPageState extends State<RegisterPersonalPage> {
+  static const _female = 'Female';
+  static const _male = 'Male';
+
   String _gender = 'Female';
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
@@ -42,7 +48,7 @@ class _RegisterPersonalPageState extends State<RegisterPersonalPage> {
                     const _HealthProfileCard(),
                     SizedBox(height: isCompact ? 22 : 26),
                     Text(
-                      'Personal info',
+                      l10n.registerPersonalTitle,
                       style: Theme.of(context).textTheme.headlineSmall
                           ?.copyWith(
                             color: AppColors.ink,
@@ -53,7 +59,7 @@ class _RegisterPersonalPageState extends State<RegisterPersonalPage> {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      'Helps us personalize your insights.',
+                      l10n.registerPersonalSubtitle,
                       style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                         color: AppColors.textSecondary,
                         height: 1.3,
@@ -61,32 +67,32 @@ class _RegisterPersonalPageState extends State<RegisterPersonalPage> {
                       ),
                     ),
                     const SizedBox(height: 18),
-                    const _PersonalTextField(
-                      label: 'Age',
-                      hint: 'Enter the age',
-                      unit: 'yrs',
+                    _PersonalTextField(
+                      label: l10n.age,
+                      hint: l10n.ageHint,
+                      unit: l10n.yearsUnit,
                       keyboardType: TextInputType.number,
                       textInputAction: TextInputAction.next,
                     ),
                     const SizedBox(height: 13),
-                    const _PersonalTextField(
-                      label: 'Height',
-                      hint: 'Enter the height',
-                      unit: 'cm',
+                    _PersonalTextField(
+                      label: l10n.height,
+                      hint: l10n.heightHint,
+                      unit: l10n.centimetersUnit,
                       keyboardType: TextInputType.number,
                       textInputAction: TextInputAction.next,
                     ),
                     const SizedBox(height: 13),
-                    const _PersonalTextField(
-                      label: 'Weight',
-                      hint: 'Enter the weight',
-                      unit: 'kg',
+                    _PersonalTextField(
+                      label: l10n.weight,
+                      hint: l10n.weightHint,
+                      unit: l10n.kilogramsUnit,
                       keyboardType: TextInputType.number,
                       textInputAction: TextInputAction.done,
                     ),
                     const SizedBox(height: 15),
                     Text(
-                      'Gender',
+                      l10n.gender,
                       style: Theme.of(context).textTheme.labelLarge?.copyWith(
                         color: AppColors.ink,
                         fontWeight: FontWeight.w700,
@@ -99,7 +105,7 @@ class _RegisterPersonalPageState extends State<RegisterPersonalPage> {
                     ),
                     SizedBox(height: isCompact ? 24 : 30),
                     AppButton(
-                      label: 'Continue',
+                      label: l10n.continueButton,
                       icon: Icons.arrow_forward_rounded,
                       iconPosition: AppButtonIconPosition.trailing,
                       onPressed: () => context.go('/register/health'),
@@ -122,12 +128,18 @@ class _RegisterTopBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+
     return Row(
       children: [
         IconButton(
-          tooltip: 'Back',
+          tooltip: l10n.backTooltip,
           onPressed: onBack,
-          icon: const Icon(Icons.arrow_back_ios_new_rounded),
+          icon: Icon(
+            Directionality.of(context) == TextDirection.rtl
+                ? Icons.arrow_forward_ios_rounded
+                : Icons.arrow_back_ios_new_rounded,
+          ),
           color: AppColors.ink,
           iconSize: 20,
           padding: EdgeInsets.zero,
@@ -135,7 +147,7 @@ class _RegisterTopBar extends StatelessWidget {
         ),
         const SizedBox(width: 4),
         Text(
-          'STEP 2 OF 3',
+          l10n.registerStepLabel(2, 3),
           style: Theme.of(context).textTheme.labelLarge?.copyWith(
             color: AppColors.textSecondary,
             fontWeight: FontWeight.w800,
@@ -159,18 +171,28 @@ class _StepProgress extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Row(
+    final l10n = AppLocalizations.of(context);
+
+    return Row(
       children: [
         Expanded(
-          child: _StepNode(number: '1', label: 'Account', isCompleted: true),
+          child: _StepNode(
+            number: '1',
+            label: l10n.stepAccount,
+            isCompleted: true,
+          ),
         ),
-        _StepLine(isActive: true),
+        const _StepLine(isActive: true),
         Expanded(
-          child: _StepNode(number: '2', label: 'Profile', isActive: true),
+          child: _StepNode(
+            number: '2',
+            label: l10n.stepProfile,
+            isActive: true,
+          ),
         ),
-        _StepLine(isActive: false),
+        const _StepLine(isActive: false),
         Expanded(
-          child: _StepNode(number: '3', label: 'Health'),
+          child: _StepNode(number: '3', label: l10n.stepHealth),
         ),
       ],
     );
@@ -263,6 +285,8 @@ class _HealthProfileCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
@@ -299,7 +323,7 @@ class _HealthProfileCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Your health profile',
+                  l10n.healthProfileTitle,
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
                     color: AppColors.ink,
                     fontWeight: FontWeight.w800,
@@ -307,7 +331,7 @@ class _HealthProfileCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 3),
                 Text(
-                  "We'll calibrate ranges and insights to your body.",
+                  l10n.healthProfileDescription,
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     color: AppColors.textSecondary,
                     height: 1.25,
@@ -413,20 +437,22 @@ class _GenderSelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+
     return Row(
       children: [
         _GenderOption(
-          label: 'Female',
+          label: l10n.female,
           icon: Icons.woman_rounded,
-          isSelected: selectedGender == 'Female',
-          onTap: () => onChanged('Female'),
+          isSelected: selectedGender == _RegisterPersonalPageState._female,
+          onTap: () => onChanged(_RegisterPersonalPageState._female),
         ),
         const SizedBox(width: 10),
         _GenderOption(
-          label: 'Male',
+          label: l10n.male,
           icon: Icons.man_rounded,
-          isSelected: selectedGender == 'Male',
-          onTap: () => onChanged('Male'),
+          isSelected: selectedGender == _RegisterPersonalPageState._male,
+          onTap: () => onChanged(_RegisterPersonalPageState._male),
         ),
       ],
     );

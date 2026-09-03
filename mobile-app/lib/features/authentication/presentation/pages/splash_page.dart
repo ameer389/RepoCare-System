@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/app_button.dart';
+import '../../../../l10n/app_localizations.dart';
 import '../widgets/auth_header.dart';
 
 class SplashPage extends StatelessWidget {
@@ -13,6 +14,8 @@ class SplashPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
@@ -46,7 +49,7 @@ class SplashPage extends StatelessWidget {
                     const _SplashTitle(),
                     const SizedBox(height: AppSpacing.sm),
                     Text(
-                      'Lab reports, sensor data, and AI insights - all in one secure space.',
+                      l10n.splashDescription,
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                         color: AppColors.textSecondary,
@@ -56,20 +59,20 @@ class SplashPage extends StatelessWidget {
                     ),
                     SizedBox(height: isCompact ? AppSpacing.lg : 26),
                     AppButton(
-                      label: 'Get started',
+                      label: l10n.getStarted,
                       icon: Icons.arrow_forward_rounded,
                       iconPosition: AppButtonIconPosition.trailing,
                       onPressed: () => context.go('/register/account'),
                     ),
                     const SizedBox(height: AppSpacing.sm),
                     AppButton(
-                      label: 'I already have an account',
+                      label: l10n.alreadyHaveAccount,
                       variant: AppButtonVariant.secondary,
                       onPressed: () => context.go('/login'),
                     ),
                     SizedBox(height: isCompact ? AppSpacing.lg : AppSpacing.xl),
                     Text(
-                      'repoCare provides educational information, not medical diagnosis. Always consult a clinician.',
+                      l10n.splashDisclaimer,
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
                         color: AppColors.textSecondary.withValues(alpha: 0.66),
@@ -94,6 +97,8 @@ class _AiHealthBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+
     return Container(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.sm,
@@ -110,7 +115,7 @@ class _AiHealthBadge extends StatelessWidget {
           Icon(Icons.auto_awesome_rounded, size: 13, color: AppColors.blue),
           const SizedBox(width: 4),
           Text(
-            'AI Health',
+            l10n.splashAiHealthBadge,
             style: Theme.of(context).textTheme.labelSmall?.copyWith(
               color: AppColors.deep,
               fontWeight: FontWeight.w700,
@@ -127,6 +132,8 @@ class _SplashTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+
     return RichText(
       textAlign: TextAlign.center,
       text: TextSpan(
@@ -136,15 +143,15 @@ class _SplashTitle extends StatelessWidget {
           height: 1.08,
           fontWeight: FontWeight.w800,
         ),
-        children: const [
-          TextSpan(text: 'Your health\n'),
+        children: [
+          TextSpan(text: l10n.splashTitleYourHealth),
           TextSpan(
-            text: 'intelligently\n',
-            style: TextStyle(color: AppColors.blue),
+            text: l10n.splashTitleIntelligently,
+            style: const TextStyle(color: AppColors.blue),
           ),
           TextSpan(
-            text: 'understood',
-            style: TextStyle(color: AppColors.teal),
+            text: l10n.splashTitleUnderstood,
+            style: const TextStyle(color: AppColors.teal),
           ),
         ],
       ),
@@ -318,6 +325,8 @@ class _HeartRateCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+
     return Container(
       width: 134,
       height: 110,
@@ -352,10 +361,10 @@ class _HeartRateCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 5),
-              const Expanded(
+              Expanded(
                 child: Text(
-                  'Heart rate',
-                  style: TextStyle(
+                  l10n.heartRate,
+                  style: const TextStyle(
                     color: AppColors.ink,
                     fontSize: 10,
                     fontWeight: FontWeight.w800,
@@ -373,10 +382,10 @@ class _HeartRateCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 6),
-          const Row(
+          Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              Text(
+              const Text(
                 '72',
                 style: TextStyle(
                   color: AppColors.ink,
@@ -385,9 +394,9 @@ class _HeartRateCard extends StatelessWidget {
                   fontWeight: FontWeight.w800,
                 ),
               ),
-              SizedBox(width: 4),
+              const SizedBox(width: 4),
               Text(
-                'bpm',
+                l10n.beatsPerMinute,
                 style: TextStyle(
                   color: AppColors.textSecondary,
                   fontSize: 10,
@@ -413,6 +422,8 @@ class _SensorLivePill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
       decoration: BoxDecoration(
@@ -438,9 +449,9 @@ class _SensorLivePill extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 7),
-          const Text(
-            'Sensor live',
-            style: TextStyle(
+          Text(
+            l10n.sensorLive,
+            style: const TextStyle(
               color: AppColors.textSecondary,
               fontSize: 10,
               fontWeight: FontWeight.w800,

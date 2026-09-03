@@ -10,6 +10,7 @@ class SelectableChipGroup extends StatelessWidget {
     required this.selectedOptions,
     required this.onChanged,
     this.actionOptions = const {},
+    this.optionLabels = const {},
     this.onActionSelected,
     super.key,
   });
@@ -18,6 +19,7 @@ class SelectableChipGroup extends StatelessWidget {
   final Set<String> selectedOptions;
   final ValueChanged<Set<String>> onChanged;
   final Set<String> actionOptions;
+  final Map<String, String> optionLabels;
   final ValueChanged<String>? onActionSelected;
 
   @override
@@ -28,6 +30,7 @@ class SelectableChipGroup extends StatelessWidget {
       children: options.map((option) {
         final isAction = actionOptions.contains(option);
         final isSelected = !isAction && selectedOptions.contains(option);
+        final label = optionLabels[option] ?? option;
         final avatar = option == '+ Other'
             ? null
             : Icon(
@@ -37,7 +40,7 @@ class SelectableChipGroup extends StatelessWidget {
               );
 
         return FilterChip(
-          label: Text(option),
+          label: Text(label),
           avatar: avatar,
           selected: isSelected,
           onSelected: (selected) {
