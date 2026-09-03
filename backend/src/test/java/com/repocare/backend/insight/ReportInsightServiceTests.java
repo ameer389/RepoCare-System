@@ -9,8 +9,10 @@ import static org.mockito.Mockito.when;
 
 import com.repocare.backend.common.exception.ResourceNotFoundException;
 import com.repocare.backend.firebase.document.AbnormalFindingDocument;
+import com.repocare.backend.firebase.document.DetectedReportType;
 import com.repocare.backend.firebase.document.MedicalReportDocument;
 import com.repocare.backend.firebase.document.ReportInsightDocument;
+import com.repocare.backend.firebase.document.ReportExpectationType;
 import com.repocare.backend.firebase.repository.MedicalReportReadRepository;
 import com.repocare.backend.firebase.repository.ReportInsightReadRepository;
 import com.repocare.backend.security.AuthenticatedFirebasePrincipal;
@@ -67,8 +69,29 @@ class ReportInsightServiceTests {
     }
 
     private MedicalReportDocument report() {
-        return new MedicalReportDocument("doc", "uid-123", "rep-1", "CBC", "CBC", "COMPLETED",
-                LocalDate.parse("2026-06-20"), Instant.parse("2026-06-20T13:25:11Z"), null, List.of());
+        return new MedicalReportDocument(
+                "doc",
+                "uid-123",
+                "rep-1",
+                "CBC",
+                ReportExpectationType.CBC,
+                List.of(DetectedReportType.CBC),
+                "COMPLETED",
+                LocalDate.parse("2026-06-20"),
+                Instant.parse("2026-06-20T13:25:11Z"),
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                List.of(),
+                Instant.parse("2026-06-20T13:25:11Z"),
+                Instant.parse("2026-06-20T13:25:11Z"));
     }
 
     private ReportInsightDocument insight(String reportId) {

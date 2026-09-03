@@ -9,4 +9,6 @@ public interface MedicalReportReadRepository {
     List<MedicalReportDocument> findByUidOrderByUploadedAtDesc(String uid);
 
     Optional<MedicalReportDocument> findByUidAndReportId(String uid, String reportId);
+
+    Optional<MedicalReportDocument> findByFirestoreDocumentId(String firestoreDocumentId);
 }

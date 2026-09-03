@@ -9,11 +9,27 @@ public record MedicalReportDocument(
         String uid,
         String reportId,
         String reportName,
-        String reportType,
+        ReportExpectationType selectedReportType,
+        List<DetectedReportType> detectedReportTypes,
         String status,
         LocalDate reportDate,
         Instant uploadedAt,
         Instant processedAt,
-        List<BiomarkerDocument> biomarkers
+        String fileName,
+        String storagePath,
+        String rawExtractedText,
+        String extractionSource,
+        String ocrProvider,
+        String ocrProviderVersion,
+        Integer processingAttempt,
+        Instant processingStartedAt,
+        String extractionVersion,
+        List<BiomarkerDocument> biomarkers,
+        Instant createdAt,
+        Instant updatedAt
 ) {
+    public MedicalReportDocument {
+        detectedReportTypes = detectedReportTypes == null ? List.of() : List.copyOf(detectedReportTypes);
+        biomarkers = biomarkers == null ? List.of() : List.copyOf(biomarkers);
+    }
 }

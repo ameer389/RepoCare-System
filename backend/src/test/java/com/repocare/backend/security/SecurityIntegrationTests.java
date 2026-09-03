@@ -11,6 +11,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.google.cloud.firestore.Firestore;
+import com.repocare.backend.report.ReportFileStorage;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -40,6 +41,9 @@ class SecurityIntegrationTests {
 
     @MockitoBean
     private Firestore firestore;
+
+    @MockitoBean
+    private ReportFileStorage reportFileStorage;
 
     @Test
     void healthWorksWithoutAuthorizationHeader() throws Exception {

@@ -242,6 +242,21 @@ extraction metadata
 
 These internal fields are not public DTO fields in v1 unless a feature contract explicitly says otherwise.
 
+## Blood Glucose Input Units
+
+For supported blood, serum, or plasma glucose concentration biomarkers, the input spellings `mg%` and `mg %` are accepted as equivalent to `mg/dL`.
+
+This applies only to:
+
+- GLUCOSE_FASTING
+- GLUCOSE_RANDOM
+- GLUCOSE_UNSPECIFIED
+- GLUCOSE_POSTPRANDIAL_2H
+
+The numeric value is unchanged and persisted public output remains canonical `mg/dL`.
+
+HbA1c `%` remains a true percentage and must not be interpreted as `mg/dL`. Urine glucose remains unsupported.
+
 ---
 
 # Reference Range Model

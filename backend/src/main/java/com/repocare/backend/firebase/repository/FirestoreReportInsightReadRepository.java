@@ -16,7 +16,7 @@ import java.util.concurrent.ExecutionException;
 import org.springframework.stereotype.Repository;
 
 @Repository
-public class FirestoreReportInsightReadRepository implements ReportInsightReadRepository {
+public class FirestoreReportInsightReadRepository implements ReportInsightReadRepository, ReportInsightCleanupRepository {
 
     private static final String COLLECTION_NAME = "reportInsights";
 
@@ -43,6 +43,27 @@ public class FirestoreReportInsightReadRepository implements ReportInsightReadRe
             throw new FirestorePersistenceException("Interrupted while reading report insight.", exception);
         } catch (ExecutionException exception) {
             throw new FirestorePersistenceException("Failed to read report insight.", exception);
+        }
+    }
+
+    @Override
+    public void deleteByUidAndReportId(String uid, String reportId) {
+        try {
+            for (DocumentSnapshot document : firestore.collection(COLLECTION_NAME)
+                    .whereEqualTo("uid", uid)
+                    .get()
+                    .get()
+                    .getDocuments()) {
+                ReportInsightDocument insight = toDocument(document);
+                if (reportId.equals(insight.reportId())) {
+                    document.getReference().delete().get();
+                }
+            }
+        } catch (InterruptedException exception) {
+            Thread.currentThread().interrupt();
+            throw new FirestorePersistenceException("Interrupted while deleting report insight.", exception);
+        } catch (ExecutionException exception) {
+            throw new FirestorePersistenceException("Failed to delete report insight.", exception);
         }
     }
 

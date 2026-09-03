@@ -2,33 +2,40 @@ package com.repocare.backend.config;
 
 import com.google.auth.oauth2.GoogleCredentials;
 import com.google.cloud.firestore.Firestore;
+import com.google.cloud.storage.Bucket;
 import com.google.firebase.FirebaseApp;
 import com.google.firebase.FirebaseOptions;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.cloud.FirestoreClient;
+import com.google.firebase.cloud.StorageClient;
 import java.io.IOException;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
+import org.springframework.util.StringUtils;
 
 @Configuration
 @Profile("!test")
 public class FirebaseAdminConfig {
 
     @Bean
-    FirebaseApp firebaseApp() {
+    FirebaseApp firebaseApp(@Value("${repocare.firebase.storage-bucket:}") String storageBucket) {
         try {
             return FirebaseApp.getInstance();
         } catch (IllegalStateException exception) {
-            return initializeDefaultFirebaseApp();
+            return initializeDefaultFirebaseApp(storageBucket);
         }
     }
 
-    private FirebaseApp initializeDefaultFirebaseApp() {
+    private FirebaseApp initializeDefaultFirebaseApp(String storageBucket) {
         try {
-            FirebaseOptions options = FirebaseOptions.builder()
-                    .setCredentials(GoogleCredentials.getApplicationDefault())
-                    .build();
+            FirebaseOptions.Builder optionsBuilder = FirebaseOptions.builder()
+                    .setCredentials(GoogleCredentials.getApplicationDefault());
+            if (StringUtils.hasText(storageBucket)) {
+                optionsBuilder.setStorageBucket(storageBucket);
+            }
+            FirebaseOptions options = optionsBuilder.build();
 
             return FirebaseApp.initializeApp(options);
         } catch (IOException exception) {
@@ -46,5 +53,17 @@ public class FirebaseAdminConfig {
     @Bean
     Firestore firestore(FirebaseApp firebaseApp) {
         return FirestoreClient.getFirestore(firebaseApp);
+    }
+
+    @Bean
+    Bucket firebaseStorageBucket(
+            FirebaseApp firebaseApp,
+            @Value("${repocare.firebase.storage-bucket:}") String storageBucket
+    ) {
+        StorageClient storageClient = StorageClient.getInstance(firebaseApp);
+        if (StringUtils.hasText(storageBucket)) {
+            return storageClient.bucket(storageBucket);
+        }
+        return storageClient.bucket();
     }
 }

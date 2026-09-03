@@ -4,6 +4,31 @@ spring:
   autoconfigure:
     exclude:
       - org.springframework.boot.autoconfigure.security.servlet.UserDetailsServiceAutoConfiguration
+  servlet:
+    multipart:
+      max-file-size: ${REPOCARE_MULTIPART_MAX_FILE_SIZE:6MB}
+      max-request-size: ${REPOCARE_MULTIPART_MAX_REQUEST_SIZE:6MB}
+
+repocare:
+  medical-reports:
+    upload:
+      max-file-size: ${REPOCARE_MEDICAL_REPORT_MAX_FILE_SIZE:5MB}
+    extraction:
+      minimum-trimmed-code-points: ${REPOCARE_MEDICAL_REPORT_NATIVE_MIN_TRIMMED_CODE_POINTS:40}
+      minimum-alphanumeric-code-points: ${REPOCARE_MEDICAL_REPORT_NATIVE_MIN_ALPHANUMERIC_CODE_POINTS:20}
+      minimum-alphanumeric-ratio: ${REPOCARE_MEDICAL_REPORT_NATIVE_MIN_ALPHANUMERIC_RATIO:0.20}
+      maximum-invalid-control-character-ratio: ${REPOCARE_MEDICAL_REPORT_NATIVE_MAX_INVALID_CONTROL_RATIO:0.02}
+      maximum-replacement-character-ratio: ${REPOCARE_MEDICAL_REPORT_NATIVE_MAX_REPLACEMENT_RATIO:0.01}
+      max-persisted-raw-text-utf8-bytes: ${REPOCARE_MEDICAL_REPORT_MAX_RAW_TEXT_UTF8_BYTES:500000}
+      extraction-version: ${REPOCARE_MEDICAL_REPORT_EXTRACTION_VERSION:medical-reports-extraction-v1}
+    async:
+      core-pool-size: ${REPOCARE_MEDICAL_REPORT_CORE_POOL_SIZE:1}
+      max-pool-size: ${REPOCARE_MEDICAL_REPORT_MAX_POOL_SIZE:2}
+      queue-capacity: ${REPOCARE_MEDICAL_REPORT_QUEUE_CAPACITY:10}
+      stale-processing-threshold: ${REPOCARE_MEDICAL_REPORT_STALE_PROCESSING_THRESHOLD:30m}
+      shutdown-wait-timeout: ${REPOCARE_MEDICAL_REPORT_SHUTDOWN_WAIT_TIMEOUT:30s}
+  firebase:
+    storage-bucket: ${FIREBASE_STORAGE_BUCKET:}
 
 server:
   port: ${PORT:8080}

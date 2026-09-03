@@ -8,6 +8,7 @@ public record GetMedicalReportResponse(
         String reportId,
         String reportName,
         String reportType,
+        List<String> detectedReportTypes,
         String status,
         LocalDate reportDate,
         Instant uploadedAt,

@@ -2,11 +2,13 @@ package com.repocare.backend.report.dto;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.List;
 
 public record MedicalReportSummaryResponse(
         String reportId,
         String reportName,
         String reportType,
+        List<String> detectedReportTypes,
         String status,
         LocalDate reportDate,
         Instant uploadedAt

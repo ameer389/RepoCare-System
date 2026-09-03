@@ -18,6 +18,7 @@ import com.repocare.backend.firebase.document.HealthProfileDocument;
 import com.repocare.backend.firebase.document.UserDocument;
 import com.repocare.backend.firebase.repository.RegistrationCompletionRepository;
 import com.repocare.backend.firebase.repository.UserRepository;
+import com.repocare.backend.report.ReportFileStorage;
 import com.repocare.backend.security.AuthenticatedFirebasePrincipal;
 import com.repocare.backend.security.FirebaseTokenVerifier;
 import java.time.Instant;
@@ -47,6 +48,9 @@ class AuthControllerIntegrationTests {
 
     @MockitoBean
     private Firestore firestore;
+
+    @MockitoBean
+    private ReportFileStorage reportFileStorage;
 
     @MockitoBean
     private UserRepository userRepository;

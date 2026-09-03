@@ -12,10 +12,16 @@ import static org.mockito.Mockito.when;
 import com.google.api.core.ApiFutures;
 import com.google.cloud.Timestamp;
 import com.google.cloud.firestore.CollectionReference;
+import com.google.cloud.firestore.DocumentReference;
 import com.google.cloud.firestore.Firestore;
 import com.google.cloud.firestore.Query;
 import com.google.cloud.firestore.QueryDocumentSnapshot;
 import com.google.cloud.firestore.QuerySnapshot;
+import com.repocare.backend.firebase.document.DetectedReportType;
+import com.repocare.backend.firebase.document.ReferenceRule;
+import com.repocare.backend.firebase.document.ReferenceSource;
+import com.repocare.backend.firebase.document.ReportExpectationType;
+import com.repocare.backend.firebase.document.ValueComparator;
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -61,6 +67,104 @@ class FirestoreReadRepositorySortingTests {
         assertThat(reports).extracting("reportId").containsExactly("new", "old");
         verify(collection).whereEqualTo("uid", UID);
         verify(uidQuery, never()).orderBy(anyString(), any(Query.Direction.class));
+    }
+
+    @Test
+    void medicalReportsReadLegacyReportTypeAsSelectedExpectationWithoutInventingDetectedPanels() {
+        Firestore firestore = mock(Firestore.class);
+        CollectionReference collection = mock(CollectionReference.class);
+        Query uidQuery = mock(Query.class);
+        QuerySnapshot querySnapshot = mock(QuerySnapshot.class);
+        FirestoreMedicalReportReadRepository repository = new FirestoreMedicalReportReadRepository(firestore);
+
+        when(firestore.collection("medicalReports")).thenReturn(collection);
+        when(collection.whereEqualTo("uid", UID)).thenReturn(uidQuery);
+        when(uidQuery.get()).thenReturn(ApiFutures.immediateFuture(querySnapshot));
+        QueryDocumentSnapshot legacyDocument = snapshot("legacy", Map.of(
+                "uid", UID,
+                "reportId", "legacy",
+                "reportName", "Legacy CBC",
+                "reportType", "CBC",
+                "status", "COMPLETED",
+                "reportDate", "2026-06-19",
+                "uploadedAt", timestamp("2026-06-19T13:25:11Z")));
+        when(querySnapshot.getDocuments()).thenReturn(List.of(legacyDocument));
+
+        var reports = repository.findByUidOrderByUploadedAtDesc(UID);
+
+        assertThat(reports).hasSize(1);
+        assertThat(reports.get(0).selectedReportType()).isEqualTo(ReportExpectationType.CBC);
+        assertThat(reports.get(0).detectedReportTypes()).isEmpty();
+    }
+
+    @Test
+    void medicalReportsPreferSelectedReportTypeOverLegacyReportTypeAndMapLatestFields() {
+        Firestore firestore = mock(Firestore.class);
+        CollectionReference collection = mock(CollectionReference.class);
+        Query uidQuery = mock(Query.class);
+        QuerySnapshot querySnapshot = mock(QuerySnapshot.class);
+        FirestoreMedicalReportReadRepository repository = new FirestoreMedicalReportReadRepository(firestore);
+
+        when(firestore.collection("medicalReports")).thenReturn(collection);
+        when(collection.whereEqualTo("uid", UID)).thenReturn(uidQuery);
+        when(uidQuery.get()).thenReturn(ApiFutures.immediateFuture(querySnapshot));
+        Map<String, Object> report = reportData("rep-1", "2026-06-20T13:25:11Z");
+        report.put("reportType", "CBC");
+        report.put("selectedReportType", "MIXED");
+        report.put("detectedReportTypes", List.of("LFT", "MIXED", "KFT", "UNKNOWN"));
+        report.put("processedAt", timestamp("2026-06-20T13:26:05Z"));
+        report.put("fileName", "chemistry.pdf");
+        report.put("storagePath", "users/uid-123/reports/rep-1/original");
+        report.put("rawExtractedText", "raw");
+        report.put("extractionSource", "OCR");
+        report.put("ocrProvider", "provider");
+        report.put("ocrProviderVersion", "v1");
+        report.put("processingAttempt", 2);
+        report.put("processingStartedAt", timestamp("2026-06-20T13:25:30Z"));
+        report.put("extractionVersion", "extract-v1");
+        report.put("createdAt", timestamp("2026-06-20T13:25:11Z"));
+        report.put("updatedAt", timestamp("2026-06-20T13:26:05Z"));
+        report.put("biomarkers", List.of(
+                biomarkerData("EGFR", "Estimated GFR", "KFT", 60.0, "GT", "GTE", "TRUSTED_FALLBACK", ">60", 2),
+                biomarkerData("ALT", "Alanine Aminotransferase", "LFT", 32.0, "EQ", "RANGE", "REPORT", "7 - 55", 1)));
+        QueryDocumentSnapshot reportDocument = snapshot("rep-1", report);
+        when(querySnapshot.getDocuments()).thenReturn(List.of(reportDocument));
+
+        var reports = repository.findByUidOrderByUploadedAtDesc(UID);
+
+        assertThat(reports).hasSize(1);
+        var mapped = reports.get(0);
+        assertThat(mapped.selectedReportType()).isEqualTo(ReportExpectationType.MIXED);
+        assertThat(mapped.detectedReportTypes()).containsExactly(DetectedReportType.LFT, DetectedReportType.KFT);
+        assertThat(mapped.fileName()).isEqualTo("chemistry.pdf");
+        assertThat(mapped.storagePath()).isEqualTo("users/uid-123/reports/rep-1/original");
+        assertThat(mapped.rawExtractedText()).isEqualTo("raw");
+        assertThat(mapped.extractionSource()).isEqualTo("OCR");
+        assertThat(mapped.ocrProvider()).isEqualTo("provider");
+        assertThat(mapped.ocrProviderVersion()).isEqualTo("v1");
+        assertThat(mapped.processingAttempt()).isEqualTo(2);
+        assertThat(mapped.processingStartedAt()).isEqualTo(Instant.parse("2026-06-20T13:25:30Z"));
+        assertThat(mapped.extractionVersion()).isEqualTo("extract-v1");
+        assertThat(mapped.createdAt()).isEqualTo(Instant.parse("2026-06-20T13:25:11Z"));
+        assertThat(mapped.updatedAt()).isEqualTo(Instant.parse("2026-06-20T13:26:05Z"));
+        assertThat(mapped.biomarkers()).extracting("code").containsExactly("ALT", "EGFR");
+        assertThat(mapped.biomarkers().get(0).panelType()).isEqualTo(DetectedReportType.LFT);
+        assertThat(mapped.biomarkers().get(0).valueComparator()).isEqualTo(ValueComparator.EQ);
+        assertThat(mapped.biomarkers().get(0).referenceRule()).isEqualTo(ReferenceRule.RANGE);
+        assertThat(mapped.biomarkers().get(0).referenceSource()).isEqualTo(ReferenceSource.REPORT);
+        assertThat(mapped.biomarkers().get(0).referenceRangeRaw()).isEqualTo("7 - 55");
+        assertThat(mapped.biomarkers().get(0).order()).isEqualTo(1);
+        assertThat(mapped.biomarkers().get(1).panelType()).isEqualTo(DetectedReportType.KFT);
+        assertThat(mapped.biomarkers().get(1).valueComparator()).isEqualTo(ValueComparator.GT);
+        assertThat(mapped.biomarkers().get(1).referenceRule()).isEqualTo(ReferenceRule.GTE);
+        assertThat(mapped.biomarkers().get(1).referenceSource()).isEqualTo(ReferenceSource.TRUSTED_FALLBACK);
+        assertThat(mapped.biomarkers().get(1).referenceRangeRaw()).isEqualTo(">60");
+        assertThat(mapped.biomarkers().get(1).order()).isEqualTo(2);
+    }
+
+    @Test
+    void mixedIsNotAcceptedAsDetectedPanelType() {
+        assertThat(DetectedReportType.fromFirestoreValue("MIXED")).isEmpty();
     }
 
     @Test
@@ -167,11 +271,78 @@ class FirestoreReadRepositorySortingTests {
         verify(uidQuery, never()).whereEqualTo(eq("reportId"), any());
     }
 
+    @Test
+    void reportInsightCleanupDeletesOwnedInsightsForReportIdOnly() {
+        Firestore firestore = mock(Firestore.class);
+        CollectionReference collection = mock(CollectionReference.class);
+        Query uidQuery = mock(Query.class);
+        QuerySnapshot querySnapshot = mock(QuerySnapshot.class);
+        DocumentReference wantedReference = mock(DocumentReference.class);
+        DocumentReference otherReference = mock(DocumentReference.class);
+        FirestoreReportInsightReadRepository repository = new FirestoreReportInsightReadRepository(firestore);
+
+        when(firestore.collection("reportInsights")).thenReturn(collection);
+        when(collection.whereEqualTo("uid", UID)).thenReturn(uidQuery);
+        when(uidQuery.get()).thenReturn(ApiFutures.immediateFuture(querySnapshot));
+        QueryDocumentSnapshot other = snapshot("other", insightData("other", "rep-2"));
+        QueryDocumentSnapshot wanted = snapshot("wanted", insightData("wanted", "rep-1"));
+        when(other.getReference()).thenReturn(otherReference);
+        when(wanted.getReference()).thenReturn(wantedReference);
+        when(wantedReference.delete()).thenReturn(ApiFutures.immediateFuture(null));
+        when(querySnapshot.getDocuments()).thenReturn(List.of(other, wanted));
+
+        repository.deleteByUidAndReportId(UID, "rep-1");
+
+        verify(collection).whereEqualTo("uid", UID);
+        verify(wantedReference).delete();
+        verify(otherReference, never()).delete();
+        verify(uidQuery, never()).whereEqualTo(eq("reportId"), any());
+    }
+
     private QueryDocumentSnapshot snapshot(String id, Map<String, Object> data) {
         QueryDocumentSnapshot snapshot = mock(QueryDocumentSnapshot.class);
         when(snapshot.getId()).thenReturn(id);
         when(snapshot.getData()).thenReturn(data);
         return snapshot;
+    }
+
+    private Map<String, Object> reportData(String reportId, String uploadedAt) {
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("uid", UID);
+        data.put("reportId", reportId);
+        data.put("reportName", "Report");
+        data.put("status", "COMPLETED");
+        data.put("reportDate", "2026-06-20");
+        data.put("uploadedAt", timestamp(uploadedAt));
+        return data;
+    }
+
+    private Map<String, Object> biomarkerData(
+            String code,
+            String displayName,
+            String panelType,
+            Double value,
+            String valueComparator,
+            String referenceRule,
+            String referenceSource,
+            String referenceRangeRaw,
+            Integer order
+    ) {
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("code", code);
+        data.put("displayName", displayName);
+        data.put("panelType", panelType);
+        data.put("value", value);
+        data.put("valueComparator", valueComparator);
+        data.put("unit", "mg/dL");
+        data.put("referenceMin", 1.0);
+        data.put("referenceMax", 2.0);
+        data.put("referenceRule", referenceRule);
+        data.put("referenceSource", referenceSource);
+        data.put("referenceRangeRaw", referenceRangeRaw);
+        data.put("flag", "NORMAL");
+        data.put("order", order);
+        return data;
     }
 
     private Map<String, Object> alertData(String alertId, String createdAt) {

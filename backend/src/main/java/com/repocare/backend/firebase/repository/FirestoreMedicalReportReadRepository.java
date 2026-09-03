@@ -10,7 +10,12 @@ import com.google.cloud.firestore.DocumentSnapshot;
 import com.google.cloud.firestore.Firestore;
 import com.repocare.backend.firebase.FirestorePersistenceException;
 import com.repocare.backend.firebase.document.BiomarkerDocument;
+import com.repocare.backend.firebase.document.DetectedReportType;
 import com.repocare.backend.firebase.document.MedicalReportDocument;
+import com.repocare.backend.firebase.document.ReferenceRule;
+import com.repocare.backend.firebase.document.ReferenceSource;
+import com.repocare.backend.firebase.document.ReportExpectationType;
+import com.repocare.backend.firebase.document.ValueComparator;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -59,6 +64,25 @@ public class FirestoreMedicalReportReadRepository implements MedicalReportReadRe
                 .findFirst();
     }
 
+    @Override
+    public Optional<MedicalReportDocument> findByFirestoreDocumentId(String firestoreDocumentId) {
+        try {
+            DocumentSnapshot snapshot = firestore.collection(COLLECTION_NAME)
+                    .document(firestoreDocumentId)
+                    .get()
+                    .get();
+            if (!snapshot.exists()) {
+                return Optional.empty();
+            }
+            return Optional.of(toDocument(snapshot));
+        } catch (InterruptedException exception) {
+            Thread.currentThread().interrupt();
+            throw new FirestorePersistenceException("Interrupted while reading medical report.", exception);
+        } catch (ExecutionException exception) {
+            throw new FirestorePersistenceException("Failed to read medical report.", exception);
+        }
+    }
+
     private MedicalReportDocument toDocument(DocumentSnapshot snapshot) {
         Map<String, Object> data = snapshot.getData();
         if (data == null) {
@@ -70,12 +94,40 @@ public class FirestoreMedicalReportReadRepository implements MedicalReportReadRe
                 toStringValue(data.get("uid")),
                 reportId,
                 toStringValue(data.get("reportName")),
-                toStringValue(data.get("reportType")),
+                toSelectedReportType(data),
+                toDetectedReportTypes(data.get("detectedReportTypes")),
                 toStringValue(data.get("status")),
                 toLocalDate(data.get("reportDate")),
                 toInstant(data.get("uploadedAt")),
                 toInstant(data.get("processedAt")),
-                toBiomarkers(data.get("biomarkers")));
+                toStringValue(data.get("fileName")),
+                toStringValue(data.get("storagePath")),
+                toStringValue(data.get("rawExtractedText")),
+                toStringValue(data.get("extractionSource")),
+                toStringValue(data.get("ocrProvider")),
+                toStringValue(data.get("ocrProviderVersion")),
+                FirestoreDocumentMapper.toInteger(data.get("processingAttempt")),
+                toInstant(data.get("processingStartedAt")),
+                toStringValue(data.get("extractionVersion")),
+                toBiomarkers(data.get("biomarkers")),
+                toInstant(data.get("createdAt")),
+                toInstant(data.get("updatedAt")));
+    }
+
+    private ReportExpectationType toSelectedReportType(Map<String, Object> data) {
+        return ReportExpectationType.fromFirestoreValue(data.get("selectedReportType"))
+                .or(() -> ReportExpectationType.fromFirestoreValue(data.get("reportType")))
+                .orElse(null);
+    }
+
+    private List<DetectedReportType> toDetectedReportTypes(Object value) {
+        if (value instanceof List<?> values) {
+            return values.stream()
+                    .map(DetectedReportType::fromFirestoreValue)
+                    .flatMap(Optional::stream)
+                    .toList();
+        }
+        return List.of();
     }
 
     private List<BiomarkerDocument> toBiomarkers(Object value) {
@@ -87,12 +139,17 @@ public class FirestoreMedicalReportReadRepository implements MedicalReportReadRe
 
     private BiomarkerDocument toBiomarker(Map<String, Object> data) {
         return new BiomarkerDocument(
-                toStringValue(data.get("displayName")),
                 toStringValue(data.get("code")),
+                toStringValue(data.get("displayName")),
+                DetectedReportType.fromFirestoreValue(data.get("panelType")).orElse(null),
                 toDouble(data.get("value")),
+                ValueComparator.fromFirestoreValue(data.get("valueComparator")).orElse(null),
                 toStringValue(data.get("unit")),
                 toDouble(data.get("referenceMin")),
                 toDouble(data.get("referenceMax")),
+                ReferenceRule.fromFirestoreValue(data.get("referenceRule")).orElse(null),
+                ReferenceSource.fromFirestoreValue(data.get("referenceSource")).orElse(null),
+                toStringValue(data.get("referenceRangeRaw")),
                 toStringValue(data.get("flag")),
                 FirestoreDocumentMapper.toInteger(data.get("order")));
     }

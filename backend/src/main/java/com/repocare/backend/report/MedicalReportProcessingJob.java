@@ -1,0 +1,217 @@
+package com.repocare.backend.report;
+
+import com.repocare.backend.common.exception.ResourceNotFoundException;
+import com.repocare.backend.firebase.document.BiomarkerDocument;
+import com.repocare.backend.firebase.document.HealthProfileDocument;
+import com.repocare.backend.firebase.document.MedicalReportDocument;
+import com.repocare.backend.firebase.repository.MedicalReportExtractionMutation;
+import com.repocare.backend.firebase.repository.MedicalReportProcessingMutation;
+import com.repocare.backend.firebase.repository.MedicalReportReadRepository;
+import com.repocare.backend.firebase.repository.MedicalReportWriteRepository;
+import com.repocare.backend.firebase.repository.HealthProfileRepository;
+import com.repocare.backend.report.extraction.DocumentExtractionException;
+import com.repocare.backend.report.extraction.DocumentExtractionService;
+import com.repocare.backend.report.extraction.ExtractedDocument;
+import com.repocare.backend.report.extraction.MedicalReportExtractionProperties;
+import com.repocare.backend.report.parsing.MedicalReportTextNormalizer;
+import com.repocare.backend.report.parsing.NormalizedDocument;
+import com.repocare.backend.report.parsing.PanelDetectionResult;
+import com.repocare.backend.report.parsing.PanelDetector;
+import com.repocare.backend.report.parsing.PanelParserRegistry;
+import com.repocare.backend.report.parsing.RawBiomarkerCandidate;
+import com.repocare.backend.report.rules.BiologicalSex;
+import com.repocare.backend.report.rules.DemographicContext;
+import com.repocare.backend.report.structured.StructuredBiomarkerDocumentMapper;
+import com.repocare.backend.report.structured.StructuredReportPipeline;
+import com.repocare.backend.report.structured.StructuredReportResult;
+import java.nio.charset.StandardCharsets;
+import java.time.Clock;
+import java.time.Instant;
+import java.util.List;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
+
+@Service
+public class MedicalReportProcessingJob {
+
+    private final MedicalReportReadRepository medicalReportReadRepository;
+    private final MedicalReportWriteRepository medicalReportWriteRepository;
+    private final ReportFileStorage reportFileStorage;
+    private final DocumentExtractionService documentExtractionService;
+    private final HealthProfileRepository healthProfileRepository;
+    private final MedicalReportTextNormalizer textNormalizer;
+    private final PanelDetector panelDetector;
+    private final PanelParserRegistry panelParserRegistry;
+    private final StructuredReportPipeline structuredReportPipeline;
+    private final StructuredBiomarkerDocumentMapper biomarkerDocumentMapper;
+    private final MedicalReportExtractionProperties extractionProperties;
+    private final Clock clock;
+
+    @Autowired
+    public MedicalReportProcessingJob(
+            MedicalReportReadRepository medicalReportReadRepository,
+            MedicalReportWriteRepository medicalReportWriteRepository,
+            ReportFileStorage reportFileStorage,
+            DocumentExtractionService documentExtractionService,
+            HealthProfileRepository healthProfileRepository,
+            MedicalReportExtractionProperties extractionProperties
+    ) {
+        this(
+                medicalReportReadRepository,
+                medicalReportWriteRepository,
+                reportFileStorage,
+                documentExtractionService,
+                healthProfileRepository,
+                new MedicalReportTextNormalizer(),
+                new PanelDetector(),
+                PanelParserRegistry.v1Default(),
+                new StructuredReportPipeline(),
+                new StructuredBiomarkerDocumentMapper(),
+                extractionProperties,
+                Clock.systemUTC());
+    }
+
+    MedicalReportProcessingJob(
+            MedicalReportReadRepository medicalReportReadRepository,
+            MedicalReportWriteRepository medicalReportWriteRepository,
+            ReportFileStorage reportFileStorage,
+            DocumentExtractionService documentExtractionService,
+            HealthProfileRepository healthProfileRepository,
+            MedicalReportTextNormalizer textNormalizer,
+            PanelDetector panelDetector,
+            PanelParserRegistry panelParserRegistry,
+            StructuredReportPipeline structuredReportPipeline,
+            StructuredBiomarkerDocumentMapper biomarkerDocumentMapper,
+            MedicalReportExtractionProperties extractionProperties,
+            Clock clock
+    ) {
+        this.medicalReportReadRepository = medicalReportReadRepository;
+        this.medicalReportWriteRepository = medicalReportWriteRepository;
+        this.reportFileStorage = reportFileStorage;
+        this.documentExtractionService = documentExtractionService;
+        this.healthProfileRepository = healthProfileRepository;
+        this.textNormalizer = textNormalizer;
+        this.panelDetector = panelDetector;
+        this.panelParserRegistry = panelParserRegistry;
+        this.structuredReportPipeline = structuredReportPipeline;
+        this.biomarkerDocumentMapper = biomarkerDocumentMapper;
+        this.extractionProperties = extractionProperties;
+        this.clock = clock;
+    }
+
+    public void processCurrentAttempt(String firestoreDocumentId, String reportId, int processingAttempt) {
+        try {
+            MedicalReportDocument report = medicalReportReadRepository.findByFirestoreDocumentId(firestoreDocumentId)
+                    .orElse(null);
+            if (report == null) {
+                return;
+            }
+            if (!StringUtils.hasText(report.storagePath())) {
+                throw new ReportFileNotFoundException();
+            }
+
+            StoredReportFile originalFile = reportFileStorage.loadOriginal(report.storagePath());
+            ExtractedDocument extractedDocument = documentExtractionService.extract(originalFile);
+            validateRawTextSize(extractedDocument.text());
+
+            Instant now = Instant.now(clock);
+            boolean extractionCheckpointApplied = medicalReportWriteRepository.applyExtractionMutationIfCurrentAttempt(
+                    firestoreDocumentId,
+                    processingAttempt,
+                    MedicalReportExtractionMutation.builder()
+                            .rawExtractedText(extractedDocument.text())
+                            .extractionSource(extractedDocument.source())
+                            .ocrProvider(extractedDocument.providerName())
+                            .ocrProviderVersion(extractedDocument.providerVersion())
+                            .extractionVersion(extractionProperties.extractionVersion())
+                            .updatedAt(now)
+                            .build());
+            if (!extractionCheckpointApplied) {
+                return;
+            }
+
+            NormalizedDocument normalizedDocument = textNormalizer.normalize(extractedDocument);
+            PanelDetectionResult detectionResult = panelDetector.detect(normalizedDocument);
+            if (detectionResult.detectedPanelTypes().isEmpty()) {
+                medicalReportWriteRepository.applyFinalProcessingMutationIfCurrentAttempt(
+                        firestoreDocumentId,
+                        processingAttempt,
+                        MedicalReportProcessingMutation.builder()
+                                .status("UNSUPPORTED")
+                                .processedAt(now)
+                                .updatedAt(now)
+                                .detectedReportTypes(List.of())
+                                .biomarkers(List.of())
+                                .build());
+                return;
+            }
+
+            List<RawBiomarkerCandidate> rawCandidates = panelParserRegistry.parseDetectedPanels(normalizedDocument, detectionResult);
+            StructuredReportResult structuredResult = structuredReportPipeline.structure(
+                    rawCandidates,
+                    detectionResult.detectedPanelTypes(),
+                    demographicContext(report.uid()));
+            if (!structuredResult.hasUsableSupportedEvidence()) {
+                medicalReportWriteRepository.markFailedIfCurrentAttempt(
+                        firestoreDocumentId,
+                        processingAttempt,
+                        now);
+                return;
+            }
+
+            List<BiomarkerDocument> biomarkers = biomarkerDocumentMapper.toDocuments(structuredResult);
+            medicalReportWriteRepository.applyFinalProcessingMutationIfCurrentAttempt(
+                    firestoreDocumentId,
+                    processingAttempt,
+                    MedicalReportProcessingMutation.builder()
+                            .status("COMPLETED")
+                            .processedAt(now)
+                            .updatedAt(now)
+                            .detectedReportTypes(structuredResult.detectedReportTypes())
+                            .biomarkers(biomarkers)
+                            .build());
+        } catch (DocumentExtractionException | ReportFileStorageException | ResourceNotFoundException exception) {
+            medicalReportWriteRepository.markFailedIfCurrentAttempt(
+                    firestoreDocumentId,
+                    processingAttempt,
+                    Instant.now(clock));
+        } catch (RuntimeException exception) {
+            medicalReportWriteRepository.markFailedIfCurrentAttempt(
+                    firestoreDocumentId,
+                    processingAttempt,
+                    Instant.now(clock));
+        }
+    }
+
+    private DemographicContext demographicContext(String uid) {
+        try {
+            return healthProfileRepository.findByUid(uid)
+                    .map(this::demographicContext)
+                    .orElseGet(() -> new DemographicContext(null, null));
+        } catch (RuntimeException exception) {
+            return new DemographicContext(null, null);
+        }
+    }
+
+    private DemographicContext demographicContext(HealthProfileDocument profile) {
+        return new DemographicContext(profile.getAge(), biologicalSex(profile.getGender()));
+    }
+
+    private BiologicalSex biologicalSex(String gender) {
+        if ("MALE".equalsIgnoreCase(gender)) {
+            return BiologicalSex.MALE;
+        }
+        if ("FEMALE".equalsIgnoreCase(gender)) {
+            return BiologicalSex.FEMALE;
+        }
+        return null;
+    }
+
+    private void validateRawTextSize(String rawText) {
+        int rawTextBytes = rawText == null ? 0 : rawText.getBytes(StandardCharsets.UTF_8).length;
+        if (rawTextBytes > extractionProperties.maxPersistedRawTextUtf8Bytes()) {
+            throw new DocumentExtractionException("Extracted medical report text exceeds the persistence size limit.");
+        }
+    }
+}
