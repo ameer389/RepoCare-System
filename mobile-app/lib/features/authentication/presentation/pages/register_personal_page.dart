@@ -6,6 +6,7 @@ import '../../../../core/theme/app_radius.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../l10n/app_localizations.dart';
 
+// Register Step 2 collects basic personal health profile details.
 class RegisterPersonalPage extends StatefulWidget {
   const RegisterPersonalPage({super.key});
 
@@ -17,6 +18,7 @@ class _RegisterPersonalPageState extends State<RegisterPersonalPage> {
   static const _female = 'Female';
   static const _male = 'Male';
 
+  // Holds the local UI state for the selected gender option.
   String _gender = 'Female';
 
   @override
@@ -39,6 +41,7 @@ class _RegisterPersonalPageState extends State<RegisterPersonalPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    // Header and progress show that account setup is complete.
                     _RegisterTopBar(
                       onBack: () => context.go('/register/account'),
                     ),
@@ -47,6 +50,7 @@ class _RegisterPersonalPageState extends State<RegisterPersonalPage> {
                     SizedBox(height: isCompact ? 20 : 24),
                     const _HealthProfileCard(),
                     SizedBox(height: isCompact ? 22 : 26),
+                    // Intro copy explains the personal profile step.
                     Text(
                       l10n.registerPersonalTitle,
                       style: Theme.of(context).textTheme.headlineSmall
@@ -67,6 +71,7 @@ class _RegisterPersonalPageState extends State<RegisterPersonalPage> {
                       ),
                     ),
                     const SizedBox(height: 18),
+                    // Numeric profile fields collect age, height, and weight.
                     _PersonalTextField(
                       label: l10n.age,
                       hint: l10n.ageHint,
@@ -99,6 +104,7 @@ class _RegisterPersonalPageState extends State<RegisterPersonalPage> {
                       ),
                     ),
                     const SizedBox(height: 9),
+                    // Gender selection is stored locally until registration is submitted.
                     _GenderSelector(
                       selectedGender: _gender,
                       onChanged: (gender) => setState(() => _gender = gender),
@@ -121,6 +127,7 @@ class _RegisterPersonalPageState extends State<RegisterPersonalPage> {
   }
 }
 
+// Top navigation for the personal profile step.
 class _RegisterTopBar extends StatelessWidget {
   const _RegisterTopBar({required this.onBack});
 
@@ -166,6 +173,7 @@ class _RegisterTopBar extends StatelessWidget {
   }
 }
 
+// Shows progress through the three registration steps.
 class _StepProgress extends StatelessWidget {
   const _StepProgress();
 
@@ -280,6 +288,7 @@ class _StepLine extends StatelessWidget {
   }
 }
 
+// Intro card that explains why personal profile data is collected.
 class _HealthProfileCard extends StatelessWidget {
   const _HealthProfileCard();
 
@@ -352,6 +361,7 @@ class _HealthProfileCard extends StatelessWidget {
   }
 }
 
+// Styled numeric input with a unit label such as years, cm, or kg.
 class _PersonalTextField extends StatelessWidget {
   const _PersonalTextField({
     required this.label,
@@ -426,6 +436,7 @@ class _PersonalTextField extends StatelessWidget {
   }
 }
 
+// Builds the selectable gender options for this step.
 class _GenderSelector extends StatelessWidget {
   const _GenderSelector({
     required this.selectedGender,

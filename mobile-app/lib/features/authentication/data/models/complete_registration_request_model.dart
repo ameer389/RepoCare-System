@@ -1,3 +1,4 @@
+// API request model for sending registration details to the backend.
 class CompleteRegistrationRequestModel {
   const CompleteRegistrationRequestModel({
     required this.fullName,
@@ -17,6 +18,7 @@ class CompleteRegistrationRequestModel {
   final List<String> chronicConditions;
   final List<String> healthGoals;
 
+  // Converts the app's registration data into backend API JSON.
   Map<String, dynamic> toJson() {
     return {
       'fullName': fullName,

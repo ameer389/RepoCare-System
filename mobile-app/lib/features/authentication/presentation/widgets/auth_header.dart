@@ -4,6 +4,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../l10n/app_localizations.dart';
 
+// Reusable header for auth screens with optional back navigation.
 class AuthHeader extends StatelessWidget {
   const AuthHeader({
     required this.title,
@@ -64,6 +65,7 @@ class AuthHeader extends StatelessWidget {
   }
 }
 
+// Compact RepoCare brand mark used by auth screens.
 class RepoCareBrand extends StatelessWidget {
   const RepoCareBrand({super.key});
 

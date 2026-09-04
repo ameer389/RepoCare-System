@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'app_colors.dart';
 
+// Reusable text styles for screens that need common typography.
 abstract final class AppTextStyles {
   static const pageTitle = TextStyle(
     color: AppColors.textPrimary,

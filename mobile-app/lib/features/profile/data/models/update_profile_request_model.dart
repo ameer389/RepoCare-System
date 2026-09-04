@@ -1,3 +1,4 @@
+// API request model for sending profile updates to the backend.
 class UpdateProfileRequestModel {
   const UpdateProfileRequestModel({
     required this.fullName,
@@ -21,6 +22,7 @@ class UpdateProfileRequestModel {
   final List<String> allergies;
   final List<String> medications;
 
+  // Converts edited profile data into backend API JSON.
   Map<String, dynamic> toJson() {
     return {
       'fullName': fullName,

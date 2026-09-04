@@ -4,6 +4,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_spacing.dart';
 
+// Reusable group of selectable chips with optional action chips like "Other".
 class SelectableChipGroup extends StatelessWidget {
   const SelectableChipGroup({
     required this.options,
@@ -24,6 +25,7 @@ class SelectableChipGroup extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Builds each chip from stable option values and localized display labels.
     return Wrap(
       spacing: AppSpacing.sm,
       runSpacing: AppSpacing.sm,
@@ -79,6 +81,7 @@ class SelectableChipGroup extends StatelessWidget {
     );
   }
 
+  // Chooses a health-related icon for known condition and goal options.
   IconData _iconForOption(String option) {
     return switch (option) {
       'Diabetes' => Icons.water_drop_outlined,

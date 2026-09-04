@@ -9,6 +9,7 @@ import '../../../../core/widgets/app_button.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../widgets/auth_header.dart';
 
+// First screen that introduces RepoCare and routes users into auth flows.
 class SplashPage extends StatelessWidget {
   const SplashPage({super.key});
 
@@ -40,12 +41,14 @@ class SplashPage extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    // Top brand area with a small AI health badge.
                     const Row(
                       children: [RepoCareBrand(), Spacer(), _AiHealthBadge()],
                     ),
                     SizedBox(height: isCompact ? AppSpacing.lg : 30),
                     const _SplashIllustration(),
                     SizedBox(height: isCompact ? AppSpacing.lg : 28),
+                    // Main introduction text and primary navigation actions.
                     const _SplashTitle(),
                     const SizedBox(height: AppSpacing.sm),
                     Text(
@@ -92,6 +95,7 @@ class SplashPage extends StatelessWidget {
   }
 }
 
+// Small badge that highlights the app's AI-assisted health focus.
 class _AiHealthBadge extends StatelessWidget {
   const _AiHealthBadge();
 
@@ -127,6 +131,7 @@ class _AiHealthBadge extends StatelessWidget {
   }
 }
 
+// Localized splash headline with emphasis on key words.
 class _SplashTitle extends StatelessWidget {
   const _SplashTitle();
 
@@ -159,6 +164,7 @@ class _SplashTitle extends StatelessWidget {
   }
 }
 
+// Decorative health illustration built from lightweight Flutter widgets.
 class _SplashIllustration extends StatelessWidget {
   const _SplashIllustration();
 
@@ -212,6 +218,7 @@ class _SplashIllustration extends StatelessWidget {
   }
 }
 
+// Small report preview used inside the splash illustration.
 class _LabReportCard extends StatelessWidget {
   const _LabReportCard();
 
@@ -517,6 +524,7 @@ class _HeartbeatPainter extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
+// Draws the dotted background behind the splash illustration.
 class _DottedBackdropPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {

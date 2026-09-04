@@ -6,6 +6,7 @@ import '../../../../core/theme/app_radius.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../l10n/app_localizations.dart';
 
+// Register Step 1 collects account details for a new user.
 class RegisterAccountPage extends StatelessWidget {
   const RegisterAccountPage({super.key});
 
@@ -29,12 +30,14 @@ class RegisterAccountPage extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    // Header and progress show where the user is in registration.
                     _RegisterTopBar(onBack: () => context.go('/splash')),
                     SizedBox(height: isCompact ? 20 : 24),
                     const _StepProgress(),
                     SizedBox(height: isCompact ? 20 : 26),
                     const _SecureAccountCard(),
                     SizedBox(height: isCompact ? 22 : 26),
+                    // Intro copy explains the account setup step.
                     Text(
                       l10n.registerAccountTitle,
                       style: Theme.of(context).textTheme.headlineSmall
@@ -55,6 +58,7 @@ class RegisterAccountPage extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 22),
+                    // Account form fields are ready for validation and auth wiring later.
                     _AccountTextField(
                       label: l10n.fullName,
                       hint: l10n.fullNameHint,
@@ -106,6 +110,7 @@ class RegisterAccountPage extends StatelessWidget {
   }
 }
 
+// Top navigation for the first registration step.
 class _RegisterTopBar extends StatelessWidget {
   const _RegisterTopBar({required this.onBack});
 
@@ -151,6 +156,7 @@ class _RegisterTopBar extends StatelessWidget {
   }
 }
 
+// Shows that the user is on the account step of registration.
 class _StepProgress extends StatelessWidget {
   const _StepProgress();
 
@@ -255,6 +261,7 @@ class _StepLine extends StatelessWidget {
   }
 }
 
+// Intro card that sets context for secure account setup.
 class _SecureAccountCard extends StatelessWidget {
   const _SecureAccountCard();
 
@@ -327,6 +334,7 @@ class _SecureAccountCard extends StatelessWidget {
   }
 }
 
+// Styled account input used on the registration form.
 class _AccountTextField extends StatelessWidget {
   const _AccountTextField({
     required this.label,

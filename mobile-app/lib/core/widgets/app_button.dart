@@ -7,6 +7,7 @@ enum AppButtonVariant { primary, secondary }
 
 enum AppButtonIconPosition { leading, trailing }
 
+// Reusable app button with loading, variant, and optional icon support.
 class AppButton extends StatelessWidget {
   const AppButton({
     required this.label,
@@ -29,6 +30,7 @@ class AppButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Shows a spinner while work is in progress, otherwise shows the label.
     final child = isLoading
         ? const SizedBox.square(
             dimension: 20,
@@ -36,6 +38,7 @@ class AppButton extends StatelessWidget {
           )
         : _ButtonLabel(label: label, icon: icon, iconPosition: iconPosition);
 
+    // Chooses the visual style without changing each screen's button code.
     final button = switch (variant) {
       AppButtonVariant.primary => FilledButton(
         onPressed: isLoading ? null : onPressed,
@@ -103,6 +106,7 @@ class _ButtonLabel extends StatelessWidget {
     );
   }
 
+  // Flips directional icons for RTL languages such as Arabic.
   IconData? _resolveDirectionalIcon(BuildContext context) {
     if (Directionality.of(context) != TextDirection.rtl) {
       return icon;

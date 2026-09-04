@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+// Central color palette for the mobile app UI.
 abstract final class AppColors {
   static const deep = Color(0xFF0B4FA3);
   static const blue = Color(0xFF1E7AE0);

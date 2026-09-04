@@ -10,6 +10,7 @@ import '../../features/dashboard/presentation/pages/dashboard_page.dart';
 import '../../features/profile/presentation/pages/profile_page.dart';
 import '../../features/reports/presentation/pages/reports_page.dart';
 
+// Defines route paths so navigation uses the same values everywhere.
 abstract final class AppRoutes {
   static const splash = '/splash';
   static const login = '/login';
@@ -22,6 +23,7 @@ abstract final class AppRoutes {
   static const profile = '/profile';
 }
 
+// Connects app routes to their Flutter pages.
 final GoRouter appRouter = GoRouter(
   initialLocation: AppRoutes.splash,
   routes: [

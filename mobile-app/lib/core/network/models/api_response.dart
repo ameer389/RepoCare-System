@@ -1,3 +1,4 @@
+// Represents the common response envelope returned by backend APIs.
 class ApiResponse<T> {
   const ApiResponse({
     required this.success,
@@ -13,6 +14,7 @@ class ApiResponse<T> {
   final dynamic errors;
   final String? timestamp;
 
+  // Converts backend JSON into a typed API response model.
   factory ApiResponse.fromJson(
     Map<String, dynamic> json,
     T Function(Object? json)? fromJsonT,

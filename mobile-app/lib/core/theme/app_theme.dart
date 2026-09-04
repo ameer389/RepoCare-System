@@ -4,8 +4,10 @@ import 'package:google_fonts/google_fonts.dart';
 import 'app_colors.dart';
 import 'app_radius.dart';
 
+// Builds the shared Material theme used across RepoCare screens.
 abstract final class AppTheme {
   static ThemeData get light {
+    // Uses an Arabic-capable font so English and Arabic text render consistently.
     final fontFamily = GoogleFonts.ibmPlexSansArabic().fontFamily;
     final colorScheme = ColorScheme.fromSeed(
       seedColor: AppColors.primary,
@@ -20,6 +22,7 @@ abstract final class AppTheme {
       fontFamily: fontFamily,
     );
 
+    // Applies the same font family to Material text styles.
     final textTheme = GoogleFonts.ibmPlexSansArabicTextTheme(
       baseTheme.textTheme,
     );
@@ -27,6 +30,7 @@ abstract final class AppTheme {
       baseTheme.primaryTextTheme,
     );
 
+    // Customizes only app-wide defaults such as colors, buttons, and inputs.
     return baseTheme.copyWith(
       scaffoldBackgroundColor: AppColors.background,
       textTheme: textTheme,

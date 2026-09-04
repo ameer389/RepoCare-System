@@ -7,6 +7,7 @@ import '../../../../core/widgets/app_button.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../widgets/selectable_chip_group.dart';
 
+// Register Step 3 collects health conditions and goals.
 class RegisterHealthPage extends StatefulWidget {
   const RegisterHealthPage({super.key});
 
@@ -15,16 +16,24 @@ class RegisterHealthPage extends StatefulWidget {
 }
 
 class _RegisterHealthPageState extends State<RegisterHealthPage> {
+  // Holds the selected chip values for the current screen.
   Set<String> _selectedConditions = {};
   Set<String> _selectedGoals = {};
+
+  // Stores custom options added through the "Other" inputs.
   final Set<String> _customConditions = {};
   final Set<String> _customGoals = {};
+
+  // Controllers hold text typed into custom "Other" fields.
   final TextEditingController _customConditionController =
       TextEditingController();
   final TextEditingController _customGoalController = TextEditingController();
+
+  // Shows or hides the custom input rows below each chip group.
   bool _showCustomConditionField = false;
   bool _showCustomGoalField = false;
 
+  // Default condition options shown before the user adds custom choices.
   static const _conditions = [
     'Diabetes',
     'Hypertension',
@@ -34,6 +43,7 @@ class _RegisterHealthPageState extends State<RegisterHealthPage> {
     'Other',
   ];
 
+  // Default health goal options shown before the user adds custom choices.
   static const _goals = [
     'Control Blood Sugar',
     'Improve Heart Health',
@@ -41,6 +51,7 @@ class _RegisterHealthPageState extends State<RegisterHealthPage> {
     'Understand Medical Reports',
   ];
 
+  // Maps stable option values to localized labels for display.
   Map<String, String> _conditionLabels(AppLocalizations l10n) {
     return {
       'Diabetes': l10n.conditionDiabetes,
@@ -52,6 +63,7 @@ class _RegisterHealthPageState extends State<RegisterHealthPage> {
     };
   }
 
+  // Maps stable goal values to localized labels for display.
   Map<String, String> _goalLabels(AppLocalizations l10n) {
     return {
       'Control Blood Sugar': l10n.goalControlBloodSugar,
@@ -69,6 +81,7 @@ class _RegisterHealthPageState extends State<RegisterHealthPage> {
     super.dispose();
   }
 
+  // Adds a custom condition and avoids duplicate chip values.
   void _addCustomCondition() {
     final customCondition = _customConditionController.text.trim();
     if (customCondition.isEmpty) {
@@ -104,6 +117,7 @@ class _RegisterHealthPageState extends State<RegisterHealthPage> {
     });
   }
 
+  // Adds a custom goal and avoids duplicate chip values.
   void _addCustomGoal() {
     final customGoal = _customGoalController.text.trim();
     if (customGoal.isEmpty) {
@@ -147,6 +161,7 @@ class _RegisterHealthPageState extends State<RegisterHealthPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    // Header and progress show this is the final registration step.
                     _RegisterTopBar(
                       onBack: () => context.go('/register/personal'),
                     ),
@@ -155,6 +170,7 @@ class _RegisterHealthPageState extends State<RegisterHealthPage> {
                     SizedBox(height: isCompact ? 18 : 24),
                     const _InsightsCard(),
                     SizedBox(height: isCompact ? 22 : 26),
+                    // Intro copy explains the health preferences step.
                     Text(
                       l10n.registerHealthTitle,
                       style: Theme.of(context).textTheme.headlineSmall
@@ -180,6 +196,7 @@ class _RegisterHealthPageState extends State<RegisterHealthPage> {
                       subtitle: l10n.selectAnyThatApply,
                     ),
                     const SizedBox(height: 12),
+                    // Builds condition chips, including the custom "Other" action.
                     SelectableChipGroup(
                       options: [
                         ..._conditions.where((condition) {
@@ -213,6 +230,7 @@ class _RegisterHealthPageState extends State<RegisterHealthPage> {
                       subtitle: l10n.healthGoalsSubtitle,
                     ),
                     const SizedBox(height: 12),
+                    // Builds health goal chips, including the custom "+ Other" action.
                     SelectableChipGroup(
                       options: [..._goals, ..._customGoals, '+ Other'],
                       selectedOptions: _selectedGoals,
@@ -252,6 +270,7 @@ class _RegisterHealthPageState extends State<RegisterHealthPage> {
   }
 }
 
+// Input row used when the user adds a custom condition.
 class _CustomConditionInput extends StatelessWidget {
   const _CustomConditionInput({
     required this.controller,
@@ -332,6 +351,7 @@ class _CustomConditionInput extends StatelessWidget {
   }
 }
 
+// Input row used when the user adds a custom health goal.
 class _CustomGoalInput extends StatelessWidget {
   const _CustomGoalInput({
     required this.controller,
@@ -412,6 +432,7 @@ class _CustomGoalInput extends StatelessWidget {
   }
 }
 
+// Top navigation for the health details step.
 class _RegisterTopBar extends StatelessWidget {
   const _RegisterTopBar({required this.onBack});
 
@@ -457,6 +478,7 @@ class _RegisterTopBar extends StatelessWidget {
   }
 }
 
+// Shows all registration steps as completed or active.
 class _StepProgress extends StatelessWidget {
   const _StepProgress();
 
@@ -571,6 +593,7 @@ class _StepLine extends StatelessWidget {
   }
 }
 
+// Intro card that explains the purpose of health goal selection.
 class _InsightsCard extends StatelessWidget {
   const _InsightsCard();
 
@@ -643,6 +666,7 @@ class _InsightsCard extends StatelessWidget {
   }
 }
 
+// Small heading and helper text for each chip section.
 class _SectionTitle extends StatelessWidget {
   const _SectionTitle({required this.title, required this.subtitle});
 

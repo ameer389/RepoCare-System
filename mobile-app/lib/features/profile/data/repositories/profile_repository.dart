@@ -3,6 +3,7 @@ import '../models/profile_model.dart';
 import '../models/update_profile_request_model.dart';
 import '../models/update_profile_response_model.dart';
 
+// Separates profile UI code from backend API details.
 class ProfileRepository {
   const ProfileRepository(this._remoteDatasource);
 

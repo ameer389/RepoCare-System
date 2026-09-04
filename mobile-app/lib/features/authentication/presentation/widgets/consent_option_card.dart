@@ -5,6 +5,7 @@ import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/app_card.dart';
 
+// Reusable card for a consent item with a label, description, and switch.
 class ConsentOptionCard extends StatelessWidget {
   const ConsentOptionCard({
     required this.title,

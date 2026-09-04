@@ -6,6 +6,7 @@ import '../../../../core/theme/app_radius.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../l10n/app_localizations.dart';
 
+// Login screen for returning RepoCare users.
 class LoginPage extends StatelessWidget {
   const LoginPage({super.key});
 
@@ -27,6 +28,7 @@ class LoginPage extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    // Back navigation returns the user to the splash screen.
                     Align(
                       alignment: AlignmentDirectional.centerStart,
                       child: IconButton(
@@ -51,6 +53,7 @@ class LoginPage extends StatelessWidget {
                     const SizedBox(height: 18),
                     const _HealthSignalStrip(),
                     const SizedBox(height: 28),
+                    // Main welcome copy for the login form.
                     Text(
                       l10n.loginWelcomeBack,
                       style: Theme.of(context).textTheme.headlineMedium
@@ -71,6 +74,7 @@ class LoginPage extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 24),
+                    // Account fields are UI-only until real sign-in logic is connected.
                     _LoginField(
                       label: l10n.email,
                       hint: l10n.emailHint,
@@ -104,6 +108,7 @@ class LoginPage extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 118),
+                    // Primary login action currently routes to the dashboard placeholder.
                     AppButton(
                       label: l10n.loginButton,
                       onPressed: () {
@@ -154,6 +159,7 @@ class LoginPage extends StatelessWidget {
   }
 }
 
+// Brand mark and subtitle shown at the top of the login page.
 class _LoginBrandHeader extends StatelessWidget {
   const _LoginBrandHeader();
 
@@ -198,6 +204,7 @@ class _LoginBrandHeader extends StatelessWidget {
   }
 }
 
+// Visual strip that reinforces the health data theme of the screen.
 class _HealthSignalStrip extends StatelessWidget {
   const _HealthSignalStrip();
 
@@ -270,6 +277,7 @@ class _StripIcon extends StatelessWidget {
   }
 }
 
+// Styled input used by the login form.
 class _LoginField extends StatelessWidget {
   const _LoginField({
     required this.label,
@@ -353,6 +361,7 @@ class _LoginField extends StatelessWidget {
   }
 }
 
+// Draws the pulse line inside the health signal strip.
 class _SignalLinePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {

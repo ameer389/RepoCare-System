@@ -4,6 +4,7 @@ import '../theme/app_radius.dart';
 import '../theme/app_shadows.dart';
 import '../theme/app_spacing.dart';
 
+// Reusable card surface for grouped content.
 class AppCard extends StatelessWidget {
   const AppCard({required this.child, this.padding, super.key});
 

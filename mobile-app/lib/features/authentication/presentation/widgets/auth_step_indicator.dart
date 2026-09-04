@@ -5,6 +5,7 @@ import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../l10n/app_localizations.dart';
 
+// Reusable progress indicator for multi-step authentication screens.
 class AuthStepIndicator extends StatelessWidget {
   const AuthStepIndicator({
     required this.currentStep,
@@ -19,6 +20,7 @@ class AuthStepIndicator extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
 
+    // Builds a localized label and progress bars for the current step.
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
+// Adds the Firebase ID token to protected backend API requests when signed in.
 class AuthInterceptor extends Interceptor {
   AuthInterceptor();
 
@@ -11,6 +12,7 @@ class AuthInterceptor extends Interceptor {
   ) async {
     String? token;
 
+    // Reads the token from Firebase Auth, but keeps the request working if none exists.
     try {
       token = await FirebaseAuth.instance.currentUser?.getIdToken();
     } on Object {

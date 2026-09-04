@@ -1,3 +1,4 @@
+// Shared spacing scale used to keep layouts consistent.
 abstract final class AppSpacing {
   static const double xs = 4;
   static const double sm = 8;

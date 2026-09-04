@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+// Reusable text field wrapper for common app input settings.
 class AppTextField extends StatelessWidget {
   const AppTextField({
     this.controller,

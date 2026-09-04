@@ -1,3 +1,4 @@
+// API response model returned after completing registration.
 class CompleteRegistrationResponseModel {
   const CompleteRegistrationResponseModel({required this.profileCompleted});
 

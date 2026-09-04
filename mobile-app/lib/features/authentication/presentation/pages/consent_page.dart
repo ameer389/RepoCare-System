@@ -8,6 +8,7 @@ import '../../../../core/widgets/app_button.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../widgets/consent_option_card.dart';
 
+// Consent screen where users review required and optional permissions.
 class ConsentPage extends StatefulWidget {
   const ConsentPage({super.key});
 
@@ -16,10 +17,12 @@ class ConsentPage extends StatefulWidget {
 }
 
 class _ConsentPageState extends State<ConsentPage> {
+  // Holds local consent choices before the user continues.
   bool _processHealthData = true;
   bool _shareWithCareTeam = false;
   bool _showProcessHealthDataError = false;
 
+  // Validates that required consent is enabled before moving to the dashboard.
   void _continueToDashboard() {
     if (!_processHealthData) {
       setState(() => _showProcessHealthDataError = true);
@@ -41,6 +44,7 @@ class _ConsentPageState extends State<ConsentPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              // Back navigation returns to the health registration step.
               IconButton(
                 tooltip: l10n.backTooltip,
                 onPressed: () => context.go('/register/health'),
@@ -64,6 +68,7 @@ class _ConsentPageState extends State<ConsentPage> {
                 style: AppTextStyles.body.copyWith(height: 1.45),
               ),
               const SizedBox(height: AppSpacing.xl),
+              // Required consent must stay enabled for the user to continue.
               ConsentOptionCard(
                 title: l10n.processHealthData,
                 label: l10n.requiredLabel,
@@ -89,6 +94,7 @@ class _ConsentPageState extends State<ConsentPage> {
                 ),
               ],
               const SizedBox(height: AppSpacing.md),
+              // Optional consent can be changed without blocking navigation.
               ConsentOptionCard(
                 title: l10n.shareWithCareTeam,
                 label: l10n.optionalLabel,

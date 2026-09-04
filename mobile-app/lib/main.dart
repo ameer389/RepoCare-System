@@ -8,13 +8,16 @@ import 'core/theme/app_theme.dart';
 import 'l10n/app_localizations.dart';
 
 Future<void> main() async {
+  // Starts Flutter before any plugin or Firebase setup runs.
   WidgetsFlutterBinding.ensureInitialized();
 
   await _initializeFirebaseSafely();
 
+  // ProviderScope makes Riverpod providers available to the whole app.
   runApp(const ProviderScope(child: RepoCareApp()));
 }
 
+// Initializes Firebase when configuration is available for this platform.
 Future<void> _initializeFirebaseSafely() async {
   if (kIsWeb) {
     if (kDebugMode) {
@@ -39,9 +42,11 @@ class RepoCareApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Builds the main RepoCare app with routing, theme, and localization support.
     return MaterialApp.router(
       onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
       debugShowCheckedModeBanner: false,
+      // Applies the shared visual theme and generated localization delegates.
       theme: AppTheme.light,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,

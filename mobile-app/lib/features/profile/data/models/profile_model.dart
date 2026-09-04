@@ -1,3 +1,4 @@
+// API response model for the user's health profile data.
 class ProfileModel {
   const ProfileModel({
     required this.uid,
@@ -25,6 +26,7 @@ class ProfileModel {
   final List<String> allergies;
   final List<String> medications;
 
+  // Converts backend profile JSON into a Dart model.
   factory ProfileModel.fromJson(Map<String, dynamic> json) {
     return ProfileModel(
       uid: json['uid'] as String? ?? '',

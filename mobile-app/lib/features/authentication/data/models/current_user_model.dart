@@ -1,3 +1,4 @@
+// API response model for the currently signed-in backend user.
 class CurrentUserModel {
   const CurrentUserModel({
     required this.uid,
@@ -11,6 +12,7 @@ class CurrentUserModel {
   final String displayName;
   final bool profileCompleted;
 
+  // Converts backend user JSON into a Dart model.
   factory CurrentUserModel.fromJson(Map<String, dynamic> json) {
     return CurrentUserModel(
       uid: json['uid'] as String? ?? '',
