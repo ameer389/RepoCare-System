@@ -1,0 +1,157 @@
+package com.repocare.backend.ai.knowledge.mayo.persistence;
+
+import com.google.cloud.firestore.CollectionReference;
+import com.google.cloud.firestore.DocumentReference;
+import com.google.cloud.firestore.DocumentSnapshot;
+import com.google.cloud.firestore.Firestore;
+import com.google.cloud.firestore.VectorQuery;
+import com.google.cloud.firestore.VectorQueryOptions;
+import com.repocare.backend.firebase.FirestorePersistenceException;
+import java.time.Clock;
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+import java.util.concurrent.ExecutionException;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Repository;
+
+@Repository
+public class FirestoreMayoVectorKnowledgeRepository implements MayoVectorKnowledgeRepository {
+
+    static final String COLLECTION_NAME = "mayoKnowledgeChunks";
+    static final int MAX_TOP_K = 1000;
+
+    private final Firestore firestore;
+    private final MayoKnowledgeChunkDocumentMapper mapper;
+    private final Clock clock;
+
+    @Autowired
+    public FirestoreMayoVectorKnowledgeRepository(Firestore firestore) {
+        this(firestore, new MayoKnowledgeChunkDocumentMapper(), Clock.systemUTC());
+    }
+
+    FirestoreMayoVectorKnowledgeRepository(
+            Firestore firestore,
+            MayoKnowledgeChunkDocumentMapper mapper,
+            Clock clock
+    ) {
+        this.firestore = firestore;
+        this.mapper = mapper;
+        this.clock = clock;
+    }
+
+    @Override
+    public Optional<MayoKnowledgeChunkDocument> findByChunkId(String chunkId) {
+        DocumentSnapshot snapshot = getDocument(chunkId);
+        if (!snapshot.exists()) {
+            return Optional.empty();
+        }
+        return Optional.of(mapper.fromSnapshot(snapshot));
+    }
+
+    @Override
+    public MayoKnowledgeChunkDocument upsert(MayoKnowledgeChunkDocument document) {
+        if (document == null) {
+            throw new IllegalArgumentException("Mayo knowledge chunk document is required.");
+        }
+        if (!document.hasCompleteEmbedding()) {
+            throw new IllegalArgumentException("Mayo knowledge chunk document must contain a complete embedding.");
+        }
+        validateLockedEmbedding(document);
+
+        try {
+            DocumentReference documentReference = documentReference(document.chunkId());
+            DocumentSnapshot existing = documentReference.get().get();
+            Instant now = clock.instant();
+            Instant createdAt = mapper.existingCreatedAt(existing);
+            if (createdAt == null) {
+                createdAt = now;
+            }
+            MayoKnowledgeChunkDocument persisted = document.withTimestamps(createdAt, now);
+            documentReference.set(mapper.toFirestoreData(persisted)).get();
+            return persisted;
+        } catch (InterruptedException exception) {
+            Thread.currentThread().interrupt();
+            throw new FirestorePersistenceException("Interrupted while upserting Mayo knowledge chunk document.", exception);
+        } catch (ExecutionException exception) {
+            throw new FirestorePersistenceException("Failed to upsert Mayo knowledge chunk document.", exception);
+        }
+    }
+
+    @Override
+    public List<MayoKnowledgeSearchResult> findNearest(double[] queryEmbedding, int topK) {
+        validateQueryEmbedding(queryEmbedding);
+        validateTopK(topK);
+
+        try {
+            VectorQueryOptions options = VectorQueryOptions.newBuilder()
+                    .setDistanceResultField(MayoKnowledgeChunkDocumentMapper.DISTANCE_RESULT_FIELD)
+                    .build();
+            VectorQuery vectorQuery = collection().findNearest(
+                    MayoKnowledgeChunkDocumentMapper.EMBEDDING_FIELD,
+                    queryEmbedding.clone(),
+                    topK,
+                    VectorQuery.DistanceMeasure.DOT_PRODUCT,
+                    options);
+            return vectorQuery.get().get().getDocuments().stream()
+                    .map(mapper::toSearchResult)
+                    .toList();
+        } catch (InterruptedException exception) {
+            Thread.currentThread().interrupt();
+            throw new FirestorePersistenceException("Interrupted while searching Mayo knowledge vectors.", exception);
+        } catch (ExecutionException exception) {
+            throw new FirestorePersistenceException("Failed to search Mayo knowledge vectors.", exception);
+        }
+    }
+
+    private DocumentSnapshot getDocument(String chunkId) {
+        try {
+            return documentReference(chunkId).get().get();
+        } catch (InterruptedException exception) {
+            Thread.currentThread().interrupt();
+            throw new FirestorePersistenceException("Interrupted while reading Mayo knowledge chunk document.", exception);
+        } catch (ExecutionException exception) {
+            throw new FirestorePersistenceException("Failed to read Mayo knowledge chunk document.", exception);
+        }
+    }
+
+    private DocumentReference documentReference(String chunkId) {
+        if (chunkId == null || chunkId.isBlank()) {
+            throw new IllegalArgumentException("Mayo knowledge chunk ID is required.");
+        }
+        return collection().document(chunkId);
+    }
+
+    private CollectionReference collection() {
+        return firestore.collection(COLLECTION_NAME);
+    }
+
+    private void validateTopK(int topK) {
+        if (topK < 1 || topK > MAX_TOP_K) {
+            throw new IllegalArgumentException("Mayo vector search topK must be between 1 and 1000.");
+        }
+    }
+
+    private void validateQueryEmbedding(double[] queryEmbedding) {
+        if (queryEmbedding == null || queryEmbedding.length == 0) {
+            throw new IllegalArgumentException("Query embedding is required.");
+        }
+        if (queryEmbedding.length != MayoKnowledgeChunkDocumentMapper.EMBEDDING_DIMENSIONS) {
+            throw new IllegalArgumentException("Query embedding dimensions must be 1536.");
+        }
+        for (double value : queryEmbedding) {
+            if (!Double.isFinite(value)) {
+                throw new IllegalArgumentException("Query embedding values must be finite.");
+            }
+        }
+    }
+
+    private void validateLockedEmbedding(MayoKnowledgeChunkDocument document) {
+        if (!MayoKnowledgeChunkDocumentMapper.EMBEDDING_MODEL.equals(document.embeddingModel())) {
+            throw new IllegalArgumentException("Mayo knowledge embedding model must be gemini-embedding-2.");
+        }
+        if (document.embeddingDimensions() != MayoKnowledgeChunkDocumentMapper.EMBEDDING_DIMENSIONS) {
+            throw new IllegalArgumentException("Mayo knowledge embedding dimensions must be 1536.");
+        }
+    }
+}

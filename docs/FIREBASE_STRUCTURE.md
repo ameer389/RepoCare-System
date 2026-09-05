@@ -715,10 +715,11 @@ pageEnd
 biomarkerCode
 panel
 text
-embedding
+contentHash
+embeddingInputHash
 embeddingModel
 embeddingDimensions
-contentHash
+embedding
 createdAt
 updatedAt
 ```
@@ -731,16 +732,17 @@ Field notes:
 - `sourceVersion` identifies the source catalog version/date used during ingestion and must support future re-indexing or replacement.
 - `testId` is the Mayo laboratory test identifier when available.
 - `testName` is the canonical Mayo test name.
-- `section` is the logical source section, such as `USEFUL_FOR`, `CLINICAL_INFORMATION`, `INTERPRETATION`, `REFERENCE_VALUES`, `PATIENT_PREPARATION`, or `SPECIMEN_INFORMATION`. This list is not exhaustive; ingestion may preserve additional recognized section names.
+- `section` is the logical source section, such as `USEFUL_FOR`, `CLINICAL_INFORMATION`, `INTERPRETATION`, `REFERENCE_VALUES`, `PATIENT_PREPARATION`, or `SPECIMEN_REQUIREMENTS`. This list is not exhaustive; ingestion may preserve additional recognized section names.
 - `chunkPart` preserves ordering when one logical section is divided.
 - `pageStart` and `pageEnd` provide traceability back to the source PDF when extraction can preserve reliable page information.
 - `biomarkerCode` is an optional RepoCare canonical biomarker mapping. It must be nullable and populated only when mapping is known and verified.
 - `panel` is an optional RepoCare supported panel mapping such as `CBC`, `LFT`, `KFT`, `LIPID_PROFILE`, or `BLOOD_GLUCOSE`. It must be nullable for Mayo tests outside RepoCare-supported report panels.
 - `text` is cleaned source chunk text. It must preserve source meaning and must not be an AI-generated paraphrase used as the source of truth.
-- `embedding` is the vector generated from the chunk.
-- `embeddingModel` records which embedding model generated the vector.
-- `embeddingDimensions` records the configured vector dimension for re-indexing and evaluation.
 - `contentHash` is a deterministic fingerprint of the cleaned chunk content for duplicate detection, idempotent ingestion, change detection, and version/re-index support.
+- `embeddingInputHash` is a deterministic fingerprint of the exact prepared text sent to the embedding provider. It is distinct from `contentHash`.
+- `embeddingModel` records which embedding model generated the vector. Initial value: `gemini-embedding-2`.
+- `embeddingDimensions` records the configured vector dimension for re-indexing and evaluation. Initial value: `1536`.
+- `embedding` is a Firestore vector field generated from the prepared chunk input. It must not be stored as a JSON array, list, or string.
 - `createdAt` and `updatedAt` follow the timestamp conventions used by the rest of the Firebase design.
 
 Rules:
