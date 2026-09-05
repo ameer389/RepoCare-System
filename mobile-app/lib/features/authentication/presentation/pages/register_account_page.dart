@@ -110,7 +110,7 @@ class _RegisterAccountPageState extends ConsumerState<RegisterAccountPage> {
 
       ref
           .read(authOnboardingDraftProvider.notifier)
-          .save(fullName: fullName, email: email);
+          .saveAccount(fullName: fullName, email: email);
 
       if (!mounted) {
         return;

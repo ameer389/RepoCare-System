@@ -1,25 +1,124 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../providers/auth_providers.dart';
+import '../widgets/auth_inline_error.dart';
 
 // Register Step 2 collects basic personal health profile details.
-class RegisterPersonalPage extends StatefulWidget {
+class RegisterPersonalPage extends ConsumerStatefulWidget {
   const RegisterPersonalPage({super.key});
 
   @override
-  State<RegisterPersonalPage> createState() => _RegisterPersonalPageState();
+  ConsumerState<RegisterPersonalPage> createState() =>
+      _RegisterPersonalPageState();
 }
 
-class _RegisterPersonalPageState extends State<RegisterPersonalPage> {
-  static const _female = 'Female';
-  static const _male = 'Male';
+class _RegisterPersonalPageState extends ConsumerState<RegisterPersonalPage> {
+  static const _female = 'FEMALE';
+  static const _male = 'MALE';
 
+  final TextEditingController _ageController = TextEditingController();
+  final TextEditingController _heightController = TextEditingController();
+  final TextEditingController _weightController = TextEditingController();
   // Holds the local UI state for the selected gender option.
-  String _gender = 'Female';
+  String _gender = _female;
+  String? _ageError;
+  String? _heightError;
+  String? _weightError;
+
+  @override
+  void dispose() {
+    _ageController.dispose();
+    _heightController.dispose();
+    _weightController.dispose();
+    super.dispose();
+  }
+
+  bool _validatePersonalInfo(AppLocalizations l10n) {
+    final age = int.tryParse(_ageController.text.trim());
+    final height = _parseDecimal(_heightController.text);
+    final weight = _parseDecimal(_weightController.text);
+    String? ageError;
+    String? heightError;
+    String? weightError;
+
+    if (_ageController.text.trim().isEmpty) {
+      ageError = l10n.validationAgeRequired;
+    } else if (age == null || age <= 0) {
+      ageError = l10n.validationAgeInvalid;
+    }
+
+    if (_heightController.text.trim().isEmpty) {
+      heightError = l10n.validationHeightRequired;
+    } else if (height == null || height <= 0) {
+      heightError = l10n.validationHeightInvalid;
+    }
+
+    if (_weightController.text.trim().isEmpty) {
+      weightError = l10n.validationWeightRequired;
+    } else if (weight == null || weight <= 0) {
+      weightError = l10n.validationWeightInvalid;
+    }
+
+    setState(() {
+      _ageError = ageError;
+      _heightError = heightError;
+      _weightError = weightError;
+    });
+
+    return ageError == null && heightError == null && weightError == null;
+  }
+
+  double? _parseDecimal(String value) {
+    return double.tryParse(value.trim().replaceAll(',', '.'));
+  }
+
+  void _continueToHealth() {
+    final l10n = AppLocalizations.of(context);
+    if (!_validatePersonalInfo(l10n)) {
+      return;
+    }
+
+    ref
+        .read(authOnboardingDraftProvider.notifier)
+        .savePersonalInfo(
+          age: int.parse(_ageController.text.trim()),
+          gender: _gender,
+          heightCm: _parseDecimal(_heightController.text)!,
+          weightKg: _parseDecimal(_weightController.text)!,
+        );
+
+    context.go('/register/health');
+  }
+
+  void _clearAgeError() {
+    if (_ageError == null) {
+      return;
+    }
+
+    setState(() => _ageError = null);
+  }
+
+  void _clearHeightError() {
+    if (_heightError == null) {
+      return;
+    }
+
+    setState(() => _heightError = null);
+  }
+
+  void _clearWeightError() {
+    if (_weightError == null) {
+      return;
+    }
+
+    setState(() => _weightError = null);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -73,27 +172,36 @@ class _RegisterPersonalPageState extends State<RegisterPersonalPage> {
                     const SizedBox(height: 18),
                     // Numeric profile fields collect age, height, and weight.
                     _PersonalTextField(
+                      controller: _ageController,
                       label: l10n.age,
                       hint: l10n.ageHint,
                       unit: l10n.yearsUnit,
                       keyboardType: TextInputType.number,
                       textInputAction: TextInputAction.next,
+                      errorText: _ageError,
+                      onChanged: (_) => _clearAgeError(),
                     ),
                     const SizedBox(height: 13),
                     _PersonalTextField(
+                      controller: _heightController,
                       label: l10n.height,
                       hint: l10n.heightHint,
                       unit: l10n.centimetersUnit,
                       keyboardType: TextInputType.number,
                       textInputAction: TextInputAction.next,
+                      errorText: _heightError,
+                      onChanged: (_) => _clearHeightError(),
                     ),
                     const SizedBox(height: 13),
                     _PersonalTextField(
+                      controller: _weightController,
                       label: l10n.weight,
                       hint: l10n.weightHint,
                       unit: l10n.kilogramsUnit,
                       keyboardType: TextInputType.number,
                       textInputAction: TextInputAction.done,
+                      errorText: _weightError,
+                      onChanged: (_) => _clearWeightError(),
                     ),
                     const SizedBox(height: 15),
                     Text(
@@ -114,7 +222,7 @@ class _RegisterPersonalPageState extends State<RegisterPersonalPage> {
                       label: l10n.continueButton,
                       icon: Icons.arrow_forward_rounded,
                       iconPosition: AppButtonIconPosition.trailing,
-                      onPressed: () => context.go('/register/health'),
+                      onPressed: _continueToHealth,
                     ),
                   ],
                 ),
@@ -364,18 +472,24 @@ class _HealthProfileCard extends StatelessWidget {
 // Styled numeric input with a unit label such as years, cm, or kg.
 class _PersonalTextField extends StatelessWidget {
   const _PersonalTextField({
+    required this.controller,
     required this.label,
     required this.hint,
     required this.unit,
     this.keyboardType,
     this.textInputAction,
+    this.errorText,
+    this.onChanged,
   });
 
+  final TextEditingController controller;
   final String label;
   final String hint;
   final String unit;
   final TextInputType? keyboardType;
   final TextInputAction? textInputAction;
+  final String? errorText;
+  final ValueChanged<String>? onChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -393,8 +507,10 @@ class _PersonalTextField extends StatelessWidget {
         SizedBox(
           height: 58,
           child: TextField(
+            controller: controller,
             keyboardType: keyboardType,
             textInputAction: textInputAction,
+            onChanged: onChanged,
             style: const TextStyle(
               color: AppColors.ink,
               fontSize: 16,
@@ -431,6 +547,10 @@ class _PersonalTextField extends StatelessWidget {
             ),
           ),
         ),
+        if (errorText != null) ...[
+          const SizedBox(height: 6),
+          AuthInlineError(errorText!),
+        ],
       ],
     );
   }

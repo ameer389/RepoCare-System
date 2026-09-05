@@ -1,21 +1,23 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../providers/auth_providers.dart';
 import '../widgets/selectable_chip_group.dart';
 
 // Register Step 3 collects health conditions and goals.
-class RegisterHealthPage extends StatefulWidget {
+class RegisterHealthPage extends ConsumerStatefulWidget {
   const RegisterHealthPage({super.key});
 
   @override
-  State<RegisterHealthPage> createState() => _RegisterHealthPageState();
+  ConsumerState<RegisterHealthPage> createState() => _RegisterHealthPageState();
 }
 
-class _RegisterHealthPageState extends State<RegisterHealthPage> {
+class _RegisterHealthPageState extends ConsumerState<RegisterHealthPage> {
   // Holds the selected chip values for the current screen.
   Set<String> _selectedConditions = {};
   Set<String> _selectedGoals = {};
@@ -141,6 +143,17 @@ class _RegisterHealthPageState extends State<RegisterHealthPage> {
     });
   }
 
+  void _continueToConsent() {
+    ref
+        .read(authOnboardingDraftProvider.notifier)
+        .saveHealthInfo(
+          chronicConditions: _selectedConditions.toList(),
+          healthGoals: _selectedGoals.toList(),
+        );
+
+    context.go('/consent');
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -257,7 +270,7 @@ class _RegisterHealthPageState extends State<RegisterHealthPage> {
                       label: l10n.continueButton,
                       icon: Icons.arrow_forward_rounded,
                       iconPosition: AppButtonIconPosition.trailing,
-                      onPressed: () => context.go('/consent'),
+                      onPressed: _continueToConsent,
                     ),
                   ],
                 ),

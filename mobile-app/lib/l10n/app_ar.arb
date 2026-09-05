@@ -128,5 +128,14 @@
   "passwordResetEmailSent": "تم إرسال رابط إعادة تعيين كلمة المرور",
   "showPasswordTooltip": "إظهار كلمة المرور",
   "hidePasswordTooltip": "إخفاء كلمة المرور",
+  "validationAgeRequired": "يرجى إدخال العمر.",
+  "validationAgeInvalid": "يرجى إدخال عمر صالح.",
+  "validationHeightRequired": "يرجى إدخال الطول.",
+  "validationHeightInvalid": "يرجى إدخال طول صالح.",
+  "validationWeightRequired": "يرجى إدخال الوزن.",
+  "validationWeightInvalid": "يرجى إدخال وزن صالح.",
+  "registrationDraftIncomplete": "بعض معلومات التسجيل ناقصة. يرجى مراجعة الخطوات السابقة.",
+  "registrationNotCompleted": "تعذر إكمال التسجيل. حاول مرة أخرى.",
+  "completeRegistrationFailed": "تعذر إنهاء التسجيل. حاول مرة أخرى.",
   "aiShortLabel": "AI"
 }

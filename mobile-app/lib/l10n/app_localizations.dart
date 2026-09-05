@@ -746,6 +746,60 @@ abstract class AppLocalizations {
   /// **'Hide password'**
   String get hidePasswordTooltip;
 
+  /// No description provided for @validationAgeRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter your age.'**
+  String get validationAgeRequired;
+
+  /// No description provided for @validationAgeInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter a valid age.'**
+  String get validationAgeInvalid;
+
+  /// No description provided for @validationHeightRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter your height.'**
+  String get validationHeightRequired;
+
+  /// No description provided for @validationHeightInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter a valid height.'**
+  String get validationHeightInvalid;
+
+  /// No description provided for @validationWeightRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter your weight.'**
+  String get validationWeightRequired;
+
+  /// No description provided for @validationWeightInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter a valid weight.'**
+  String get validationWeightInvalid;
+
+  /// No description provided for @registrationDraftIncomplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Some registration details are missing. Please review the previous steps.'**
+  String get registrationDraftIncomplete;
+
+  /// No description provided for @registrationNotCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Registration could not be completed. Please try again.'**
+  String get registrationNotCompleted;
+
+  /// No description provided for @completeRegistrationFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to finish registration. Please try again.'**
+  String get completeRegistrationFailed;
+
   /// No description provided for @aiShortLabel.
   ///
   /// In en, this message translates to:

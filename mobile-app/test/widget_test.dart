@@ -30,10 +30,12 @@ void main() {
   });
 
   testWidgets('Auth onboarding navigation reaches dashboard', (tester) async {
+    final authRepository = _FakeAuthRepository();
+
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          authRepositoryProvider.overrideWith((ref) => _FakeAuthRepository()),
+          authRepositoryProvider.overrideWith((ref) => authRepository),
         ],
         child: const RepoCareApp(),
       ),
@@ -65,6 +67,10 @@ void main() {
     await tapVisibleText('Continue');
     expect(find.text('STEP 2 OF 3'), findsOneWidget);
 
+    await tester.enterText(find.byType(TextField).at(0), '35');
+    await tester.enterText(find.byType(TextField).at(1), '172.5');
+    await tester.enterText(find.byType(TextField).at(2), '70.5');
+
     await tapVisibleText('Continue');
     expect(find.text('STEP 3 OF 3'), findsOneWidget);
 
@@ -73,6 +79,11 @@ void main() {
 
     await tapVisibleText('I agree, continue');
     expect(find.text('Dashboard'), findsOneWidget);
+    expect(authRepository.completeRegistrationRequest?.fullName, 'Test User');
+    expect(authRepository.completeRegistrationRequest?.age, 35);
+    expect(authRepository.completeRegistrationRequest?.gender, 'FEMALE');
+    expect(authRepository.completeRegistrationRequest?.heightCm, 172.5);
+    expect(authRepository.completeRegistrationRequest?.weightKg, 70.5);
   });
 
   testWidgets('Login validation shows inline errors', (tester) async {
@@ -187,6 +198,8 @@ void main() {
 }
 
 class _FakeAuthRepository implements AuthRepository {
+  CompleteRegistrationRequestModel? completeRegistrationRequest;
+
   @override
   Stream<User?> authStateChanges() {
     return const Stream.empty();
@@ -195,8 +208,9 @@ class _FakeAuthRepository implements AuthRepository {
   @override
   Future<CompleteRegistrationResponseModel> completeRegistration(
     CompleteRegistrationRequestModel request,
-  ) {
-    throw UnimplementedError();
+  ) async {
+    completeRegistrationRequest = request;
+    return const CompleteRegistrationResponseModel(profileCompleted: true);
   }
 
   @override

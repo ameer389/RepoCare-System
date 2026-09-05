@@ -128,5 +128,14 @@
   "passwordResetEmailSent": "Password reset email sent.",
   "showPasswordTooltip": "Show password",
   "hidePasswordTooltip": "Hide password",
+  "validationAgeRequired": "Please enter your age.",
+  "validationAgeInvalid": "Please enter a valid age.",
+  "validationHeightRequired": "Please enter your height.",
+  "validationHeightInvalid": "Please enter a valid height.",
+  "validationWeightRequired": "Please enter your weight.",
+  "validationWeightInvalid": "Please enter a valid weight.",
+  "registrationDraftIncomplete": "Some registration details are missing. Please review the previous steps.",
+  "registrationNotCompleted": "Registration could not be completed. Please try again.",
+  "completeRegistrationFailed": "Unable to finish registration. Please try again.",
   "aiShortLabel": "AI"
 }

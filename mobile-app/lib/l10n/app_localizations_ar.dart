@@ -351,5 +351,33 @@ class AppLocalizationsAr extends AppLocalizations {
   String get hidePasswordTooltip => 'إخفاء كلمة المرور';
 
   @override
+  String get validationAgeRequired => 'يرجى إدخال العمر.';
+
+  @override
+  String get validationAgeInvalid => 'يرجى إدخال عمر صالح.';
+
+  @override
+  String get validationHeightRequired => 'يرجى إدخال الطول.';
+
+  @override
+  String get validationHeightInvalid => 'يرجى إدخال طول صالح.';
+
+  @override
+  String get validationWeightRequired => 'يرجى إدخال الوزن.';
+
+  @override
+  String get validationWeightInvalid => 'يرجى إدخال وزن صالح.';
+
+  @override
+  String get registrationDraftIncomplete =>
+      'بعض معلومات التسجيل ناقصة. يرجى مراجعة الخطوات السابقة.';
+
+  @override
+  String get registrationNotCompleted => 'تعذر إكمال التسجيل. حاول مرة أخرى.';
+
+  @override
+  String get completeRegistrationFailed => 'تعذر إنهاء التسجيل. حاول مرة أخرى.';
+
+  @override
   String get aiShortLabel => 'AI';
 }

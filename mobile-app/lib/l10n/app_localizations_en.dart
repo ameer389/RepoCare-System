@@ -351,5 +351,35 @@ class AppLocalizationsEn extends AppLocalizations {
   String get hidePasswordTooltip => 'Hide password';
 
   @override
+  String get validationAgeRequired => 'Please enter your age.';
+
+  @override
+  String get validationAgeInvalid => 'Please enter a valid age.';
+
+  @override
+  String get validationHeightRequired => 'Please enter your height.';
+
+  @override
+  String get validationHeightInvalid => 'Please enter a valid height.';
+
+  @override
+  String get validationWeightRequired => 'Please enter your weight.';
+
+  @override
+  String get validationWeightInvalid => 'Please enter a valid weight.';
+
+  @override
+  String get registrationDraftIncomplete =>
+      'Some registration details are missing. Please review the previous steps.';
+
+  @override
+  String get registrationNotCompleted =>
+      'Registration could not be completed. Please try again.';
+
+  @override
+  String get completeRegistrationFailed =>
+      'Unable to finish registration. Please try again.';
+
+  @override
   String get aiShortLabel => 'AI';
 }

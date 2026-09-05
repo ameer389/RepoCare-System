@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/theme/app_colors.dart';
@@ -6,30 +7,79 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../providers/auth_providers.dart';
+import '../widgets/auth_inline_error.dart';
 import '../widgets/consent_option_card.dart';
 
 // Consent screen where users review required and optional permissions.
-class ConsentPage extends StatefulWidget {
+class ConsentPage extends ConsumerStatefulWidget {
   const ConsentPage({super.key});
 
   @override
-  State<ConsentPage> createState() => _ConsentPageState();
+  ConsumerState<ConsentPage> createState() => _ConsentPageState();
 }
 
-class _ConsentPageState extends State<ConsentPage> {
+class _ConsentPageState extends ConsumerState<ConsentPage> {
   // Holds local consent choices before the user continues.
   bool _processHealthData = true;
   bool _shareWithCareTeam = false;
   bool _showProcessHealthDataError = false;
+  bool _isSubmitting = false;
+  String? _submissionError;
 
-  // Validates that required consent is enabled before moving to the dashboard.
-  void _continueToDashboard() {
+  // Validates consent and submits onboarding data to the backend.
+  Future<void> _continueToDashboard() async {
+    final l10n = AppLocalizations.of(context);
+
     if (!_processHealthData) {
-      setState(() => _showProcessHealthDataError = true);
+      setState(() {
+        _showProcessHealthDataError = true;
+        _submissionError = null;
+      });
       return;
     }
 
-    context.go('/dashboard');
+    final request = ref
+        .read(authOnboardingDraftProvider)
+        ?.toCompleteRegistrationRequest();
+
+    if (request == null) {
+      setState(() => _submissionError = l10n.registrationDraftIncomplete);
+      return;
+    }
+
+    setState(() {
+      _isSubmitting = true;
+      _submissionError = null;
+    });
+
+    try {
+      final response = await ref
+          .read(authRepositoryProvider)
+          .completeRegistration(request);
+
+      if (!mounted) {
+        return;
+      }
+
+      if (response.profileCompleted) {
+        ref.read(authOnboardingDraftProvider.notifier).clear();
+        context.go('/dashboard');
+        return;
+      }
+
+      setState(() => _submissionError = l10n.registrationNotCompleted);
+    } on Object {
+      if (!mounted) {
+        return;
+      }
+
+      setState(() => _submissionError = l10n.completeRegistrationFailed);
+    } finally {
+      if (mounted) {
+        setState(() => _isSubmitting = false);
+      }
+    }
   }
 
   @override
@@ -74,12 +124,14 @@ class _ConsentPageState extends State<ConsentPage> {
                 label: l10n.requiredLabel,
                 description: l10n.processHealthDataDescription,
                 value: _processHealthData,
+                enabled: !_isSubmitting,
                 onChanged: (value) {
                   setState(() {
                     _processHealthData = value;
                     if (value) {
                       _showProcessHealthDataError = false;
                     }
+                    _submissionError = null;
                   });
                 },
               ),
@@ -100,21 +152,32 @@ class _ConsentPageState extends State<ConsentPage> {
                 label: l10n.optionalLabel,
                 description: l10n.shareWithCareTeamDescription,
                 value: _shareWithCareTeam,
+                enabled: !_isSubmitting,
                 onChanged: (value) {
-                  setState(() => _shareWithCareTeam = value);
+                  setState(() {
+                    _shareWithCareTeam = value;
+                    _submissionError = null;
+                  });
                 },
               ),
               const SizedBox(height: AppSpacing.md),
               TextButton(
-                onPressed: () {
-                  // TODO: Open full privacy policy when policy routing exists.
-                },
+                onPressed: _isSubmitting
+                    ? null
+                    : () {
+                        // TODO: Open full privacy policy when policy routing exists.
+                      },
                 child: Text(l10n.readPrivacyPolicy),
               ),
               const SizedBox(height: AppSpacing.lg),
+              if (_submissionError != null) ...[
+                AuthInlineError(_submissionError!),
+                const SizedBox(height: AppSpacing.md),
+              ],
               AppButton(
                 label: l10n.agreeContinue,
                 icon: Icons.check_rounded,
+                isLoading: _isSubmitting,
                 onPressed: _continueToDashboard,
               ),
             ],
