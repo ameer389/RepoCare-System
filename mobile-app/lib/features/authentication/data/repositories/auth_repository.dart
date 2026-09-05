@@ -21,24 +21,31 @@ class AuthRepository {
     return _firebaseAuthDatasource.getCurrentUser();
   }
 
-  Future<UserCredential> signInWithEmailAndPassword({
+  Future<void> signInWithEmailAndPassword({
     required String email,
     required String password,
-  }) {
-    return _firebaseAuthDatasource.signInWithEmailAndPassword(
+  }) async {
+    await _firebaseAuthDatasource.signInWithEmailAndPassword(
       email: email,
       password: password,
     );
   }
 
-  Future<UserCredential> createUserWithEmailAndPassword({
+  Future<void> createUserWithEmailAndPassword({
     required String email,
     required String password,
-  }) {
-    return _firebaseAuthDatasource.createUserWithEmailAndPassword(
+    String? displayName,
+  }) async {
+    await _firebaseAuthDatasource.createUserWithEmailAndPassword(
       email: email,
       password: password,
     );
+
+    if (displayName != null && displayName.trim().isNotEmpty) {
+      await _firebaseAuthDatasource.updateCurrentUserDisplayName(
+        displayName.trim(),
+      );
+    }
   }
 
   Future<void> sendPasswordResetEmail({required String email}) {

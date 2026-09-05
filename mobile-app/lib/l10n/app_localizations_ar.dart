@@ -24,7 +24,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get splashAiHealthBadge => 'صحة ذكية';
 
   @override
-  String get splashTitleYourHealth => 'صحتك،\n';
+  String get splashTitleYourHealth => 'صحتك\n';
 
   @override
   String get splashTitleIntelligently => 'مفهومة\n';
@@ -290,6 +290,65 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get agreeContinue => 'أوافق، متابعة';
+
+  @override
+  String get validationEmailRequired => 'يرجى إدخال البريد الإلكتروني';
+
+  @override
+  String get validationPasswordRequired => 'يرجى إدخال كلمة المرور';
+
+  @override
+  String get validationFullNameRequired => 'يرجى إدخال الاسم الكامل';
+
+  @override
+  String get validationConfirmPasswordRequired => 'يرجى تأكيد كلمة المرور';
+
+  @override
+  String get validationInvalidEmail => 'يرجى إدخال بريد إلكتروني صالح';
+
+  @override
+  String get validationPasswordsDoNotMatch => 'كلمتا المرور غير متطابقتين';
+
+  @override
+  String get authErrorInvalidEmail => 'صيغة البريد الإلكتروني غير صحيحة';
+
+  @override
+  String get authErrorUserNotFound => 'لا يوجد حساب بهذا البريد الإلكتروني';
+
+  @override
+  String get authErrorWrongPassword => 'كلمة المرور غير صحيحة';
+
+  @override
+  String get authErrorInvalidCredentials =>
+      'البريد الإلكتروني أو كلمة المرور غير صحيحة';
+
+  @override
+  String get authErrorEmailAlreadyInUse =>
+      'هذا البريد الإلكتروني مستخدم بالفعل';
+
+  @override
+  String get authErrorWeakPassword =>
+      'كلمة المرور ضعيفة جداً. استخدم 8 أحرف على الأقل';
+
+  @override
+  String get authErrorNetworkRequestFailed =>
+      'تعذر الاتصال. تحقق من الإنترنت وحاول مرة أخرى';
+
+  @override
+  String get authErrorTooManyRequests =>
+      'تمت محاولات كثيرة. حاول مرة أخرى لاحقاً';
+
+  @override
+  String get authErrorDefault => 'حدث خطأ. حاول مرة أخرى';
+
+  @override
+  String get passwordResetEmailSent => 'تم إرسال رابط إعادة تعيين كلمة المرور';
+
+  @override
+  String get showPasswordTooltip => 'إظهار كلمة المرور';
+
+  @override
+  String get hidePasswordTooltip => 'إخفاء كلمة المرور';
 
   @override
   String get aiShortLabel => 'AI';

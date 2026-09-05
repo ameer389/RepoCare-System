@@ -1,14 +1,181 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../providers/auth_providers.dart';
+import '../utils/auth_error_messages.dart';
+import '../utils/auth_form_validators.dart';
+import '../widgets/auth_inline_error.dart';
 
 // Register Step 1 collects account details for a new user.
-class RegisterAccountPage extends StatelessWidget {
+class RegisterAccountPage extends ConsumerStatefulWidget {
   const RegisterAccountPage({super.key});
+
+  @override
+  ConsumerState<RegisterAccountPage> createState() =>
+      _RegisterAccountPageState();
+}
+
+class _RegisterAccountPageState extends ConsumerState<RegisterAccountPage> {
+  final TextEditingController _fullNameController = TextEditingController();
+  final TextEditingController _emailController = TextEditingController();
+  final TextEditingController _passwordController = TextEditingController();
+  final TextEditingController _confirmPasswordController =
+      TextEditingController();
+  bool _isCreatingAccount = false;
+  bool _obscurePassword = true;
+  bool _obscureConfirmPassword = true;
+  String? _fullNameError;
+  String? _emailError;
+  String? _passwordError;
+  String? _confirmPasswordError;
+  String? _authError;
+
+  @override
+  void dispose() {
+    _fullNameController.dispose();
+    _emailController.dispose();
+    _passwordController.dispose();
+    _confirmPasswordController.dispose();
+    super.dispose();
+  }
+
+  bool _validateAccountForm(AppLocalizations l10n) {
+    final fullName = _fullNameController.text.trim();
+    final email = _emailController.text.trim();
+    final password = _passwordController.text;
+    final confirmPassword = _confirmPasswordController.text;
+    String? fullNameError;
+    String? emailError;
+    String? passwordError;
+    String? confirmPasswordError;
+
+    if (fullName.isEmpty) {
+      fullNameError = l10n.validationFullNameRequired;
+    }
+    if (email.isEmpty) {
+      emailError = l10n.validationEmailRequired;
+    } else if (!isValidEmail(email)) {
+      emailError = l10n.validationInvalidEmail;
+    }
+    if (password.isEmpty) {
+      passwordError = l10n.validationPasswordRequired;
+    }
+    if (confirmPassword.isEmpty) {
+      confirmPasswordError = l10n.validationConfirmPasswordRequired;
+    } else if (password != confirmPassword) {
+      confirmPasswordError = l10n.validationPasswordsDoNotMatch;
+    }
+
+    setState(() {
+      _fullNameError = fullNameError;
+      _emailError = emailError;
+      _passwordError = passwordError;
+      _confirmPasswordError = confirmPasswordError;
+      _authError = null;
+    });
+
+    return fullNameError == null &&
+        emailError == null &&
+        passwordError == null &&
+        confirmPasswordError == null;
+  }
+
+  Future<void> _createAccount() async {
+    final l10n = AppLocalizations.of(context);
+    if (!_validateAccountForm(l10n)) {
+      return;
+    }
+
+    final fullName = _fullNameController.text.trim();
+    final email = _emailController.text.trim();
+
+    setState(() {
+      _isCreatingAccount = true;
+      _authError = null;
+    });
+
+    try {
+      await ref
+          .read(authRepositoryProvider)
+          .createUserWithEmailAndPassword(
+            email: email,
+            password: _passwordController.text,
+            displayName: fullName,
+          );
+
+      ref
+          .read(authOnboardingDraftProvider.notifier)
+          .save(fullName: fullName, email: email);
+
+      if (!mounted) {
+        return;
+      }
+
+      context.go('/register/personal');
+    } on Object catch (error) {
+      if (!mounted) {
+        return;
+      }
+
+      setState(() => _authError = authErrorMessage(error, l10n));
+    } finally {
+      if (mounted) {
+        setState(() => _isCreatingAccount = false);
+      }
+    }
+  }
+
+  void _clearFullNameError() {
+    if (_fullNameError == null && _authError == null) {
+      return;
+    }
+
+    setState(() {
+      _fullNameError = null;
+      _authError = null;
+    });
+  }
+
+  void _clearEmailError() {
+    if (_emailError == null && _authError == null) {
+      return;
+    }
+
+    setState(() {
+      _emailError = null;
+      _authError = null;
+    });
+  }
+
+  void _clearPasswordError() {
+    if (_passwordError == null &&
+        _confirmPasswordError == null &&
+        _authError == null) {
+      return;
+    }
+
+    setState(() {
+      _passwordError = null;
+      _confirmPasswordError = null;
+      _authError = null;
+    });
+  }
+
+  void _clearConfirmPasswordError() {
+    if (_confirmPasswordError == null && _authError == null) {
+      return;
+    }
+
+    setState(() {
+      _confirmPasswordError = null;
+      _authError = null;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -58,46 +225,83 @@ class RegisterAccountPage extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 22),
-                    // Account form fields are ready for validation and auth wiring later.
+                    // Form controllers hold account values sent to Firebase Auth.
                     _AccountTextField(
+                      controller: _fullNameController,
                       label: l10n.fullName,
                       hint: l10n.fullNameHint,
                       icon: Icons.person_outline_rounded,
                       textInputAction: TextInputAction.next,
+                      errorText: _fullNameError,
+                      onChanged: (_) => _clearFullNameError(),
                     ),
                     const SizedBox(height: 14),
                     _AccountTextField(
+                      controller: _emailController,
                       label: l10n.email,
                       hint: l10n.emailHint,
                       icon: Icons.file_copy_outlined,
                       keyboardType: TextInputType.emailAddress,
                       textInputAction: TextInputAction.next,
+                      errorText: _emailError,
+                      onChanged: (_) => _clearEmailError(),
                     ),
                     const SizedBox(height: 14),
                     _AccountTextField(
+                      controller: _passwordController,
                       label: l10n.password,
                       hint: l10n.passwordMinHint,
                       icon: Icons.lock_outline_rounded,
-                      obscureText: true,
+                      obscureText: _obscurePassword,
                       textInputAction: TextInputAction.next,
+                      errorText: _passwordError,
+                      onChanged: (_) => _clearPasswordError(),
+                      suffixIcon: _PasswordVisibilitySuffix(
+                        fieldIcon: Icons.lock_outline_rounded,
+                        isObscured: _obscurePassword,
+                        tooltip: _obscurePassword
+                            ? l10n.showPasswordTooltip
+                            : l10n.hidePasswordTooltip,
+                        onPressed: () {
+                          setState(() => _obscurePassword = !_obscurePassword);
+                        },
+                      ),
                     ),
                     const SizedBox(height: 14),
                     _AccountTextField(
+                      controller: _confirmPasswordController,
                       label: l10n.confirmPassword,
                       hint: l10n.confirmPasswordHint,
                       icon: Icons.lock_outline_rounded,
-                      obscureText: true,
+                      obscureText: _obscureConfirmPassword,
                       textInputAction: TextInputAction.done,
+                      errorText: _confirmPasswordError,
+                      onChanged: (_) => _clearConfirmPasswordError(),
+                      suffixIcon: _PasswordVisibilitySuffix(
+                        fieldIcon: Icons.lock_outline_rounded,
+                        isObscured: _obscureConfirmPassword,
+                        tooltip: _obscureConfirmPassword
+                            ? l10n.showPasswordTooltip
+                            : l10n.hidePasswordTooltip,
+                        onPressed: () {
+                          setState(
+                            () => _obscureConfirmPassword =
+                                !_obscureConfirmPassword,
+                          );
+                        },
+                      ),
                     ),
                     SizedBox(height: isCompact ? 20 : 26),
+                    if (_authError != null) ...[
+                      AuthInlineError(_authError!),
+                      const SizedBox(height: 12),
+                    ],
                     AppButton(
                       label: l10n.continueButton,
                       icon: Icons.arrow_forward_rounded,
                       iconPosition: AppButtonIconPosition.trailing,
-                      onPressed: () {
-                        // TODO: Validate that password and confirm password match.
-                        context.go('/register/personal');
-                      },
+                      isLoading: _isCreatingAccount,
+                      onPressed: _createAccount,
                     ),
                   ],
                 ),
@@ -337,20 +541,28 @@ class _SecureAccountCard extends StatelessWidget {
 // Styled account input used on the registration form.
 class _AccountTextField extends StatelessWidget {
   const _AccountTextField({
+    required this.controller,
     required this.label,
     required this.hint,
     required this.icon,
     this.obscureText = false,
     this.keyboardType,
     this.textInputAction,
+    this.errorText,
+    this.onChanged,
+    this.suffixIcon,
   });
 
+  final TextEditingController controller;
   final String label;
   final String hint;
   final IconData icon;
   final bool obscureText;
   final TextInputType? keyboardType;
   final TextInputAction? textInputAction;
+  final String? errorText;
+  final ValueChanged<String>? onChanged;
+  final Widget? suffixIcon;
 
   @override
   Widget build(BuildContext context) {
@@ -368,9 +580,11 @@ class _AccountTextField extends StatelessWidget {
         SizedBox(
           height: 58,
           child: TextField(
+            controller: controller,
             obscureText: obscureText,
             keyboardType: keyboardType,
             textInputAction: textInputAction,
+            onChanged: onChanged,
             style: const TextStyle(
               color: AppColors.ink,
               fontSize: 16,
@@ -382,7 +596,9 @@ class _AccountTextField extends StatelessWidget {
                 color: AppColors.ink.withValues(alpha: 0.54),
                 fontWeight: FontWeight.w500,
               ),
-              suffixIcon: Icon(icon, color: AppColors.textSecondary, size: 21),
+              suffixIcon:
+                  suffixIcon ??
+                  Icon(icon, color: AppColors.textSecondary, size: 21),
               filled: true,
               fillColor: AppColors.surface.withValues(alpha: 0.76),
               contentPadding: const EdgeInsets.symmetric(
@@ -402,7 +618,51 @@ class _AccountTextField extends StatelessWidget {
             ),
           ),
         ),
+        if (errorText != null) ...[
+          const SizedBox(height: 6),
+          AuthInlineError(errorText!),
+        ],
       ],
+    );
+  }
+}
+
+// Keeps the original field icon while adding a password visibility control.
+class _PasswordVisibilitySuffix extends StatelessWidget {
+  const _PasswordVisibilitySuffix({
+    required this.fieldIcon,
+    required this.isObscured,
+    required this.tooltip,
+    required this.onPressed,
+  });
+
+  final IconData fieldIcon;
+  final bool isObscured;
+  final String tooltip;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 86,
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.end,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(fieldIcon, color: AppColors.textSecondary, size: 21),
+          IconButton(
+            tooltip: tooltip,
+            onPressed: onPressed,
+            icon: Icon(
+              isObscured
+                  ? Icons.visibility_outlined
+                  : Icons.visibility_off_outlined,
+              color: AppColors.textSecondary,
+              size: 21,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

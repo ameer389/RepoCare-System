@@ -292,5 +292,64 @@ class AppLocalizationsEn extends AppLocalizations {
   String get agreeContinue => 'I agree, continue';
 
   @override
+  String get validationEmailRequired => 'Please enter your email.';
+
+  @override
+  String get validationPasswordRequired => 'Please enter your password.';
+
+  @override
+  String get validationFullNameRequired => 'Please enter your full name.';
+
+  @override
+  String get validationConfirmPasswordRequired =>
+      'Please confirm your password.';
+
+  @override
+  String get validationInvalidEmail => 'Please enter a valid email address.';
+
+  @override
+  String get validationPasswordsDoNotMatch => 'Passwords do not match.';
+
+  @override
+  String get authErrorInvalidEmail => 'The email address is not valid.';
+
+  @override
+  String get authErrorUserNotFound => 'No account was found for this email.';
+
+  @override
+  String get authErrorWrongPassword => 'The password is incorrect.';
+
+  @override
+  String get authErrorInvalidCredentials =>
+      'The email or password is incorrect.';
+
+  @override
+  String get authErrorEmailAlreadyInUse => 'This email is already in use.';
+
+  @override
+  String get authErrorWeakPassword =>
+      'The password is too weak. Use at least 8 characters.';
+
+  @override
+  String get authErrorNetworkRequestFailed =>
+      'Unable to connect. Check your internet and try again.';
+
+  @override
+  String get authErrorTooManyRequests =>
+      'Too many attempts. Please try again later.';
+
+  @override
+  String get authErrorDefault => 'Something went wrong. Please try again.';
+
+  @override
+  String get passwordResetEmailSent => 'Password reset email sent.';
+
+  @override
+  String get showPasswordTooltip => 'Show password';
+
+  @override
+  String get hidePasswordTooltip => 'Hide password';
+
+  @override
   String get aiShortLabel => 'AI';
 }

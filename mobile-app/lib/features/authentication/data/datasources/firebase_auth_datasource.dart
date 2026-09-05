@@ -48,6 +48,16 @@ class FirebaseAuthDatasource {
     return _firebaseAuth.signOut();
   }
 
+  // Updates the Firebase profile name after account creation.
+  Future<void> updateCurrentUserDisplayName(String displayName) async {
+    final user = _firebaseAuth.currentUser;
+    if (user == null) {
+      return;
+    }
+
+    await user.updateDisplayName(displayName);
+  }
+
   // Gets the Firebase ID token that the backend verifies with Firebase Admin.
   Future<String?> getIdToken({bool forceRefresh = false}) async {
     final user = _firebaseAuth.currentUser;

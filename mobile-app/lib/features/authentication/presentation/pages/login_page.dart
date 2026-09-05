@@ -1,14 +1,177 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../providers/auth_providers.dart';
+import '../utils/auth_error_messages.dart';
+import '../utils/auth_form_validators.dart';
+import '../widgets/auth_inline_error.dart';
 
 // Login screen for returning RepoCare users.
-class LoginPage extends StatelessWidget {
+class LoginPage extends ConsumerStatefulWidget {
   const LoginPage({super.key});
+
+  @override
+  ConsumerState<LoginPage> createState() => _LoginPageState();
+}
+
+class _LoginPageState extends ConsumerState<LoginPage> {
+  final TextEditingController _emailController = TextEditingController();
+  final TextEditingController _passwordController = TextEditingController();
+  bool _isSigningIn = false;
+  bool _isSendingPasswordReset = false;
+  bool _obscurePassword = true;
+  String? _emailError;
+  String? _passwordError;
+  String? _authError;
+
+  @override
+  void dispose() {
+    _emailController.dispose();
+    _passwordController.dispose();
+    super.dispose();
+  }
+
+  bool _validateLogin(AppLocalizations l10n) {
+    final email = _emailController.text.trim();
+    final password = _passwordController.text;
+    String? emailError;
+    String? passwordError;
+
+    if (email.isEmpty) {
+      emailError = l10n.validationEmailRequired;
+    } else if (!isValidEmail(email)) {
+      emailError = l10n.validationInvalidEmail;
+    }
+    if (password.isEmpty) {
+      passwordError = l10n.validationPasswordRequired;
+    }
+
+    setState(() {
+      _emailError = emailError;
+      _passwordError = passwordError;
+      _authError = null;
+    });
+
+    return emailError == null && passwordError == null;
+  }
+
+  Future<void> _signIn() async {
+    final l10n = AppLocalizations.of(context);
+    if (!_validateLogin(l10n)) {
+      return;
+    }
+
+    setState(() {
+      _isSigningIn = true;
+      _authError = null;
+    });
+
+    try {
+      await ref
+          .read(authRepositoryProvider)
+          .signInWithEmailAndPassword(
+            email: _emailController.text.trim(),
+            password: _passwordController.text,
+          );
+
+      if (!mounted) {
+        return;
+      }
+
+      context.go('/dashboard');
+    } on Object catch (error) {
+      if (!mounted) {
+        return;
+      }
+
+      setState(() => _authError = authErrorMessage(error, l10n));
+    } finally {
+      if (mounted) {
+        setState(() => _isSigningIn = false);
+      }
+    }
+  }
+
+  Future<void> _sendPasswordResetEmail() async {
+    final l10n = AppLocalizations.of(context);
+    final email = _emailController.text.trim();
+    String? emailError;
+
+    if (email.isEmpty) {
+      emailError = l10n.validationEmailRequired;
+    } else if (!isValidEmail(email)) {
+      emailError = l10n.validationInvalidEmail;
+    }
+
+    if (emailError != null) {
+      setState(() {
+        _emailError = emailError;
+        _authError = null;
+      });
+      return;
+    }
+
+    setState(() {
+      _emailError = null;
+      _authError = null;
+      _isSendingPasswordReset = true;
+    });
+
+    try {
+      await ref
+          .read(authRepositoryProvider)
+          .sendPasswordResetEmail(email: email);
+
+      if (!mounted) {
+        return;
+      }
+
+      _showSnackBar(l10n.passwordResetEmailSent);
+    } on Object catch (error) {
+      if (!mounted) {
+        return;
+      }
+
+      setState(() => _authError = authErrorMessage(error, l10n));
+    } finally {
+      if (mounted) {
+        setState(() => _isSendingPasswordReset = false);
+      }
+    }
+  }
+
+  void _showSnackBar(String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  void _clearEmailError() {
+    if (_emailError == null && _authError == null) {
+      return;
+    }
+
+    setState(() {
+      _emailError = null;
+      _authError = null;
+    });
+  }
+
+  void _clearPasswordError() {
+    if (_passwordError == null && _authError == null) {
+      return;
+    }
+
+    setState(() {
+      _passwordError = null;
+      _authError = null;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -74,29 +237,50 @@ class LoginPage extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 24),
-                    // Account fields are UI-only until real sign-in logic is connected.
+                    // Form controllers hold the email and password sent to Firebase Auth.
                     _LoginField(
+                      controller: _emailController,
                       label: l10n.email,
                       hint: l10n.emailHint,
                       icon: Icons.mail_outline_rounded,
                       keyboardType: TextInputType.emailAddress,
                       textInputAction: TextInputAction.next,
+                      errorText: _emailError,
+                      onChanged: (_) => _clearEmailError(),
                     ),
                     const SizedBox(height: 18),
                     _LoginField(
+                      controller: _passwordController,
                       label: l10n.password,
                       hint: l10n.passwordHint,
                       icon: Icons.lock_outline_rounded,
-                      obscureText: true,
+                      obscureText: _obscurePassword,
                       textInputAction: TextInputAction.done,
+                      errorText: _passwordError,
+                      onChanged: (_) => _clearPasswordError(),
+                      suffixIcon: IconButton(
+                        tooltip: _obscurePassword
+                            ? l10n.showPasswordTooltip
+                            : l10n.hidePasswordTooltip,
+                        onPressed: () {
+                          setState(() => _obscurePassword = !_obscurePassword);
+                        },
+                        icon: Icon(
+                          _obscurePassword
+                              ? Icons.visibility_outlined
+                              : Icons.visibility_off_outlined,
+                          color: AppColors.textSecondary,
+                          size: 21,
+                        ),
+                      ),
                     ),
                     const SizedBox(height: 12),
                     Align(
                       alignment: AlignmentDirectional.centerEnd,
                       child: TextButton(
-                        onPressed: () {
-                          // TODO: Wire password reset when real auth logic is added.
-                        },
+                        onPressed: _isSigningIn || _isSendingPasswordReset
+                            ? null
+                            : _sendPasswordResetEmail,
                         style: TextButton.styleFrom(
                           foregroundColor: AppColors.blue,
                           textStyle: const TextStyle(
@@ -108,13 +292,15 @@ class LoginPage extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 118),
-                    // Primary login action currently routes to the dashboard placeholder.
+                    if (_authError != null) ...[
+                      AuthInlineError(_authError!),
+                      const SizedBox(height: 12),
+                    ],
+                    // Primary login action signs in with Firebase Auth.
                     AppButton(
                       label: l10n.loginButton,
-                      onPressed: () {
-                        // TODO: Replace with FirebaseAuth sign-in in the auth logic batch.
-                        context.go('/dashboard');
-                      },
+                      isLoading: _isSigningIn,
+                      onPressed: _isSendingPasswordReset ? null : _signIn,
                     ),
                     const SizedBox(height: 12),
                     Center(
@@ -280,20 +466,28 @@ class _StripIcon extends StatelessWidget {
 // Styled input used by the login form.
 class _LoginField extends StatelessWidget {
   const _LoginField({
+    required this.controller,
     required this.label,
     required this.hint,
     required this.icon,
     this.obscureText = false,
     this.keyboardType,
     this.textInputAction,
+    this.errorText,
+    this.onChanged,
+    this.suffixIcon,
   });
 
+  final TextEditingController controller;
   final String label;
   final String hint;
   final IconData icon;
   final bool obscureText;
   final TextInputType? keyboardType;
   final TextInputAction? textInputAction;
+  final String? errorText;
+  final ValueChanged<String>? onChanged;
+  final Widget? suffixIcon;
 
   @override
   Widget build(BuildContext context) {
@@ -311,9 +505,11 @@ class _LoginField extends StatelessWidget {
         SizedBox(
           height: 54,
           child: TextField(
+            controller: controller,
             obscureText: obscureText,
             keyboardType: keyboardType,
             textInputAction: textInputAction,
+            onChanged: onChanged,
             style: const TextStyle(
               color: AppColors.ink,
               fontSize: 16,
@@ -326,17 +522,13 @@ class _LoginField extends StatelessWidget {
                 fontWeight: FontWeight.w500,
               ),
               prefixIcon: Icon(icon, color: AppColors.textSecondary, size: 22),
-              suffixIcon: obscureText
-                  ? const Icon(
-                      Icons.visibility_outlined,
-                      color: AppColors.textSecondary,
-                      size: 21,
-                    )
-                  : const Icon(
-                      Icons.file_copy_outlined,
-                      color: AppColors.textSecondary,
-                      size: 18,
-                    ),
+              suffixIcon:
+                  suffixIcon ??
+                  const Icon(
+                    Icons.file_copy_outlined,
+                    color: AppColors.textSecondary,
+                    size: 18,
+                  ),
               filled: true,
               fillColor: AppColors.surface.withValues(alpha: 0.74),
               contentPadding: const EdgeInsets.symmetric(
@@ -356,6 +548,10 @@ class _LoginField extends StatelessWidget {
             ),
           ),
         ),
+        if (errorText != null) ...[
+          const SizedBox(height: 6),
+          AuthInlineError(errorText!),
+        ],
       ],
     );
   }
