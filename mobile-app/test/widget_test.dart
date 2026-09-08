@@ -2,44 +2,113 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:mobile/core/routing/app_router.dart';
 import 'package:mobile/features/authentication/data/models/complete_registration_request_model.dart';
 import 'package:mobile/features/authentication/data/models/complete_registration_response_model.dart';
 import 'package:mobile/features/authentication/data/models/current_user_model.dart';
 import 'package:mobile/features/authentication/data/repositories/auth_repository.dart';
+import 'package:mobile/features/authentication/presentation/pages/consent_page.dart';
 import 'package:mobile/features/authentication/presentation/pages/login_page.dart';
 import 'package:mobile/features/authentication/presentation/pages/register_account_page.dart';
+import 'package:mobile/features/authentication/presentation/pages/register_health_page.dart';
+import 'package:mobile/features/authentication/presentation/pages/register_personal_page.dart';
 import 'package:mobile/features/authentication/presentation/pages/splash_page.dart';
 import 'package:mobile/features/authentication/presentation/providers/auth_providers.dart';
+import 'package:mobile/features/dashboard/presentation/pages/dashboard_page.dart';
 import 'package:mobile/l10n/app_localizations.dart';
-import 'package:mobile/main.dart' show RepoCareApp;
 
 void main() {
-  testWidgets('Splash page shows onboarding title', (tester) async {
-    await tester.pumpWidget(
-      const MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: SplashPage(),
-      ),
-    );
+  testWidgets('Splash is the initial screen', (tester) async {
+    await tester.pumpWidget(_buildAuthTestApp(_FakeAuthRepository()));
 
     expect(
       find.textContaining('Your health', findRichText: true),
       findsOneWidget,
     );
+
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('No Firebase user stays on Splash', (tester) async {
+    await tester.pumpWidget(_buildAuthTestApp(_FakeAuthRepository()));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.textContaining('Your health', findRichText: true),
+      findsOneWidget,
+    );
+    expect(find.text('Get started'), findsOneWidget);
+    expect(find.text('I already have an account'), findsOneWidget);
+    expect(find.text('Welcome back'), findsNothing);
+  });
+
+  testWidgets('Completed profile startup routes to dashboard', (tester) async {
+    await tester.pumpWidget(
+      _buildAuthTestApp(
+        _FakeAuthRepository(
+          firebaseSession: const FirebaseAuthSession(
+            email: 'test@example.com',
+            displayName: 'Test User',
+          ),
+          backendUser: const CurrentUserModel(
+            uid: 'test-uid',
+            email: 'test@example.com',
+            displayName: 'Test User',
+            profileCompleted: true,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Dashboard'), findsOneWidget);
+  });
+
+  testWidgets('Incomplete profile startup routes to onboarding', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _buildAuthTestApp(
+        _FakeAuthRepository(
+          firebaseSession: const FirebaseAuthSession(
+            email: 'test@example.com',
+            displayName: 'Test User',
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('STEP 2 OF 3'), findsOneWidget);
+  });
+
+  testWidgets('Startup backend failure shows retry', (tester) async {
+    await tester.pumpWidget(
+      _buildAuthTestApp(
+        _FakeAuthRepository(
+          firebaseSession: const FirebaseAuthSession(
+            email: 'test@example.com',
+            displayName: 'Test User',
+          ),
+          failCurrentUser: true,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('We are preparing your account. Please try again.'),
+      findsOneWidget,
+    );
+    expect(find.text('Retry'), findsOneWidget);
   });
 
   testWidgets('Auth onboarding navigation reaches dashboard', (tester) async {
     final authRepository = _FakeAuthRepository();
 
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          authRepositoryProvider.overrideWith((ref) => authRepository),
-        ],
-        child: const RepoCareApp(),
-      ),
-    );
+    await tester.pumpWidget(_buildAuthTestApp(authRepository));
+    await tester.pumpAndSettle();
 
     Future<void> tapVisibleText(String text) async {
       final finder = find.text(text);
@@ -53,10 +122,7 @@ void main() {
       findsOneWidget,
     );
 
-    await tapVisibleText('I already have an account');
-    expect(find.text('Welcome back'), findsOneWidget);
-
-    await tapVisibleText('Create account');
+    await tapVisibleText('Get started');
     expect(find.text('STEP 1 OF 3'), findsOneWidget);
 
     await tester.enterText(find.byType(TextField).at(0), 'Test User');
@@ -197,7 +263,63 @@ void main() {
   });
 }
 
+Widget _buildAuthTestApp(_FakeAuthRepository authRepository) {
+  return ProviderScope(
+    overrides: [authRepositoryProvider.overrideWith((ref) => authRepository)],
+    child: MaterialApp.router(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      routerConfig: GoRouter(
+        initialLocation: AppRoutes.splash,
+        routes: [
+          GoRoute(
+            path: AppRoutes.splash,
+            builder: (_, _) => const SplashPage(),
+          ),
+          GoRoute(path: AppRoutes.login, builder: (_, _) => const LoginPage()),
+          GoRoute(
+            path: AppRoutes.registerAccount,
+            builder: (_, _) => const RegisterAccountPage(),
+          ),
+          GoRoute(
+            path: AppRoutes.registerPersonal,
+            builder: (_, _) => const RegisterPersonalPage(),
+          ),
+          GoRoute(
+            path: AppRoutes.registerHealth,
+            builder: (_, _) => const RegisterHealthPage(),
+          ),
+          GoRoute(
+            path: AppRoutes.consent,
+            builder: (_, _) => const ConsentPage(),
+          ),
+          GoRoute(
+            path: AppRoutes.dashboard,
+            builder: (_, _) => const DashboardPage(),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
 class _FakeAuthRepository implements AuthRepository {
+  _FakeAuthRepository({
+    this.firebaseSession,
+    CurrentUserModel? backendUser,
+    this.failCurrentUser = false,
+  }) : backendUser =
+           backendUser ??
+           const CurrentUserModel(
+             uid: 'test-uid',
+             email: 'test@example.com',
+             displayName: 'Test User',
+             profileCompleted: false,
+           );
+
+  FirebaseAuthSession? firebaseSession;
+  CurrentUserModel backendUser;
+  final bool failCurrentUser;
   CompleteRegistrationRequestModel? completeRegistrationRequest;
 
   @override
@@ -218,7 +340,23 @@ class _FakeAuthRepository implements AuthRepository {
     required String email,
     required String password,
     String? displayName,
-  }) async {}
+  }) async {
+    firebaseSession = FirebaseAuthSession(
+      email: email,
+      displayName: displayName,
+    );
+    backendUser = CurrentUserModel(
+      uid: 'test-uid',
+      email: email,
+      displayName: displayName ?? '',
+      profileCompleted: false,
+    );
+  }
+
+  @override
+  FirebaseAuthSession? getCurrentFirebaseSession() {
+    return firebaseSession;
+  }
 
   @override
   User? getCurrentFirebaseUser() {
@@ -226,8 +364,12 @@ class _FakeAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<CurrentUserModel> getCurrentUser() {
-    throw UnimplementedError();
+  Future<CurrentUserModel> getCurrentUser() async {
+    if (failCurrentUser) {
+      throw Exception('temporary backend failure');
+    }
+
+    return backendUser;
   }
 
   @override
@@ -242,7 +384,12 @@ class _FakeAuthRepository implements AuthRepository {
   Future<void> signInWithEmailAndPassword({
     required String email,
     required String password,
-  }) async {}
+  }) async {
+    firebaseSession = FirebaseAuthSession(
+      email: email,
+      displayName: backendUser.displayName,
+    );
+  }
 
   @override
   Future<void> signOut() async {}

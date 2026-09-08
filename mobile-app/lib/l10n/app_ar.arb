@@ -137,5 +137,8 @@
   "registrationDraftIncomplete": "بعض معلومات التسجيل ناقصة. يرجى مراجعة الخطوات السابقة.",
   "registrationNotCompleted": "تعذر إكمال التسجيل. حاول مرة أخرى.",
   "completeRegistrationFailed": "تعذر إنهاء التسجيل. حاول مرة أخرى.",
+  "checkingAccountStatus": "جارٍ التحقق من حسابك...",
+  "authStartupFailed": "نحن نجهز حسابك. يرجى المحاولة مرة أخرى.",
+  "retryButton": "إعادة المحاولة",
   "aiShortLabel": "AI"
 }

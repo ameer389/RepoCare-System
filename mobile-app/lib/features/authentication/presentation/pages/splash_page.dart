@@ -1,17 +1,82 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/routing/app_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../controllers/auth_route_controller.dart';
+import '../providers/auth_providers.dart';
 import '../widgets/auth_header.dart';
+import '../widgets/auth_inline_error.dart';
 
 // First screen that introduces RepoCare and routes users into auth flows.
-class SplashPage extends StatelessWidget {
+class SplashPage extends ConsumerStatefulWidget {
   const SplashPage({super.key});
+
+  @override
+  ConsumerState<SplashPage> createState() => _SplashPageState();
+}
+
+class _SplashPageState extends ConsumerState<SplashPage> {
+  bool _isCheckingAccount = true;
+  String? _startupError;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _checkStartupRoute());
+  }
+
+  Future<void> _checkStartupRoute() async {
+    setState(() {
+      _isCheckingAccount = true;
+      _startupError = null;
+    });
+
+    try {
+      final destination = await ref
+          .read(authRouteControllerProvider)
+          .resolveStartupDestination();
+
+      if (!mounted) {
+        return;
+      }
+
+      if (destination == AuthRouteDestination.splash) {
+        setState(() => _isCheckingAccount = false);
+        return;
+      }
+
+      _goToDestination(destination);
+    } on Object {
+      if (!mounted) {
+        return;
+      }
+
+      setState(() {
+        _isCheckingAccount = false;
+        _startupError = AppLocalizations.of(context).authStartupFailed;
+      });
+    }
+  }
+
+  void _goToDestination(AuthRouteDestination destination) {
+    switch (destination) {
+      case AuthRouteDestination.splash:
+        setState(() => _isCheckingAccount = false);
+      case AuthRouteDestination.login:
+        context.go(AppRoutes.login);
+      case AuthRouteDestination.dashboard:
+        context.go(AppRoutes.dashboard);
+      case AuthRouteDestination.onboarding:
+        context.go(AppRoutes.registerPersonal);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -61,17 +126,11 @@ class SplashPage extends StatelessWidget {
                       ),
                     ),
                     SizedBox(height: isCompact ? AppSpacing.lg : 26),
-                    AppButton(
-                      label: l10n.getStarted,
-                      icon: Icons.arrow_forward_rounded,
-                      iconPosition: AppButtonIconPosition.trailing,
-                      onPressed: () => context.go('/register/account'),
-                    ),
-                    const SizedBox(height: AppSpacing.sm),
-                    AppButton(
-                      label: l10n.alreadyHaveAccount,
-                      variant: AppButtonVariant.secondary,
-                      onPressed: () => context.go('/login'),
+                    // Startup routing checks Firebase Auth first, then the backend profile.
+                    _StartupActions(
+                      isCheckingAccount: _isCheckingAccount,
+                      startupError: _startupError,
+                      onRetry: _checkStartupRoute,
                     ),
                     SizedBox(height: isCompact ? AppSpacing.lg : AppSpacing.xl),
                     Text(
@@ -91,6 +150,77 @@ class SplashPage extends StatelessWidget {
           },
         ),
       ),
+    );
+  }
+}
+
+// Shows startup progress or a retry option while auth routing is being resolved.
+class _StartupActions extends StatelessWidget {
+  const _StartupActions({
+    required this.isCheckingAccount,
+    required this.startupError,
+    required this.onRetry,
+  });
+
+  final bool isCheckingAccount;
+  final String? startupError;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+
+    if (isCheckingAccount) {
+      return Column(
+        children: [
+          const SizedBox.square(
+            dimension: 24,
+            child: CircularProgressIndicator(strokeWidth: 2.4),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            l10n.checkingAccountStatus,
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              color: AppColors.textSecondary,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      );
+    }
+
+    final error = startupError;
+    if (error != null) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          AuthInlineError(error),
+          const SizedBox(height: AppSpacing.sm),
+          AppButton(
+            label: l10n.retryButton,
+            icon: Icons.refresh_rounded,
+            onPressed: onRetry,
+          ),
+        ],
+      );
+    }
+
+    return Column(
+      children: [
+        AppButton(
+          label: l10n.getStarted,
+          icon: Icons.arrow_forward_rounded,
+          iconPosition: AppButtonIconPosition.trailing,
+          onPressed: () => context.go(AppRoutes.registerAccount),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        AppButton(
+          label: l10n.alreadyHaveAccount,
+          variant: AppButtonVariant.secondary,
+          onPressed: () => context.go(AppRoutes.login),
+        ),
+      ],
     );
   }
 }

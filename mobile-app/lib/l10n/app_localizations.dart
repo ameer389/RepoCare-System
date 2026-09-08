@@ -800,6 +800,24 @@ abstract class AppLocalizations {
   /// **'Unable to finish registration. Please try again.'**
   String get completeRegistrationFailed;
 
+  /// No description provided for @checkingAccountStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking your account...'**
+  String get checkingAccountStatus;
+
+  /// No description provided for @authStartupFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'We are preparing your account. Please try again.'**
+  String get authStartupFailed;
+
+  /// No description provided for @retryButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get retryButton;
+
   /// No description provided for @aiShortLabel.
   ///
   /// In en, this message translates to:

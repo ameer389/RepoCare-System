@@ -137,5 +137,8 @@
   "registrationDraftIncomplete": "Some registration details are missing. Please review the previous steps.",
   "registrationNotCompleted": "Registration could not be completed. Please try again.",
   "completeRegistrationFailed": "Unable to finish registration. Please try again.",
+  "checkingAccountStatus": "Checking your account...",
+  "authStartupFailed": "We are preparing your account. Please try again.",
+  "retryButton": "Retry",
   "aiShortLabel": "AI"
 }

@@ -381,5 +381,15 @@ class AppLocalizationsEn extends AppLocalizations {
       'Unable to finish registration. Please try again.';
 
   @override
+  String get checkingAccountStatus => 'Checking your account...';
+
+  @override
+  String get authStartupFailed =>
+      'We are preparing your account. Please try again.';
+
+  @override
+  String get retryButton => 'Retry';
+
+  @override
   String get aiShortLabel => 'AI';
 }

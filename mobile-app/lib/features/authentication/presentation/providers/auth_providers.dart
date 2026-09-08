@@ -6,6 +6,7 @@ import '../../data/datasources/auth_remote_datasource.dart';
 import '../../data/datasources/firebase_auth_datasource.dart';
 import '../../data/models/complete_registration_request_model.dart';
 import '../../data/repositories/auth_repository.dart';
+import '../controllers/auth_route_controller.dart';
 
 // Temporary data kept while the user moves through onboarding screens.
 class AuthOnboardingDraft {
@@ -159,3 +160,11 @@ final authOnboardingDraftProvider =
     NotifierProvider<AuthOnboardingDraftNotifier, AuthOnboardingDraft?>(
       AuthOnboardingDraftNotifier.new,
     );
+
+// Provides the startup route decision flow for Splash and Login.
+final authRouteControllerProvider = Provider<AuthRouteController>((ref) {
+  return AuthRouteController(
+    authRepository: ref.watch(authRepositoryProvider),
+    onboardingDraft: ref.watch(authOnboardingDraftProvider.notifier),
+  );
+});

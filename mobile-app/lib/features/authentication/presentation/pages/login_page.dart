@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/routing/app_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../controllers/auth_route_controller.dart';
 import '../providers/auth_providers.dart';
 import '../utils/auth_error_messages.dart';
 import '../utils/auth_form_validators.dart';
@@ -72,28 +74,62 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     });
 
     try {
-      await ref
-          .read(authRepositoryProvider)
-          .signInWithEmailAndPassword(
-            email: _emailController.text.trim(),
-            password: _passwordController.text,
-          );
+      try {
+        await ref
+            .read(authRepositoryProvider)
+            .signInWithEmailAndPassword(
+              email: _emailController.text.trim(),
+              password: _passwordController.text,
+            );
+      } on Object catch (error) {
+        if (!mounted) {
+          return;
+        }
+
+        setState(() => _authError = authErrorMessage(error, l10n));
+        return;
+      }
 
       if (!mounted) {
         return;
       }
 
-      context.go('/dashboard');
-    } on Object catch (error) {
+      late final AuthRouteDestination destination;
+      try {
+        destination = await ref
+            .read(authRouteControllerProvider)
+            .resolveSignedInDestination();
+      } on Object {
+        if (!mounted) {
+          return;
+        }
+
+        setState(() => _authError = l10n.authStartupFailed);
+        return;
+      }
+
       if (!mounted) {
         return;
       }
 
-      setState(() => _authError = authErrorMessage(error, l10n));
+      _goToDestination(destination);
     } finally {
       if (mounted) {
         setState(() => _isSigningIn = false);
       }
+    }
+  }
+
+  void _goToDestination(AuthRouteDestination destination) {
+    switch (destination) {
+      case AuthRouteDestination.splash:
+        context.go(AppRoutes.splash);
+      case AuthRouteDestination.login:
+        context.go(AppRoutes.login);
+      case AuthRouteDestination.dashboard:
+        context.go(AppRoutes.dashboard);
+      case AuthRouteDestination.onboarding:
+        context.go(AppRoutes.registerPersonal);
     }
   }
 
@@ -196,7 +232,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                       alignment: AlignmentDirectional.centerStart,
                       child: IconButton(
                         tooltip: l10n.backTooltip,
-                        onPressed: () => context.go('/splash'),
+                        onPressed: () => context.go(AppRoutes.splash),
                         icon: Icon(
                           Directionality.of(context) == TextDirection.rtl
                               ? Icons.arrow_forward_ios_rounded
@@ -318,7 +354,8 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                                 ),
                           ),
                           TextButton(
-                            onPressed: () => context.go('/register/account'),
+                            onPressed: () =>
+                                context.go(AppRoutes.registerAccount),
                             style: TextButton.styleFrom(
                               foregroundColor: AppColors.blue,
                               padding: EdgeInsets.zero,

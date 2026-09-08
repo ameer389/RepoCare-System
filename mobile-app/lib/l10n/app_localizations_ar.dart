@@ -379,5 +379,14 @@ class AppLocalizationsAr extends AppLocalizations {
   String get completeRegistrationFailed => 'تعذر إنهاء التسجيل. حاول مرة أخرى.';
 
   @override
+  String get checkingAccountStatus => 'جارٍ التحقق من حسابك...';
+
+  @override
+  String get authStartupFailed => 'نحن نجهز حسابك. يرجى المحاولة مرة أخرى.';
+
+  @override
+  String get retryButton => 'إعادة المحاولة';
+
+  @override
   String get aiShortLabel => 'AI';
 }

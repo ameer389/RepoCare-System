@@ -6,6 +6,13 @@ import '../models/complete_registration_request_model.dart';
 import '../models/complete_registration_response_model.dart';
 import '../models/current_user_model.dart';
 
+class FirebaseAuthSession {
+  const FirebaseAuthSession({this.email, this.displayName});
+
+  final String? email;
+  final String? displayName;
+}
+
 // Separates authentication UI code from Firebase Auth and backend API details.
 class AuthRepository {
   const AuthRepository(this._remoteDatasource, this._firebaseAuthDatasource);
@@ -19,6 +26,18 @@ class AuthRepository {
 
   User? getCurrentFirebaseUser() {
     return _firebaseAuthDatasource.getCurrentUser();
+  }
+
+  FirebaseAuthSession? getCurrentFirebaseSession() {
+    final user = _firebaseAuthDatasource.getCurrentUser();
+    if (user == null) {
+      return null;
+    }
+
+    return FirebaseAuthSession(
+      email: user.email,
+      displayName: user.displayName,
+    );
   }
 
   Future<void> signInWithEmailAndPassword({
