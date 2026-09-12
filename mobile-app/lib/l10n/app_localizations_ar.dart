@@ -406,6 +406,69 @@ class AppLocalizationsAr extends AppLocalizations {
   String get profile => 'الملف الشخصي';
 
   @override
+  String get profileHealthProfile => 'الملف الصحي';
+
+  @override
+  String get conditionsAndGoals => 'الحالات والأهداف';
+
+  @override
+  String get allergies => 'الحساسيات';
+
+  @override
+  String get medications => 'الأدوية';
+
+  @override
+  String get noChronicConditionsAdded => 'لم تتم إضافة حالات مزمنة';
+
+  @override
+  String get noHealthGoalsAdded => 'لم تتم إضافة أهداف صحية';
+
+  @override
+  String get noAllergiesAdded => 'لم تتم إضافة حساسيات';
+
+  @override
+  String get noMedicationsAdded => 'لم تتم إضافة أدوية';
+
+  @override
+  String get completeYourHealthProfile => 'أكمل ملفك الصحي';
+
+  @override
+  String get addAllergiesAndMedicationsWhenAvailable =>
+      'أضف الحساسية والأدوية عند توفرها.';
+
+  @override
+  String get settings => 'الإعدادات';
+
+  @override
+  String get privacyAndConsent => 'الخصوصية والموافقة';
+
+  @override
+  String get notificationsAndAlerts => 'الإشعارات والتنبيهات';
+
+  @override
+  String get language => 'اللغة';
+
+  @override
+  String get languageEnglish => 'English';
+
+  @override
+  String get languageArabic => 'العربية';
+
+  @override
+  String get signOut => 'تسجيل الخروج';
+
+  @override
+  String get unableToLoadProfile => 'تعذر تحميل الملف الشخصي';
+
+  @override
+  String get notProvided => 'غير متوفر';
+
+  @override
+  String yearsOld(int age) {
+    return '$age سنة';
+  }
+
+  @override
   String get goodMorning => 'صباح الخير';
 
   @override

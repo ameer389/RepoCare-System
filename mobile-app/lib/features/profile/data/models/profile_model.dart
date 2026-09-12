@@ -17,14 +17,17 @@ class ProfileModel {
   final String uid;
   final String email;
   final String fullName;
-  final int age;
+  final int? age;
   final String gender;
-  final double heightCm;
-  final double weightKg;
+  final double? heightCm;
+  final double? weightKg;
   final List<String> chronicConditions;
   final List<String> healthGoals;
   final List<String> allergies;
   final List<String> medications;
+
+  bool get hasMissingOptionalHealthDetails =>
+      allergies.isEmpty || medications.isEmpty;
 
   // Converts backend profile JSON into a Dart model.
   factory ProfileModel.fromJson(Map<String, dynamic> json) {
@@ -32,16 +35,26 @@ class ProfileModel {
       uid: json['uid'] as String? ?? '',
       email: json['email'] as String? ?? '',
       fullName: json['fullName'] as String? ?? '',
-      age: (json['age'] as num? ?? 0).toInt(),
+      age: (json['age'] as num?)?.toInt(),
       gender: json['gender'] as String? ?? '',
-      heightCm: (json['heightCm'] as num? ?? 0).toDouble(),
-      weightKg: (json['weightKg'] as num? ?? 0).toDouble(),
-      chronicConditions: List<String>.from(
-        json['chronicConditions'] as List? ?? const [],
-      ),
-      healthGoals: List<String>.from(json['healthGoals'] as List? ?? const []),
-      allergies: List<String>.from(json['allergies'] as List? ?? const []),
-      medications: List<String>.from(json['medications'] as List? ?? const []),
+      heightCm: (json['heightCm'] as num?)?.toDouble(),
+      weightKg: (json['weightKg'] as num?)?.toDouble(),
+      chronicConditions: _stringList(json['chronicConditions']),
+      healthGoals: _stringList(json['healthGoals']),
+      allergies: _stringList(json['allergies']),
+      medications: _stringList(json['medications']),
     );
+  }
+
+  static List<String> _stringList(Object? value) {
+    if (value is! List) {
+      return const [];
+    }
+
+    return value
+        .whereType<Object>()
+        .map((item) => item.toString().trim())
+        .where((item) => item.isNotEmpty)
+        .toList(growable: false);
   }
 }

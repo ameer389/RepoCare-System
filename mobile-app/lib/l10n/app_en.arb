@@ -146,6 +146,33 @@
   "ask": "Ask",
   "devices": "Devices",
   "profile": "Profile",
+  "profileHealthProfile": "Health profile",
+  "conditionsAndGoals": "Conditions & goals",
+  "allergies": "Allergies",
+  "medications": "Medications",
+  "noChronicConditionsAdded": "No chronic conditions added",
+  "noHealthGoalsAdded": "No health goals added",
+  "noAllergiesAdded": "No allergies added",
+  "noMedicationsAdded": "No medications added",
+  "completeYourHealthProfile": "Complete your health profile",
+  "addAllergiesAndMedicationsWhenAvailable": "Add allergies and medications when available.",
+  "settings": "Settings",
+  "privacyAndConsent": "Privacy & consent",
+  "notificationsAndAlerts": "Notifications & alerts",
+  "language": "Language",
+  "languageEnglish": "English",
+  "languageArabic": "العربية",
+  "signOut": "Sign out",
+  "unableToLoadProfile": "Unable to load profile",
+  "notProvided": "Not provided",
+  "yearsOld": "{age} years old",
+  "@yearsOld": {
+    "placeholders": {
+      "age": {
+        "type": "int"
+      }
+    }
+  },
   "goodMorning": "Good morning",
   "goodAfternoon": "Good afternoon",
   "goodEvening": "Good evening",

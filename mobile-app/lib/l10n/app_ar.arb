@@ -146,6 +146,33 @@
   "ask": "اسأل",
   "devices": "الأجهزة",
   "profile": "الملف الشخصي",
+  "profileHealthProfile": "الملف الصحي",
+  "conditionsAndGoals": "الحالات والأهداف",
+  "allergies": "الحساسيات",
+  "medications": "الأدوية",
+  "noChronicConditionsAdded": "لم تتم إضافة حالات مزمنة",
+  "noHealthGoalsAdded": "لم تتم إضافة أهداف صحية",
+  "noAllergiesAdded": "لم تتم إضافة حساسيات",
+  "noMedicationsAdded": "لم تتم إضافة أدوية",
+  "completeYourHealthProfile": "أكمل ملفك الصحي",
+  "addAllergiesAndMedicationsWhenAvailable": "أضف الحساسية والأدوية عند توفرها.",
+  "settings": "الإعدادات",
+  "privacyAndConsent": "الخصوصية والموافقة",
+  "notificationsAndAlerts": "الإشعارات والتنبيهات",
+  "language": "اللغة",
+  "languageEnglish": "English",
+  "languageArabic": "العربية",
+  "signOut": "تسجيل الخروج",
+  "unableToLoadProfile": "تعذر تحميل الملف الشخصي",
+  "notProvided": "غير متوفر",
+  "yearsOld": "{age} سنة",
+  "@yearsOld": {
+    "placeholders": {
+      "age": {
+        "type": "int"
+      }
+    }
+  },
   "goodMorning": "صباح الخير",
   "goodAfternoon": "مساء الخير",
   "goodEvening": "مساء الخير",

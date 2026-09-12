@@ -20,6 +20,11 @@ import 'package:mobile/features/dashboard/data/models/latest_sensor_readings_res
 import 'package:mobile/features/dashboard/data/repositories/dashboard_repository.dart';
 import 'package:mobile/features/dashboard/presentation/pages/dashboard_page.dart';
 import 'package:mobile/features/dashboard/presentation/providers/dashboard_providers.dart';
+import 'package:mobile/features/profile/data/models/profile_model.dart';
+import 'package:mobile/features/profile/data/models/update_profile_request_model.dart';
+import 'package:mobile/features/profile/data/models/update_profile_response_model.dart';
+import 'package:mobile/features/profile/data/repositories/profile_repository.dart';
+import 'package:mobile/features/profile/presentation/providers/profile_providers.dart';
 import 'package:mobile/l10n/app_localizations.dart';
 
 void main() {
@@ -274,6 +279,7 @@ Widget _buildAuthTestApp(_FakeAuthRepository authRepository) {
       dashboardRepositoryProvider.overrideWith(
         (ref) => _FakeDashboardRepository(),
       ),
+      profileRepositoryProvider.overrideWith((ref) => _FakeProfileRepository()),
     ],
     child: MaterialApp.router(
       localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -310,6 +316,32 @@ Widget _buildAuthTestApp(_FakeAuthRepository authRepository) {
       ),
     ),
   );
+}
+
+class _FakeProfileRepository implements ProfileRepository {
+  @override
+  Future<ProfileModel> getProfile() async {
+    return const ProfileModel(
+      uid: 'test-uid',
+      email: 'test@example.com',
+      fullName: 'Test User',
+      age: 35,
+      gender: 'FEMALE',
+      heightCm: 172.5,
+      weightKg: 70.5,
+      chronicConditions: [],
+      healthGoals: [],
+      allergies: ['Pollen'],
+      medications: ['Vitamin D'],
+    );
+  }
+
+  @override
+  Future<UpdateProfileResponseModel> updateProfile(
+    UpdateProfileRequestModel request,
+  ) {
+    throw UnimplementedError();
+  }
 }
 
 class _FakeDashboardRepository implements DashboardRepository {

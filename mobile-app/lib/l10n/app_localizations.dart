@@ -854,6 +854,126 @@ abstract class AppLocalizations {
   /// **'Profile'**
   String get profile;
 
+  /// No description provided for @profileHealthProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Health profile'**
+  String get profileHealthProfile;
+
+  /// No description provided for @conditionsAndGoals.
+  ///
+  /// In en, this message translates to:
+  /// **'Conditions & goals'**
+  String get conditionsAndGoals;
+
+  /// No description provided for @allergies.
+  ///
+  /// In en, this message translates to:
+  /// **'Allergies'**
+  String get allergies;
+
+  /// No description provided for @medications.
+  ///
+  /// In en, this message translates to:
+  /// **'Medications'**
+  String get medications;
+
+  /// No description provided for @noChronicConditionsAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'No chronic conditions added'**
+  String get noChronicConditionsAdded;
+
+  /// No description provided for @noHealthGoalsAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'No health goals added'**
+  String get noHealthGoalsAdded;
+
+  /// No description provided for @noAllergiesAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'No allergies added'**
+  String get noAllergiesAdded;
+
+  /// No description provided for @noMedicationsAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'No medications added'**
+  String get noMedicationsAdded;
+
+  /// No description provided for @completeYourHealthProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete your health profile'**
+  String get completeYourHealthProfile;
+
+  /// No description provided for @addAllergiesAndMedicationsWhenAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Add allergies and medications when available.'**
+  String get addAllergiesAndMedicationsWhenAvailable;
+
+  /// No description provided for @settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get settings;
+
+  /// No description provided for @privacyAndConsent.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy & consent'**
+  String get privacyAndConsent;
+
+  /// No description provided for @notificationsAndAlerts.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications & alerts'**
+  String get notificationsAndAlerts;
+
+  /// No description provided for @language.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get language;
+
+  /// No description provided for @languageEnglish.
+  ///
+  /// In en, this message translates to:
+  /// **'English'**
+  String get languageEnglish;
+
+  /// No description provided for @languageArabic.
+  ///
+  /// In en, this message translates to:
+  /// **'العربية'**
+  String get languageArabic;
+
+  /// No description provided for @signOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out'**
+  String get signOut;
+
+  /// No description provided for @unableToLoadProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to load profile'**
+  String get unableToLoadProfile;
+
+  /// No description provided for @notProvided.
+  ///
+  /// In en, this message translates to:
+  /// **'Not provided'**
+  String get notProvided;
+
+  /// No description provided for @yearsOld.
+  ///
+  /// In en, this message translates to:
+  /// **'{age} years old'**
+  String yearsOld(int age);
+
   /// No description provided for @goodMorning.
   ///
   /// In en, this message translates to:

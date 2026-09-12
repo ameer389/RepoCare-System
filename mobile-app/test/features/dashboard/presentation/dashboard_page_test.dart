@@ -12,6 +12,11 @@ import 'package:mobile/features/dashboard/data/models/latest_sensor_readings_res
 import 'package:mobile/features/dashboard/data/repositories/dashboard_repository.dart';
 import 'package:mobile/features/dashboard/presentation/pages/dashboard_page.dart';
 import 'package:mobile/features/dashboard/presentation/providers/dashboard_providers.dart';
+import 'package:mobile/features/profile/data/models/profile_model.dart';
+import 'package:mobile/features/profile/data/models/update_profile_request_model.dart';
+import 'package:mobile/features/profile/data/models/update_profile_response_model.dart';
+import 'package:mobile/features/profile/data/repositories/profile_repository.dart';
+import 'package:mobile/features/profile/presentation/providers/profile_providers.dart';
 import 'package:mobile/l10n/app_localizations.dart';
 
 void main() {
@@ -105,6 +110,29 @@ void main() {
     expect(find.text('Profile'), findsOneWidget);
   });
 
+  testWidgets(
+    'Dashboard bottom navigation shows Profile badge when optional details are missing',
+    (tester) async {
+      await tester.pumpWidget(
+        _dashboardApp(
+          _FakeDashboardRepository(),
+          profileRepository: _FakeProfileRepository(
+            profile: _profile(
+              allergies: const [],
+              medications: const ['Vitamin D'],
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const ValueKey('profile-optional-details-badge')),
+        findsOneWidget,
+      );
+    },
+  );
+
   testWidgets('Dashboard shows readings section error without blanking page', (
     tester,
   ) async {
@@ -120,17 +148,42 @@ void main() {
 }
 
 // Dashboard widget tests use fake data to cover rendering states only.
-Widget _dashboardApp(DashboardRepository dashboardRepository) {
+Widget _dashboardApp(
+  DashboardRepository dashboardRepository, {
+  ProfileRepository? profileRepository,
+}) {
   return ProviderScope(
     overrides: [
       authRepositoryProvider.overrideWith((ref) => _FakeAuthRepository()),
       dashboardRepositoryProvider.overrideWith((ref) => dashboardRepository),
+      profileRepositoryProvider.overrideWith(
+        (ref) => profileRepository ?? _FakeProfileRepository(),
+      ),
     ],
     child: const MaterialApp(
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       home: DashboardPage(),
     ),
+  );
+}
+
+ProfileModel _profile({
+  List<String> allergies = const ['Penicillin'],
+  List<String> medications = const ['Amlodipine 5 mg daily'],
+}) {
+  return ProfileModel(
+    uid: 'uid-1',
+    email: 'ahmed@example.com',
+    fullName: 'Ahmed',
+    age: 32,
+    gender: 'MALE',
+    heightCm: 174,
+    weightKg: 68,
+    chronicConditions: const ['Hypertension'],
+    healthGoals: const ['Monitor Vital Signs'],
+    allergies: allergies,
+    medications: medications,
   );
 }
 
@@ -183,6 +236,25 @@ class _FakeDashboardRepository implements DashboardRepository {
       throw Exception('readings failed');
     }
     return GetLatestSensorReadingsResponse(latestReadings: readings);
+  }
+}
+
+class _FakeProfileRepository implements ProfileRepository {
+  _FakeProfileRepository({ProfileModel? profile})
+    : profile = profile ?? _profile();
+
+  final ProfileModel profile;
+
+  @override
+  Future<ProfileModel> getProfile() async {
+    return profile;
+  }
+
+  @override
+  Future<UpdateProfileResponseModel> updateProfile(
+    UpdateProfileRequestModel request,
+  ) {
+    throw UnimplementedError();
   }
 }
 

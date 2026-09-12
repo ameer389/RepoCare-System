@@ -409,6 +409,69 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profile => 'Profile';
 
   @override
+  String get profileHealthProfile => 'Health profile';
+
+  @override
+  String get conditionsAndGoals => 'Conditions & goals';
+
+  @override
+  String get allergies => 'Allergies';
+
+  @override
+  String get medications => 'Medications';
+
+  @override
+  String get noChronicConditionsAdded => 'No chronic conditions added';
+
+  @override
+  String get noHealthGoalsAdded => 'No health goals added';
+
+  @override
+  String get noAllergiesAdded => 'No allergies added';
+
+  @override
+  String get noMedicationsAdded => 'No medications added';
+
+  @override
+  String get completeYourHealthProfile => 'Complete your health profile';
+
+  @override
+  String get addAllergiesAndMedicationsWhenAvailable =>
+      'Add allergies and medications when available.';
+
+  @override
+  String get settings => 'Settings';
+
+  @override
+  String get privacyAndConsent => 'Privacy & consent';
+
+  @override
+  String get notificationsAndAlerts => 'Notifications & alerts';
+
+  @override
+  String get language => 'Language';
+
+  @override
+  String get languageEnglish => 'English';
+
+  @override
+  String get languageArabic => 'العربية';
+
+  @override
+  String get signOut => 'Sign out';
+
+  @override
+  String get unableToLoadProfile => 'Unable to load profile';
+
+  @override
+  String get notProvided => 'Not provided';
+
+  @override
+  String yearsOld(int age) {
+    return '$age years old';
+  }
+
+  @override
   String get goodMorning => 'Good morning';
 
   @override
