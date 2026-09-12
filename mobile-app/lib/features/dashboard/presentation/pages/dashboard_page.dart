@@ -1,10 +1,158 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-class DashboardPage extends StatelessWidget {
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_spacing.dart';
+import '../../../../l10n/app_localizations.dart';
+import '../../../authentication/presentation/providers/auth_providers.dart';
+import '../controllers/dashboard_controller.dart';
+import '../providers/dashboard_providers.dart';
+import '../widgets/dashboard_bottom_navigation.dart';
+import '../widgets/dashboard_header.dart';
+import '../widgets/health_score_card.dart';
+import '../widgets/latest_readings_section.dart';
+import '../widgets/latest_report_section.dart';
+import '../widgets/quick_actions_section.dart';
+import '../widgets/top_insights_section.dart';
+
+// Composes dashboard state into loading, error, and content branches.
+class DashboardPage extends ConsumerWidget {
   const DashboardPage({super.key});
 
   @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final dashboardState = ref.watch(dashboardControllerProvider);
+    final firebaseSession = ref
+        .watch(authRepositoryProvider)
+        .getCurrentFirebaseSession();
+    final displayName = firebaseSession?.displayName?.trim();
+
+    return Scaffold(
+      extendBody: true,
+      backgroundColor: AppColors.background,
+      body: Stack(
+        children: [
+          Positioned.fill(
+            child: SafeArea(
+              child: dashboardState.hasValue
+                  ? _DashboardContent(
+                      displayName: displayName,
+                      state: dashboardState.requireValue,
+                    )
+                  : dashboardState.hasError
+                  ? _DashboardError(
+                      message: l10n.unableToLoadDashboard,
+                      onRetry: () => ref
+                          .read(dashboardControllerProvider.notifier)
+                          .retry(),
+                    )
+                  : const _DashboardLoading(),
+            ),
+          ),
+          PositionedDirectional(
+            start: AppSpacing.lg,
+            end: AppSpacing.lg,
+            bottom: MediaQuery.paddingOf(context).bottom + AppSpacing.md,
+            child: const DashboardBottomNavigation(),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DashboardContent extends ConsumerWidget {
+  const _DashboardContent({required this.displayName, required this.state});
+
+  final String? displayName;
+  final DashboardState state;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return RefreshIndicator(
+      onRefresh: () => ref.read(dashboardControllerProvider.notifier).retry(),
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.md,
+          AppSpacing.md,
+          AppSpacing.md,
+          120,
+        ),
+        children: [
+          // Sections receive prepared state and avoid direct API access.
+          DashboardHeader(displayName: displayName),
+          const SizedBox(height: AppSpacing.lg),
+          HealthScoreCard(summary: state.healthSummary),
+          const SizedBox(height: AppSpacing.lg),
+          LatestReadingsSection(
+            readings: state.latestReadings,
+            hasError: state.latestReadingsFailed,
+            onRetry: () => ref
+                .read(dashboardControllerProvider.notifier)
+                .retryLatestReadings(),
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          const QuickActionsSection(),
+          const SizedBox(height: AppSpacing.lg),
+          TopInsightsSection(summary: state.healthSummary),
+          const SizedBox(height: AppSpacing.lg),
+          LatestReportSection(summary: state.healthSummary),
+        ],
+      ),
+    );
+  }
+}
+
+class _DashboardLoading extends StatelessWidget {
+  const _DashboardLoading();
+
+  @override
   Widget build(BuildContext context) {
-    return const Scaffold(body: Center(child: Text('Dashboard')));
+    return const Center(child: CircularProgressIndicator());
+  }
+}
+
+// Full-page error is reserved for primary health summary failure.
+class _DashboardError extends StatelessWidget {
+  const _DashboardError({required this.message, required this.onRetry});
+
+  final String message;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              Icons.cloud_off_rounded,
+              color: AppColors.textSecondary,
+              size: 48,
+            ),
+            const SizedBox(height: AppSpacing.md),
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                color: AppColors.textPrimary,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            FilledButton.icon(
+              onPressed: onRetry,
+              icon: const Icon(Icons.refresh_rounded),
+              label: Text(l10n.retry),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }

@@ -392,4 +392,124 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aiShortLabel => 'AI';
+
+  @override
+  String get home => 'Home';
+
+  @override
+  String get reports => 'Reports';
+
+  @override
+  String get ask => 'Ask';
+
+  @override
+  String get devices => 'Devices';
+
+  @override
+  String get profile => 'Profile';
+
+  @override
+  String get goodMorning => 'Good morning';
+
+  @override
+  String get goodAfternoon => 'Good afternoon';
+
+  @override
+  String get goodEvening => 'Good evening';
+
+  @override
+  String get healthScore => 'Health score';
+
+  @override
+  String get notEnoughDataYet => 'Not enough data yet';
+
+  @override
+  String get uploadReportOrConnectDevice =>
+      'Upload a report or connect a device to build your health summary.';
+
+  @override
+  String get latestReadings => 'Latest readings';
+
+  @override
+  String get noConnectedReadingsYet => 'No connected readings yet';
+
+  @override
+  String get connectDeviceToSeeLatestVitals =>
+      'Connect a device to see your latest vitals here.';
+
+  @override
+  String get connectMoreDevices => 'Connect more devices';
+
+  @override
+  String get connectDevice => 'Connect device';
+
+  @override
+  String get quickActions => 'Quick actions';
+
+  @override
+  String get uploadReport => 'Upload report';
+
+  @override
+  String get askRepoCare => 'Ask repoCare';
+
+  @override
+  String get mealAnalysis => 'Meal analysis';
+
+  @override
+  String get topInsights => 'Top insights';
+
+  @override
+  String get viewAll => 'View all';
+
+  @override
+  String get latestReport => 'Latest report';
+
+  @override
+  String get allReports => 'All reports';
+
+  @override
+  String get noReportsYet => 'No reports yet';
+
+  @override
+  String get uploadMedicalReportToSeeInsights =>
+      'Upload a medical report to see insights here.';
+
+  @override
+  String get comingSoon => 'Coming soon';
+
+  @override
+  String get retry => 'Retry';
+
+  @override
+  String get unableToLoadDashboard => 'Unable to load dashboard';
+
+  @override
+  String get unableToLoadLatestReadings => 'Unable to load latest readings';
+
+  @override
+  String get glucose => 'Glucose';
+
+  @override
+  String get spo2 => 'SpO₂';
+
+  @override
+  String get stressLevel => 'Stress';
+
+  @override
+  String get heartRateDashboard => 'Heart Rate';
+
+  @override
+  String get latestSummary => 'Latest summary';
+
+  @override
+  String get noInsightsYet => 'No insights yet';
+
+  @override
+  String get dashboardFallbackName => 'there';
+
+  @override
+  String get reportActionSubtitle => 'report';
+
+  @override
+  String get analysisActionSubtitle => 'analysis';
 }

@@ -389,4 +389,124 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get aiShortLabel => 'AI';
+
+  @override
+  String get home => 'الرئيسية';
+
+  @override
+  String get reports => 'التقارير';
+
+  @override
+  String get ask => 'اسأل';
+
+  @override
+  String get devices => 'الأجهزة';
+
+  @override
+  String get profile => 'الملف الشخصي';
+
+  @override
+  String get goodMorning => 'صباح الخير';
+
+  @override
+  String get goodAfternoon => 'مساء الخير';
+
+  @override
+  String get goodEvening => 'مساء الخير';
+
+  @override
+  String get healthScore => 'النتيجة الصحية';
+
+  @override
+  String get notEnoughDataYet => 'لا توجد بيانات كافية بعد';
+
+  @override
+  String get uploadReportOrConnectDevice =>
+      'ارفع تقريرًا أو اربط جهازًا لبناء ملخصك الصحي.';
+
+  @override
+  String get latestReadings => 'آخر القراءات';
+
+  @override
+  String get noConnectedReadingsYet => 'لا توجد قراءات متصلة بعد';
+
+  @override
+  String get connectDeviceToSeeLatestVitals =>
+      'اربط جهازًا لعرض آخر قراءاتك هنا.';
+
+  @override
+  String get connectMoreDevices => 'اربط أجهزة أكثر';
+
+  @override
+  String get connectDevice => 'اربط جهازًا';
+
+  @override
+  String get quickActions => 'إجراءات سريعة';
+
+  @override
+  String get uploadReport => 'رفع تقرير';
+
+  @override
+  String get askRepoCare => 'اسأل repoCare';
+
+  @override
+  String get mealAnalysis => 'تحليل الوجبة';
+
+  @override
+  String get topInsights => 'أهم الرؤى';
+
+  @override
+  String get viewAll => 'عرض الكل';
+
+  @override
+  String get latestReport => 'آخر تقرير';
+
+  @override
+  String get allReports => 'كل التقارير';
+
+  @override
+  String get noReportsYet => 'لا توجد تقارير بعد';
+
+  @override
+  String get uploadMedicalReportToSeeInsights =>
+      'ارفع تقريرًا طبيًا لعرض التحليلات هنا.';
+
+  @override
+  String get comingSoon => 'قريبًا';
+
+  @override
+  String get retry => 'إعادة المحاولة';
+
+  @override
+  String get unableToLoadDashboard => 'تعذر تحميل لوحة المعلومات';
+
+  @override
+  String get unableToLoadLatestReadings => 'تعذر تحميل آخر القراءات';
+
+  @override
+  String get glucose => 'السكر';
+
+  @override
+  String get spo2 => 'الأكسجين';
+
+  @override
+  String get stressLevel => 'التوتر';
+
+  @override
+  String get heartRateDashboard => 'معدل النبض';
+
+  @override
+  String get latestSummary => 'آخر ملخص';
+
+  @override
+  String get noInsightsYet => 'لا توجد رؤى بعد';
+
+  @override
+  String get dashboardFallbackName => 'بك';
+
+  @override
+  String get reportActionSubtitle => 'تقرير';
+
+  @override
+  String get analysisActionSubtitle => 'تحليل';
 }

@@ -15,7 +15,11 @@ import 'package:mobile/features/authentication/presentation/pages/register_healt
 import 'package:mobile/features/authentication/presentation/pages/register_personal_page.dart';
 import 'package:mobile/features/authentication/presentation/pages/splash_page.dart';
 import 'package:mobile/features/authentication/presentation/providers/auth_providers.dart';
+import 'package:mobile/features/dashboard/data/models/health_summary_model.dart';
+import 'package:mobile/features/dashboard/data/models/latest_sensor_readings_response.dart';
+import 'package:mobile/features/dashboard/data/repositories/dashboard_repository.dart';
 import 'package:mobile/features/dashboard/presentation/pages/dashboard_page.dart';
+import 'package:mobile/features/dashboard/presentation/providers/dashboard_providers.dart';
 import 'package:mobile/l10n/app_localizations.dart';
 
 void main() {
@@ -62,7 +66,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Dashboard'), findsOneWidget);
+    expect(find.text('Health score'), findsOneWidget);
   });
 
   testWidgets('Incomplete profile startup routes to onboarding', (
@@ -144,7 +148,7 @@ void main() {
     expect(find.text('Your data, your control'), findsOneWidget);
 
     await tapVisibleText('I agree, continue');
-    expect(find.text('Dashboard'), findsOneWidget);
+    expect(find.text('Health score'), findsOneWidget);
     expect(authRepository.completeRegistrationRequest?.fullName, 'Test User');
     expect(authRepository.completeRegistrationRequest?.age, 35);
     expect(authRepository.completeRegistrationRequest?.gender, 'FEMALE');
@@ -265,7 +269,12 @@ void main() {
 
 Widget _buildAuthTestApp(_FakeAuthRepository authRepository) {
   return ProviderScope(
-    overrides: [authRepositoryProvider.overrideWith((ref) => authRepository)],
+    overrides: [
+      authRepositoryProvider.overrideWith((ref) => authRepository),
+      dashboardRepositoryProvider.overrideWith(
+        (ref) => _FakeDashboardRepository(),
+      ),
+    ],
     child: MaterialApp.router(
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
@@ -301,6 +310,40 @@ Widget _buildAuthTestApp(_FakeAuthRepository authRepository) {
       ),
     ),
   );
+}
+
+class _FakeDashboardRepository implements DashboardRepository {
+  @override
+  Future<HealthSummaryModel> getHealthSummary() async {
+    return const HealthSummaryModel(
+      healthScore: 82,
+      overallStatus: 'LOOKING_GOOD',
+      latestSummary: 'Your latest summary is ready.',
+      latestReportId: 'report-1',
+      latestReportDate: '2026-09-08T12:00:00Z',
+    );
+  }
+
+  @override
+  Future<GetLatestSensorReadingsResponse> getLatestSensorReadings() async {
+    return const GetLatestSensorReadingsResponse(
+      latestReadings: [
+        SensorReadingModel(
+          readingId: 'reading-1',
+          deviceId: 'device-1',
+          deviceName: 'Watch',
+          readingType: 'heartRate',
+          value: 74,
+          unit: 'bpm',
+          quality: 'Normal',
+          source: 'device',
+          recordedAt: '2026-09-08T12:00:00Z',
+          receivedAt: '2026-09-08T12:01:00Z',
+          syncBatchId: 'batch-1',
+        ),
+      ],
+    );
+  }
 }
 
 class _FakeAuthRepository implements AuthRepository {

@@ -823,6 +823,240 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'AI'**
   String get aiShortLabel;
+
+  /// No description provided for @home.
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get home;
+
+  /// No description provided for @reports.
+  ///
+  /// In en, this message translates to:
+  /// **'Reports'**
+  String get reports;
+
+  /// No description provided for @ask.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask'**
+  String get ask;
+
+  /// No description provided for @devices.
+  ///
+  /// In en, this message translates to:
+  /// **'Devices'**
+  String get devices;
+
+  /// No description provided for @profile.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile'**
+  String get profile;
+
+  /// No description provided for @goodMorning.
+  ///
+  /// In en, this message translates to:
+  /// **'Good morning'**
+  String get goodMorning;
+
+  /// No description provided for @goodAfternoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Good afternoon'**
+  String get goodAfternoon;
+
+  /// No description provided for @goodEvening.
+  ///
+  /// In en, this message translates to:
+  /// **'Good evening'**
+  String get goodEvening;
+
+  /// No description provided for @healthScore.
+  ///
+  /// In en, this message translates to:
+  /// **'Health score'**
+  String get healthScore;
+
+  /// No description provided for @notEnoughDataYet.
+  ///
+  /// In en, this message translates to:
+  /// **'Not enough data yet'**
+  String get notEnoughDataYet;
+
+  /// No description provided for @uploadReportOrConnectDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload a report or connect a device to build your health summary.'**
+  String get uploadReportOrConnectDevice;
+
+  /// No description provided for @latestReadings.
+  ///
+  /// In en, this message translates to:
+  /// **'Latest readings'**
+  String get latestReadings;
+
+  /// No description provided for @noConnectedReadingsYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No connected readings yet'**
+  String get noConnectedReadingsYet;
+
+  /// No description provided for @connectDeviceToSeeLatestVitals.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect a device to see your latest vitals here.'**
+  String get connectDeviceToSeeLatestVitals;
+
+  /// No description provided for @connectMoreDevices.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect more devices'**
+  String get connectMoreDevices;
+
+  /// No description provided for @connectDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect device'**
+  String get connectDevice;
+
+  /// No description provided for @quickActions.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick actions'**
+  String get quickActions;
+
+  /// No description provided for @uploadReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload report'**
+  String get uploadReport;
+
+  /// No description provided for @askRepoCare.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask repoCare'**
+  String get askRepoCare;
+
+  /// No description provided for @mealAnalysis.
+  ///
+  /// In en, this message translates to:
+  /// **'Meal analysis'**
+  String get mealAnalysis;
+
+  /// No description provided for @topInsights.
+  ///
+  /// In en, this message translates to:
+  /// **'Top insights'**
+  String get topInsights;
+
+  /// No description provided for @viewAll.
+  ///
+  /// In en, this message translates to:
+  /// **'View all'**
+  String get viewAll;
+
+  /// No description provided for @latestReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Latest report'**
+  String get latestReport;
+
+  /// No description provided for @allReports.
+  ///
+  /// In en, this message translates to:
+  /// **'All reports'**
+  String get allReports;
+
+  /// No description provided for @noReportsYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No reports yet'**
+  String get noReportsYet;
+
+  /// No description provided for @uploadMedicalReportToSeeInsights.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload a medical report to see insights here.'**
+  String get uploadMedicalReportToSeeInsights;
+
+  /// No description provided for @comingSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Coming soon'**
+  String get comingSoon;
+
+  /// No description provided for @retry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get retry;
+
+  /// No description provided for @unableToLoadDashboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to load dashboard'**
+  String get unableToLoadDashboard;
+
+  /// No description provided for @unableToLoadLatestReadings.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to load latest readings'**
+  String get unableToLoadLatestReadings;
+
+  /// No description provided for @glucose.
+  ///
+  /// In en, this message translates to:
+  /// **'Glucose'**
+  String get glucose;
+
+  /// No description provided for @spo2.
+  ///
+  /// In en, this message translates to:
+  /// **'SpO₂'**
+  String get spo2;
+
+  /// No description provided for @stressLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Stress'**
+  String get stressLevel;
+
+  /// No description provided for @heartRateDashboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Heart Rate'**
+  String get heartRateDashboard;
+
+  /// No description provided for @latestSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Latest summary'**
+  String get latestSummary;
+
+  /// No description provided for @noInsightsYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No insights yet'**
+  String get noInsightsYet;
+
+  /// No description provided for @dashboardFallbackName.
+  ///
+  /// In en, this message translates to:
+  /// **'there'**
+  String get dashboardFallbackName;
+
+  /// No description provided for @reportActionSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'report'**
+  String get reportActionSubtitle;
+
+  /// No description provided for @analysisActionSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'analysis'**
+  String get analysisActionSubtitle;
 }
 
 class _AppLocalizationsDelegate
