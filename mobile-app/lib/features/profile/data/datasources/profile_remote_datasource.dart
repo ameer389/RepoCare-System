@@ -35,9 +35,13 @@ class ProfileRemoteDatasource {
       '/profile',
       data: request.toJson(),
     );
+    final responseData = response.data ?? const <String, dynamic>{};
     final envelope = ApiResponse<UpdateProfileResponseModel>.fromJson(
-      response.data ?? const <String, dynamic>{},
-      (json) => UpdateProfileResponseModel.fromJson(_asMap(json)),
+      responseData,
+      (json) => UpdateProfileResponseModel.fromJson({
+        ...responseData,
+        ..._asMap(json),
+      }),
     );
 
     final updateResponse = envelope.data;

@@ -131,8 +131,8 @@ class _ProfileHeader extends StatelessWidget {
             ),
           ),
           IconButton(
-            tooltip: l10n.comingSoon,
-            onPressed: () => _comingSoon(context),
+            tooltip: l10n.editProfile,
+            onPressed: () => context.go(AppRoutes.profileEdit),
             icon: const Icon(Icons.edit_outlined),
             color: Colors.white,
           ),

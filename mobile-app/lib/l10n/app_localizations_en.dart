@@ -409,6 +409,30 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profile => 'Profile';
 
   @override
+  String get editProfile => 'Edit profile';
+
+  @override
+  String get saveChanges => 'Save changes';
+
+  @override
+  String get cancel => 'Cancel';
+
+  @override
+  String get basicInformation => 'Basic information';
+
+  @override
+  String get personalDetails => 'Personal details';
+
+  @override
+  String get bodyMetrics => 'Body metrics';
+
+  @override
+  String get healthDetails => 'Health details';
+
+  @override
+  String get allergiesAndMedications => 'Allergies & medications';
+
+  @override
   String get profileHealthProfile => 'Health profile';
 
   @override
@@ -419,6 +443,52 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get medications => 'Medications';
+
+  @override
+  String get add => 'Add';
+
+  @override
+  String get remove => 'Remove';
+
+  @override
+  String get enterValue => 'Enter value';
+
+  @override
+  String get profileUpdatedSuccessfully => 'Profile updated successfully';
+
+  @override
+  String get unableToUpdateProfile => 'Unable to update profile';
+
+  @override
+  String get fullNameRequired => 'Full name is required';
+
+  @override
+  String get enterValidAge => 'Enter a valid age';
+
+  @override
+  String get selectGender => 'Select a gender';
+
+  @override
+  String get enterValidHeight => 'Enter a valid height';
+
+  @override
+  String get enterValidWeight => 'Enter a valid weight';
+
+  @override
+  String get discardChanges => 'Discard changes?';
+
+  @override
+  String get youHaveUnsavedChanges => 'You have unsaved changes';
+
+  @override
+  String get stay => 'Stay';
+
+  @override
+  String get discard => 'Discard';
+
+  @override
+  String get editProfileInfoNote =>
+      'This information helps repoCare read your reports in context. It is stored on your account only.';
 
   @override
   String get noChronicConditionsAdded => 'No chronic conditions added';

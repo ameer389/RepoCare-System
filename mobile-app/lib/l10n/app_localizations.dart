@@ -854,6 +854,54 @@ abstract class AppLocalizations {
   /// **'Profile'**
   String get profile;
 
+  /// No description provided for @editProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit profile'**
+  String get editProfile;
+
+  /// No description provided for @saveChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Save changes'**
+  String get saveChanges;
+
+  /// No description provided for @cancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get cancel;
+
+  /// No description provided for @basicInformation.
+  ///
+  /// In en, this message translates to:
+  /// **'Basic information'**
+  String get basicInformation;
+
+  /// No description provided for @personalDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Personal details'**
+  String get personalDetails;
+
+  /// No description provided for @bodyMetrics.
+  ///
+  /// In en, this message translates to:
+  /// **'Body metrics'**
+  String get bodyMetrics;
+
+  /// No description provided for @healthDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Health details'**
+  String get healthDetails;
+
+  /// No description provided for @allergiesAndMedications.
+  ///
+  /// In en, this message translates to:
+  /// **'Allergies & medications'**
+  String get allergiesAndMedications;
+
   /// No description provided for @profileHealthProfile.
   ///
   /// In en, this message translates to:
@@ -877,6 +925,96 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Medications'**
   String get medications;
+
+  /// No description provided for @add.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get add;
+
+  /// No description provided for @remove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get remove;
+
+  /// No description provided for @enterValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter value'**
+  String get enterValue;
+
+  /// No description provided for @profileUpdatedSuccessfully.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile updated successfully'**
+  String get profileUpdatedSuccessfully;
+
+  /// No description provided for @unableToUpdateProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to update profile'**
+  String get unableToUpdateProfile;
+
+  /// No description provided for @fullNameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Full name is required'**
+  String get fullNameRequired;
+
+  /// No description provided for @enterValidAge.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid age'**
+  String get enterValidAge;
+
+  /// No description provided for @selectGender.
+  ///
+  /// In en, this message translates to:
+  /// **'Select a gender'**
+  String get selectGender;
+
+  /// No description provided for @enterValidHeight.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid height'**
+  String get enterValidHeight;
+
+  /// No description provided for @enterValidWeight.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid weight'**
+  String get enterValidWeight;
+
+  /// No description provided for @discardChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard changes?'**
+  String get discardChanges;
+
+  /// No description provided for @youHaveUnsavedChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'You have unsaved changes'**
+  String get youHaveUnsavedChanges;
+
+  /// No description provided for @stay.
+  ///
+  /// In en, this message translates to:
+  /// **'Stay'**
+  String get stay;
+
+  /// No description provided for @discard.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get discard;
+
+  /// No description provided for @editProfileInfoNote.
+  ///
+  /// In en, this message translates to:
+  /// **'This information helps repoCare read your reports in context. It is stored on your account only.'**
+  String get editProfileInfoNote;
 
   /// No description provided for @noChronicConditionsAdded.
   ///

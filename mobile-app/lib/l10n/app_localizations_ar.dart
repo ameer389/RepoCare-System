@@ -406,6 +406,30 @@ class AppLocalizationsAr extends AppLocalizations {
   String get profile => 'الملف الشخصي';
 
   @override
+  String get editProfile => 'تعديل الملف الشخصي';
+
+  @override
+  String get saveChanges => 'حفظ التغييرات';
+
+  @override
+  String get cancel => 'إلغاء';
+
+  @override
+  String get basicInformation => 'المعلومات الأساسية';
+
+  @override
+  String get personalDetails => 'التفاصيل الشخصية';
+
+  @override
+  String get bodyMetrics => 'قياسات الجسم';
+
+  @override
+  String get healthDetails => 'التفاصيل الصحية';
+
+  @override
+  String get allergiesAndMedications => 'الحساسيات والأدوية';
+
+  @override
   String get profileHealthProfile => 'الملف الصحي';
 
   @override
@@ -416,6 +440,52 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get medications => 'الأدوية';
+
+  @override
+  String get add => 'إضافة';
+
+  @override
+  String get remove => 'إزالة';
+
+  @override
+  String get enterValue => 'أدخل قيمة';
+
+  @override
+  String get profileUpdatedSuccessfully => 'تم تحديث الملف الشخصي بنجاح';
+
+  @override
+  String get unableToUpdateProfile => 'تعذر تحديث الملف الشخصي';
+
+  @override
+  String get fullNameRequired => 'الاسم الكامل مطلوب';
+
+  @override
+  String get enterValidAge => 'أدخل عمرًا صالحًا';
+
+  @override
+  String get selectGender => 'اختر الجنس';
+
+  @override
+  String get enterValidHeight => 'أدخل طولًا صالحًا';
+
+  @override
+  String get enterValidWeight => 'أدخل وزنًا صالحًا';
+
+  @override
+  String get discardChanges => 'تجاهل التغييرات؟';
+
+  @override
+  String get youHaveUnsavedChanges => 'لديك تغييرات غير محفوظة';
+
+  @override
+  String get stay => 'البقاء';
+
+  @override
+  String get discard => 'تجاهل';
+
+  @override
+  String get editProfileInfoNote =>
+      'تساعد هذه المعلومات repoCare على فهم تقاريرك ضمن سياقك الصحي. ويتم حفظها في حسابك فقط.';
 
   @override
   String get noChronicConditionsAdded => 'لم تتم إضافة حالات مزمنة';

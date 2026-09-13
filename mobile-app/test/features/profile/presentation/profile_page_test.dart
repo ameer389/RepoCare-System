@@ -189,6 +189,17 @@ void main() {
     expect(find.text('Splash destination'), findsOneWidget);
   });
 
+  testWidgets('Profile edit icon navigates to edit profile', (tester) async {
+    await _setProfileSurface(tester);
+    await tester.pumpWidget(_profileApp(profile: _profile()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Edit profile'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Edit profile destination'), findsOneWidget);
+  });
+
   testWidgets('Bottom navigation renders with Profile active', (tester) async {
     await tester.pumpWidget(
       const ProviderScope(
@@ -242,6 +253,10 @@ Widget _profileApp({
       GoRoute(
         path: AppRoutes.reports,
         builder: (_, _) => const Text('Reports destination'),
+      ),
+      GoRoute(
+        path: AppRoutes.profileEdit,
+        builder: (_, _) => const Text('Edit profile destination'),
       ),
       GoRoute(path: AppRoutes.profile, builder: (_, _) => const ProfilePage()),
     ],

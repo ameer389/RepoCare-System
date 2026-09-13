@@ -5,6 +5,7 @@ import '../../../authentication/data/repositories/auth_repository.dart';
 import '../../../authentication/presentation/providers/auth_providers.dart';
 import '../../data/datasources/profile_remote_datasource.dart';
 import '../../data/repositories/profile_repository.dart';
+import '../controllers/profile_edit_controller.dart';
 import '../controllers/profile_controller.dart';
 
 // Provides the profile datasource dependency to the presentation layer.
@@ -35,3 +36,8 @@ final profileOptionalDetailsBadgeProvider = Provider<AsyncValue<bool>>((ref) {
       .watch(profileControllerProvider)
       .whenData((state) => state.hasMissingOptionalHealthDetails);
 });
+
+final profileEditControllerProvider =
+    NotifierProvider<ProfileEditController, ProfileEditState>(
+      ProfileEditController.new,
+    );
