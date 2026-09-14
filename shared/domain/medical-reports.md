@@ -210,6 +210,56 @@ This guarantees a consistent data model for:
 
 ---
 
+# CBC V1 Frozen Scope
+
+CBC support for Medical Reports v1 is **FROZEN AFTER FINAL ACCEPTANCE**. Future CBC changes require a separate explicit scope, version, or reopening decision.
+
+The canonical CBC schema contains exactly these 23 biomarkers:
+
+```text
+HGB
+RBC
+HCT
+MCV
+MCH
+MCHC
+WBC
+PLT
+NEUT_PCT
+LYMPH_PCT
+MONO_PCT
+EOS_PCT
+BASO_PCT
+RDW_CV
+RDW_SD
+MPV
+PDW_CV
+PCT
+NEUT_ABS
+LYMPH_ABS
+MONO_ABS
+EOS_ABS
+BASO_ABS
+```
+
+CBC v1 keeps these safety rules:
+
+- NLR is not part of the canonical schema.
+- Biomarkers are not derived. Segmented, Band, and Staff are excluded, and total Neutrophils must not be calculated from them.
+- MCHC uses canonical unit `g/dL`; a reported `%` value must never be converted to `g/dL`.
+- RDW_SD uses canonical unit `fL`; a reported `%` value must never be converted to `fL`.
+- A generic or bare RDW label may resolve to RDW_CV only when an associated `%` unit establishes CV semantics. Generic RDW must never imply RDW_SD.
+- Valid report-provided references take precedence over trusted fallback references. Missing evidence is preferred over a wrong association.
+- Source reference ranges are preserved as reported and are not medically corrected.
+
+## CBC Validation Record
+
+The final development and baseline regression sets passed their functional expectations. An apparent WBC discrepancy in the external Holdout B oracle was confirmed to be correct canonical unit normalization by the backend, not a production defect.
+
+The accepted implementation retains conservative geometry, alias, unit, and conflict rules. Missing data remains preferable to an unsafe association, and no report-specific exception was added.
+
+---
+
 # Biomarker Model
 
 A biomarker represents one standardized laboratory indicator from a processed report.

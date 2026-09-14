@@ -82,7 +82,7 @@ public final class PanelDetector {
             List<ParsedRow> rows,
             Map<DetectedReportType, List<DetectionEvidence>> evidence
     ) {
-        for (LocalBlock block : localBlocks(document, rows)) {
+        for (LocalBlock block : localBlocks(document, rows, panelType)) {
             List<ParsedRow> usableRows = block.rows().stream()
                     .filter(row -> !row.blocked())
                     .filter(row -> detectionAllowed(panelType, row, document, false))
@@ -179,7 +179,7 @@ public final class PanelDetector {
                     "liver enzymes");
             case KFT -> equalsAny(normalized, "kft", "kidney function test", "kidney function tests",
                     "kidney function panel", "kidney profile", "renal function test", "renal function tests",
-                    "renal function panel", "renal profile", "kidney function & electrolytes",
+                    "renal function test(rft)", "renal function test (rft)", "renal function panel", "renal profile", "kidney function & electrolytes",
                     "kidney function & minerals");
             case LIPID_PROFILE -> equalsAny(normalized, "lipid profile", "lipid panel", "lipid screen",
                     "lipid studies", "lipid & heart profile");
@@ -224,7 +224,9 @@ public final class PanelDetector {
         return false;
     }
 
-    private List<LocalBlock> localBlocks(NormalizedDocument document, List<ParsedRow> rows) {
+    private List<LocalBlock> localBlocks(
+            NormalizedDocument document, List<ParsedRow> rows, DetectedReportType panelType
+    ) {
         Map<LineKey, ParsedRow> rowsByLine = rows.stream()
                 .collect(Collectors.toMap(row -> new LineKey(row.line().pageNumber(), row.line().lineNumber()), row -> row, (first, second) -> first));
         List<LocalBlock> blocks = new ArrayList<>();
@@ -250,7 +252,79 @@ public final class PanelDetector {
             }
         }
         addBlock(blocks, currentRows);
-        return List.copyOf(blocks);
+        return mergePageContinuations(document, panelType, blocks);
+    }
+
+    private List<LocalBlock> mergePageContinuations(
+            NormalizedDocument document, DetectedReportType panelType, List<LocalBlock> pageLocalBlocks
+    ) {
+        List<LocalBlock> merged = new ArrayList<>();
+        for (LocalBlock next : pageLocalBlocks) {
+            if (!merged.isEmpty() && continuesAcrossPage(document, panelType, merged.get(merged.size() - 1), next)) {
+                List<ParsedRow> combined = new ArrayList<>(merged.remove(merged.size() - 1).rows());
+                combined.addAll(next.rows());
+                merged.add(new LocalBlock(List.copyOf(combined)));
+            } else {
+                merged.add(next);
+            }
+        }
+        return List.copyOf(merged);
+    }
+
+    private boolean continuesAcrossPage(
+            NormalizedDocument document, DetectedReportType panelType, LocalBlock previous, LocalBlock next
+    ) {
+        ParsedRow last = previous.rows().get(previous.rows().size() - 1);
+        ParsedRow first = next.rows().get(0);
+        int previousPage = last.line().pageNumber();
+        int nextPage = first.line().pageNumber();
+        if (nextPage != previousPage + 1
+                || last.candidate().candidatePanelType() != panelType
+                || first.candidate().candidatePanelType() != panelType) {
+            return false;
+        }
+        int previousLastLine = document.lines().stream()
+                .filter(line -> line.pageNumber() == previousPage)
+                .mapToInt(NormalizedLine::lineNumber).max().orElse(-1);
+        if (previousLastLine - last.line().lineNumber() > 4 || first.line().lineNumber() > 5) {
+            return false;
+        }
+        if (hasSectionHeading(document, previousPage, last.line().lineNumber(), previousLastLine)
+                || hasSectionHeading(document, nextPage, 0, first.line().lineNumber())) {
+            return false;
+        }
+        int repeatedHeaderRoles = tableHeaderRoles(document, previousPage) & tableHeaderRoles(document, nextPage);
+        if (Integer.bitCount(repeatedHeaderRoles) < 3) {
+            return false;
+        }
+        return java.util.stream.Stream.concat(previous.rows().stream(), next.rows().stream())
+                .map(row -> new LineKey(row.line().pageNumber(), row.line().lineNumber()))
+                .distinct().count() <= 12;
+    }
+
+    private boolean hasSectionHeading(NormalizedDocument document, int page, int afterLine, int throughLine) {
+        return document.lines().stream()
+                .filter(line -> line.pageNumber() == page)
+                .filter(line -> line.lineNumber() > afterLine && line.lineNumber() <= throughLine)
+                .anyMatch(line -> isAnyClearSectionHeading(line.text()));
+    }
+
+    private int tableHeaderRoles(NormalizedDocument document, int page) {
+        return document.lines().stream()
+                .filter(line -> line.pageNumber() == page && line.lineNumber() <= 4)
+                .mapToInt(line -> tableHeaderRoles(line.text()))
+                .reduce(0, (left, right) -> left | right);
+    }
+
+    private int tableHeaderRoles(String text) {
+        String normalized = ReportRowExtractor.normalizeForAlias(text);
+        int roles = 0;
+        if (normalized.contains("test name") || normalized.matches(".*\\banalyte\\b.*")) { roles |= 1; }
+        if (normalized.matches(".*\\b(?:result|value)\\b.*")) { roles |= 2; }
+        if (normalized.matches(".*\\bunit\\b.*")) { roles |= 4; }
+        if (normalized.matches(".*\\b(?:reference|range)\\b.*")) { roles |= 8; }
+        if (normalized.matches(".*\\b(?:interpretation|flag)\\b.*")) { roles |= 16; }
+        return roles;
     }
 
     private void addBlock(List<LocalBlock> blocks, List<ParsedRow> rows) {

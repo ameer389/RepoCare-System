@@ -259,6 +259,87 @@ class PanelDetectorTests {
     }
 
     @Test
+    void detectsAndParsesControlledOcrCbcAfterAdapterRowReconstruction() {
+        NormalizedDocument document = normalizer.normalize(document("""
+                COMPLETE BLOOD COUNT (CBC)
+                HEMOGLOBIN 15 g/dl 13-17
+                TOTAL LEUKOCYTE COUNT 5,100 cumm 4,800 - 10,800
+                NEUTROPHILS 79 % 40-80
+                LYMPHOCYTE L 18 % 20-40
+                EOSINOPHILS 1 % 1-6
+                MONOCYTES L 1 % 2-10
+                BASOPHILS 1 % < 2
+                PLATELET COUNT 3.5 lakhs/cumm 1.5-4.1
+                TOTAL RBC COUNT 5 million/cumm 4.5-5.5
+                HEMATOCRIT VALUE, HCT 42 % 40-50
+                MEAN CORPUSCULAR VOLUME, MCV 84.0 fL 83-101
+                MEAN CELL HAEMOGLOBIN, MCH 30.0 Pg 27-32
+                MEAN CELL HAEMOGLOBIN CON, MCHC Η 35.7 % 31.5-34.5
+                """));
+
+        PanelDetectionResult result = detector.detect(document);
+        List<RawBiomarkerCandidate> candidates = PanelParserRegistry.v1Default().parseDetectedPanels(document, result);
+
+        assertThat(result.detectedPanelTypes()).containsExactly(DetectedReportType.CBC);
+        assertThat(candidates).extracting(RawBiomarkerCandidate::rawLabel)
+                .contains("HEMOGLOBIN", "TOTAL LEUKOCYTE COUNT", "LYMPHOCYTE", "PLATELET COUNT", "HCT", "MCV", "MCH");
+        assertThat(candidates).anySatisfy(candidate -> {
+            assertThat(candidate.rawLabel()).isEqualTo("LYMPHOCYTE");
+            assertThat(candidate.rawValueText()).isEqualTo("18");
+            assertThat(candidate.rawLabFlag()).isEqualTo("L");
+        });
+    }
+
+    @Test
+    void completeBloodCountHeadingWithParentheticalCbcAloneDoesNotDetectCbc() {
+        assertThat(detect("COMPLETE BLOOD COUNT (CBC)").detectedPanelTypes()).isEmpty();
+    }
+
+    @Test
+    void detectsSaudiStyleNativePdfRowsAfterVisualReconstructionWithoutCreatinineOnlyKft() {
+        PanelDetectionResult result = detect("""
+                Haematocrit 44.00 % 39.00-49.80
+                RBC 5.84 10*6/uL 4.32-5.80
+                MCH 24.00 pg 26.10-32.20
+                MCHC 31.90 g/dL 30.40-35.10
+                MCV 75.30 fL 76.49-97.90
+                WBC 5.20 10*3/uL 3.77-11.70
+                Platelet Count 190.00 10*3/uL 171.00-357.00
+                Haemoglobin 14.00 g/dL 13.00-17.00
+                Alkaline Phosphatase 76.00 U/L 40.00-150.00
+                Creatinine 68.40 umol/L 63.60-110.50
+                Cholesterol - Total 4.07 mmol/L 0.00-5.20
+                Cholesterol (HDL) 1.36 mmol/L <1.55
+                Alanine Aminotransferase 15.00 U/L 0.00-55.00
+                Triglycerides 0.78 mmol/L 0.00-1.70
+                Aspartate Aminotransferase 32.00 U/L 5.00-34.00
+                Cholesterol (LDL) 2.42 mmol/L 0.00-2.60
+                """);
+
+        assertThat(result.detectedPanelTypes())
+                .containsExactlyInAnyOrder(DetectedReportType.CBC, DetectedReportType.LFT, DetectedReportType.LIPID_PROFILE);
+        assertThat(result.detectedPanelTypes()).doesNotContain(DetectedReportType.KFT);
+    }
+
+    @Test
+    void detectsCbcFromBilingualSameCellNativePdfRowsWithoutThresholdChanges() {
+        NormalizedDocument document = normalizer.normalize(document("""
+                CBCWAutoDifferential
+                Haemoglobin هيموغلوبين 14.00 g/dL 13.00-17.00
+                WBC كريات الدم البيضاء 5.20 10*3/uL 3.77-11.70
+                Platelet Count الصفائح الدموية 190.00 10*3/uL 171.00-357.00
+                Haematocrit مكداس الدم 44.00 % 39.00-49.80
+                """));
+
+        PanelDetectionResult result = detector.detect(document);
+        List<RawBiomarkerCandidate> candidates = PanelParserRegistry.v1Default().parseDetectedPanels(document, result);
+
+        assertThat(result.detectedPanelTypes()).containsExactly(DetectedReportType.CBC);
+        assertThat(candidates).extracting(RawBiomarkerCandidate::rawLabel)
+                .contains("Haemoglobin", "WBC", "Platelet Count", "Haematocrit");
+    }
+
+    @Test
     void selectedBloodGlucoseExpectationStillDoesNotForceDetection() {
         assertThat(detect("""
                 BLOOD

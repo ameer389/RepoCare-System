@@ -26,6 +26,8 @@ final class AliasNormalizer {
                 .toLowerCase(Locale.ROOT)
                 .trim();
         normalized = normalized.replaceAll("\\s*([/#:])\\s*", "$1");
+        normalized = normalized.replaceAll("\\(\\s+", "(");
+        normalized = normalized.replaceAll("\\s+\\)", ")");
         normalized = normalized.replaceAll("\\s*-\\s*", "-");
         normalized = normalized.replaceAll("[.,;]+$", "");
         normalized = normalized.replaceAll("\\s+", " ");

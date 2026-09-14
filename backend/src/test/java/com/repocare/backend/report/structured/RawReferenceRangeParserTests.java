@@ -27,12 +27,19 @@ class RawReferenceRangeParserTests {
         assertRule("<= 200", ReferenceRule.LTE);
         assertRule("> 40", ReferenceRule.GT);
         assertRule(">= 60", ReferenceRule.GTE);
+        ReferenceRange upTo = parser.parse("Up To 0.2", "mg/dL").orElseThrow();
+        assertThat(upTo.minimum()).isNull();
+        assertThat(upTo.maximum()).isEqualByComparingTo("0.2");
+        assertThat(upTo.rule()).isEqualTo(ReferenceRule.LTE);
+        assertThat(upTo.source()).isEqualTo(ReferenceSource.REPORT);
+        assertThat(upTo.rawRange()).isEqualTo("Up To 0.2");
     }
 
     @Test
     void rejectsAmbiguousOrUnsupportedReferenceSyntax() {
         assertThat(parser.parse("5,10 - 6,10", "mg/dL")).isEmpty();
         assertThat(parser.parse("about 13 to 17", "g/dL")).isEmpty();
+        assertThat(parser.parse("up around 0.2", "mg/dL")).isEmpty();
         assertThat(parser.parse("normal", "g/dL")).isEmpty();
     }
 

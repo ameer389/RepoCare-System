@@ -85,6 +85,31 @@ class MedicalReportProcessingJobTests {
     }
 
     @Test
+    void successfulOcrExtractionMetadataPersistsThroughGuardedExtractionMutation() {
+        StoredReportFile file = new StoredReportFile("users/uid/reports/rep-1/original", "scan.pdf", "application/pdf", "pdf".getBytes());
+        when(readRepository.findByFirestoreDocumentId("rep-1")).thenReturn(Optional.of(report("PROCESSING", ReportExpectationType.CBC)));
+        when(reportFileStorage.loadOriginal(file.storagePath())).thenReturn(file);
+        when(documentExtractionService.extract(file)).thenReturn(document(
+                "CBC\nHGB 14.2 g/dL 13 - 17",
+                ExtractionSource.OCR,
+                "Google Document AI",
+                "pretrained-ocr-v2.1-2024-08-07"));
+        when(writeRepository.applyExtractionMutationIfCurrentAttempt(eq("rep-1"), eq(1), any())).thenReturn(true);
+        when(writeRepository.applyFinalProcessingMutationIfCurrentAttempt(eq("rep-1"), eq(1), any())).thenReturn(true);
+        when(healthProfileRepository.findByUid("uid")).thenReturn(Optional.empty());
+
+        job().processCurrentAttempt("rep-1", "rep-1", 1);
+
+        Map<String, Object> extractionUpdates = extractionMutation();
+        assertThat(extractionUpdates).containsEntry("rawExtractedText", "CBC\nHGB 14.2 g/dL 13 - 17");
+        assertThat(extractionUpdates).containsEntry("extractionSource", "OCR");
+        assertThat(extractionUpdates).containsEntry("ocrProvider", "Google Document AI");
+        assertThat(extractionUpdates).containsEntry("ocrProviderVersion", "pretrained-ocr-v2.1-2024-08-07");
+        assertThat(extractionUpdates).containsEntry("extractionVersion", "medical-reports-extraction-v1");
+        assertThat(finalMutation()).containsEntry("status", "COMPLETED");
+    }
+
+    @Test
     void supportsAllFivePanelsThroughTheSameOrchestrationPath() {
         assertCompletes(ReportExpectationType.LFT, "LFT\nALT 31 U/L <55", DetectedReportType.LFT, "ALT");
         assertCompletes(ReportExpectationType.KFT, "KFT\nCreatinine 0.9 mg/dL 0.7 - 1.3", DetectedReportType.KFT, "CREATININE");
@@ -504,10 +529,27 @@ class MedicalReportProcessingJobTests {
         return updates(mutationCaptor.getValue());
     }
 
+    private Map<String, Object> extractionMutation() {
+        ArgumentCaptor<MedicalReportExtractionMutation> mutationCaptor = ArgumentCaptor.forClass(MedicalReportExtractionMutation.class);
+        verify(writeRepository).applyExtractionMutationIfCurrentAttempt(eq("rep-1"), eq(1), mutationCaptor.capture());
+        return updates(mutationCaptor.getValue());
+    }
+
     @SuppressWarnings("unchecked")
     private Map<String, Object> updates(MedicalReportProcessingMutation mutation) {
         try {
             Field field = MedicalReportProcessingMutation.class.getDeclaredField("updates");
+            field.setAccessible(true);
+            return (Map<String, Object>) field.get(mutation);
+        } catch (NoSuchFieldException | IllegalAccessException exception) {
+            throw new AssertionError(exception);
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private Map<String, Object> updates(MedicalReportExtractionMutation mutation) {
+        try {
+            Field field = MedicalReportExtractionMutation.class.getDeclaredField("updates");
             field.setAccessible(true);
             return (Map<String, Object>) field.get(mutation);
         } catch (NoSuchFieldException | IllegalAccessException exception) {

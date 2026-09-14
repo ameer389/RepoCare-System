@@ -50,7 +50,8 @@ class MedicalReportAsyncConfigTests {
 
         assertThatThrownBy(() -> new MedicalReportConfigurationValidator(
                 new MedicalReportUploadProperties(DataSize.ofMegabytes(5)),
-                multipartProperties))
+                multipartProperties,
+                disabledDocumentAiProperties()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("spring.servlet.multipart.max-file-size");
 
@@ -59,7 +60,8 @@ class MedicalReportAsyncConfigTests {
 
         assertThatThrownBy(() -> new MedicalReportConfigurationValidator(
                 new MedicalReportUploadProperties(DataSize.ofMegabytes(5)),
-                multipartProperties))
+                multipartProperties,
+                disabledDocumentAiProperties()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("spring.servlet.multipart.max-request-size");
     }
@@ -72,6 +74,44 @@ class MedicalReportAsyncConfigTests {
 
         new MedicalReportConfigurationValidator(
                 new MedicalReportUploadProperties(DataSize.ofMegabytes(5)),
-                multipartProperties);
+                multipartProperties,
+                disabledDocumentAiProperties());
+    }
+
+    @Test
+    void disabledDocumentAiDoesNotRequireGoogleConfiguration() {
+        MultipartProperties multipartProperties = new MultipartProperties();
+        multipartProperties.setMaxFileSize(DataSize.ofMegabytes(5));
+        multipartProperties.setMaxRequestSize(DataSize.ofMegabytes(5));
+
+        new MedicalReportConfigurationValidator(
+                new MedicalReportUploadProperties(DataSize.ofMegabytes(5)),
+                multipartProperties,
+                disabledDocumentAiProperties());
+    }
+
+    @Test
+    void enabledDocumentAiRequiresAllGoogleConfiguration() {
+        assertThatThrownBy(() -> new GoogleDocumentAiOcrProperties(true, "repocare-dev", "eu", "processor", " "))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("processor-version");
+    }
+
+    @Test
+    void documentAiPropertiesDeriveRegionalEndpointAndPinnedVersionResource() {
+        GoogleDocumentAiOcrProperties properties = new GoogleDocumentAiOcrProperties(
+                true,
+                "repocare-dev",
+                "eu",
+                "c67336aa0d48cff5",
+                "pretrained-ocr-v2.1-2024-08-07");
+
+        assertThat(properties.endpoint()).isEqualTo("eu-documentai.googleapis.com:443");
+        assertThat(properties.processorVersionName()).isEqualTo(
+                "projects/repocare-dev/locations/eu/processors/c67336aa0d48cff5/processorVersions/pretrained-ocr-v2.1-2024-08-07");
+    }
+
+    private GoogleDocumentAiOcrProperties disabledDocumentAiProperties() {
+        return new GoogleDocumentAiOcrProperties(false, null, null, null, null);
     }
 }

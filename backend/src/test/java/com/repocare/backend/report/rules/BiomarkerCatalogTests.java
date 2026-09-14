@@ -60,11 +60,31 @@ class BiomarkerCatalogTests {
     @Test
     void representativeAliasesResolveWithinPanelContext() {
         assertThat(catalog.resolveAlias(DetectedReportType.CBC, "haemoglobin")).contains(definition(DetectedReportType.CBC, "HGB"));
+        assertThat(catalog.resolveAlias(DetectedReportType.CBC, "WBCs - Total")).contains(definition(DetectedReportType.CBC, "WBC"));
+        assertThat(catalog.resolveAlias(DetectedReportType.CBC, "Red Cell Dist Width (RDW)")).isEmpty();
         assertThat(catalog.resolveAlias(DetectedReportType.LFT, "A:G Ratio")).contains(definition(DetectedReportType.LFT, "AG_RATIO"));
+        assertThat(catalog.resolveAlias(DetectedReportType.LFT, "Bilirubin (Total)"))
+                .contains(definition(DetectedReportType.LFT, "BILIRUBIN_TOTAL"));
+        assertThat(catalog.resolveAlias(DetectedReportType.LFT, "Bilirubin (Direct)"))
+                .contains(definition(DetectedReportType.LFT, "BILIRUBIN_DIRECT"));
+        assertThat(catalog.resolveAlias(DetectedReportType.LFT, "Serum Bilirubin (Total)"))
+                .contains(definition(DetectedReportType.LFT, "BILIRUBIN_TOTAL"));
+        assertThat(catalog.resolveAlias(DetectedReportType.LFT, "Serum Bilirubin (Direct)"))
+                .contains(definition(DetectedReportType.LFT, "BILIRUBIN_DIRECT"));
+        assertThat(catalog.resolveAlias(DetectedReportType.LFT, "Serum Bilirubin (Indirect)"))
+                .contains(definition(DetectedReportType.LFT, "BILIRUBIN_INDIRECT"));
+        assertThat(catalog.resolveAlias(DetectedReportType.LFT, "Serum Protein"))
+                .contains(definition(DetectedReportType.LFT, "TOTAL_PROTEIN"));
+        assertThat(catalog.resolveAlias(DetectedReportType.CBC, "Serum Protein")).isEmpty();
         assertThat(catalog.resolveAlias(DetectedReportType.KFT, "Na+")).contains(definition(DetectedReportType.KFT, "SODIUM"));
         assertThat(catalog.resolveAlias(DetectedReportType.LIPID_PROFILE, "Non HDL")).contains(definition(DetectedReportType.LIPID_PROFILE, "NON_HDL_C"));
         assertThat(catalog.resolveAlias(DetectedReportType.BLOOD_GLUCOSE, "HgbA1c")).contains(definition(DetectedReportType.BLOOD_GLUCOSE, "HBA1C"));
         assertThat(catalog.resolveAlias(DetectedReportType.BLOOD_GLUCOSE, "PPBS")).contains(definition(DetectedReportType.BLOOD_GLUCOSE, "GLUCOSE_POSTPRANDIAL_2H"));
+        assertThat(catalog.resolveAlias(DetectedReportType.KFT, "Phosphorous")).contains(definition(DetectedReportType.KFT, "PHOSPHORUS"));
+        assertThat(catalog.resolveAlias(DetectedReportType.KFT, "BUN/Creatinine")).contains(definition(DetectedReportType.KFT, "BUN_CREATININE_RATIO"));
+        assertThat(catalog.resolveAlias(DetectedReportType.LIPID_PROFILE, "Serum Cholesterol")).contains(definition(DetectedReportType.LIPID_PROFILE, "TOTAL_CHOLESTEROL"));
+        assertThat(catalog.resolveAlias(DetectedReportType.LIPID_PROFILE, "V.LDL-Cholestrol")).contains(definition(DetectedReportType.LIPID_PROFILE, "VLDL_C"));
+        assertThat(catalog.resolveAlias(DetectedReportType.BLOOD_GLUCOSE, "Fasting Plasma Glucose")).contains(definition(DetectedReportType.BLOOD_GLUCOSE, "GLUCOSE_FASTING"));
     }
 
     @Test

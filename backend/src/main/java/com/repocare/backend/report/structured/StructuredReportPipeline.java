@@ -131,6 +131,8 @@ public final class StructuredReportPipeline {
         return Optional.of(new CandidateResult(
                 definition.get(),
                 normalizedMeasurement.measurement(),
+                normalizedResolution(definition.get(), parsedValue.get().value(), candidate.rawUnitText()),
+                normalizedSourceUnit(candidate.rawUnitText()),
                 reportReference,
                 candidate.pageNumber(),
                 candidate.lineNumber(),
@@ -195,17 +197,55 @@ public final class StructuredReportPipeline {
         if (candidates.isEmpty()) {
             return missing(definition, false);
         }
-        List<MeasurementFingerprint> distinctMeasurements = candidates.stream()
-                .map(candidate -> MeasurementFingerprint.from(candidate.measurement()))
-                .distinct()
-                .toList();
-        if (distinctMeasurements.size() > 1) {
+        if (!measurementsCompatible(candidates)) {
             return missing(definition, true);
         }
         BiomarkerMeasurement measurement = earliest(candidates).measurement();
         ReferenceRange reportReference = resolveReportReference(definition, candidates, demographics);
         ReferenceResolution referenceResolution = referenceRangeResolver.resolve(definition, reportReference, demographics);
         return toStructuredBiomarker(definition, measurement, referenceResolution, demographics);
+    }
+
+    private BigDecimal normalizedResolution(BiomarkerDefinition definition, BigDecimal rawValue, String rawUnit) {
+        BigDecimal rawResolution = BigDecimal.ONE.scaleByPowerOfTen(-Math.max(0, rawValue.scale()));
+        UnitConversionResult converted = unitConversionService.normalize(
+                definition,
+                new BiomarkerMeasurement(rawResolution, com.repocare.backend.firebase.document.ValueComparator.EQ, rawUnit));
+        return converted.supported() ? converted.measurement().value().abs() : null;
+    }
+
+    private String normalizedSourceUnit(String rawUnit) {
+        return rawUnit == null ? "" : rawUnit.toLowerCase(java.util.Locale.ROOT)
+                .replace('\u00b5', 'u')
+                .replace('\u03bc', 'u')
+                .replaceAll("\\s+", "")
+                .trim();
+    }
+
+    private boolean measurementsCompatible(List<CandidateResult> candidates) {
+        for (int leftIndex = 0; leftIndex < candidates.size(); leftIndex++) {
+            for (int rightIndex = leftIndex + 1; rightIndex < candidates.size(); rightIndex++) {
+                if (!measurementsCompatible(candidates.get(leftIndex), candidates.get(rightIndex))) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    private boolean measurementsCompatible(CandidateResult left, CandidateResult right) {
+        if (MeasurementFingerprint.from(left.measurement()).equals(MeasurementFingerprint.from(right.measurement()))) {
+            return true;
+        }
+        if (Objects.equals(left.sourceUnit(), right.sourceUnit())
+                || left.resolution() == null
+                || right.resolution() == null
+                || left.measurement().comparator() != right.measurement().comparator()
+                || !Objects.equals(left.measurement().unit(), right.measurement().unit())) {
+            return false;
+        }
+        BigDecimal roundingInterval = left.resolution().add(right.resolution()).divide(new BigDecimal("2"));
+        return left.measurement().value().subtract(right.measurement().value()).abs().compareTo(roundingInterval) <= 0;
     }
 
     private CandidateResult earliest(List<CandidateResult> candidates) {
@@ -271,6 +311,8 @@ public final class StructuredReportPipeline {
     private record CandidateResult(
             BiomarkerDefinition definition,
             BiomarkerMeasurement measurement,
+            BigDecimal resolution,
+            String sourceUnit,
             ReferenceRange reportReference,
             int pageNumber,
             int lineNumber,

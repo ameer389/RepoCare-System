@@ -16,7 +16,7 @@ public final class CbcReportParser extends AbstractPanelParser {
             return false;
         }
         if (code.equals("PCT")) {
-            return text.contains("plateletcrit") || text.startsWith("pct ");
+            return text.contains("plateletcrit") || text.matches("^pct(?:\\s|:|=).*");
         }
         return true;
     }

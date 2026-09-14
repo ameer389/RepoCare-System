@@ -76,6 +76,19 @@ class DocumentExtractionServiceTests {
     }
 
     @Test
+    void imageJpgContentTypeIsNormalizedBeforeOcr() {
+        StoredReportFile file = file("image.jpg", "image/jpg", "image-bytes");
+        ExtractedDocument ocrDocument = document("ocr image text", ExtractionSource.OCR);
+        when(ocrProvider.extract(org.mockito.ArgumentMatchers.any())).thenReturn(ocrDocument);
+
+        service(ocrProvider).extract(file);
+
+        ArgumentCaptor<OcrRequest> requestCaptor = ArgumentCaptor.forClass(OcrRequest.class);
+        verify(ocrProvider).extract(requestCaptor.capture());
+        assertThat(requestCaptor.getValue().contentType()).isEqualTo("image/jpeg");
+    }
+
+    @Test
     void missingOcrProviderFailsOnlyWhenOcrIsRequired() {
         StoredReportFile usablePdf = file("native.pdf", "application/pdf", "pdf-bytes");
         ExtractedDocument nativeDocument = document("usable native text", ExtractionSource.NATIVE_PDF);

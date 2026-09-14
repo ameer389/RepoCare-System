@@ -59,4 +59,21 @@ Revoked-token checking is intentionally deferred; this phase uses Firebase Admin
 
 Auth/Profile Firestore persistence exists, and thin authenticated read APIs currently read health data from Firestore through backend repositories.
 
-Clients must not directly access Cloud Firestore or Firebase Storage. Firebase Storage feature integration remains deferred until its actual feature workflow is implemented.
+Clients must not directly access Cloud Firestore or Firebase Storage.
+
+## Medical Reports OCR
+
+Medical Reports use native PDF text extraction first. When OCR is required, the current production OCR adapter is Google Document AI behind the replaceable `OcrProvider` boundary.
+
+For the current RepoCare Render deployment, configure these runtime environment variables:
+
+```text
+FIREBASE_STORAGE_BUCKET=repocare-dev.firebasestorage.app
+REPOCARE_MEDICAL_REPORT_GOOGLE_DOCUMENT_AI_ENABLED=true
+REPOCARE_MEDICAL_REPORT_GOOGLE_DOCUMENT_AI_PROJECT_ID=repocare-dev
+REPOCARE_MEDICAL_REPORT_GOOGLE_DOCUMENT_AI_LOCATION=eu
+REPOCARE_MEDICAL_REPORT_GOOGLE_DOCUMENT_AI_PROCESSOR_ID=c67336aa0d48cff5
+REPOCARE_MEDICAL_REPORT_GOOGLE_DOCUMENT_AI_PROCESSOR_VERSION=pretrained-ocr-v2.1-2024-08-07
+```
+
+The Document AI client uses Google Application Default Credentials (ADC). Reuse the same ADC-backed backend/Firebase service account and grant it the Document AI API User role; do not configure a second Document AI credential system. Any service-account JSON or other credential material must remain outside the repository and be supplied through the deployment platform's secret mechanism. The processor version is pinned through the configured processor-version resource, and regional routing is derived from the configured location, for example `eu-documentai.googleapis.com:443` for EU processors.

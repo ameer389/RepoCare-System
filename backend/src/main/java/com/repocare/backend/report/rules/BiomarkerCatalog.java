@@ -126,22 +126,23 @@ public final class BiomarkerCatalog {
 
     private static void cbc(List<BiomarkerDefinition> d) {
         add(d, "HGB", "Hemoglobin", DetectedReportType.CBC, "g/dL", 1, true, "Hemoglobin", "Haemoglobin", "Hb", "Hgb", "HGB");
-        add(d, "RBC", "Red Blood Cell Count", DetectedReportType.CBC, "10^6/\u00b5L", 2, true, "RBC", "RBC Count", "Red Blood Cell Count", "Erythrocytes", "Erythrocyte Count", "Total RBC Count");
+        add(d, "RBC", "Red Blood Cell Count", DetectedReportType.CBC, "10^6/\u00b5L", 2, true, "RBC", "RBC Count", "RBCs Count", "Red cell count", "Red Blood Cell Count", "Erythrocytes", "Erythrocyte Count", "Total RBC Count");
         add(d, "HCT", "Hematocrit", DetectedReportType.CBC, "%", 3, true, "HCT", "Hematocrit", "Haematocrit", "PCV", "Packed Cell Volume");
         add(d, "MCV", "Mean Corpuscular Volume", DetectedReportType.CBC, "fL", 4, true, "MCV", "Mean Corpuscular Volume", "Mean Cell Volume");
         add(d, "MCH", "Mean Corpuscular Hemoglobin", DetectedReportType.CBC, "pg", 5, false, "MCH", "Mean Corpuscular Hemoglobin", "Mean Corpuscular Haemoglobin", "Mean Cell Hemoglobin");
         add(d, "MCHC", "Mean Corpuscular Hemoglobin Concentration", DetectedReportType.CBC, "g/dL", 6, false, "MCHC", "Mean Corpuscular Hemoglobin Concentration", "Mean Cell Hemoglobin Concentration");
-        add(d, "WBC", "White Blood Cell Count", DetectedReportType.CBC, "10^3/\u00b5L", 7, true, "WBC", "WBC Count", "White Blood Cell Count", "TLC", "Total Leukocyte Count", "Total Leucocyte Count");
+        add(d, "WBC", "White Blood Cell Count", DetectedReportType.CBC, "10^3/\u00b5L", 7, true, "WBC", "WBC Count", "WBCs - Total", "White cell count", "Total Leucocytic Count", "White Blood Cell Count", "TLC", "Total Leukocyte Count", "Total Leucocyte Count");
         add(d, "PLT", "Platelet Count", DetectedReportType.CBC, "10^3/\u00b5L", 8, true, "PLT", "Platelets", "Platelet Count");
         add(d, "NEUT_PCT", "Neutrophils", DetectedReportType.CBC, "%", 9, false, "Neutrophil", "Neutrophils", "NEUT", "NEU", "Neutrophils %");
         add(d, "LYMPH_PCT", "Lymphocytes", DetectedReportType.CBC, "%", 10, false, "Lymphocyte", "Lymphocytes", "LYMPH", "LYM");
         add(d, "MONO_PCT", "Monocytes", DetectedReportType.CBC, "%", 11, false, "Monocyte", "Monocytes", "MONO", "MON");
         add(d, "EOS_PCT", "Eosinophils", DetectedReportType.CBC, "%", 12, false, "Eosinophil", "Eosinophils", "EOS");
         add(d, "BASO_PCT", "Basophils", DetectedReportType.CBC, "%", 13, false, "Basophil", "Basophils", "BASO");
-        add(d, "RDW_CV", "Red Cell Distribution Width - CV", DetectedReportType.CBC, "%", 14, true, "RDW-CV", "RDW CV");
-        add(d, "RDW_SD", "Red Cell Distribution Width - SD", DetectedReportType.CBC, "fL", 15, false, "RDW-SD", "RDW SD");
+        add(d, "RDW_CV", "Red Cell Distribution Width - CV", DetectedReportType.CBC, "%", 14, true,
+                "RDW-CV", "RDW CV", "RDWcv");
+        add(d, "RDW_SD", "Red Cell Distribution Width - SD", DetectedReportType.CBC, "fL", 15, false, "RDW-SD", "RDW SD", "RDWsd");
         add(d, "MPV", "Mean Platelet Volume", DetectedReportType.CBC, "fL", 16, false, "MPV", "Mean Platelet Volume");
-        add(d, "PDW_CV", "Platelet Distribution Width - CV", DetectedReportType.CBC, "%", 17, false, "PDW-CV", "PDW CV", "Platelet Distribution Width CV");
+        add(d, "PDW_CV", "Platelet Distribution Width - CV", DetectedReportType.CBC, "%", 17, false, "PDW-CV", "PDW CV", "PDW", "Platelet Distribution Width CV");
         add(d, "PCT", "Plateletcrit", DetectedReportType.CBC, "%", 18, false, "PCT", "Plateletcrit");
         add(d, "NEUT_ABS", "Absolute Neutrophil Count", DetectedReportType.CBC, "10^3/\u00b5L", 19, true, "Absolute Neutrophil Count", "ANC", "NEUT#", "NEU#");
         add(d, "LYMPH_ABS", "Absolute Lymphocyte Count", DetectedReportType.CBC, "10^3/\u00b5L", 20, true, "Absolute Lymphocyte Count", "ALC", "LYMPH#", "LYM#");
@@ -153,12 +154,12 @@ public final class BiomarkerCatalog {
     private static void lft(List<BiomarkerDefinition> d) {
         add(d, "ALT", "Alanine Aminotransferase", DetectedReportType.LFT, "U/L", 1, true, "ALT", "SGPT", "GPT", "Alanine Aminotransferase", "Alanine Transaminase");
         add(d, "AST", "Aspartate Aminotransferase", DetectedReportType.LFT, "U/L", 2, true, "AST", "SGOT", "GOT", "Aspartate Aminotransferase", "Aspartate Transaminase");
-        add(d, "ALP", "Alkaline Phosphatase", DetectedReportType.LFT, "U/L", 3, true, "ALP", "Alkaline Phosphatase", "Alk Phos", "ALK PHOS", "ALK");
+        add(d, "ALP", "Alkaline Phosphatase", DetectedReportType.LFT, "U/L", 3, true, "ALP", "Alkaline Phosphatase", "Serum Alkaline Phosphatase", "Alk Phos", "ALK PHOS", "ALK");
         add(d, "GGT", "Gamma-Glutamyl Transferase", DetectedReportType.LFT, "U/L", 4, true, "GGT", "GGTP", "Gamma-GT", "Gamma GT", "Gamma-Glutamyl Transferase", "Gamma-Glutamyl Transpeptidase");
-        add(d, "BILIRUBIN_TOTAL", "Total Bilirubin", DetectedReportType.LFT, "mg/dL", 5, true, "Total Bilirubin", "Bilirubin Total", "T. Bilirubin", "TBIL");
-        add(d, "BILIRUBIN_DIRECT", "Direct Bilirubin", DetectedReportType.LFT, "mg/dL", 6, true, "Direct Bilirubin", "Bilirubin Direct", "D. Bilirubin", "DBIL");
-        add(d, "BILIRUBIN_INDIRECT", "Indirect Bilirubin", DetectedReportType.LFT, "mg/dL", 7, false, "Indirect Bilirubin", "Bilirubin Indirect", "I. Bilirubin", "IBIL");
-        add(d, "TOTAL_PROTEIN", "Total Protein", DetectedReportType.LFT, "g/dL", 8, true, "Total Protein", "Protein Total", "Serum Total Protein", "TP");
+        add(d, "BILIRUBIN_TOTAL", "Total Bilirubin", DetectedReportType.LFT, "mg/dL", 5, true, "Total Bilirubin", "Bilirubin Total", "Bilirubin (Total)", "Serum Bilirubin (Total)", "T. Bilirubin", "TBIL");
+        add(d, "BILIRUBIN_DIRECT", "Direct Bilirubin", DetectedReportType.LFT, "mg/dL", 6, true, "Direct Bilirubin", "Bilirubin Direct", "Bilirubin (Direct)", "Serum Bilirubin (Direct)", "D. Bilirubin", "DBIL");
+        add(d, "BILIRUBIN_INDIRECT", "Indirect Bilirubin", DetectedReportType.LFT, "mg/dL", 7, false, "Indirect Bilirubin", "Bilirubin Indirect", "Serum Bilirubin (Indirect)", "I. Bilirubin", "IBIL");
+        add(d, "TOTAL_PROTEIN", "Total Protein", DetectedReportType.LFT, "g/dL", 8, true, "Total Protein", "Protein Total", "Serum Total Protein", "Serum Protein", "TP");
         add(d, "ALBUMIN", "Albumin", DetectedReportType.LFT, "g/dL", 9, true, "Albumin", "Serum Albumin", "ALB");
         add(d, "GLOBULIN", "Globulin", DetectedReportType.LFT, "g/dL", 10, false, "Globulin", "Serum Globulin", "GLOB");
         add(d, "AG_RATIO", "Albumin/Globulin Ratio", DetectedReportType.LFT, null, 11, false, "A/G Ratio", "A:G Ratio", "Albumin/Globulin Ratio", "Alb/Glo Ratio", "Alb/Glob Ratio");
@@ -176,27 +177,27 @@ public final class BiomarkerCatalog {
         add(d, "CHLORIDE", "Chloride", DetectedReportType.KFT, "mmol/L", 8, true, "Chloride", "Serum Chloride", "Chloride Serum", "Cl", "Cl-");
         add(d, "BICARBONATE", "Bicarbonate", DetectedReportType.KFT, "mmol/L", 9, true, "Bicarbonate", "Serum Bicarbonate", "HCO3", "HCO3-", "CO2 Total");
         add(d, "CALCIUM", "Calcium, Total", DetectedReportType.KFT, "mg/dL", 10, true, "Calcium", "Total Calcium", "Serum Calcium", "Calcium Total", "Ca");
-        add(d, "PHOSPHORUS", "Phosphorus, Inorganic", DetectedReportType.KFT, "mg/dL", 11, true, "Phosphorus", "Inorganic Phosphorus", "Serum Phosphorus", "Inorganic Phosphate", "Phosphate");
-        add(d, "UREA_CREATININE_RATIO", "Urea/Creatinine Ratio", DetectedReportType.KFT, null, 12, false, "Urea/Creatinine Ratio", "Urea/Cr Ratio");
-        add(d, "BUN_CREATININE_RATIO", "BUN/Creatinine Ratio", DetectedReportType.KFT, null, 13, false, "BUN/Creatinine Ratio", "BUN/Cr Ratio");
+        add(d, "PHOSPHORUS", "Phosphorus, Inorganic", DetectedReportType.KFT, "mg/dL", 11, true, "Phosphorus", "Phosphorous", "Inorganic Phosphorus", "Serum Phosphorus", "Inorganic Phosphate", "Phosphate");
+        add(d, "UREA_CREATININE_RATIO", "Urea/Creatinine Ratio", DetectedReportType.KFT, null, 12, false, "Urea/Creatinine Ratio", "Urea/Creatinine", "Urea/Cr Ratio");
+        add(d, "BUN_CREATININE_RATIO", "BUN/Creatinine Ratio", DetectedReportType.KFT, null, 13, false, "BUN/Creatinine Ratio", "BUN/Creatinine", "BUN/Cr Ratio");
     }
 
     private static void lipid(List<BiomarkerDefinition> d) {
-        add(d, "TOTAL_CHOLESTEROL", "Total Cholesterol", DetectedReportType.LIPID_PROFILE, "mg/dL", 1, true, "Total Cholesterol", "Cholesterol Total", "Total Chol", "TC", "Cholesterol");
-        add(d, "TRIGLYCERIDES", "Triglycerides", DetectedReportType.LIPID_PROFILE, "mg/dL", 2, true, "Triglycerides", "Triglyceride", "TG", "Trigs");
+        add(d, "TOTAL_CHOLESTEROL", "Total Cholesterol", DetectedReportType.LIPID_PROFILE, "mg/dL", 1, true, "Total Cholesterol", "Serum Total Cholesterol", "Cholesterol Total", "Serum Cholesterol", "Total Chol", "TC", "Cholesterol");
+        add(d, "TRIGLYCERIDES", "Triglycerides", DetectedReportType.LIPID_PROFILE, "mg/dL", 2, true, "Triglycerides", "Serum Triglycerides", "Triglyceride", "TG", "Trigs");
         add(d, "HDL_C", "HDL Cholesterol", DetectedReportType.LIPID_PROFILE, "mg/dL", 3, true, "HDL", "HDL-C", "HDL Cholesterol", "High-Density Lipoprotein Cholesterol");
         add(d, "LDL_C", "LDL Cholesterol", DetectedReportType.LIPID_PROFILE, "mg/dL", 4, true, "LDL", "LDL-C", "LDL Cholesterol", "Low-Density Lipoprotein Cholesterol");
-        add(d, "VLDL_C", "VLDL Cholesterol", DetectedReportType.LIPID_PROFILE, "mg/dL", 5, false, "VLDL", "VLDL-C", "VLDL Cholesterol", "Very-Low-Density Lipoprotein Cholesterol");
+        add(d, "VLDL_C", "VLDL Cholesterol", DetectedReportType.LIPID_PROFILE, "mg/dL", 5, false, "VLDL", "V.LDL", "VLDL-C", "VLDL Cholesterol", "V.LDL-Cholestrol", "Very-Low-Density Lipoprotein Cholesterol");
         add(d, "NON_HDL_C", "Non-HDL Cholesterol", DetectedReportType.LIPID_PROFILE, "mg/dL", 6, true, "Non-HDL", "Non HDL", "Non-HDL Cholesterol", "NHDL", "NHDL-C");
-        add(d, "CHOL_HDL_RATIO", "Total Cholesterol / HDL Ratio", DetectedReportType.LIPID_PROFILE, null, 7, false, "Cholesterol/HDL Ratio", "Total Cholesterol/HDL Ratio", "Total Cholesterol/HDL", "TC/HDL", "Chol/HDL Ratio");
+        add(d, "CHOL_HDL_RATIO", "Total Cholesterol / HDL Ratio", DetectedReportType.LIPID_PROFILE, null, 7, false, "Cholesterol/HDL Ratio", "Total Cholesterol/HDL Ratio", "Total Cholesterol/HDL", "T.Cholesterol/HDL Cholesterol", "TC/HDL", "Chol/HDL Ratio");
         add(d, "LDL_HDL_RATIO", "LDL / HDL Ratio", DetectedReportType.LIPID_PROFILE, null, 8, false, "LDL/HDL Ratio", "LDL/HDL", "LDL:HDL Ratio");
     }
 
     private static void glucose(List<BiomarkerDefinition> d) {
-        add(d, "GLUCOSE_FASTING", "Fasting Blood Glucose", DetectedReportType.BLOOD_GLUCOSE, "mg/dL", 1, true, "Fasting Glucose", "Fasting Blood Glucose", "Fasting Blood Sugar", "FBS", "FBG", "Glucose Fasting");
+        add(d, "GLUCOSE_FASTING", "Fasting Blood Glucose", DetectedReportType.BLOOD_GLUCOSE, "mg/dL", 1, true, "Fasting Glucose", "Fasting Blood Glucose", "Fasting Plasma Glucose", "Fasting Blood Sugar", "FBS", "FBG", "Glucose Fasting");
         add(d, "GLUCOSE_RANDOM", "Random Blood Glucose", DetectedReportType.BLOOD_GLUCOSE, "mg/dL", 2, true, "Random Glucose", "Random Blood Glucose", "Random Blood Sugar", "RBS", "RBG", "Glucose Random");
         add(d, "GLUCOSE_UNSPECIFIED", "Blood Glucose", DetectedReportType.BLOOD_GLUCOSE, "mg/dL", 3, false, "Glucose", "Blood Glucose", "Blood Sugar", "Plasma Glucose", "Serum Glucose");
-        add(d, "HBA1C", "Hemoglobin A1c", DetectedReportType.BLOOD_GLUCOSE, "%", 4, true, "HbA1c", "HgbA1c", "Hemoglobin A1c", "Glycated Hemoglobin", "Glycosylated Hemoglobin", "A1c");
+        add(d, "HBA1C", "Hemoglobin A1c", DetectedReportType.BLOOD_GLUCOSE, "%", 4, true, "HbA1c", "Hb A1c", "HgbA1c", "Hemoglobin A1c", "Glycated Hemoglobin", "Glycosylated Hemoglobin", "A1c");
         add(d, "GLUCOSE_POSTPRANDIAL_2H", "2-Hour Postprandial Glucose", DetectedReportType.BLOOD_GLUCOSE, "mg/dL", 5, false, "2-Hour Postprandial Glucose", "2H PP Glucose", "PPBS", "PPBS 2hr", "2 Hours PP");
     }
 

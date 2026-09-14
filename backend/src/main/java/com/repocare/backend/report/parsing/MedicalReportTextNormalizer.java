@@ -2,11 +2,15 @@ package com.repocare.backend.report.parsing;
 
 import com.repocare.backend.report.extraction.ExtractedDocument;
 import com.repocare.backend.report.extraction.ExtractedPage;
+import com.repocare.backend.report.extraction.LogicalLabRow;
+import com.repocare.backend.report.extraction.LogicalLabRowReconstructor;
 import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.List;
 
 public final class MedicalReportTextNormalizer {
+
+    private final LogicalLabRowReconstructor logicalLabRowReconstructor = new LogicalLabRowReconstructor();
 
     public NormalizedDocument normalize(ExtractedDocument document) {
         if (document == null || document.pages().isEmpty()) {
@@ -14,12 +18,14 @@ public final class MedicalReportTextNormalizer {
         }
         List<NormalizedPage> pages = new ArrayList<>();
         List<NormalizedLine> allLines = new ArrayList<>();
+        List<LogicalLabRow> logicalLabRows = new ArrayList<>();
         for (ExtractedPage page : document.pages()) {
             List<NormalizedLine> lines = normalizePage(page);
             pages.add(new NormalizedPage(page.pageNumber(), lines));
             allLines.addAll(lines);
+            logicalLabRows.addAll(logicalLabRowReconstructor.reconstruct(page));
         }
-        return new NormalizedDocument(pages, allLines);
+        return new NormalizedDocument(pages, allLines, logicalLabRows);
     }
 
     private List<NormalizedLine> normalizePage(ExtractedPage page) {
@@ -53,6 +59,7 @@ public final class MedicalReportTextNormalizer {
                 .replace("\u2265", ">=");
         normalized = normalized.replaceAll("\\s*([<>]=?)\\s*", " $1 ");
         normalized = normalized.replaceAll("\\s+", " ");
+        normalized = normalized.replaceFirst("^[■•]\\s*", "");
         return normalized.trim();
     }
 }

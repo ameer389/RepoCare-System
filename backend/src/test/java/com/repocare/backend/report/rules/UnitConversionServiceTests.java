@@ -17,6 +17,10 @@ class UnitConversionServiceTests {
     @Test
     void supportsLockedCbcConversionFamiliesAndPreservesComparator() {
         assertValue("5.1", convert("CBC", "WBC", "5.1", ValueComparator.GT, "x10^9/L"));
+        assertValue("5.1", convert("CBC", "WBC", "5.1", ValueComparator.EQ, "x10^3/uL"));
+        assertValue("6.9", convert("CBC", "WBC", "6.9", ValueComparator.EQ, "K/mcL"));
+        assertValue("5.0", convert("CBC", "RBC", "5.0", ValueComparator.EQ, "x10^6/uL"));
+        assertValue("1.8", convert("CBC", "RBC", "1.8", ValueComparator.EQ, "M/mcL"));
         assertValue("5.1", convert("CBC", "WBC", "5100", ValueComparator.EQ, "/uL"));
         assertValue("5.1", convert("CBC", "WBC", "5100", ValueComparator.EQ, "cumm"));
         assertValue("5.0", convert("CBC", "RBC", "5.0", ValueComparator.EQ, "x10^12/L"));

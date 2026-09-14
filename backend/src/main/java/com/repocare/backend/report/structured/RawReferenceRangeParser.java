@@ -17,6 +17,8 @@ final class RawReferenceRangeParser {
             Pattern.CASE_INSENSITIVE);
     private static final Pattern ONE_SIDED_PATTERN = Pattern.compile("^(?:ref(?:erence)?|range|normal|expected)?\\s*(?<op><=|>=|<|>)\\s*(?<value>" + NUMBER + ")$",
             Pattern.CASE_INSENSITIVE);
+    private static final Pattern UP_TO_PATTERN = Pattern.compile("^up\\s+to\\s+(?<value>" + NUMBER + ")$",
+            Pattern.CASE_INSENSITIVE);
     private static final String SIMPLE_REFERENCE = "(?:(?:<=|>=|<|>)\\s*" + NUMBER + "|" + NUMBER + "\\s*[-]\\s*" + NUMBER + ")";
     private static final Pattern DEMOGRAPHIC_PATTERN = Pattern.compile("^\\s*male\\s*:\\s*(?<male>" + SIMPLE_REFERENCE + ")\\s*,\\s*female\\s*:\\s*(?<female>" + SIMPLE_REFERENCE + ")\\s*$",
             Pattern.CASE_INSENSITIVE);
@@ -70,14 +72,21 @@ final class RawReferenceRangeParser {
                     null));
         }
         Matcher oneSided = ONE_SIDED_PATTERN.matcher(candidate);
-        if (!oneSided.matches()) {
+        if (oneSided.matches()) {
+            BigDecimal value = decimal(oneSided.group("value"));
+            if (value == null) {
+                return Optional.empty();
+            }
+            return Optional.of(oneSidedRange(oneSided.group("op"), value, inheritedUnit, rawReferenceRangeText));
+        }
+        Matcher upTo = UP_TO_PATTERN.matcher(candidate);
+        if (!upTo.matches()) {
             return Optional.empty();
         }
-        BigDecimal value = decimal(oneSided.group("value"));
-        if (value == null) {
-            return Optional.empty();
-        }
-        return Optional.of(oneSidedRange(oneSided.group("op"), value, inheritedUnit, rawReferenceRangeText));
+        BigDecimal value = decimal(upTo.group("value"));
+        return value == null
+                ? Optional.empty()
+                : Optional.of(oneSidedRange("<=", value, inheritedUnit, rawReferenceRangeText));
     }
 
     private Optional<ReferenceRange> parseDemographic(String rawReferenceRangeText, String inheritedUnit, DemographicContext demographics) {

@@ -16,9 +16,9 @@ local.properties
 captures/
 
 # Firebase and secrets
+firebase-debug.log
 *.json
 !.vscode/extensions.json
 !.github/**/*.json
 *.env
 .env*
-

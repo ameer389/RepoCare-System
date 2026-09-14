@@ -1,10 +1,10 @@
 # RepoCare Current Project State Dashboard
 
-Last Updated: 2026-08-24
+Last Updated: 2026-09-14
 
-Current Main Checkpoint: Local Development + Render Shared Dev Backend completed and verified before first feature implementation.
+Current Main Checkpoint: Medical Reports v1 is functionally closed and has passed development, baseline-regression, and final real-world holdout validation.
 
-Current Phase: Backend Foundation and Thin Read APIs are complete. The shared development setup is completed and verified. The Render Shared Dev Backend is deployed and available for Flutter, QA, AI, and integration testing before beginning the first real feature.
+Current Phase: Medical Reports v1 final pre-commit audit and integration handoff.
 
 This document is not a changelog, commit history, daily journal, or source of truth for contracts.
 
@@ -22,7 +22,7 @@ Update this dashboard only when there is a meaningful change in feature state, t
 
 | Team | Current Status | Completed | Current Work | Next | Blocker |
 |------|----------------|-----------|--------------|------|---------|
-| Backend | Foundation complete; Shared Dev Backend deployed and verified | Spring Boot / Java 17 / Maven foundation; common API response/error handling; security; Firebase Admin; Firebase ID Token authentication; Firestore persistence; Authentication/Profile APIs; Thin Read APIs; Local/Render deployment preparation; first Render Shared Dev Backend deployment verification | Ready to begin the first real feature | Medical Reports real feature after the pre-feature checkpoint is committed | No current pre-feature deployment blocker documented |
+| Backend | Medical Reports v1 functionally closed | Backend foundation; authenticated Medical Reports lifecycle; native PDF and OCR extraction; structured biomarker processing; all supported v1 panels; final live acceptance | Final pre-commit audit and integration handoff | Integrate after reviewing remote divergence | No Medical Reports v1 functional blocker |
 | Flutter | Implementation progress not documented in current repository evidence | Firebase Authentication client responsibility and backend API boundaries are documented | Use backend APIs for application data and Firebase Authentication for token retrieval | Integrate with Shared Dev Backend URL after verification where appropriate | Detailed current Flutter implementation state is not documented here |
 | AI | Ownership boundaries documented/prepared; implementation not started in repository evidence | AI architecture boundaries and backend-controlled context rules documented | Prepare to implement AI infrastructure and intelligence behind backend boundaries | Begin AI work only when a feature requires approved AI integration | No AI provider, RAG, retrieval, or AI Chat implementation exists yet |
 | Hardware | Implementation progress not documented in current repository evidence | Hardware ownership boundaries and ingestion expectations are documented | Follow backend ingestion boundaries; no direct Firestore writes | Implement hardware ingestion only when that feature starts | Detailed current Hardware implementation state is not documented here |
@@ -38,7 +38,7 @@ Update this dashboard only when there is a meaningful change in feature state, t
 |---------|--------|-----------------|------|
 | Authentication | DONE | Firebase ID Token authentication and current-user API foundation are implemented and verified. | Continue protecting feature APIs through existing backend security rules. |
 | Profile | DONE | Profile persistence and API foundation are implemented and verified. | Reuse profile ownership checks in later features. |
-| Medical Reports | READ API READY | Thin read endpoints exist for seeded report data, but upload, OCR, parsing, storage workflow, and biomarker processing are not implemented as the real feature yet. | Start as the first real feature after pre-feature setup closes. |
+| Medical Reports | DONE | Upload, storage, asynchronous processing, native PDF extraction, Document AI OCR, panel detection, parsing, validation, schema completion, and persistence are implemented and accepted for CBC, LFT, KFT, LIPID_PROFILE, and BLOOD_GLUCOSE. | Preserve the locked v1 behavior during integration. |
 | Report Insights | READ API READY | Thin read endpoint exists for seeded report insight data, but AI explanation generation and feature workflow are not implemented yet. | Implement after Medical Reports produces approved structured outputs. |
 | Health Summary | READ API READY | Thin read endpoint exists for seeded summary data, but final generation/update workflow is not implemented yet. | Finalize when feature workflow requirements are known. |
 | Health Alerts | READ API READY | Thin read endpoint exists for seeded alert data, but final alert generation/status workflow is not implemented yet. | Finalize when feature workflow requirements are known. |
@@ -48,6 +48,22 @@ Update this dashboard only when there is a meaningful change in feature state, t
 | Hardware Ingestion | NOT STARTED | No current implementation evidence for gateway ingestion workflow. | Start only through backend ingestion boundaries. |
 | AI Chat | NOT STARTED | No current implementation evidence for chat sessions, AI provider integration, retrieval, or persistence. | Start after AI backend boundaries and feature contract are deliberately activated. |
 | Trends | NOT STARTED | Shared contracts exist, but no current backend controller or feature workflow evidence is documented. | Start when trend aggregation and explanation requirements are approved. |
+
+---
+
+# Medical Reports V1 Final Acceptance
+
+Medical Reports v1 is functionally closed with the following verified results:
+
+- 12/12 development fixtures passed.
+- 30/30 final baseline regressions passed.
+- The final `Saudi-real-world2` holdout passed.
+- The final holdout detected CBC, KFT, LIPID_PROFILE, and BLOOD_GLUCOSE and returned 32 safe, explicitly reported supported measurements.
+- The full backend Maven suite passed 606/606 tests.
+
+The supported detected panels remain CBC, LFT, KFT, LIPID_PROFILE, and BLOOD_GLUCOSE. `MIXED` remains an upload expectation only and is never emitted as a detected panel.
+
+The canonical v1 schema and locked safety rules are recorded in `shared/domain/medical-reports.md`.
 
 ---
 

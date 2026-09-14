@@ -115,6 +115,37 @@ class StructuredReportPipelineTests {
     }
 
     @Test
+    void collapsesConversionEquivalentLipidMeasurementsWithinReportedPrecision() {
+        StructuredReportResult result = pipeline.structure(List.of(
+                        candidate(DetectedReportType.LIPID_PROFILE, "Total Cholesterol", "221", "mg/dL", "", 1),
+                        candidate(DetectedReportType.LIPID_PROFILE, "Total Cholesterol", "5.7", "mmol/L", "", 2),
+                        candidate(DetectedReportType.LIPID_PROFILE, "Triglycerides", "1315", "mg/dL", "", 3),
+                        candidate(DetectedReportType.LIPID_PROFILE, "Triglycerides", "14.8", "mmol/L", "", 4)),
+                Set.of(DetectedReportType.LIPID_PROFILE),
+                adultMale());
+
+        StructuredBiomarker cholesterol = biomarker(result, DetectedReportType.LIPID_PROFILE, "TOTAL_CHOLESTEROL");
+        StructuredBiomarker triglycerides = biomarker(result, DetectedReportType.LIPID_PROFILE, "TRIGLYCERIDES");
+        assertThat(cholesterol.value()).isEqualByComparingTo("221");
+        assertThat(cholesterol.conflicted()).isFalse();
+        assertThat(triglycerides.value()).isEqualByComparingTo("1315");
+        assertThat(triglycerides.conflicted()).isFalse();
+    }
+
+    @Test
+    void materiallyDifferentConvertibleMeasurementsRemainConflicted() {
+        StructuredReportResult result = pipeline.structure(List.of(
+                        candidate(DetectedReportType.LIPID_PROFILE, "Total Cholesterol", "221", "mg/dL", "", 1),
+                        candidate(DetectedReportType.LIPID_PROFILE, "Total Cholesterol", "7.2", "mmol/L", "", 2)),
+                Set.of(DetectedReportType.LIPID_PROFILE),
+                adultMale());
+
+        StructuredBiomarker cholesterol = biomarker(result, DetectedReportType.LIPID_PROFILE, "TOTAL_CHOLESTEROL");
+        assertThat(cholesterol.value()).isNull();
+        assertThat(cholesterol.conflicted()).isTrue();
+    }
+
+    @Test
     void contradictoryCandidatesRemainUnresolvedWithoutFailingTheReport() {
         StructuredReportResult result = pipeline.structure(List.of(
                         candidate(DetectedReportType.CBC, "HGB", "14.2", "g/dL", "13 - 17", 1),

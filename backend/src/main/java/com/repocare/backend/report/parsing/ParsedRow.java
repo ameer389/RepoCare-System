@@ -6,6 +6,8 @@ record ParsedRow(
         NormalizedLine line,
         BiomarkerDefinition definition,
         RawBiomarkerCandidate candidate,
-        boolean blocked
+        boolean blocked,
+        Source source
 ) {
+    enum Source { STRUCTURED, LEGACY }
 }

@@ -65,7 +65,7 @@ public class DocumentExtractionService {
         }
         ExtractedDocument document;
         try {
-            document = ocrProvider.extract(new OcrRequest(file.content(), file.contentType(), file.fileName()));
+            document = ocrProvider.extract(new OcrRequest(file.content(), normalizedContentType(file.contentType()), file.fileName()));
         } catch (RuntimeException exception) {
             throw new DocumentExtractionException("OCR failed while extracting medical report text.", exception);
         }
@@ -79,6 +79,10 @@ public class DocumentExtractionService {
     }
 
     private String normalizedContentType(String contentType) {
-        return contentType == null ? "" : contentType.toLowerCase(Locale.ROOT).trim();
+        String normalized = contentType == null ? "" : contentType.toLowerCase(Locale.ROOT).trim();
+        if ("image/jpg".equals(normalized)) {
+            return IMAGE_JPEG;
+        }
+        return normalized;
     }
 }
