@@ -580,6 +580,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get uploadReport => 'رفع تقرير';
 
   @override
+  String get uploadMedicalReportToSeeHere => 'ارفع تقريرًا طبيًا ليظهر هنا.';
+
+  @override
   String get askRepoCare => 'اسأل repoCare';
 
   @override
@@ -609,6 +612,42 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get retry => 'إعادة المحاولة';
+
+  @override
+  String get completed => 'مكتمل';
+
+  @override
+  String get processing => 'قيد المعالجة';
+
+  @override
+  String get failed => 'فشل';
+
+  @override
+  String get unsupported => 'غير مدعوم';
+
+  @override
+  String get completeBloodCount => 'تعداد الدم الكامل';
+
+  @override
+  String get liverFunction => 'وظائف الكبد';
+
+  @override
+  String get kidneyFunction => 'وظائف الكلى';
+
+  @override
+  String get lipidProfile => 'دهون الدم';
+
+  @override
+  String get bloodGlucose => 'سكر الدم';
+
+  @override
+  String get mixedReport => 'تقرير متعدد';
+
+  @override
+  String get unableToLoadReports => 'تعذر تحميل التقارير.';
+
+  @override
+  String get tryAgain => 'حاول مرة أخرى.';
 
   @override
   String get unableToLoadDashboard => 'تعذر تحميل لوحة المعلومات';

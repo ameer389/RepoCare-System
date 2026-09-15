@@ -1190,6 +1190,12 @@ abstract class AppLocalizations {
   /// **'Upload report'**
   String get uploadReport;
 
+  /// No description provided for @uploadMedicalReportToSeeHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload a medical report to see it here.'**
+  String get uploadMedicalReportToSeeHere;
+
   /// No description provided for @askRepoCare.
   ///
   /// In en, this message translates to:
@@ -1249,6 +1255,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Retry'**
   String get retry;
+
+  /// No description provided for @completed.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed'**
+  String get completed;
+
+  /// No description provided for @processing.
+  ///
+  /// In en, this message translates to:
+  /// **'Processing'**
+  String get processing;
+
+  /// No description provided for @failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed'**
+  String get failed;
+
+  /// No description provided for @unsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsupported'**
+  String get unsupported;
+
+  /// No description provided for @completeBloodCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete Blood Count'**
+  String get completeBloodCount;
+
+  /// No description provided for @liverFunction.
+  ///
+  /// In en, this message translates to:
+  /// **'Liver Function'**
+  String get liverFunction;
+
+  /// No description provided for @kidneyFunction.
+  ///
+  /// In en, this message translates to:
+  /// **'Kidney Function'**
+  String get kidneyFunction;
+
+  /// No description provided for @lipidProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Lipid Profile'**
+  String get lipidProfile;
+
+  /// No description provided for @bloodGlucose.
+  ///
+  /// In en, this message translates to:
+  /// **'Blood Glucose'**
+  String get bloodGlucose;
+
+  /// No description provided for @mixedReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Mixed Report'**
+  String get mixedReport;
+
+  /// No description provided for @unableToLoadReports.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to load reports.'**
+  String get unableToLoadReports;
+
+  /// No description provided for @tryAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again.'**
+  String get tryAgain;
 
   /// No description provided for @unableToLoadDashboard.
   ///

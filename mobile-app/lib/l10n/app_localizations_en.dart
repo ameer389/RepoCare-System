@@ -583,6 +583,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get uploadReport => 'Upload report';
 
   @override
+  String get uploadMedicalReportToSeeHere =>
+      'Upload a medical report to see it here.';
+
+  @override
   String get askRepoCare => 'Ask repoCare';
 
   @override
@@ -612,6 +616,42 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get retry => 'Retry';
+
+  @override
+  String get completed => 'Completed';
+
+  @override
+  String get processing => 'Processing';
+
+  @override
+  String get failed => 'Failed';
+
+  @override
+  String get unsupported => 'Unsupported';
+
+  @override
+  String get completeBloodCount => 'Complete Blood Count';
+
+  @override
+  String get liverFunction => 'Liver Function';
+
+  @override
+  String get kidneyFunction => 'Kidney Function';
+
+  @override
+  String get lipidProfile => 'Lipid Profile';
+
+  @override
+  String get bloodGlucose => 'Blood Glucose';
+
+  @override
+  String get mixedReport => 'Mixed Report';
+
+  @override
+  String get unableToLoadReports => 'Unable to load reports.';
+
+  @override
+  String get tryAgain => 'Try again.';
 
   @override
   String get unableToLoadDashboard => 'Unable to load dashboard';
