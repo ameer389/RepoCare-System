@@ -10,6 +10,7 @@ import '../../features/dashboard/presentation/pages/dashboard_page.dart';
 import '../../features/profile/presentation/pages/edit_profile_page.dart';
 import '../../features/profile/presentation/pages/profile_page.dart';
 import '../../features/reports/presentation/pages/reports_page.dart';
+import '../../features/reports/presentation/pages/upload_report_page.dart';
 
 // Defines route paths so navigation uses the same values everywhere.
 abstract final class AppRoutes {
@@ -21,6 +22,7 @@ abstract final class AppRoutes {
   static const consent = '/consent';
   static const dashboard = '/dashboard';
   static const reports = '/reports';
+  static const reportsUpload = '/reports/upload';
   static const profile = '/profile';
   static const profileEdit = '/profile/edit';
 }
@@ -49,6 +51,10 @@ final GoRouter appRouter = GoRouter(
       builder: (_, _) => const DashboardPage(),
     ),
     GoRoute(path: AppRoutes.reports, builder: (_, _) => const ReportsPage()),
+    GoRoute(
+      path: AppRoutes.reportsUpload,
+      builder: (_, _) => const UploadReportPage(),
+    ),
     GoRoute(path: AppRoutes.profile, builder: (_, _) => const ProfilePage()),
     GoRoute(
       path: AppRoutes.profileEdit,

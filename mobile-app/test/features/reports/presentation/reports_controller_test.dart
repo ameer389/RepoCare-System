@@ -4,8 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/features/reports/data/datasources/reports_remote_datasource.dart';
 import 'package:mobile/features/reports/data/models/get_medical_reports_response.dart';
+import 'package:mobile/features/reports/data/models/upload_medical_report_request.dart';
+import 'package:mobile/features/reports/data/models/upload_medical_report_response.dart';
 import 'package:mobile/features/reports/data/repositories/reports_repository.dart';
 import 'package:mobile/features/reports/presentation/controllers/reports_controller.dart';
+import 'package:mobile/features/reports/presentation/controllers/upload_report_controller.dart';
 import 'package:mobile/features/reports/presentation/providers/reports_providers.dart';
 
 void main() {
@@ -97,6 +100,78 @@ void main() {
     expect(state.reports.single.reportId, 'rep-2');
     expect(state.reports.single.reportName, 'LFT report');
   });
+
+  test('upload controller goes idle to submitting to success', () async {
+    final repository = _UploadReportsRepository();
+    final container = _container(repository);
+    addTearDown(container.dispose);
+
+    expect(
+      container.read(uploadReportControllerProvider).status,
+      UploadReportSubmissionStatus.idle,
+    );
+
+    final submitFuture = container
+        .read(uploadReportControllerProvider.notifier)
+        .submit(_uploadRequest());
+
+    expect(
+      container.read(uploadReportControllerProvider).status,
+      UploadReportSubmissionStatus.submitting,
+    );
+
+    repository.completeUpload();
+    final response = await submitFuture;
+
+    expect(response?.reportId, 'rep-uploaded');
+    expect(
+      container.read(uploadReportControllerProvider).status,
+      UploadReportSubmissionStatus.success,
+    );
+  });
+
+  test('upload controller goes idle to submitting to failure', () async {
+    final repository = _UploadReportsRepository();
+    final container = _container(repository);
+    addTearDown(container.dispose);
+
+    final submitFuture = container
+        .read(uploadReportControllerProvider.notifier)
+        .submit(_uploadRequest());
+
+    expect(
+      container.read(uploadReportControllerProvider).status,
+      UploadReportSubmissionStatus.submitting,
+    );
+
+    repository.failUpload();
+    final response = await submitFuture;
+
+    expect(response, isNull);
+    expect(
+      container.read(uploadReportControllerProvider).status,
+      UploadReportSubmissionStatus.failure,
+    );
+  });
+
+  test('upload controller prevents duplicate submission', () async {
+    final repository = _UploadReportsRepository();
+    final container = _container(repository);
+    addTearDown(container.dispose);
+
+    final firstSubmit = container
+        .read(uploadReportControllerProvider.notifier)
+        .submit(_uploadRequest());
+    final secondSubmit = await container
+        .read(uploadReportControllerProvider.notifier)
+        .submit(_uploadRequest());
+
+    expect(secondSubmit, isNull);
+    expect(repository.uploadCallCount, 1);
+
+    repository.completeUpload();
+    await firstSubmit;
+  });
 }
 
 ProviderContainer _container(ReportsRepository repository) {
@@ -124,6 +199,14 @@ MedicalReportSummary _report({
   );
 }
 
+UploadMedicalReportRequest _uploadRequest() {
+  return const UploadMedicalReportRequest(
+    file: MedicalReportUploadFile(fileName: 'report.pdf', bytes: [1, 2, 3]),
+    reportType: 'CBC',
+    reportDate: '2026-09-16',
+  );
+}
+
 class _FakeReportsRemoteDatasource implements ReportsRemoteDatasource {
   _FakeReportsRemoteDatasource(this.response);
 
@@ -135,6 +218,13 @@ class _FakeReportsRemoteDatasource implements ReportsRemoteDatasource {
     callCount += 1;
     return response;
   }
+
+  @override
+  Future<UploadMedicalReportResponse> uploadReport(
+    UploadMedicalReportRequest request,
+  ) {
+    throw UnimplementedError();
+  }
 }
 
 class _CompleterReportsRepository implements ReportsRepository {
@@ -145,6 +235,13 @@ class _CompleterReportsRepository implements ReportsRepository {
   @override
   Future<GetMedicalReportsResponse> getReports() {
     return completer.future;
+  }
+
+  @override
+  Future<UploadMedicalReportResponse> uploadReport(
+    UploadMedicalReportRequest request,
+  ) {
+    throw UnimplementedError();
   }
 }
 
@@ -164,5 +261,43 @@ class _QueueReportsRepository implements ReportsRepository {
     }
 
     return result as GetMedicalReportsResponse;
+  }
+
+  @override
+  Future<UploadMedicalReportResponse> uploadReport(
+    UploadMedicalReportRequest request,
+  ) {
+    throw UnimplementedError();
+  }
+}
+
+class _UploadReportsRepository implements ReportsRepository {
+  final Completer<UploadMedicalReportResponse> uploadCompleter = Completer();
+  int uploadCallCount = 0;
+
+  void completeUpload() {
+    uploadCompleter.complete(
+      const UploadMedicalReportResponse(
+        reportId: 'rep-uploaded',
+        status: 'PROCESSING',
+      ),
+    );
+  }
+
+  void failUpload() {
+    uploadCompleter.completeError(Exception('upload failed'));
+  }
+
+  @override
+  Future<GetMedicalReportsResponse> getReports() async {
+    return const GetMedicalReportsResponse();
+  }
+
+  @override
+  Future<UploadMedicalReportResponse> uploadReport(
+    UploadMedicalReportRequest request,
+  ) {
+    uploadCallCount += 1;
+    return uploadCompleter.future;
   }
 }

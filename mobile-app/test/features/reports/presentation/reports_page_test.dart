@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/features/profile/presentation/providers/profile_providers.dart';
 import 'package:mobile/features/reports/data/models/get_medical_reports_response.dart';
+import 'package:mobile/features/reports/data/models/upload_medical_report_request.dart';
+import 'package:mobile/features/reports/data/models/upload_medical_report_response.dart';
 import 'package:mobile/features/reports/data/repositories/reports_repository.dart';
 import 'package:mobile/features/reports/presentation/pages/reports_page.dart';
 import 'package:mobile/features/reports/presentation/providers/reports_providers.dart';
@@ -191,6 +193,13 @@ class _FakeReportsRepository implements ReportsRepository {
   Future<GetMedicalReportsResponse> getReports() async {
     return GetMedicalReportsResponse(reports: reports);
   }
+
+  @override
+  Future<UploadMedicalReportResponse> uploadReport(
+    UploadMedicalReportRequest request,
+  ) {
+    throw UnimplementedError();
+  }
 }
 
 class _CompleterReportsRepository implements ReportsRepository {
@@ -201,6 +210,13 @@ class _CompleterReportsRepository implements ReportsRepository {
   @override
   Future<GetMedicalReportsResponse> getReports() {
     return completer.future;
+  }
+
+  @override
+  Future<UploadMedicalReportResponse> uploadReport(
+    UploadMedicalReportRequest request,
+  ) {
+    throw UnimplementedError();
   }
 }
 
@@ -224,5 +240,12 @@ class _RetryReportsRepository implements ReportsRepository {
     }
 
     return GetMedicalReportsResponse(reports: [retryReport]);
+  }
+
+  @override
+  Future<UploadMedicalReportResponse> uploadReport(
+    UploadMedicalReportRequest request,
+  ) {
+    throw UnimplementedError();
   }
 }

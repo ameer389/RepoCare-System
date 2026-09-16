@@ -1190,6 +1190,36 @@ abstract class AppLocalizations {
   /// **'Upload report'**
   String get uploadReport;
 
+  /// No description provided for @uploadReportButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload report'**
+  String get uploadReportButton;
+
+  /// No description provided for @choosePdfOrImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose PDF or image'**
+  String get choosePdfOrImage;
+
+  /// No description provided for @supportedReportFileTypes.
+  ///
+  /// In en, this message translates to:
+  /// **'PDF, JPG, JPEG, PNG'**
+  String get supportedReportFileTypes;
+
+  /// No description provided for @pdf.
+  ///
+  /// In en, this message translates to:
+  /// **'PDF'**
+  String get pdf;
+
+  /// No description provided for @image.
+  ///
+  /// In en, this message translates to:
+  /// **'Image'**
+  String get image;
+
   /// No description provided for @uploadMedicalReportToSeeHere.
   ///
   /// In en, this message translates to:
@@ -1315,6 +1345,138 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Mixed Report'**
   String get mixedReport;
+
+  /// No description provided for @mixedMultipleTests.
+  ///
+  /// In en, this message translates to:
+  /// **'Mixed / Multiple Tests'**
+  String get mixedMultipleTests;
+
+  /// No description provided for @reportType.
+  ///
+  /// In en, this message translates to:
+  /// **'Report type'**
+  String get reportType;
+
+  /// No description provided for @chooseClosestReportType.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the closest type. RepoCare will detect the actual report contents during processing.'**
+  String get chooseClosestReportType;
+
+  /// No description provided for @reportDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Report date'**
+  String get reportDate;
+
+  /// No description provided for @reportDateHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'The date the test was performed or issued.'**
+  String get reportDateHelper;
+
+  /// No description provided for @selectDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Select date'**
+  String get selectDate;
+
+  /// No description provided for @reportName.
+  ///
+  /// In en, this message translates to:
+  /// **'Report name'**
+  String get reportName;
+
+  /// No description provided for @reportNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Annual Lab Report'**
+  String get reportNameHint;
+
+  /// No description provided for @changeFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Change file'**
+  String get changeFile;
+
+  /// No description provided for @removeFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove file'**
+  String get removeFile;
+
+  /// No description provided for @reportUploadPrivacyNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Your report is securely processed to extract supported health information.'**
+  String get reportUploadPrivacyNote;
+
+  /// No description provided for @reportUploadedSuccessfully.
+  ///
+  /// In en, this message translates to:
+  /// **'Report uploaded successfully.'**
+  String get reportUploadedSuccessfully;
+
+  /// No description provided for @processingHasStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'Processing has started.'**
+  String get processingHasStarted;
+
+  /// No description provided for @reportUploadedSuccessfullyProcessingStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'Report uploaded successfully. Processing has started.'**
+  String get reportUploadedSuccessfullyProcessingStarted;
+
+  /// No description provided for @unableToUploadReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to upload report.'**
+  String get unableToUploadReport;
+
+  /// No description provided for @unableToUploadReportTryAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to upload report. Try again.'**
+  String get unableToUploadReportTryAgain;
+
+  /// No description provided for @pleaseSelectSupportedFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Please select a supported file.'**
+  String get pleaseSelectSupportedFile;
+
+  /// No description provided for @pleaseSelectPdfJpgJpegPngFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Please select a PDF, JPG, JPEG, or PNG file.'**
+  String get pleaseSelectPdfJpgJpegPngFile;
+
+  /// No description provided for @pleaseSelectReportType.
+  ///
+  /// In en, this message translates to:
+  /// **'Please select a report type.'**
+  String get pleaseSelectReportType;
+
+  /// No description provided for @pleaseSelectReportDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Please select a report date.'**
+  String get pleaseSelectReportDate;
+
+  /// No description provided for @futureDatesNotAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'Future dates are not allowed.'**
+  String get futureDatesNotAllowed;
+
+  /// No description provided for @fileTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'The selected file is too large.'**
+  String get fileTooLarge;
 
   /// No description provided for @unableToLoadReports.
   ///

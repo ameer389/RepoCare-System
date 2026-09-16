@@ -236,9 +236,7 @@ class _UploadReportButton extends StatelessWidget {
       width: double.infinity,
       child: FilledButton.icon(
         key: const ValueKey('reports-upload-button'),
-        onPressed: () => ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(l10n.comingSoon))),
+        onPressed: () => context.push(AppRoutes.reportsUpload),
         style: FilledButton.styleFrom(
           backgroundColor: AppColors.blue,
           foregroundColor: Colors.white,

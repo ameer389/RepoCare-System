@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../../core/routing/app_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_shadows.dart';
@@ -29,6 +31,7 @@ class QuickActionsSection extends StatelessWidget {
                 icon: Icons.upload_rounded,
                 iconColor: AppColors.blue,
                 iconBackground: const Color(0xFFEAF4FF),
+                onTap: () => context.push(AppRoutes.reportsUpload),
               ),
             ),
             const SizedBox(width: AppSpacing.sm),
@@ -39,6 +42,7 @@ class QuickActionsSection extends StatelessWidget {
                 icon: Icons.chat_bubble_outline_rounded,
                 iconColor: const Color(0xFF7C4DFF),
                 iconBackground: const Color(0xFFF1E9FF),
+                onTap: () => _comingSoon(context),
               ),
             ),
             const SizedBox(width: AppSpacing.sm),
@@ -49,6 +53,7 @@ class QuickActionsSection extends StatelessWidget {
                 icon: Icons.photo_camera_outlined,
                 iconColor: AppColors.teal,
                 iconBackground: const Color(0xFFD9FAF3),
+                onTap: () => _comingSoon(context),
               ),
             ),
           ],
@@ -65,6 +70,7 @@ class _QuickActionCard extends StatelessWidget {
     required this.icon,
     required this.iconColor,
     required this.iconBackground,
+    required this.onTap,
   });
 
   final String title;
@@ -72,6 +78,7 @@ class _QuickActionCard extends StatelessWidget {
   final IconData icon;
   final Color iconColor;
   final Color iconBackground;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -80,9 +87,7 @@ class _QuickActionCard extends StatelessWidget {
       borderRadius: BorderRadius.circular(AppRadius.lg),
       elevation: 0,
       child: InkWell(
-        onTap: () => ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(AppLocalizations.of(context).comingSoon)),
-        ),
+        onTap: onTap,
         borderRadius: BorderRadius.circular(AppRadius.lg),
         child: Container(
           height: 120,
@@ -132,4 +137,10 @@ class _QuickActionCard extends StatelessWidget {
       ),
     );
   }
+}
+
+void _comingSoon(BuildContext context) {
+  ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(content: Text(AppLocalizations.of(context).comingSoon)),
+  );
 }

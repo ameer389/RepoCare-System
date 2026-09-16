@@ -580,6 +580,21 @@ class AppLocalizationsAr extends AppLocalizations {
   String get uploadReport => 'رفع تقرير';
 
   @override
+  String get uploadReportButton => 'رفع التقرير';
+
+  @override
+  String get choosePdfOrImage => 'اختر ملف PDF أو صورة';
+
+  @override
+  String get supportedReportFileTypes => 'PDF، JPG، JPEG، PNG';
+
+  @override
+  String get pdf => 'PDF';
+
+  @override
+  String get image => 'صورة';
+
+  @override
   String get uploadMedicalReportToSeeHere => 'ارفع تقريرًا طبيًا ليظهر هنا.';
 
   @override
@@ -642,6 +657,76 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get mixedReport => 'تقرير متعدد';
+
+  @override
+  String get mixedMultipleTests => 'مختلط / عدة فحوصات';
+
+  @override
+  String get reportType => 'نوع التقرير';
+
+  @override
+  String get chooseClosestReportType =>
+      'اختر النوع الأقرب. سيكتشف RepoCare محتوى التقرير الفعلي أثناء المعالجة.';
+
+  @override
+  String get reportDate => 'تاريخ التقرير';
+
+  @override
+  String get reportDateHelper => 'تاريخ إجراء الفحص أو إصدار التقرير.';
+
+  @override
+  String get selectDate => 'اختر التاريخ';
+
+  @override
+  String get reportName => 'اسم التقرير';
+
+  @override
+  String get reportNameHint => 'مثال: التقرير السنوي للمختبر';
+
+  @override
+  String get changeFile => 'تغيير الملف';
+
+  @override
+  String get removeFile => 'إزالة الملف';
+
+  @override
+  String get reportUploadPrivacyNote =>
+      'تتم معالجة تقريرك بأمان لاستخراج المعلومات الصحية المدعومة.';
+
+  @override
+  String get reportUploadedSuccessfully => 'تم رفع التقرير بنجاح.';
+
+  @override
+  String get processingHasStarted => 'بدأت المعالجة.';
+
+  @override
+  String get reportUploadedSuccessfullyProcessingStarted =>
+      'تم رفع التقرير بنجاح وبدأت معالجته.';
+
+  @override
+  String get unableToUploadReport => 'تعذر رفع التقرير.';
+
+  @override
+  String get unableToUploadReportTryAgain => 'تعذر رفع التقرير. حاول مرة أخرى.';
+
+  @override
+  String get pleaseSelectSupportedFile => 'يرجى اختيار ملف مدعوم.';
+
+  @override
+  String get pleaseSelectPdfJpgJpegPngFile =>
+      'يرجى اختيار ملف PDF أو JPG أو JPEG أو PNG.';
+
+  @override
+  String get pleaseSelectReportType => 'يرجى اختيار نوع التقرير.';
+
+  @override
+  String get pleaseSelectReportDate => 'يرجى اختيار تاريخ التقرير.';
+
+  @override
+  String get futureDatesNotAllowed => 'لا يُسمح بالتواريخ المستقبلية.';
+
+  @override
+  String get fileTooLarge => 'الملف المحدد كبير جدًا.';
 
   @override
   String get unableToLoadReports => 'تعذر تحميل التقارير.';

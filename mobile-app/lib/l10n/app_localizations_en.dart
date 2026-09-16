@@ -583,6 +583,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get uploadReport => 'Upload report';
 
   @override
+  String get uploadReportButton => 'Upload report';
+
+  @override
+  String get choosePdfOrImage => 'Choose PDF or image';
+
+  @override
+  String get supportedReportFileTypes => 'PDF, JPG, JPEG, PNG';
+
+  @override
+  String get pdf => 'PDF';
+
+  @override
+  String get image => 'Image';
+
+  @override
   String get uploadMedicalReportToSeeHere =>
       'Upload a medical report to see it here.';
 
@@ -646,6 +661,77 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mixedReport => 'Mixed Report';
+
+  @override
+  String get mixedMultipleTests => 'Mixed / Multiple Tests';
+
+  @override
+  String get reportType => 'Report type';
+
+  @override
+  String get chooseClosestReportType =>
+      'Choose the closest type. RepoCare will detect the actual report contents during processing.';
+
+  @override
+  String get reportDate => 'Report date';
+
+  @override
+  String get reportDateHelper => 'The date the test was performed or issued.';
+
+  @override
+  String get selectDate => 'Select date';
+
+  @override
+  String get reportName => 'Report name';
+
+  @override
+  String get reportNameHint => 'e.g. Annual Lab Report';
+
+  @override
+  String get changeFile => 'Change file';
+
+  @override
+  String get removeFile => 'Remove file';
+
+  @override
+  String get reportUploadPrivacyNote =>
+      'Your report is securely processed to extract supported health information.';
+
+  @override
+  String get reportUploadedSuccessfully => 'Report uploaded successfully.';
+
+  @override
+  String get processingHasStarted => 'Processing has started.';
+
+  @override
+  String get reportUploadedSuccessfullyProcessingStarted =>
+      'Report uploaded successfully. Processing has started.';
+
+  @override
+  String get unableToUploadReport => 'Unable to upload report.';
+
+  @override
+  String get unableToUploadReportTryAgain =>
+      'Unable to upload report. Try again.';
+
+  @override
+  String get pleaseSelectSupportedFile => 'Please select a supported file.';
+
+  @override
+  String get pleaseSelectPdfJpgJpegPngFile =>
+      'Please select a PDF, JPG, JPEG, or PNG file.';
+
+  @override
+  String get pleaseSelectReportType => 'Please select a report type.';
+
+  @override
+  String get pleaseSelectReportDate => 'Please select a report date.';
+
+  @override
+  String get futureDatesNotAllowed => 'Future dates are not allowed.';
+
+  @override
+  String get fileTooLarge => 'The selected file is too large.';
 
   @override
   String get unableToLoadReports => 'Unable to load reports.';
