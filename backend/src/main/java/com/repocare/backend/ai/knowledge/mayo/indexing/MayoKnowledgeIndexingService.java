@@ -10,6 +10,7 @@ import com.repocare.backend.ai.knowledge.mayo.persistence.MayoKnowledgeChunkDocu
 import com.repocare.backend.ai.knowledge.mayo.persistence.MayoVectorKnowledgeRepository;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 
@@ -22,6 +23,7 @@ public class MayoKnowledgeIndexingService {
     private final MayoEmbeddingInputFormatter formatter;
     private final MayoKnowledgeChunkDocumentMapper mapper;
 
+    @Autowired
     public MayoKnowledgeIndexingService(
             EmbeddingProvider embeddingProvider,
             MayoVectorKnowledgeRepository repository
