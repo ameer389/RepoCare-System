@@ -82,7 +82,6 @@ public class HybridRetrievalManager implements RetrievalManager {
         if (request == null) {
             throw new IllegalArgumentException("Retrieval request is required.");
         }
-        validateHint(request);
         String question = request.question().toLowerCase(Locale.ROOT).replaceAll("\\s+", " ").strip();
         String personalHint = GENERAL.equals(request.contextType()) ? null : request.contextType();
         boolean healthTopic = HEALTH_TOPIC.matcher(question).find()
@@ -107,27 +106,6 @@ public class HybridRetrievalManager implements RetrievalManager {
                 ? (mayo ? RetrievalMode.HYBRID : RetrievalMode.PERSONAL_ONLY)
                 : (mayo ? RetrievalMode.MAYO_ONLY : RetrievalMode.NONE);
         return new RetrievalResult(mode, personalContexts, mayoKnowledge);
-    }
-
-    private void validateHint(RetrievalRequest request) {
-        if (request.contextType() == null) {
-            return;
-        }
-        switch (request.contextType()) {
-            case MEDICAL_REPORT, REPORT_INSIGHT -> {
-                if (request.contextId() == null) {
-                    throw new IllegalArgumentException(request.contextType() + " requires a nonblank reportId contextId.");
-                }
-            }
-            case SENSOR_READING -> {
-                if (request.contextId() != null) {
-                    throw new IllegalArgumentException(
-                            "SENSOR_READING contextId is unsupported and ambiguous; only latest readings are supported.");
-                }
-            }
-            case HEALTH_SUMMARY, HEALTH_ALERT, MEAL_ANALYSIS, DEVICE, PROFILE, GENERAL -> { }
-            default -> throw new IllegalArgumentException("Unknown contextType: " + request.contextType());
-        }
     }
 
     // One minimized source per request. Exact report/insight IDs can only come from validated hints.

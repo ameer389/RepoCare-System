@@ -3,6 +3,7 @@ package com.repocare.backend.ai.retrieval;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.repocare.backend.aichat.AiChatValidationException;
 import com.repocare.backend.security.AuthenticatedFirebasePrincipal;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -54,5 +55,20 @@ class RetrievalRequestTests {
 
         assertThat(request.contextType()).isEqualTo("MEDICAL_REPORT");
         assertThat(request.contextId()).isEqualTo("rep-1");
+    }
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.CsvSource({
+            ",orphan", "MEDICAL_REPORT,", "REPORT_INSIGHT,", "SENSOR_READING,sensor-id",
+            "medical_report,rep-1", "UNKNOWN,", "MAYO,"})
+    void validatesHintsDuringConstruction(String type, String id) {
+        assertThatThrownBy(() -> new RetrievalRequest(PRINCIPAL, "Hello", type, id))
+                .isInstanceOf(AiChatValidationException.class);
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {
+            "HEALTH_SUMMARY", "HEALTH_ALERT", "MEAL_ANALYSIS", "DEVICE", "PROFILE", "GENERAL"})
+    void preservesExistingOptionalIdSemantics(String type) {
+        assertThat(new RetrievalRequest(PRINCIPAL, "Hello", type, "id").contextId()).isEqualTo("id");
     }
 }

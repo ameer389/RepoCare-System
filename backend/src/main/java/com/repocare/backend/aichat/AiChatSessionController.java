@@ -3,6 +3,8 @@ package com.repocare.backend.aichat;
 import com.repocare.backend.aichat.dto.ChatSessionResponse;
 import com.repocare.backend.aichat.dto.CreateChatSessionRequest;
 import com.repocare.backend.aichat.dto.GetChatSessionsResponse;
+import com.repocare.backend.aichat.dto.SendChatMessageRequest;
+import com.repocare.backend.aichat.dto.SendChatMessageResponse;
 import com.repocare.backend.common.response.ApiResponse;
 import com.repocare.backend.security.AuthenticatedFirebasePrincipal;
 import jakarta.validation.Valid;
@@ -22,9 +24,21 @@ import org.springframework.web.bind.annotation.RestController;
 public class AiChatSessionController {
 
     private final AiChatSessionService aiChatSessionService;
+    private final AiChatMessageService aiChatMessageService;
 
-    public AiChatSessionController(AiChatSessionService aiChatSessionService) {
+    public AiChatSessionController(AiChatSessionService aiChatSessionService, AiChatMessageService aiChatMessageService) {
         this.aiChatSessionService = aiChatSessionService;
+        this.aiChatMessageService = aiChatMessageService;
+    }
+
+    @PostMapping("/{sessionId}/messages")
+    ResponseEntity<ApiResponse<SendChatMessageResponse>> sendMessage(
+            @AuthenticationPrincipal AuthenticatedFirebasePrincipal principal,
+            @PathVariable String sessionId,
+            @Valid @RequestBody SendChatMessageRequest request
+    ) {
+        return ResponseEntity.ok(ApiResponse.success("Assistant response generated successfully.",
+                aiChatMessageService.sendMessage(principal, sessionId, request)));
     }
 
     @PostMapping

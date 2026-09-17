@@ -13,6 +13,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.google.cloud.firestore.Firestore;
+import com.repocare.backend.ai.AiProvider;
+import com.repocare.backend.ai.AiProviderException;
+import com.repocare.backend.ai.embedding.EmbeddingProviderException;
+import com.repocare.backend.ai.retrieval.RetrievalManager;
+import com.repocare.backend.ai.retrieval.RetrievalMode;
+import com.repocare.backend.ai.retrieval.RetrievalResult;
+import com.repocare.backend.firebase.document.ChatMessageDocument;
 import com.repocare.backend.firebase.document.ChatSessionDocument;
 import com.repocare.backend.firebase.repository.ChatSessionRepository;
 import com.repocare.backend.security.AuthenticatedFirebasePrincipal;
@@ -38,6 +45,12 @@ class AiChatSessionControllerIntegrationTests {
 
     @Autowired
     private MockMvc mockMvc;
+
+    @MockitoBean
+    private AiProvider aiProvider;
+
+    @MockitoBean
+    private RetrievalManager retrievalManager;
 
     @MockitoBean
     private FirebaseTokenVerifier tokenVerifier;
@@ -226,5 +239,121 @@ class AiChatSessionControllerIntegrationTests {
                 Instant.parse(updatedAt),
                 List.of(),
                 List.of());
+    }
+    @Test
+    void sendMessageAuthenticatedSuccessHasOnlyPublicEnvelopeFields() throws Exception {
+        prepareMessageSuccess();
+        mockMvc.perform(postMessage("{\"content\":\"  Hello  \"}").header("Authorization", "Bearer valid-token"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.message").value("Assistant response generated successfully."))
+                .andExpect(jsonPath("$.data.userMessage.content").value("Hello"))
+                .andExpect(jsonPath("$.data.userMessage.role").value("USER"))
+                .andExpect(jsonPath("$.data.userMessage.messageId").exists())
+                .andExpect(jsonPath("$.data.userMessage.contextReferences").isEmpty())
+                .andExpect(jsonPath("$.data.assistantMessage.content").value("Hello from the assistant."))
+                .andExpect(jsonPath("$.data.assistantMessage.role").value("ASSISTANT"))
+                .andExpect(jsonPath("$.data.assistantMessage.createdAt").exists())
+                .andExpect(jsonPath("$.data.assistantMessage.contextReferences").isEmpty())
+                .andExpect(jsonPath("$.data.session.sessionId").value("session-1"))
+                .andExpect(jsonPath("$.data.session.title").value("Persisted title"))
+                .andExpect(jsonPath("$.data.session.updatedAt").exists())
+                .andExpect(jsonPath("$.data.session.uid").doesNotExist())
+                .andExpect(jsonPath("$.data.session.firestoreDocumentId").doesNotExist())
+                .andExpect(jsonPath("$.data.assistantMessage.provider").doesNotExist())
+                .andExpect(jsonPath("$.data.assistantMessage.retrievalQuestion").doesNotExist())
+                .andExpect(jsonPath("$.errors", nullValue()));
+    }
+
+    @Test
+    void sendMessageRequiresFirebaseAuthentication() throws Exception {
+        mockMvc.perform(postMessage("{\"content\":\"Hello\"}"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.message").value("Authentication required."));
+        org.mockito.Mockito.verifyNoInteractions(aiProvider, retrievalManager, chatSessionRepository);
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {
+            "{\"content\":\" \"}", "{\"content\":null}",
+            "{\"content\":\"Hello\",\"contextType\":\"medical_report\",\"contextId\":\"rep\"}",
+            "{\"content\":\"Hello\",\"contextId\":\"rep\"}",
+            "{\"content\":\"Hello\",\"contextType\":\"SENSOR_READING\",\"contextId\":\"sensor\"}",
+            "{\"content\":\"Hello\",\"contextType\":\"MEDICAL_REPORT\"}"})
+    void sendMessageInvalidInputReturns422(String body) throws Exception {
+        authenticateMessage();
+        mockMvc.perform(postMessage(body).header("Authorization", "Bearer valid-token"))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.message").value("Validation failed."))
+                .andExpect(jsonPath("$.errors[0].field").exists())
+                .andExpect(jsonPath("$.errors[0].message").exists());
+        org.mockito.Mockito.verifyNoInteractions(chatSessionRepository, aiProvider, retrievalManager);
+    }
+
+    @Test
+    void sendMessageOverlongContentReturns422() throws Exception {
+        authenticateMessage();
+        mockMvc.perform(postMessage("{\"content\":\"" + "a".repeat(4001) + "\"}")
+                        .header("Authorization", "Bearer valid-token"))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.errors[0].field").value("content"));
+    }
+
+    @Test
+    void sendMessageMissingOrUnownedReturns404() throws Exception {
+        authenticateMessage();
+        when(chatSessionRepository.findByUidAndSessionId("uid-123", "session-1")).thenReturn(Optional.empty());
+        mockMvc.perform(postMessage("{\"content\":\"Hello\"}").header("Authorization", "Bearer valid-token"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.message").value("Chat session not found."));
+        org.mockito.Mockito.verifyNoInteractions(aiProvider, retrievalManager);
+    }
+
+    @Test
+    void providerFailureReturnsSanitized500() throws Exception {
+        prepareMessageSuccess();
+        when(aiProvider.generateText(any(), any())).thenThrow(new AiProviderException(
+                AiProviderException.Reason.AUTHENTICATION, "Claude Anthropic private upstream body"));
+        mockMvc.perform(postMessage("{\"content\":\"Hello\"}").header("Authorization", "Bearer valid-token"))
+                .andExpect(status().isInternalServerError())
+                .andExpect(jsonPath("$.message").value("Unable to generate a response. Please try again later."))
+                .andExpect(jsonPath("$.data", nullValue())).andExpect(jsonPath("$.errors", nullValue()));
+        verify(chatSessionRepository, never()).appendExchange(any(), any(), any(), any());
+    }
+
+    @Test
+    void embeddingFailureReturnsSanitized500() throws Exception {
+        prepareMessageSuccess();
+        when(retrievalManager.retrieve(any())).thenThrow(new EmbeddingProviderException(
+                EmbeddingProviderException.Reason.AUTHENTICATION, "Gemini private upstream body"));
+        mockMvc.perform(postMessage("{\"content\":\"Hello\"}").header("Authorization", "Bearer valid-token"))
+                .andExpect(status().isInternalServerError())
+                .andExpect(jsonPath("$.message").value("Unable to generate a response. Please try again later."));
+        verify(chatSessionRepository, never()).appendExchange(any(), any(), any(), any());
+        org.mockito.Mockito.verifyNoInteractions(aiProvider);
+    }
+
+    private void authenticateMessage() {
+        when(tokenVerifier.verify("valid-token"))
+                .thenReturn(new AuthenticatedFirebasePrincipal("uid-123", "user@example.com", "User", true));
+    }
+
+    private void prepareMessageSuccess() {
+        authenticateMessage();
+        when(chatSessionRepository.findByUidAndSessionId("uid-123", "session-1"))
+                .thenReturn(Optional.of(session("session-1", "2026-07-04T12:30:00Z")));
+        when(retrievalManager.retrieve(any())).thenReturn(new RetrievalResult(
+                RetrievalMode.NONE, List.of(), List.of()));
+        when(aiProvider.generateText(any(), any())).thenReturn("Hello from the assistant.");
+        when(chatSessionRepository.appendExchange(any(), any(), any(), any())).thenAnswer(call -> {
+            ChatMessageDocument user = call.getArgument(2);
+            ChatMessageDocument assistant = call.getArgument(3);
+            return new ChatSessionDocument("internal-document-id", "uid-123", "session-1", "Persisted title",
+                    Instant.EPOCH, assistant.createdAt(), List.of(user, assistant), assistant.contextReferences());
+        });
+    }
+
+    private MockHttpServletRequestBuilder postMessage(String body) {
+        return post("/api/v1/ai-chat/sessions/session-1/messages").contentType(MediaType.APPLICATION_JSON).content(body);
     }
 }

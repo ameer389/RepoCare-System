@@ -23,6 +23,7 @@ import com.repocare.backend.ai.embedding.QueryEmbeddingInputFormatter;
 import com.repocare.backend.ai.knowledge.mayo.MayoSourceDocument;
 import com.repocare.backend.ai.knowledge.mayo.persistence.MayoKnowledgeSearchResult;
 import com.repocare.backend.ai.knowledge.mayo.persistence.MayoVectorKnowledgeRepository;
+import com.repocare.backend.aichat.AiChatValidationException;
 import com.repocare.backend.common.exception.ResourceNotFoundException;
 import com.repocare.backend.firebase.FirestorePersistenceException;
 import com.repocare.backend.security.AuthenticatedFirebasePrincipal;
@@ -170,7 +171,7 @@ class HybridRetrievalManagerTests {
     })
     void exactReportTypesRequireNonblankReportId(String type, String id) {
         assertThatThrownBy(() -> manager.retrieve(request("Hello", type, id)))
-                .isInstanceOf(IllegalArgumentException.class)
+                .isInstanceOf(AiChatValidationException.class)
                 .hasMessageContaining(type).hasMessageContaining("reportId");
         verifyNoInteractions(personal, formatter, embedding, repository);
     }
@@ -212,7 +213,7 @@ class HybridRetrievalManagerTests {
     void sensorHintIdIsRejectedWithoutGuessingItsMeaning(String id) {
         assertThatThrownBy(() -> manager.retrieve(request(
                 "What is my latest sensor reading?", "SENSOR_READING", id)))
-                .isInstanceOf(IllegalArgumentException.class)
+                .isInstanceOf(AiChatValidationException.class)
                 .hasMessageContaining("SENSOR_READING contextId").hasMessageContaining("ambiguous");
         verifyNoInteractions(personal, formatter, embedding, repository);
     }
@@ -281,7 +282,7 @@ class HybridRetrievalManagerTests {
     @ValueSource(strings = {"UNKNOWN", "MAYO", "medical_report"})
     void unknownOrNonPublicContextTypeFailsWithoutRetrieval(String type) {
         assertThatThrownBy(() -> manager.retrieve(request("What is ALT?", type, null)))
-                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("Unknown contextType");
+                .isInstanceOf(AiChatValidationException.class).hasMessageContaining("Unknown contextType");
         verifyNoInteractions(personal, formatter, embedding, repository);
     }
 
@@ -290,7 +291,7 @@ class HybridRetrievalManagerTests {
     @ValueSource(strings = {"   "})
     void orphanContextIdFailsWithoutRetrieval(String type) {
         assertThatThrownBy(() -> manager.retrieve(request("What is ALT?", type, "rep-1")))
-                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("contextType is required");
+                .isInstanceOf(AiChatValidationException.class).hasMessageContaining("contextType is required");
         verifyNoInteractions(personal, formatter, embedding, repository);
     }
 

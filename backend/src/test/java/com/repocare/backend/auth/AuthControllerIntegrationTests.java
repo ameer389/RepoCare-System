@@ -14,6 +14,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.google.cloud.firestore.Firestore;
+import com.repocare.backend.ai.AiProvider;
+import com.repocare.backend.ai.retrieval.RetrievalManager;
 import com.repocare.backend.firebase.document.HealthProfileDocument;
 import com.repocare.backend.firebase.document.UserDocument;
 import com.repocare.backend.firebase.repository.RegistrationCompletionRepository;
@@ -41,6 +43,12 @@ class AuthControllerIntegrationTests {
 
     @Autowired
     private MockMvc mockMvc;
+
+    @MockitoBean
+    private AiProvider aiProvider;
+
+    @MockitoBean
+    private RetrievalManager retrievalManager;
 
     @MockitoBean
     private FirebaseTokenVerifier tokenVerifier;
