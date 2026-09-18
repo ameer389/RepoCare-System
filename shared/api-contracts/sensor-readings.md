@@ -1,17 +1,24 @@
 # Sensor Readings API Contract
 
+## Implementation status
+
+- `GET /api/v1/sensor-readings` and `/latest`: `IMPLEMENTED` read endpoints.
+- `POST /api/v1/sensor-readings`: `CONTRACTED / NOT YET IMPLEMENTED`.
+- Validation, normalization, quality thresholds, and processed daily aggregation: implementation-time Sensor Readings work.
+
 ## Overview
 
 The Sensor Readings module allows Flutter to retrieve latest readings and simple reading history for the authenticated user.
 
-Sensor readings may come from Raspberry Pi gateway ingestion, Flutter BLE, external API sources, or manual test data.
+Sensor readings primarily come from the RepoCare Band through Flutter BLE. Optional gateway, external API, and manual test sources remain compatible.
 
 The primary prototype path is:
 
 ```text
-Sensor / Device Source
-    -> Raspberry Pi / Gateway
-    -> Backend Hardware Ingestion API
+RepoCare Band / sensor
+    -> BLE
+    -> Flutter
+    -> Authenticated Sensor Readings API
     -> Backend Validation And Normalization
     -> Firestore sensorReadings
     -> Flutter Display
@@ -82,7 +89,8 @@ Allowed values:
 |-------------|-------------|
 | heartRate | Heart rate reading. |
 | spo2 | Oxygen saturation reading. |
-| stressLevel | Stress-related reading derived from GSR or related signal. |
+| bodyTemperature | Wrist body/skin temperature reading. |
+| stressLevel | Optional/future stress-related reading when suitable hardware exists. |
 | glucose | Glucose reading from optional external API source. |
 
 ---
@@ -95,6 +103,7 @@ Expected units:
 |-------------|-------------|
 | heartRate | bpm |
 | spo2 | percent |
+| bodyTemperature | celsius |
 | stressLevel | score |
 | glucose | mg/dL |
 
@@ -116,6 +125,8 @@ Allowed values:
 Flutter must not assign reading quality.
 
 The backend owns quality evaluation.
+
+`INVALID` readings must not be used as valid evidence by Health Summary, Trends, Health Alerts, or AI context.
 
 ---
 
@@ -347,13 +358,11 @@ shared/dto-specs/Sensor-Readings/GetSensorReadingsResponse.md
 
 Submits a reading from Flutter BLE or manual prototype testing.
 
-This endpoint is secondary.
-
-The primary prototype hardware path remains Raspberry Pi / Gateway through the hardware ingestion contract.
+This endpoint is the contracted primary submission boundary for the RepoCare Band BLE flow.
 
 Flutter should use this endpoint only when the reading comes from a supported Flutter BLE flow or approved manual test flow.
 
-Gateway devices should use:
+Optional gateway devices use:
 
 ```text
 POST /api/v1/hardware/readings

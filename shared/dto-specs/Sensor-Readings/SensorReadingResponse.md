@@ -44,6 +44,7 @@ Possible values:
 
 - heartRate
 - spo2
+- bodyTemperature
 - stressLevel
 - glucose
 
@@ -143,5 +144,6 @@ Possible values:
 - Flutter must not generate alerts from this DTO.
 - Flutter must not perform clinical interpretation.
 - Backend owns reading validation, normalization, quality evaluation, and ownership checks.
+- `INVALID` readings must not be used as valid Health Summary, Trends, Health Alert, or AI evidence.
 - Reading values are informational and non-clinical.
 - Glucose readings must not be used for insulin decisions inside RepoCare.

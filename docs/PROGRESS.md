@@ -1,128 +1,77 @@
-# RepoCare Current Project State Dashboard
+# RepoCare Current Project State
 
-Last Updated: 2026-09-14
+Last updated: 2026-09-19
 
-Current Main Checkpoint: Medical Reports v1 is functionally closed and has passed development, baseline-regression, and final real-world holdout validation.
+This is a status dashboard, not a contract. `shared/` remains the cross-team source of truth.
 
-Current Phase: Medical Reports v1 final pre-commit audit and integration handoff.
+## Team activity
 
-This document is not a changelog, commit history, daily journal, or source of truth for contracts.
+| Team / area | Current state | Safety note |
+| --- | --- | --- |
+| Backend / Medical Reports | `IMPLEMENTED / LOCKED` on `main` | Preserve accepted v1 behavior. |
+| Flutter / Auth, Profile, Dashboard | Active implementation exists on `main` | Preserve current public Auth/Profile/Health Summary shapes; track model drift separately. |
+| AI Chat / RAG | Active work exists on `origin/feature/ai-provider-foundation` | AI-owned implementation requires coordinated integration; do not copy or redesign it from main. |
+| Hardware | Purchased RepoCare Band components and BLE path are documented; ingestion implementation is not present | BLE through Flutter is primary; gateway remains optional/future. |
+| Trends | `CONTRACTED / NOT YET IMPLEMENTED` | Shared contract is ready for implementation using processed source data. |
 
-Contract sources of truth remain:
+## Feature matrix
 
-- `shared/domain/`
-- `shared/api-contracts/`
-- `shared/dto-specs/`
+| Feature | Status | Current meaning |
+| --- | --- | --- |
+| Authentication | `IMPLEMENTED` | Firebase Auth token flow plus backend `/auth/me` and `/complete-registration`. |
+| Profile | `IMPLEMENTED` | `GET` and `PUT /api/v1/profile`; `/profile/summary` is future/not implemented. |
+| Medical Reports | `IMPLEMENTED / LOCKED` | PDF/image upload, PDFBox native extraction first, Google Document AI fallback, accepted panels/lifecycle/comparator semantics. |
+| Report Insights | `READ API IMPLEMENTED`; generation incomplete | Existing read shape is retained; target removal of `riskLevel` needs coordinated code migration. |
+| Health Summary | `READ API IMPLEMENTED`; aggregation/history incomplete | Public dashboard response exists. Comparator propagation and bounded daily score history remain implementation work. |
+| Health Alerts | `READ API IMPLEMENTED`; status mutation/generation incomplete | Contract defines READ/DISMISSED mutation, reason codes, source boundaries, and simple future deduplication. |
+| Devices | `READ API IMPLEMENTED`; registration/unlink incomplete | RepoCare Band over Flutter BLE is the primary prototype boundary. |
+| Sensor Readings | `READ API IMPLEMENTED`; submission/normalization/daily processing incomplete | Backend owns quality and processed downstream data. |
+| Hardware gateway ingestion | `FUTURE / OPTIONAL` | Contract retained as an alternative; it is not the primary prototype path. |
+| AI Chat / RAG | `ACTIVE FEATURE BRANCH / NOT ON MAIN` | Provider, retrieval, and session work is AI-team owned. Comparator propagation is a known coordination item. |
+| Meal Analysis | `PROVISIONAL / NOT YET IMPLEMENTED` | Backend boundary is defined; provider/model/workflow details remain AI-team pending. |
+| Trends | `CONTRACTED / NOT YET IMPLEMENTED` | Deterministic, non-AI, read-only computed feature; no Trends collection. |
 
-Update this dashboard only when there is a meaningful change in feature state, team state, integration checkpoint, or significant blocker.
+## Medical Reports v1 acceptance
 
----
+Medical Reports v1 is closed. Preserve:
 
-# Team Status
+- PDFBox native extraction first for PDFs;
+- Google Document AI OCR for images/fallback;
+- CBC, LFT, KFT, LIPID_PROFILE, and BLOOD_GLUCOSE;
+- `MIXED` as an upload expectation only;
+- backend `detectedReportTypes` truth;
+- PROCESSING / COMPLETED / UNSUPPORTED / FAILED lifecycle;
+- no derived biomarkers;
+- `valueComparator` values EQ/LT/LTE/GT/GTE without flattening bounded results.
 
-| Team | Current Status | Completed | Current Work | Next | Blocker |
-|------|----------------|-----------|--------------|------|---------|
-| Backend | Medical Reports v1 functionally closed | Backend foundation; authenticated Medical Reports lifecycle; native PDF and OCR extraction; structured biomarker processing; all supported v1 panels; final live acceptance | Final pre-commit audit and integration handoff | Integrate after reviewing remote divergence | No Medical Reports v1 functional blocker |
-| Flutter | Implementation progress not documented in current repository evidence | Firebase Authentication client responsibility and backend API boundaries are documented | Use backend APIs for application data and Firebase Authentication for token retrieval | Integrate with Shared Dev Backend URL after verification where appropriate | Detailed current Flutter implementation state is not documented here |
-| AI | Ownership boundaries documented/prepared; implementation not started in repository evidence | AI architecture boundaries and backend-controlled context rules documented | Prepare to implement AI infrastructure and intelligence behind backend boundaries | Begin AI work only when a feature requires approved AI integration | No AI provider, RAG, retrieval, or AI Chat implementation exists yet |
-| Hardware | Implementation progress not documented in current repository evidence | Hardware ownership boundaries and ingestion expectations are documented | Follow backend ingestion boundaries; no direct Firestore writes | Implement hardware ingestion only when that feature starts | Detailed current Hardware implementation state is not documented here |
-| QA / Integration | Shared Dev Backend baseline verified | Contract, authentication, ownership, and boundary validation responsibilities are documented; deployed health check and protected API behavior verified | Use the Shared Dev Backend for integration validation | Continue validating feature behavior as real features are implemented | No current shared backend availability blocker documented |
+## Current integration boundaries
 
----
+- Flutter uses Firebase Authentication for an ID token and backend APIs for application data.
+- Flutter does not read Firestore or Firebase Storage directly.
+- Backend verifies Firebase ID tokens and owns business rules, persistence, validation, normalization, and orchestration.
+- AI receives only processed backend-approved context.
+- Hardware data ultimately enters backend-owned application data flow.
+- The shared development backend is deployed on Render from `main`; deployment details are in `docs/DEPLOYMENT.md`.
 
-# Feature Matrix
+## Confirmed implementation backlog
 
-`READ API READY` means authenticated read endpoints and DTO mapping exist against deterministic seeded Firebase Dev data. It does not mean the full feature workflow, write flow, processing pipeline, or final business behavior is finished.
+- Add `valueComparator` to backend Health Summary persistence/response mapping.
+- Preserve nullable Health Summary, Alert, Device, and Sensor fields in Flutter instead of flattening them to empty strings.
+- Update Flutter dashboard fixtures whose status, comparator, quality, or LocalDate examples drift from shared contracts.
+- Coordinate AI personal-context propagation of Medical Report and Health Summary `valueComparator`.
+- Coordinate removal of Report Insight `riskLevel` across backend, Flutter, Firestore compatibility, and AI consumers.
+- Enforce Report Insight eligibility for `COMPLETED` reports and restrict `abnormalFindings` to accepted `LOW`/`HIGH` Medical Report flags; the current read service maps stored data without these checks.
+- Implement Health Alert reason codes, status mutation, and generation rules without inventing medical thresholds.
+- Implement Sensor Reading submission/validation/normalization and processed daily points.
+- Implement bounded Health Score daily history inside the existing Health Summary model/document.
 
-| Feature | Status | Current Meaning | Next |
-|---------|--------|-----------------|------|
-| Authentication | DONE | Firebase ID Token authentication and current-user API foundation are implemented and verified. | Continue protecting feature APIs through existing backend security rules. |
-| Profile | DONE | Profile persistence and API foundation are implemented and verified. | Reuse profile ownership checks in later features. |
-| Medical Reports | DONE | Upload, storage, asynchronous processing, native PDF extraction, Document AI OCR, panel detection, parsing, validation, schema completion, and persistence are implemented and accepted for CBC, LFT, KFT, LIPID_PROFILE, and BLOOD_GLUCOSE. | Preserve the locked v1 behavior during integration. |
-| Report Insights | READ API READY | Thin read endpoint exists for seeded report insight data, but AI explanation generation and feature workflow are not implemented yet. | Implement after Medical Reports produces approved structured outputs. |
-| Health Summary | READ API READY | Thin read endpoint exists for seeded summary data, but final generation/update workflow is not implemented yet. | Finalize when feature workflow requirements are known. |
-| Health Alerts | READ API READY | Thin read endpoint exists for seeded alert data, but final alert generation/status workflow is not implemented yet. | Finalize when feature workflow requirements are known. |
-| Meal Analysis | NOT STARTED | No current implementation evidence for the real Meal Analysis workflow. | Start when this feature is prioritized and contracts are reviewed. |
-| Devices | READ API READY | Thin read endpoints exist for seeded device data, but device registration and management workflow are not implemented yet. | Finalize when Devices feature implementation starts. |
-| Sensor Readings | READ API READY | Thin read endpoints exist for seeded sensor reading data, but final ingestion, normalization, and latest-reading semantics are not implemented yet. | Confirm `sensor-readings/latest` semantics during Sensor Readings implementation. |
-| Hardware Ingestion | NOT STARTED | No current implementation evidence for gateway ingestion workflow. | Start only through backend ingestion boundaries. |
-| AI Chat | NOT STARTED | No current implementation evidence for chat sessions, AI provider integration, retrieval, or persistence. | Start after AI backend boundaries and feature contract are deliberately activated. |
-| Trends | NOT STARTED | Shared contracts exist, but no current backend controller or feature workflow evidence is documented. | Start when trend aggregation and explanation requirements are approved. |
+## Deferred implementation details
 
----
-
-# Medical Reports V1 Final Acceptance
-
-Medical Reports v1 is functionally closed with the following verified results:
-
-- 12/12 development fixtures passed.
-- 30/30 final baseline regressions passed.
-- The final `Saudi-real-world2` holdout passed.
-- The final holdout detected CBC, KFT, LIPID_PROFILE, and BLOOD_GLUCOSE and returned 32 safe, explicitly reported supported measurements.
-- The full backend Maven suite passed 606/606 tests.
-
-The supported detected panels remain CBC, LFT, KFT, LIPID_PROFILE, and BLOOD_GLUCOSE. `MIXED` remains an upload expectation only and is never emitted as a detected panel.
-
-The canonical v1 schema and locked safety rules are recorded in `shared/domain/medical-reports.md`.
-
----
-
-# Current Integration Notes
-
-- Flutter must use backend APIs for application data.
-- Flutter uses Firebase Authentication directly only for authentication and Firebase ID Token retrieval.
-- The backend verifies Firebase ID Tokens with Firebase Admin SDK.
-- Firebase Dev currently contains deterministic seeded health data used by Thin Read APIs.
-- The nine Thin Read endpoints have already been manually verified against Firebase Dev.
-- The Shared Dev Backend is deployed on Render as `repocare-dev-backend`.
-- Shared Dev Backend URL: `https://repocare-dev-backend.onrender.com`.
-- Render service configuration: branch `main`, Docker runtime, Frankfurt region, health check `/actuator/health`.
-- Render Auto Deploy is enabled on commits to `main`.
-- The first Render deployment succeeded.
-- `/actuator/health` was verified `UP`.
-- Protected `/api/v1/auth/me` was verified to return `401` without a token and success with a real Firebase ID Token.
-- `/api/v1/health-summary` was verified successfully against real Firebase Dev Firestore data.
-- Backend and AI developers work locally first.
-- Flutter and QA do not receive Firebase Admin credentials.
-- AI uses processed backend-approved context.
-- Hardware uses backend ingestion boundaries and does not write Firestore directly.
-
----
-
-# Deferred Technical Work
-
-## Firestore Composite Indexes
-
-Current Thin Read APIs use UID-scoped Firestore queries and temporary Java-side sorting/filtering.
-
-Final Firestore queries and composite indexes will be reviewed per feature once final query requirements are known.
-
-## `sensor-readings/latest` Semantics
-
-Confirm and finalize latest-reading semantics during the Sensor Readings feature implementation.
-
-## CORS
-
-CORS is not currently required for native Flutter Android development.
-
-Review CORS if Flutter Web or another browser-based client becomes part of the actual integration scope.
-
-## Firebase Storage Feature Integration
-
-Firebase Storage feature integration is deferred until a feature such as Medical Reports or Meal Analysis actually requires it.
-
-This is not a blocker for the current Thin Read APIs.
-
----
-
-# Known Contract Consistency Note
-
-The Medical Reports upload endpoint inconsistency has been resolved in documentation.
-
-The synchronized contract is:
-
-```text
-POST /api/v1/reports
-```
-
-Production upload implementation should follow `shared/api-contracts/medical-reports.md`.
+- Health Score formula.
+- Sensor validation thresholds and daily aggregation method.
+- Trend tolerance registry or evidence research beyond the conservative fallback.
+- Final Alert reason-code/rule catalog and internal simple dedup key.
+- Meal Analysis provider/model/workflow.
+- Gateway authentication/ingestion implementation.
+- Haptic command or alert-to-band vibration behavior.
+- Firestore indexes until final query patterns require them.

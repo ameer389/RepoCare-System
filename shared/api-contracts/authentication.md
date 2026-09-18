@@ -93,7 +93,8 @@ Response
     "displayName": "...",
     "profileCompleted": true
   },
-  "errors": null
+  "errors": null,
+  "timestamp": "2026-09-19T09:00:00Z"
 }
 ```
 
@@ -122,7 +123,7 @@ Authorization: Bearer <Firebase ID Token>
 See:
 
 ```
-shared/dto-specs/CompleteRegistrationRequest.md
+shared/dto-specs/authentication/CompleteRegistrationRequest.md
 ```
 
 ### Success Response
@@ -142,8 +143,15 @@ Example
   "data": {
     "profileCompleted": true
   },
-  "errors": null
+  "errors": null,
+  "timestamp": "2026-09-19T09:00:00Z"
 }
+```
+
+Response DTO:
+
+```text
+shared/dto-specs/authentication/CompleteRegistrationResponse.md
 ```
 
 ---

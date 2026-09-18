@@ -270,7 +270,10 @@ The AI Team also owns AI-specific intelligence used by features:
 - AI Chat intelligence
 - AI-generated report explanations / report insight intelligence
 - Meal AI
-- Trend explanations when needed
+
+Trends v1 is not AI-owned. Backend Trends generates deterministic `TrendSummary` output.
+
+When AI personal context consumes Medical Report or Health Summary biomarkers, the AI team must preserve `valueComparator`; implementation changes require coordination with the AI feature branch.
 
 The AI Team may choose:
 
@@ -316,14 +319,11 @@ shared/domain/ai-chat.md
 shared/api-contracts/ai-chat.md
 shared/api-contracts/report-insights.md
 shared/api-contracts/meal-analysis.md
-shared/domain/trends.md
-shared/api-contracts/trends.md
 shared/domain/medical-reports.md
 shared/domain/health-summary.md
 shared/dto-specs/AI-Chat/
 shared/dto-specs/Report-Insights/
 shared/dto-specs/Meal-Analysis/
-shared/dto-specs/Trends/
 ```
 
 ---
@@ -421,9 +421,10 @@ OCR / Report Processing does not own:
 The Hardware Team owns:
 
 - `hardware/`
+- RepoCare Band documentation (XIAO nRF52840 Sense, MAX30102, AS6221, and haptic components)
 - Sensor concepts
 - BLE notes
-- Raspberry Pi / Gateway integration notes
+- Optional Raspberry Pi / Gateway integration notes
 - Sensor payload structure
 - Hardware reading metadata
 - Sync batch behavior
@@ -439,9 +440,8 @@ Hardware Team works with:
 
 - Devices
 - Sensor Readings
-- Hardware Ingestion
-- Gateway authentication concepts
-- Optional Flutter BLE flow
+- Primary Flutter BLE flow
+- Optional/future Hardware Ingestion and gateway authentication concepts
 - Optional external glucose API source concepts
 
 ---
@@ -552,9 +552,9 @@ QA should verify that:
 | Meal Analysis | Image submit UI + display | Workflow + storage boundary | Meal AI intelligence | No | Yes |
 | Devices | Device UI + API calls | Register + validate + store | No | Device concepts | Yes |
 | Sensor Readings | Display only | Validate + normalize + store + return | Optional context | Sensor payload concepts | Yes |
-| Hardware Ingestion | No | Ingestion API + gateway validation | No | Gateway sends payloads | Yes |
+| Hardware Ingestion | No | Optional future ingestion API + gateway validation | No | Optional gateway sends payloads | Yes |
 | AI Chat | Chat UI + API calls | Chat workflow + final integration | Reusable AI infrastructure + chat intelligence | No | Yes |
-| Trends | Charts + display | Aggregate + direction + API | Trend explanation intelligence when needed | Data source support | Yes |
+| Trends | Charts + display ordering | Aggregate + direction + deterministic TrendSummary + API | No AI dependency in v1 | Processed source support | Yes |
 
 ---
 
@@ -602,5 +602,5 @@ RepoCare teams should work with clear boundaries:
 - Flutter builds the mobile experience.
 - Backend builds APIs, workflows, security, persistence, contracts, validation, and integration boundaries.
 - AI implements AI infrastructure and intelligence inside backend-controlled boundaries.
-- Hardware defines sensor and gateway integration details.
+- Hardware defines RepoCare Band/BLE details and optional gateway integration notes.
 - QA validates contracts, architecture boundaries, and safety rules.

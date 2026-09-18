@@ -1,101 +1,34 @@
 # TrendResponse DTO
 
-## Purpose
+Represents one computed biomarker, sensor, or Health Score trend.
 
-Represents one complete health trend returned to Flutter.
-
-A trend contains metadata, trend direction, and a list of time-based points.
-
-This DTO may represent a biomarker trend, sensor trend, or health score trend.
-
----
-
-# Used By
-
-```text
-GetTrendsResponse
-```
-
----
-
-# Fields
+## Fields
 
 | Field | Type | Nullable | Description |
-|-------|------|----------|-------------|
-| trendId | String | No | Unique trend identifier. |
-| category | String | No | Trend category. |
-| name | String | No | User-facing trend name. |
-| code | String | No | Internal or standard code for the trend item. |
-| unit | String | Yes | Main unit used for the trend. |
-| direction | String | No | Simple trend direction label. |
-| points | List<TrendPointResponse> | No | Time-based values inside the trend. |
+| --- | --- | --- | --- |
+| trendId | String | No | Deterministic computed identifier; not a Firestore document ID. |
+| category | String | No | `BIOMARKER`, `SENSOR`, or `HEALTH_SCORE`. |
+| name | String | No | User-facing name. |
+| code | String | No | Canonical biomarker, reading, or score code. |
+| unit | String | Yes | Main normalized unit. |
+| direction | String | No | `INCREASING`, `DECREASING`, `STABLE`, `FLUCTUATING`, or `UNKNOWN`. |
+| points | List<TrendPointResponse> | No | At least two eligible returned points in ascending date order. |
+| summary | TrendSummaryResponse | No | Exactly one deterministic, non-AI summary for this trend. |
 
----
+## Rules
 
-# Category Values
+- IDs follow stable forms such as `biomarker:LDL`, `sensor:heartRate`, and `health-score:overall`.
+- Two usable points always produce `UNKNOWN` direction.
+- Three or more usable points may produce direction using multi-point behavior and a non-clinical tolerance.
+- Direction is calculated after date filters and the per-trend limit.
+- Backend ordering may be deterministic but must not imply medical priority.
+- `summary` is not a Report Insight and has no severity.
 
-Possible values:
-
-- BIOMARKER
-- SENSOR
-- HEALTH_SCORE
-
----
-
-# Direction Values
-
-Possible values:
-
-- INCREASING
-- DECREASING
-- STABLE
-- FLUCTUATING
-- UNKNOWN
-
----
-
-# Example - Biomarker Trend
+## Example
 
 ```json
 {
-  "trendId": "trend_glucose_reports",
-  "category": "BIOMARKER",
-  "name": "Glucose",
-  "code": "GLUCOSE",
-  "unit": "mg/dL",
-  "direction": "INCREASING",
-  "points": [
-    {
-      "label": "Report 1",
-      "value": 95,
-      "unit": "mg/dL",
-      "recordedAt": "2026-06-01T00:00:00Z",
-      "sourceType": "MEDICAL_REPORT",
-      "sourceId": "rep_001",
-      "flag": "NORMAL",
-      "quality": "VALID"
-    },
-    {
-      "label": "Report 2",
-      "value": 112,
-      "unit": "mg/dL",
-      "recordedAt": "2026-07-01T00:00:00Z",
-      "sourceType": "MEDICAL_REPORT",
-      "sourceId": "rep_002",
-      "flag": "HIGH",
-      "quality": "VALID"
-    }
-  ]
-}
-```
-
----
-
-# Example - Sensor Trend
-
-```json
-{
-  "trendId": "trend_heart_rate",
+  "trendId": "sensor:heartRate",
   "category": "SENSOR",
   "name": "Heart Rate",
   "code": "heartRate",
@@ -103,41 +36,36 @@ Possible values:
   "direction": "STABLE",
   "points": [
     {
-      "label": "Reading 1",
       "value": 78,
       "unit": "bpm",
-      "recordedAt": "2026-07-04T12:00:00Z",
+      "recordedDate": "2026-07-02",
       "sourceType": "SENSOR_READING",
-      "sourceId": "reading_001",
+      "sourceId": "daily_001",
+      "flag": null,
+      "quality": "VALID"
+    },
+    {
+      "value": 79,
+      "unit": "bpm",
+      "recordedDate": "2026-07-03",
+      "sourceType": "SENSOR_READING",
+      "sourceId": "daily_002",
+      "flag": null,
+      "quality": "VALID"
+    },
+    {
+      "value": 78,
+      "unit": "bpm",
+      "recordedDate": "2026-07-04",
+      "sourceType": "SENSOR_READING",
+      "sourceId": "daily_003",
       "flag": null,
       "quality": "VALID"
     }
-  ]
+  ],
+  "summary": {
+    "title": "Heart rate pattern",
+    "message": "The available daily heart rate points are stable within the direction tolerance."
+  }
 }
 ```
-
----
-
-# Example - Empty Health Score Trend
-
-```json
-{
-  "trendId": "trend_health_score",
-  "category": "HEALTH_SCORE",
-  "name": "Health Score",
-  "code": "healthScore",
-  "unit": "score",
-  "direction": "UNKNOWN",
-  "points": []
-}
-```
-
----
-
-# Notes
-
-- `direction` is informational only.
-- `direction` must not be treated as a medical diagnosis.
-- Empty `points` means not enough data is available.
-- Backend generates trend points and direction.
-- Flutter displays this DTO but must not calculate it as the source of truth.

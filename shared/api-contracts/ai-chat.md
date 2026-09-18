@@ -61,6 +61,7 @@ The following rules apply to every AI Chat endpoint:
 - Flutter must never read Firestore directly.
 - Flutter must never expose Firebase Storage paths.
 - AI Chat must use processed context only.
+- Processed Medical Report and Health Summary biomarker context must preserve `valueComparator`; bounded values must not be flattened.
 - AI Chat must not expose raw Firestore documents.
 - AI Chat must not expose raw extracted text by default.
 - AI Chat must not expose raw hardware packets.
@@ -673,6 +674,8 @@ Allowed processed context sources include:
 - Device summaries
 - Health Profile
 - Previous messages in the same chat session
+
+Medical biomarker context must carry `valueComparator` whenever a value is present so the AI cannot mistake a bounded result for an exact result. This is a cross-feature requirement; AI-team implementation remains separately owned.
 
 Forbidden context includes:
 

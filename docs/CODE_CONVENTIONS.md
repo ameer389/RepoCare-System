@@ -225,7 +225,7 @@ features/
   trends/
 ```
 
-Hardware ingestion is not a Flutter feature because it is used by Raspberry Pi / Gateway devices through backend APIs.
+Optional gateway ingestion is not a Flutter feature. The primary RepoCare Band path uses Flutter BLE and authenticated Sensor Readings APIs.
 
 ---
 
@@ -320,18 +320,17 @@ backend/
   src/main/java/com/repocare/backend/
     auth/
     profile/
-    reports/
-    reportinsights/
+    report/
+    insight/
     healthsummary/
-    alerts/
-    meals/
-    devices/
-    sensorreadings/
+    alert/
+    meal/
+    device/
+    sensor/
     hardware/
     aichat/
-    trends/
+    trend/
     ai/
-    ocr/
     firebase/
     common/
 ```
@@ -398,7 +397,7 @@ Owns:
 
 ---
 
-## reportinsights
+## insight
 
 Owns:
 
@@ -422,7 +421,7 @@ Owns:
 
 ---
 
-## alerts
+## alert
 
 Owns:
 
@@ -445,7 +444,7 @@ Owns:
 
 ---
 
-## devices
+## device
 
 Owns:
 
@@ -458,7 +457,7 @@ Owns:
 
 ---
 
-## sensorreadings
+## sensor
 
 Owns:
 
@@ -497,14 +496,14 @@ Owns:
 
 ---
 
-## trends
+## trend
 
 Owns:
 
 - Trend aggregation
 - Trend point generation
 - Trend direction calculation
-- Trend insight generation
+- Deterministic TrendSummary generation
 - Trends API response
 
 ---
@@ -814,7 +813,9 @@ Rules:
 - Flutter must not calculate trends as the source of truth.
 - Backend aggregates processed and validated source data.
 - Backend calculates simple trend direction.
-- Backend returns empty trends or `UNKNOWN` direction when data is insufficient.
+- Zero or one usable point omits a trend; two points return `UNKNOWN`; three or more may calculate multi-point direction.
+- Trend points use `recordedDate: LocalDate` and Asia/Riyadh calendar days in v1.
+- Trends has no AI dependency or Firestore collection in v1.
 - Backend must not invent missing values.
 - Trends are informational and non-diagnostic.
 

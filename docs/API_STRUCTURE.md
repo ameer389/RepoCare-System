@@ -45,7 +45,7 @@ Examples:
 | `/meals` | Meal image analysis and nutrition summaries |
 | `/devices` | Connected devices and external data sources |
 | `/sensor-readings` | User-facing sensor reading retrieval and Flutter BLE submissions |
-| `/hardware/readings` | Raspberry Pi / Gateway hardware ingestion |
+| `/hardware/readings` | Optional/future Raspberry Pi or gateway ingestion |
 | `/ai-chat` | AI assistant conversations |
 | `/trends` | Health trends and summaries |
 
@@ -268,7 +268,11 @@ Future versions must remain backward compatible whenever possible.
 
 # Feature Endpoint Summary
 
+Labels describe repository state on `main`; they do not turn future contracts into live endpoints.
+
 ## Authentication
+
+`IMPLEMENTED`
 
 ```text
 GET /api/v1/auth/me
@@ -277,12 +281,18 @@ POST /api/v1/auth/complete-registration
 
 ## Profile
 
+`IMPLEMENTED`
+
 ```text
 GET /api/v1/profile
 PUT /api/v1/profile
 ```
 
+`GET /api/v1/profile/summary` is `FUTURE / NOT IMPLEMENTED` and has no approved DTO.
+
 ## Medical Reports
+
+`IMPLEMENTED / LOCKED`
 
 ```text
 POST /api/v1/reports
@@ -295,11 +305,15 @@ DELETE /api/v1/reports/{reportId}
 
 ## Report Insights
 
+`READ ENDPOINT IMPLEMENTED`; generation remains incomplete.
+
 ```text
 GET /api/v1/reports/{reportId}/insight
 ```
 
 ## Health Summary
+
+`READ ENDPOINT IMPLEMENTED`; aggregation and bounded score history remain incomplete.
 
 ```text
 GET /api/v1/health-summary
@@ -307,12 +321,16 @@ GET /api/v1/health-summary
 
 ## Health Alerts
 
+`GET IMPLEMENTED`; `PATCH CONTRACTED / NOT YET IMPLEMENTED`; generation rules deferred.
+
 ```text
 GET /api/v1/alerts
 PATCH /api/v1/alerts/{alertId}/status
 ```
 
 ## Meal Analysis
+
+`PROVISIONAL / NOT YET IMPLEMENTED`
 
 ```text
 POST /api/v1/meals/analyze
@@ -323,6 +341,8 @@ DELETE /api/v1/meals/{mealId}
 
 ## Devices
 
+`GET ENDPOINTS IMPLEMENTED`; registration and unlink are contracted/not yet implemented.
+
 ```text
 GET /api/v1/devices
 GET /api/v1/devices/{deviceId}
@@ -332,6 +352,8 @@ DELETE /api/v1/devices/{deviceId}
 
 ## Sensor Readings
 
+`GET ENDPOINTS IMPLEMENTED`; `POST` and processing workflow are contracted/not yet implemented.
+
 ```text
 GET /api/v1/sensor-readings/latest
 GET /api/v1/sensor-readings
@@ -340,11 +362,15 @@ POST /api/v1/sensor-readings
 
 ## Hardware Ingestion
 
+`FUTURE / OPTIONAL / NOT IMPLEMENTED`
+
 ```text
 POST /api/v1/hardware/readings
 ```
 
 ## AI Chat
+
+`ACTIVE AI FEATURE BRANCH / NOT ON MAIN`; coordinate with the AI team.
 
 ```text
 GET /api/v1/ai-chat/sessions
@@ -355,6 +381,8 @@ DELETE /api/v1/ai-chat/sessions/{sessionId}
 ```
 
 ## Trends
+
+`CONTRACTED / NOT YET IMPLEMENTED`
 
 ```text
 GET /api/v1/trends

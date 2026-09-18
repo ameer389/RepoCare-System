@@ -512,6 +512,8 @@ If messages become large, a future version may use a separate collection or subc
 - Context must be processed and safe.
 - The AI provider should receive only the minimum context needed.
 - Context references may be stored for traceability.
+- Medical Report and Health Summary biomarker context must preserve `valueComparator` (`EQ`, `LT`, `LTE`, `GT`, or `GTE`). Bounded values must not be flattened before retrieval or prompting.
+- AI implementation changes remain AI-team coordinated work.
 
 ---
 

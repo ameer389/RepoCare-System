@@ -10,6 +10,8 @@ Flutter can display alerts and request status changes, but it must not create or
 
 This DTO is informational only and must not be treated as a medical diagnosis.
 
+V1 uses in-app alerts only; this DTO does not define push-notification delivery.
+
 ---
 
 # Returned By
@@ -26,6 +28,7 @@ PATCH /api/v1/alerts/{alertId}/status
 | Field | Type | Nullable | Description |
 |---------|------|----------|-------------|
 | alertId | String | No | Unique health alert identifier. |
+| reasonCode | String | No | Stable machine-readable reason that caused the alert. |
 | title | String | No | Short alert title shown to the user. |
 | message | String | No | User-facing alert message. |
 | severity | String | No | App-level alert priority. |
@@ -70,10 +73,11 @@ Possible values:
 - SYSTEM
 - PROFILE
 - MEDICAL_REPORT
-- REPORT_INSIGHT
 - SENSOR_READING
+- DEVICE
 - MEAL_ANALYSIS
-- HEALTH_SUMMARY
+
+The final reason-code catalog is implementation-time. Representative values include `ABNORMAL_BIOMARKER`, `REPORT_PROCESSING_FAILED`, `PROFILE_INCOMPLETE`, `DEVICE_LOW_BATTERY`, and `SENSOR_SYNC_STALE`.
 
 ---
 
@@ -82,6 +86,7 @@ Possible values:
 ```json
 {
   "alertId": "alert_001",
+  "reasonCode": "ABNORMAL_BIOMARKER",
   "title": "Glucose needs attention",
   "message": "Your glucose value is above the reference range in your latest report.",
   "severity": "MEDIUM",

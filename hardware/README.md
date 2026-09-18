@@ -1,13 +1,21 @@
 # RepoCare Hardware Layer
 
-The hardware layer contains protocol notes and starter structure for BLE, wearable, Arduino, and Raspberry Pi integration.
+The current prototype is the BLE-capable RepoCare Band:
 
-Hardware responsibilities:
+- Seeed Studio XIAO nRF52840 Sense controller;
+- ProtoCentral Pulse 3+ / MAX30102 for `heartRate` and `spo2`;
+- ProtoCentral AS6221 for wrist `bodyTemperature`;
+- DRV2605L and a 3V vibration motor for haptic capability.
 
-- Collect sensor readings.
-- Normalize readings into documented payloads.
-- Send readings to Android or backend ingestion APIs.
-- Publish hardware events for asynchronous sensor communication.
-- Avoid medical conclusions on-device unless explicitly approved by backend rules.
+Primary data flow:
 
-The publisher-subscriber pattern is limited to sensor and gateway communication. RepoCare reports, OCR, AI insights, and profile workflows remain API and service oriented.
+```text
+Health sensors -> XIAO nRF52840 Sense -> BLE -> RepoCare Flutter app
+    -> authenticated backend API -> validation/normalization -> processed storage
+```
+
+Hardware and Flutter may collect/transport readings, but backend Sensor Readings owns validation, normalization, quality, and downstream processed data. Neither hardware nor Flutter writes application data directly to Firestore.
+
+Raspberry Pi/gateway integration is retained as an optional/future alternative. Haptic output is a current hardware capability; backend haptic commands and alert-to-band vibration behavior are future implementation work.
+
+Do not infer IMU, microphone/audio, PRV, or RMSSD reading types solely from controller capability. `stressLevel` needs separately approved hardware, and `glucose` is an optional external source rather than a RepoCare Band measurement.

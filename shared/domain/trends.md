@@ -1,119 +1,27 @@
 # Trends Domain Design
 
----
+## Status
 
-# Document Information
+`CONTRACTED / NOT YET IMPLEMENTED`
 
-## Purpose
+Trends v1 is a downstream, read-only, computed, non-diagnostic feature. It consumes backend-processed source data and does not require AI or its own Firestore collection.
 
-This document defines the domain design of the Trends feature in RepoCare.
-
-It explains how health trends are built, what data sources are used, what Flutter displays, and what safety boundaries must be respected.
-
-This document does not define API endpoint details, DTO shapes, Flutter UI implementation, backend code, or chart rendering logic.
-
----
-
-## Scope
-
-This document covers:
-
-- Trends purpose
-- Supported trend categories
-- Biomarker trends
-- Sensor reading trends
-- Health score trends
-- Trend insights
-- Backend responsibilities
-- Flutter responsibilities
-- Data source boundaries
-- Safety rules
-- Relationship with Medical Reports, Sensor Readings, Health Summary, and AI Chat
-
----
-
-## Related Documents
-
-```text
-docs/ARCHITECTURE.md
-docs/API_STRUCTURE.md
-docs/FIREBASE_STRUCTURE.md
-shared/domain/medical-reports.md
-shared/domain/sensor-readings.md
-shared/domain/health-summary.md
-shared/domain/ai-chat.md
-shared/api-contracts/trends.md
-shared/api-contracts/medical-reports.md
-shared/api-contracts/sensor-readings.md
-shared/api-contracts/health-summary.md
-```
-
----
-
-# Overview
-
-Trends allow users to see how selected health data changes over time.
-
-Instead of showing only one report, one reading, or one health score, Trends show the pattern across multiple data points.
-
-Examples:
-
-```text
-Glucose changed across several reports.
-Heart rate changed across recent sensor readings.
-SpO2 readings stayed mostly stable.
-Health score improved or decreased over time.
-```
-
-Trends are informational only.
-
-They do not diagnose diseases, predict medical conditions, provide treatment plans, or replace healthcare professionals.
-
----
-
-# Feature Boundaries
-
-## Trends Owns
+## Ownership and boundaries
 
 Trends owns:
 
-- Trend data aggregation.
-- Time-based health data presentation.
-- Biomarker trend points.
-- Sensor reading trend points.
-- Health score trend points.
-- Simple trend direction labels.
-- Non-diagnostic trend insights.
-- User-facing trend summaries.
+- selecting eligible historical points;
+- applying date and per-trend point limits;
+- calculating a deterministic direction;
+- producing one deterministic `TrendSummary` for every returned trend.
 
----
+Trends does not own report processing, sensor ingestion or raw BLE cleanup, Health Score calculation, Health Alert generation or severity, AI-generated explanations, or separate Trend persistence.
 
-## Trends Does Not Own
+Flutter calls the backend and owns presentation ordering. It must not read Firestore or Firebase Storage directly or calculate Trends as the source of truth.
 
-Trends does not own:
+## Categories and minimum points
 
-- Medical report upload.
-- OCR processing.
-- Biomarker extraction.
-- Sensor reading ingestion.
-- Hardware ingestion.
-- Device pairing.
-- Health score calculation logic.
-- Health alert generation.
-- AI Chat response generation.
-- Diagnosis.
-- Treatment advice.
-- Emergency detection.
-
-Other features produce source data.
-
-Trends reads processed and validated source data through backend services.
-
----
-
-# Trend Categories
-
-The current prototype supports three main trend categories:
+Supported values are:
 
 ```text
 BIOMARKER
@@ -121,407 +29,133 @@ SENSOR
 HEALTH_SCORE
 ```
 
----
+For every category:
 
-## BIOMARKER Trends
+- zero or one usable point: omit the trend;
+- two usable points: return the trend with `direction = UNKNOWN`;
+- three or more usable points: direction may be calculated.
 
-Biomarker trends show how a selected biomarker changes across multiple medical reports.
+## Direction
 
-Examples:
+Allowed values are `INCREASING`, `DECREASING`, `STABLE`, `FLUCTUATING`, and `UNKNOWN`.
 
-```text
-glucose
-hemoglobin
-cholesterol
-ldl
-hdl
-creatinine
-alt
-ast
-```
+Direction must use multi-point behavior, not only the first and last values. A tolerance distinguishes meaningful movement from noise for direction only. Evidence-backed biomarker- or sensor-specific tolerances may be added during implementation; otherwise a conservative mathematical fallback may be used. Trends must not invent clinical thresholds, and direction tolerance must not replace Medical Reports `LOW` / `NORMAL` / `HIGH` classification.
 
-A biomarker trend can be generated only when enough structured biomarker data exists.
+## Biomarker trends
 
-The backend reads biomarker values from processed medical reports.
+The source is usable structured data from `COMPLETED` Medical Reports.
 
-Flutter must not calculate biomarker trends directly from Firestore.
+- Return each supported canonical biomarker that has at least two usable points after filtering.
+- Only `EQ` Medical Report values are usable as numeric plotted points in v1.
+- `LT`, `LTE`, `GT`, and `GTE` values must not be flattened or plotted as exact values.
+- Preserve the Medical Report flag; Trends does not reclassify it.
+- Use `reportDate`, not `uploadedAt`, as the source date.
 
-Comparator-aware Medical Reports values must not be flattened for trends. Exact `EQ` values may be plotted where appropriate. Bounded `LT`, `LTE`, `GT`, and `GTE` values must not be plotted as though the numeric threshold were an exact result. If trend arithmetic or charting cannot correctly support bounded values, exclude them from plotted trend points rather than flattening them.
+When the same biomarker occurs more than once on the same `reportDate`:
 
----
+- preserve the original source results in returned points;
+- identical same-day values count as one date/value for direction calculation;
+- differing same-day values make that date ambiguous for direction calculation only;
+- do not average values or order them using `uploadedAt`;
+- if fewer than three usable dates remain for direction, return `UNKNOWN`.
 
-## SENSOR Trends
+## Sensor trends
 
-Sensor trends show how selected sensor readings change over time.
+Trends consumes processed daily Sensor Reading points. Sensor Readings owns ingestion, validation, normalization, quality, and daily aggregation; Trends must not clean raw BLE samples.
 
-Supported reading types:
+- Current hardware-backed names include `heartRate`, `spo2`, and `bodyTemperature`.
+- `stressLevel` remains optional/future hardware scope, and `glucose` remains an optional external source.
+- Glucose remains simply `glucose`; do not infer fasting, post-meal, or random context.
+- `INVALID` readings are not eligible evidence.
+- Sensor-specific tolerances may be used when justified; otherwise use the conservative mathematical fallback.
+- Transport does not change Trends architecture.
 
-```text
-heartRate
-spo2
-stressLevel
-glucose
-```
+The exact daily aggregation/storage strategy remains Sensor Readings implementation-time work.
 
-Sensor trends are based on normalized readings stored by backend services.
+## Health Score trends
 
-Sources may include:
+Trends consumes Health Score history; it does not calculate the score.
 
-```text
-RASPBERRY_PI_GATEWAY
-FLUTTER_BLE
-EXTERNAL_API
-MANUAL_TEST
-```
+- One historical score point exists per Asia/Riyadh calendar day.
+- Recalculation on the same day updates that day's point.
+- Health Summary may keep a bounded history of approximately the latest 90 daily points in its existing model/document.
+- If fewer than two usable historical points exist, `healthScoreTrend` is `null`.
+- Do not invent history from the current snapshot.
 
-Sensor trends must not be treated as clinical-grade monitoring.
+## Trend point
 
----
-
-## HEALTH_SCORE Trends
-
-Health score trends show how the user's health score changes over time.
-
-The health score itself is generated by backend services.
-
-Trends may show previous health score values if the backend stores historical snapshots.
-
-If historical health score data is not available, the backend may return an empty health score trend.
-
-Flutter must not calculate health score trends locally.
-
----
-
-# Trend Point Concept
-
-A trend point represents one value at one time.
-
-A trend point may contain:
+All v1 points use:
 
 ```text
-label
 value
 unit
-recordedAt
+recordedDate: LocalDate
 sourceType
 sourceId
 flag
 quality
 ```
 
-Examples:
+| Category | flag | quality |
+| --- | --- | --- |
+| BIOMARKER | May be populated | `null` |
+| SENSOR | `null` | May be populated |
+| HEALTH_SCORE | Normally `null` | Normally `null` |
 
-```text
-Glucose = 112 mg/dL on 2026-07-01
-Heart rate = 78 bpm at 2026-07-04T12:00:00Z
-Health score = 82 on 2026-07-04
-```
+The v1 point does not contain a UI `label` or an Instant `recordedAt`.
 
-Trend points must be generated by backend services.
+## Trend Summary
 
----
+`TrendSummary` is separate from Report Insights. It is deterministic and non-AI in v1. Exactly one summary is nested in each returned `TrendResponse` and contains only `title` and `message`.
 
-# Trend Direction Concept
+There is no summary ID, related trend ID, severity, or top-level summaries list. Severity and attention priority belong to Health Alerts.
 
-A trend direction is a simple label that helps Flutter display the pattern.
+## Trend IDs and ordering
 
-Allowed values:
-
-```text
-INCREASING
-DECREASING
-STABLE
-FLUCTUATING
-UNKNOWN
-```
-
-Direction meaning:
-
-| Direction | Meaning |
-|----------|---------|
-| INCREASING | Values generally go up over time. |
-| DECREASING | Values generally go down over time. |
-| STABLE | Values are mostly consistent. |
-| FLUCTUATING | Values change up and down without a clear direction. |
-| UNKNOWN | Not enough data to determine direction. |
-
-Trend direction is informational only.
-
-It is not a diagnosis.
-
----
-
-# Trend Insight Concept
-
-A trend insight is a short explanation generated by backend services.
+`trendId` is a deterministic computed identifier, not a Firestore document ID and not evidence of Trend persistence.
 
 Examples:
 
 ```text
-Your glucose values appear to increase across the latest available reports.
-Your SpO2 readings look mostly stable in the selected period.
-There is not enough data to identify a clear trend.
+biomarker:LDL
+sensor:heartRate
+health-score:overall
 ```
 
-Trend insights must remain:
+Backend ordering may be deterministic for API and test stability but must not imply medical priority. Flutter owns presentation ordering.
 
-- Simple.
-- Informational.
-- Non-diagnostic.
-- Honest when data is missing.
+## Filtering
 
-Trend insights must not:
+`GET /api/v1/trends` supports optional `category`, `from`, `to`, and `limit` filters.
 
-- Diagnose the user.
-- Prescribe treatment.
-- Predict disease.
-- Make emergency decisions.
-- Claim clinical-grade accuracy.
+- `from` and `to` are inclusive `LocalDate` values applied to the source date.
+- Calendar-day interpretation uses `Asia/Riyadh` in v1.
+- `from > to` is invalid.
+- `limit` is a positive maximum number of points per returned trend.
+- Apply date filters first, then select the latest N eligible returned points for each trend.
+- Return selected points in ascending chronological order.
+- Calculate direction from the remaining points and the same-day rules above.
+- With a category filter, unrelated list sections remain `[]` and the unrelated singular section remains `null`.
 
----
+## Empty state and persistence
 
-# Data Sources
+A valid request with insufficient or no data returns `200 OK`. The envelope may carry an empty-state message, but the backend must not create fake trends or fake summaries. No global interpretation such as "your health is improving" belongs to Trends.
 
-Trends may use processed data from:
+Trends remains computed/read-only in v1. Do not create a `trends` Firestore collection. Consume source services or repositories rather than raw ingestion details.
 
-| Source | Usage |
-|--------|-------|
-| `medicalReports` | Structured biomarkers across reports. |
-| `sensorReadings` | Normalized readings across time. |
-| `healthSummary` | Current health score and summary context. |
-| `reportInsights` | Supporting non-diagnostic explanation context. |
-| `healthAlerts` | Optional alert context when explaining attention-needed patterns. |
+## Safety
 
----
+Trends must not diagnose, prescribe, predict disease as fact, make emergency decisions, or claim clinical-grade monitoring. It must not expose raw Firestore documents, Firebase Storage paths, raw extracted text, raw hardware packets, credentials, raw provider responses, or unvalidated readings.
 
-# Forbidden Data Sources
-
-Trends must not use or expose:
-
-- Raw extracted text.
-- Raw Firestore document structures.
-- Firebase Storage paths.
-- Raw hardware packets.
-- Gateway tokens.
-- Device secrets.
-- Firebase service account credentials.
-- AI provider secrets.
-- Unvalidated sensor readings.
-- External API credentials.
-
----
-
-# Backend Responsibilities
-
-Backend services own:
-
-- User authentication validation.
-- User ownership validation.
-- Source data retrieval.
-- Trend aggregation.
-- Trend point generation.
-- Trend direction calculation.
-- Trend insight generation.
-- Filtering invalid or unsafe data.
-- Returning DTOs to Flutter.
-- Ensuring trends are informational and non-diagnostic.
-
-Backend must not expose raw Firestore structures through Trends APIs.
-
----
-
-# Flutter Responsibilities
-
-Flutter owns:
-
-- Trends screen.
-- Chart UI.
-- Filter UI.
-- Date range UI.
-- Empty states.
-- Loading states.
-- Error display.
-- Calling backend Trends APIs.
-
-Flutter must not:
-
-- Read Firestore directly.
-- Calculate trends as the source of truth.
-- Read raw medical reports.
-- Read raw sensor readings from Firestore.
-- Access Firebase Storage paths.
-- Generate medical conclusions locally.
-- Call AI providers directly for trend explanations.
-
----
-
-# Relationship With Medical Reports
-
-Trends may use structured biomarkers extracted from completed medical reports.
-
-Allowed:
-
-- Compare biomarker values across multiple reports.
-- Display values, units, dates, and flags.
-- Preserve comparator-aware meaning for bounded Medical Reports values.
-- Show simple direction such as increasing or stable.
-- Show non-diagnostic trend insight.
-
-Not allowed:
-
-- Use raw extracted text.
-- Plot bounded Medical Reports values as exact numeric points.
-- Diagnose disease based on biomarker movement.
-- Prescribe treatment.
-
----
-
-# Relationship With Sensor Readings
-
-Trends may use normalized sensor readings.
-
-Allowed:
-
-- Display latest and historical readings.
-- Display reading value, unit, quality, source, and timestamp.
-- Show simple direction.
-- Show short explanation.
-
-Not allowed:
-
-- Treat readings as clinical-grade monitoring.
-- Make emergency decisions.
-- Recommend medication or insulin dosing.
-- Use raw hardware packets.
-
----
-
-# Relationship With Health Summary
-
-Trends may use Health Summary as a high-level source.
-
-Allowed:
-
-- Display health score trend if historical data exists.
-- Explain whether the score has changed.
-- Connect trend insights with active alerts when appropriate.
-
-Health Summary remains the dashboard snapshot.
-
-Trends show time-based patterns.
-
----
-
-# Relationship With AI Chat
-
-AI Chat may use Trends as processed context.
-
-Examples:
+## Related contracts
 
 ```text
-Why is my glucose increasing?
-Explain my heart rate trend.
-Why did my health score change?
+shared/api-contracts/trends.md
+shared/dto-specs/Trends/GetTrendsResponse.md
+shared/dto-specs/Trends/TrendResponse.md
+shared/dto-specs/Trends/TrendPointResponse.md
+shared/dto-specs/Trends/TrendSummaryResponse.md
+shared/domain/medical-reports.md
+shared/domain/sensor-readings.md
+shared/domain/health-summary.md
 ```
-
-AI Chat must receive processed trend summaries only.
-
-AI Chat must not read raw Firestore documents or raw sensor packets.
-
----
-
-# Business Rules
-
-## Ownership Rules
-
-- Trends belong to the authenticated user.
-- Users may only access their own trend data.
-- Backend enforces ownership.
-- Flutter must not enforce ownership as the source of truth.
-
----
-
-## Data Availability Rules
-
-- If not enough data exists, the backend returns an empty trend or `UNKNOWN` direction.
-- The backend should not invent missing values.
-- The backend should not estimate values unless future requirements explicitly allow it.
-- Flutter should display a clear empty state when trend data is unavailable.
-
----
-
-## Safety Rules
-
-- Trends are informational only.
-- Trends must not diagnose.
-- Trends must not prescribe treatment.
-- Trends must not replace healthcare professionals.
-- Trends must not make emergency decisions.
-- Trends must not claim real-time medical monitoring.
-- Trends must not claim clinical-grade accuracy.
-
----
-
-# Example User Experience
-
-A user opens the Trends screen.
-
-The backend returns:
-
-```text
-Biomarker Trends:
-- Glucose over recent reports.
-- Hemoglobin over recent reports.
-
-Sensor Trends:
-- Heart rate over the selected period.
-- SpO2 over the selected period.
-
-Health Score Trend:
-- Health score over time if available.
-
-Trend Insights:
-- Short explanation for visible patterns.
-```
-
-Flutter displays this data using simple charts, cards, and summaries.
-
----
-
-# Current Prototype Decision
-
-For the current prototype, Trends should stay simple.
-
-Use one main endpoint:
-
-```text
-GET /api/v1/trends
-```
-
-The endpoint returns:
-
-```text
-biomarkerTrends
-sensorTrends
-healthScoreTrend
-trendInsights
-```
-
-No create, update, or delete endpoints are required.
-
-Flutter only reads and displays trend data.
-
----
-
-# Future Extensions
-
-Future improvements may include:
-
-- Filtering by specific biomarker.
-- Filtering by specific sensor type.
-- Advanced date range selection.
-- Trend comparison between biomarkers.
-- Downloadable trend summaries.
-- AI-generated trend explanations.
-- More advanced graph data.
-- OpenAPI-generated trend contracts.

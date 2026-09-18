@@ -44,7 +44,7 @@ The Medical Reports feature depends on:
 - Backend validation services
 - Backend biomarker extraction services
 
-The current native PDF extraction direction uses Apache PDFBox. The runtime OCR provider is pending the v1 OCR benchmark. The first benchmark candidates are Google Cloud Vision `DOCUMENT_TEXT_DETECTION` and Google Document AI Enterprise Document OCR, both behind an OCR provider boundary.
+The accepted v1 extraction path uses Apache PDFBox native extraction first for PDFs and Google Document AI OCR for images or PDF fallback, behind the backend OCR provider boundary.
 
 The AI module may consume processed validated report data, but it is not part of the medical report processing pipeline.
 
@@ -533,7 +533,7 @@ PDF
 -> if unusable, OCR the whole PDF
 ```
 
-Native PDF extraction currently uses Apache PDFBox as the design direction.
+Native PDF extraction uses Apache PDFBox. Google Document AI performs OCR for images and PDFs whose native text is unusable.
 
 Failure to detect a supported panel must not itself trigger OCR fallback. OCR fallback is based on extraction quality, not medical classification results.
 

@@ -1,189 +1,82 @@
 # GetTrendsResponse DTO
 
-## Purpose
+## Status
 
-Represents all available trend data returned for the authenticated user.
+`CONTRACTED / NOT YET IMPLEMENTED`
 
-This DTO is used by Flutter to display the Trends screen.
+Returned by `GET /api/v1/trends`.
 
-It may include biomarker trends, sensor trends, health score trend, and short non-diagnostic trend insights.
-
----
-
-# Returned By
-
-```text
-GET /api/v1/trends
-```
-
----
-
-# Fields
+## Fields
 
 | Field | Type | Nullable | Description |
-|-------|------|----------|-------------|
-| biomarkerTrends | List<TrendResponse> | No | Trends generated from structured biomarkers inside processed reports. |
-| sensorTrends | List<TrendResponse> | No | Trends generated from normalized sensor readings. |
-| healthScoreTrend | TrendResponse | No | Health score trend when available, or empty trend when not enough data exists. |
-| trendInsights | List<TrendInsightResponse> | No | Short informational trend explanations. |
-| generatedAt | Instant | No | Timestamp when this trends response was generated. |
+| --- | --- | --- | --- |
+| biomarkerTrends | List<TrendResponse> | No | Eligible Medical Report biomarker trends. |
+| sensorTrends | List<TrendResponse> | No | Eligible processed daily sensor trends. |
+| healthScoreTrend | TrendResponse | Yes | Health Score trend, or `null` when fewer than two usable daily history points exist. |
+| generatedAt | Instant | No | Time the response was computed. |
 
----
+There is no top-level `trendInsights` or `trendSummaries` field. Each returned `TrendResponse` contains exactly one nested `summary`.
 
-# Example
+## Example
 
 ```json
 {
   "biomarkerTrends": [
     {
-      "trendId": "trend_glucose_reports",
+      "trendId": "biomarker:LDL",
       "category": "BIOMARKER",
-      "name": "Glucose",
-      "code": "GLUCOSE",
+      "name": "LDL Cholesterol",
+      "code": "LDL",
       "unit": "mg/dL",
-      "direction": "INCREASING",
+      "direction": "UNKNOWN",
       "points": [
         {
-          "label": "Report 1",
-          "value": 95,
+          "value": 112,
           "unit": "mg/dL",
-          "recordedAt": "2026-06-01T00:00:00Z",
+          "recordedDate": "2026-06-01",
           "sourceType": "MEDICAL_REPORT",
           "sourceId": "rep_001",
           "flag": "NORMAL",
-          "quality": "VALID"
+          "quality": null
         },
         {
-          "label": "Report 2",
-          "value": 112,
+          "value": 118,
           "unit": "mg/dL",
-          "recordedAt": "2026-07-01T00:00:00Z",
+          "recordedDate": "2026-07-01",
           "sourceType": "MEDICAL_REPORT",
           "sourceId": "rep_002",
           "flag": "HIGH",
-          "quality": "VALID"
+          "quality": null
         }
-      ]
+      ],
+      "summary": {
+        "title": "LDL history",
+        "message": "Two LDL results are available. More usable dates are needed to determine a direction."
+      }
     }
   ],
-  "sensorTrends": [
-    {
-      "trendId": "trend_heart_rate",
-      "category": "SENSOR",
-      "name": "Heart Rate",
-      "code": "heartRate",
-      "unit": "bpm",
-      "direction": "STABLE",
-      "points": [
-        {
-          "label": "Reading 1",
-          "value": 78,
-          "unit": "bpm",
-          "recordedAt": "2026-07-04T12:00:00Z",
-          "sourceType": "SENSOR_READING",
-          "sourceId": "reading_001",
-          "flag": null,
-          "quality": "VALID"
-        }
-      ]
-    }
-  ],
-  "healthScoreTrend": {
-    "trendId": "trend_health_score",
-    "category": "HEALTH_SCORE",
-    "name": "Health Score",
-    "code": "healthScore",
-    "unit": "score",
-    "direction": "UNKNOWN",
-    "points": []
-  },
-  "trendInsights": [
-    {
-      "insightId": "trend_insight_001",
-      "title": "Glucose trend",
-      "message": "Your glucose values appear to increase across the latest available reports. This is informational and should be reviewed with a healthcare professional if you are concerned.",
-      "relatedTrendId": "trend_glucose_reports",
-      "severity": "MEDIUM"
-    }
-  ],
-  "generatedAt": "2026-07-04T12:40:00Z"
+  "sensorTrends": [],
+  "healthScoreTrend": null,
+  "generatedAt": "2026-09-19T09:00:00Z"
 }
 ```
 
----
-
-# Empty Example
+## Empty and filtered shape
 
 ```json
 {
   "biomarkerTrends": [],
   "sensorTrends": [],
-  "healthScoreTrend": {
-    "trendId": "trend_health_score",
-    "category": "HEALTH_SCORE",
-    "name": "Health Score",
-    "code": "healthScore",
-    "unit": "score",
-    "direction": "UNKNOWN",
-    "points": []
-  },
-  "trendInsights": [
-    {
-      "insightId": "trend_insight_empty",
-      "title": "Not enough data",
-      "message": "There is not enough data yet to identify health trends.",
-      "relatedTrendId": null,
-      "severity": "LOW"
-    }
-  ],
-  "generatedAt": "2026-07-04T12:40:00Z"
+  "healthScoreTrend": null,
+  "generatedAt": "2026-09-19T09:00:00Z"
 }
 ```
 
----
+An optional category filter does not remove fields: unrelated lists remain `[]` and unrelated singular data remains `null`.
 
-# Wrapped API Response Example
+## Notes
 
-```json
-{
-  "success": true,
-  "message": "Trends retrieved successfully.",
-  "data": {
-    "biomarkerTrends": [],
-    "sensorTrends": [],
-    "healthScoreTrend": {
-      "trendId": "trend_health_score",
-      "category": "HEALTH_SCORE",
-      "name": "Health Score",
-      "code": "healthScore",
-      "unit": "score",
-      "direction": "UNKNOWN",
-      "points": []
-    },
-    "trendInsights": [
-      {
-        "insightId": "trend_insight_empty",
-        "title": "Not enough data",
-        "message": "There is not enough data yet to identify health trends.",
-        "relatedTrendId": null,
-        "severity": "LOW"
-      }
-    ],
-    "generatedAt": "2026-07-04T12:40:00Z"
-  },
-  "errors": null,
-  "timestamp": "2026-07-04T12:40:00Z"
-}
-```
-
----
-
-# Notes
-
-- Flutter must not generate this DTO locally.
-- Flutter must not read Firestore directly.
-- Backend generates trends from processed and validated data.
-- Trends are read-only from Flutter's perspective.
-- Trends are informational and non-diagnostic.
-- Missing data should return empty lists or `UNKNOWN` direction.
-- The backend must not invent missing values.
+- Zero or one usable point does not produce a `TrendResponse`.
+- Two usable points produce `direction = UNKNOWN`.
+- Missing data must not produce fake trends or summaries.
+- Flutter must not generate this DTO from direct Firestore access.

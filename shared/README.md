@@ -173,11 +173,9 @@ shared/api-contracts/report-insights.md
 shared/api-contracts/meal-analysis.md
 shared/domain/medical-reports.md
 shared/domain/health-summary.md
-shared/domain/trends.md
 shared/dto-specs/AI-Chat/
 shared/dto-specs/Report-Insights/
 shared/dto-specs/Meal-Analysis/
-shared/dto-specs/Trends/
 ```
 
 The AI team owns:
@@ -187,7 +185,6 @@ The AI team owns:
 - Non-diagnostic response rules
 - Report insight generation concepts
 - Meal analysis explanation concepts
-- Trend explanation concepts
 - AI safety boundaries
 - Context reference design
 
@@ -203,6 +200,8 @@ AI modules must not:
 - Make emergency decisions.
 
 AI must consume processed backend-approved context only.
+
+Trends v1 is deterministic and does not use AI. `TrendSummary` is owned by the backend Trends feature and is separate from Report Insights.
 
 ---
 
@@ -256,8 +255,8 @@ shared/dto-specs/Hardware-Ingestion/
 The Hardware team owns:
 
 - Sensor connection concepts
-- Raspberry Pi / gateway integration
-- BLE notes
+- RepoCare Band and BLE integration notes
+- Optional Raspberry Pi / gateway integration
 - Sensor payload format
 - Sync batch behavior
 - Offline buffering concepts
@@ -272,7 +271,7 @@ Hardware must not:
 - Make medical decisions.
 - Treat readings as clinical-grade monitoring.
 
-Hardware sends readings to backend ingestion APIs only.
+The primary prototype path is RepoCare Band -> BLE -> Flutter -> authenticated backend API. Optional gateway hardware sends readings to its backend ingestion API only.
 
 ---
 
@@ -360,9 +359,9 @@ Domain files are used mainly for complex features.
 
 ---
 
-# Current Endpoint Groups
+# Contracted Endpoint Groups
 
-The current RepoCare endpoint groups are:
+These are contract namespaces, not a claim that every endpoint is implemented. Each feature contract records implementation status where needed.
 
 ```text
 /auth
@@ -397,6 +396,8 @@ healthAlerts
 chatSessions
 healthSummary
 ```
+
+`gateways` is reserved for optional/future gateway support. Trends has no collection in v1; it is computed from source data.
 
 Rules:
 

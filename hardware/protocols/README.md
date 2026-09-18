@@ -1,16 +1,17 @@
 # Hardware Protocols
 
-Document sensor payloads here before implementing ingestion code.
+Document transport payloads here before implementation. The shared Sensor Readings contract is authoritative; Flutter transports BLE data and the backend validates and normalizes it.
 
 Example payload shape:
 
 ```json
 {
   "deviceId": "device-demo",
-  "readingType": "heart_rate",
+  "readingType": "heartRate",
   "value": 72,
   "unit": "bpm",
-  "capturedAt": "2026-01-01T12:00:00Z"
+  "recordedAt": "2026-01-01T12:00:00Z"
 }
 ```
 
+Current RepoCare Band reading names are `heartRate`, `spo2`, and `bodyTemperature`; the normalized temperature unit is `celsius`.

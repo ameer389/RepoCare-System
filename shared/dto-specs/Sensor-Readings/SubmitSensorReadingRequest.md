@@ -6,7 +6,7 @@ Represents a request from Flutter to submit a sensor reading.
 
 This DTO is used only for supported Flutter BLE flows or approved manual prototype testing.
 
-The primary prototype ingestion path is Raspberry Pi / Gateway through the hardware ingestion contract.
+The primary prototype path is RepoCare Band BLE through Flutter and this authenticated backend contract.
 
 Gateway devices must use the hardware ingestion endpoint instead of this DTO.
 
@@ -39,6 +39,7 @@ Possible values:
 
 - heartRate
 - spo2
+- bodyTemperature
 - stressLevel
 - glucose
 
@@ -50,6 +51,7 @@ Possible values:
 |-------------|-------------|
 | heartRate | bpm |
 | spo2 | percent |
+| bodyTemperature | celsius |
 | stressLevel | score |
 | glucose | mg/dL |
 

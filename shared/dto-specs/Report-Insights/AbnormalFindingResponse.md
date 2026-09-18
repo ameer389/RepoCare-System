@@ -34,10 +34,9 @@ ReportInsightResponse
 Possible values:
 
 - LOW
-- NORMAL
 - HIGH
 
-Usually this DTO is used for `LOW` or `HIGH` findings.
+`NORMAL`, null, or unclassified biomarkers must not appear in `abnormalFindings`.
 
 ---
 

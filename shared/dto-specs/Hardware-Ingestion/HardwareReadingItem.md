@@ -37,6 +37,7 @@ Possible values:
 
 - heartRate
 - spo2
+- bodyTemperature
 - stressLevel
 - glucose
 
@@ -48,6 +49,7 @@ Possible values:
 |-------------|-------------|
 | heartRate | bpm |
 | spo2 | percent |
+| bodyTemperature | celsius |
 | stressLevel | score |
 | glucose | mg/dL |
 

@@ -74,6 +74,10 @@ shared/dto-specs/profile/UpdateProfileResponse.md
 
 ## GET /api/v1/profile/summary
 
+### Status
+
+`FUTURE / NOT IMPLEMENTED`
+
 ### Purpose
 
 Returns a lightweight profile summary used by the dashboard and AI context builder.
@@ -88,13 +92,7 @@ Authorization Header
 Authorization: Bearer <Firebase ID Token>
 ```
 
-### Response
-
-See:
-
-```
-shared/dto-specs/profile/ProfileSummaryResponse.md
-```
+No public DTO is currently approved for this future endpoint. Do not implement or consume it until a DTO is added to `shared/dto-specs/profile/`. Current Flutter and backend behavior continues to use `GET /api/v1/profile` and `GET /api/v1/health-summary`.
 
 ---
 

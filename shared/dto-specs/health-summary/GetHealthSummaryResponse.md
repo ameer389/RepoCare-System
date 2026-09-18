@@ -119,9 +119,8 @@ Possible values:
 - PROFILE
 - MEDICAL_REPORT
 - SENSOR_READING
+- DEVICE
 - MEAL_ANALYSIS
-- HEALTH_SUMMARY
-- REPORT_INSIGHT
 
 
 ---
@@ -141,9 +140,10 @@ Represents a connected or recently synced device.
 
 Possible values:
 
+- CONNECTED
 - SYNCED
-- NOT_SYNCED
 - DISCONNECTED
+- LOW_BATTERY
 - UNKNOWN
 
 ---

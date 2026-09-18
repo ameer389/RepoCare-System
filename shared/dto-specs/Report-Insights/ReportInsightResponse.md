@@ -4,7 +4,7 @@
 
 Represents a backend-generated insight for one processed medical report.
 
-This DTO provides a non-diagnostic summary, abnormal findings, recommended follow-up text, and informational risk level.
+This DTO provides a non-diagnostic summary, abnormal findings, and recommended follow-up text.
 
 Flutter reads this DTO through backend APIs only.
 
@@ -29,13 +29,13 @@ GET /api/v1/reports/{reportId}/insight
 | summary | String | No | User-facing report insight summary. |
 | abnormalFindings | List<AbnormalFindingResponse> | No | Biomarkers or findings that may need attention. |
 | recommendedFollowUp | String | Yes | Safe non-diagnostic follow-up message. |
-| riskLevel | String | No | Informational risk level. |
+| riskLevel | String | No | **Deprecated compatibility field.** Coordinated removal is required because current backend and AI-branch code consume it. Do not use it to generate Health Alerts. |
 | generatedAt | Instant | No | Timestamp when the insight was generated. |
 | updatedAt | Instant | No | Timestamp when the insight was last updated. |
 
 ---
 
-# Risk Level Values
+# Transitional riskLevel values
 
 Possible values:
 
@@ -44,9 +44,7 @@ Possible values:
 - HIGH
 - UNKNOWN
 
-Risk level is application-level informational priority.
-
-It is not a clinical diagnosis.
+The approved target shape removes this field; Health Alerts owns attention severity. It remains only until backend, Flutter, and AI consumers can migrate together.
 
 ---
 
@@ -126,6 +124,10 @@ It is not a clinical diagnosis.
 - Flutter must not generate this DTO locally.
 - Flutter must not write report insights directly to Firestore.
 - Backend generates report insights from processed report data and structured biomarkers.
+- Only biomarkers whose accepted Medical Report flag is `LOW` or `HIGH` may appear in `abnormalFindings`.
+- Normal, null, or unclassified values must not be invented as abnormal.
+- When no abnormal findings exist, `summary` should still explain available normal values in plain language.
+- Report Insights must not recalculate values, references, or flags.
 - This DTO must not expose raw extracted text.
 - This DTO must not expose Firebase Storage paths.
 - This DTO must not expose raw AI provider responses.

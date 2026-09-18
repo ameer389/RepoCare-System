@@ -144,7 +144,18 @@ Optional:
 SPRING_PROFILES_ACTIVE
 ```
 
-No current backend deployment variable is required for Medical Reports, AI providers, OCR, or Hardware secrets.
+Medical Reports requires Firebase Storage and Google Document AI configuration in deployed environments that process uploads/OCR:
+
+```text
+FIREBASE_STORAGE_BUCKET
+REPOCARE_MEDICAL_REPORT_GOOGLE_DOCUMENT_AI_ENABLED
+REPOCARE_MEDICAL_REPORT_GOOGLE_DOCUMENT_AI_PROJECT_ID
+REPOCARE_MEDICAL_REPORT_GOOGLE_DOCUMENT_AI_LOCATION
+REPOCARE_MEDICAL_REPORT_GOOGLE_DOCUMENT_AI_PROCESSOR_ID
+REPOCARE_MEDICAL_REPORT_GOOGLE_DOCUMENT_AI_PROCESSOR_VERSION
+```
+
+Document AI uses Google Application Default Credentials. Keep credential material in the deployment platform's secret mechanism and never commit it. AI-provider and optional gateway secrets are required only when those not-yet-main workflows are deployed; their provider-specific values remain team-owned.
 
 ## Health Check
 

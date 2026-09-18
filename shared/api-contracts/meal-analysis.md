@@ -1,5 +1,11 @@
 # Meal Analysis API Contract
 
+## Status
+
+`PROVISIONAL / NOT YET IMPLEMENTED`
+
+Provider, model, and final workflow details remain AI-team pending. This contract locks only the backend boundary: Flutter uploads through the backend, the backend owns validation/storage/orchestration, and Flutter never calls an AI provider or Firebase Storage directly.
+
 ## Overview
 
 The Meal Analysis module allows authenticated users to upload a meal image and receive an informational nutrition analysis.

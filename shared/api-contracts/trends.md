@@ -1,143 +1,45 @@
 # Trends API Contract
 
+## Status
+
+`CONTRACTED / NOT YET IMPLEMENTED`
+
 ## Overview
 
-The Trends module allows authenticated users to view time-based health patterns from their available RepoCare data.
+Trends is a downstream, computed, read-only API over processed Medical Reports, processed daily Sensor Readings, and Health Score history. It is informational and non-diagnostic. Trends v1 has no AI dependency and no Trends Firestore collection.
 
-Trends are generated from processed medical reports, structured biomarkers, normalized sensor readings, and health summary history when available.
-
-Flutter only reads and displays trend data.
-
-Flutter must not calculate trends as the source of truth.
-
-Flutter must not read Firestore directly.
-
-Trends are informational only.
-
-They do not diagnose diseases, prescribe treatment, predict medical conditions, replace healthcare professionals, or provide emergency monitoring.
-
----
-
-# Authentication
-
-Every Trends endpoint requires authentication.
-
-Authorization Header:
-
-```text
-Authorization: Bearer <Firebase ID Token>
-```
-
-The Spring Boot backend validates the Firebase ID Token using Firebase Admin SDK before executing any business logic.
-
-Users may only access their own trend data.
-
----
-
-# Base Path
-
-All endpoints in this contract use:
-
-```text
-/api/v1
-```
-
----
-
-# Trend Categories
-
-Supported trend categories:
-
-| Category | Description |
-|----------|-------------|
-| BIOMARKER | Trends built from structured biomarkers inside processed medical reports. |
-| SENSOR | Trends built from normalized sensor readings. |
-| HEALTH_SCORE | Trends built from stored health score snapshots when available. |
-
----
-
-# Trend Direction Values
-
-Allowed values:
-
-| Direction | Description |
-|----------|-------------|
-| INCREASING | Values generally go up over time. |
-| DECREASING | Values generally go down over time. |
-| STABLE | Values are mostly consistent. |
-| FLUCTUATING | Values move up and down without a clear direction. |
-| UNKNOWN | Not enough data to determine a direction. |
-
-Trend direction is informational only.
-
-It is not a diagnosis.
-
----
-
-# Endpoint
-
-## GET /api/v1/trends
-
-### Purpose
-
-Returns available health trends for the authenticated user.
-
-This endpoint is used by the Trends screen.
-
-It may return biomarker trends, sensor trends, health score trends, and short non-diagnostic trend insights.
-
----
-
-### Authentication
-
-Required.
-
-Authorization Header:
-
-```text
-Authorization: Bearer <Firebase ID Token>
-```
-
----
-
-### Query Parameters
-
-All query parameters are optional.
-
-| Parameter | Required | Description |
-|----------|----------|-------------|
-| category | No | Optional trend category filter. Possible values: `BIOMARKER`, `SENSOR`, `HEALTH_SCORE`. |
-| from | No | Optional start datetime or date for trend data. |
-| to | No | Optional end datetime or date for trend data. |
-| limit | No | Optional maximum number of trend points per trend. |
-
----
-
-### Example Request
+## Endpoint
 
 ```text
 GET /api/v1/trends
 ```
 
----
+Authentication is required with `Authorization: Bearer <Firebase ID Token>`. The backend verifies the token and returns only the authenticated user's data.
 
-### Example Request With Filters
+## Query parameters
 
-```text
-GET /api/v1/trends?category=SENSOR&from=2026-07-01&to=2026-07-31&limit=30
-```
+| Parameter | Required | Type | Rules |
+| --- | --- | --- | --- |
+| category | No | String | `BIOMARKER`, `SENSOR`, or `HEALTH_SCORE` |
+| from | No | LocalDate | Inclusive source date in `YYYY-MM-DD` |
+| to | No | LocalDate | Inclusive source date in `YYYY-MM-DD` |
+| limit | No | Integer | Positive maximum points **per trend** |
 
----
+V1 calendar dates use `Asia/Riyadh`. `from > to`, invalid dates/categories, and non-positive limits are 400-level validation errors.
 
-### Success Response
+Processing order:
 
-Status Code:
+1. Select the requested category or all categories.
+2. Apply inclusive date filters to each source date.
+3. Select the latest `limit` eligible points for each trend when present.
+4. Return selected points in ascending chronological order.
+5. Calculate direction from those points, including biomarker same-day ambiguity rules.
 
-```text
-200 OK
-```
+With a category filter, response shape remains stable: unrelated list sections are `[]`, and an unrelated `healthScoreTrend` is `null`.
 
-Response:
+## Success response
+
+Status: `200 OK`
 
 ```json
 {
@@ -146,102 +48,52 @@ Response:
   "data": {
     "biomarkerTrends": [
       {
-        "trendId": "trend_glucose_reports",
+        "trendId": "biomarker:LDL",
         "category": "BIOMARKER",
-        "name": "Glucose",
-        "code": "GLUCOSE",
+        "name": "LDL Cholesterol",
+        "code": "LDL",
         "unit": "mg/dL",
-        "direction": "INCREASING",
+        "direction": "UNKNOWN",
         "points": [
           {
-            "label": "Report 1",
-            "value": 95,
+            "value": 112,
             "unit": "mg/dL",
-            "recordedAt": "2026-06-01T00:00:00Z",
+            "recordedDate": "2026-06-01",
             "sourceType": "MEDICAL_REPORT",
             "sourceId": "rep_001",
             "flag": "NORMAL",
-            "quality": "VALID"
+            "quality": null
           },
           {
-            "label": "Report 2",
-            "value": 112,
+            "value": 118,
             "unit": "mg/dL",
-            "recordedAt": "2026-07-01T00:00:00Z",
+            "recordedDate": "2026-07-01",
             "sourceType": "MEDICAL_REPORT",
             "sourceId": "rep_002",
             "flag": "HIGH",
-            "quality": "VALID"
+            "quality": null
           }
-        ]
+        ],
+        "summary": {
+          "title": "LDL history",
+          "message": "Two LDL results are available. More usable dates are needed to determine a direction."
+        }
       }
     ],
-    "sensorTrends": [
-      {
-        "trendId": "trend_heart_rate",
-        "category": "SENSOR",
-        "name": "Heart Rate",
-        "code": "heartRate",
-        "unit": "bpm",
-        "direction": "STABLE",
-        "points": [
-          {
-            "label": "Reading 1",
-            "value": 78,
-            "unit": "bpm",
-            "recordedAt": "2026-07-04T12:00:00Z",
-            "sourceType": "SENSOR_READING",
-            "sourceId": "reading_001",
-            "flag": null,
-            "quality": "VALID"
-          }
-        ]
-      }
-    ],
-    "healthScoreTrend": {
-      "trendId": "trend_health_score",
-      "category": "HEALTH_SCORE",
-      "name": "Health Score",
-      "code": "healthScore",
-      "unit": "score",
-      "direction": "UNKNOWN",
-      "points": []
-    },
-    "trendInsights": [
-      {
-        "insightId": "trend_insight_001",
-        "title": "Glucose trend",
-        "message": "Your glucose values appear to increase across the latest available reports. This is informational and should be reviewed with a healthcare professional if you are concerned.",
-        "relatedTrendId": "trend_glucose_reports",
-        "severity": "MEDIUM"
-      }
-    ],
-    "generatedAt": "2026-07-04T12:40:00Z"
+    "sensorTrends": [],
+    "healthScoreTrend": null,
+    "generatedAt": "2026-09-19T09:00:00Z"
   },
   "errors": null,
-  "timestamp": "2026-07-04T12:40:00Z"
+  "timestamp": "2026-09-19T09:00:00Z"
 }
 ```
 
-DTO Reference:
+Two points always produce `UNKNOWN`. A returned trend always contains exactly one nested deterministic `summary`.
 
-```text
-shared/dto-specs/Trends/GetTrendsResponse.md
-```
+## Empty response
 
----
-
-### Empty Data Response
-
-If the user does not have enough data for trends, return empty lists and unknown health score trend.
-
-Status Code:
-
-```text
-200 OK
-```
-
-Response:
+Insufficient or absent data is a successful empty state:
 
 ```json
 {
@@ -250,221 +102,52 @@ Response:
   "data": {
     "biomarkerTrends": [],
     "sensorTrends": [],
-    "healthScoreTrend": {
-      "trendId": "trend_health_score",
-      "category": "HEALTH_SCORE",
-      "name": "Health Score",
-      "code": "healthScore",
-      "unit": "score",
-      "direction": "UNKNOWN",
-      "points": []
-    },
-    "trendInsights": [
-      {
-        "insightId": "trend_insight_empty",
-        "title": "Not enough data",
-        "message": "There is not enough data yet to identify health trends.",
-        "relatedTrendId": null,
-        "severity": "LOW"
-      }
-    ],
-    "generatedAt": "2026-07-04T12:40:00Z"
+    "healthScoreTrend": null,
+    "generatedAt": "2026-09-19T09:00:00Z"
   },
   "errors": null,
-  "timestamp": "2026-07-04T12:40:00Z"
+  "timestamp": "2026-09-19T09:00:00Z"
 }
 ```
 
----
+Do not create a fake `TrendSummary` for an empty response.
 
-### Possible Errors
+## Eligibility rules
+
+- Zero or one usable point: omit the trend.
+- Two usable points: return it with `UNKNOWN` direction.
+- Three or more usable points: direction may be calculated from multi-point movement.
+- Medical values are eligible only when `valueComparator = EQ`; never flatten bounded values.
+- Preserve Medical Report flags; Trends does not reclassify them.
+- `INVALID` sensor readings are not eligible evidence.
+- Health Score history is one point per Asia/Riyadh day, with same-day recalculation updating that point.
+- Fewer than two usable Health Score history points means `healthScoreTrend = null`.
+
+Detailed same-day biomarker and direction rules are defined in `shared/domain/trends.md`.
+
+## Errors
 
 | Status | Description |
-|----------|-------------|
-| 400 | Invalid query parameter. |
+| --- | --- |
+| 400 | Invalid query parameter, date range, or limit. |
 | 401 | Authentication required. |
 | 403 | Unauthorized access. |
-| 422 | Validation failed. |
 | 500 | Unexpected server error. |
 
----
+## Boundaries
 
-# Standard Response Structure
+- Flutter must not read Firestore, calculate Trends as the source of truth, or call AI for Trend summaries.
+- Backend owns filtering, eligibility, direction, and deterministic summary generation.
+- Trends consumes processed source data and must not clean raw BLE samples or recalculate Medical Report flags or Health Score.
+- Do not expose raw documents, storage paths, extracted text, provider responses, hardware packets, or credentials.
 
-All Trends endpoints follow the standard RepoCare API response format.
-
-Successful Response:
-
-```json
-{
-  "success": true,
-  "message": "Operation completed successfully.",
-  "data": {},
-  "errors": null,
-  "timestamp": "2026-07-04T12:40:00Z"
-}
-```
-
-Error Response:
-
-```json
-{
-  "success": false,
-  "message": "Validation failed.",
-  "data": null,
-  "errors": [
-    {
-      "field": "category",
-      "message": "Invalid trend category."
-    }
-  ],
-  "timestamp": "2026-07-04T12:40:00Z"
-}
-```
-
----
-
-# Data Source Rules
-
-Trends may use processed data from:
-
-- Completed medical reports.
-- Structured biomarkers.
-- Normalized sensor readings.
-- Health summary history when available.
-- Report insights as supporting explanation context.
-- Health alerts as optional explanation context.
-
-For Medical Reports biomarkers, trends may use exact `EQ` values where appropriate. Bounded values with `LT`, `LTE`, `GT`, or `GTE` comparators must not be plotted as though the numeric threshold were exact. If trend arithmetic or charting cannot safely support bounded values, the backend must exclude those values from plotted trend points.
-
-Trends must not use or expose:
-
-- Raw extracted text.
-- Raw Firestore document structures.
-- Firebase Storage paths.
-- Raw hardware packets.
-- Gateway tokens.
-- Device secrets.
-- Firebase service account credentials.
-- AI provider secrets.
-- Unvalidated sensor readings.
-- External API credentials.
-
----
-
-# Backend Rules
-
-The backend is responsible for:
-
-- Validating Firebase ID Token.
-- Identifying the authenticated user.
-- Enforcing data ownership.
-- Reading source data safely.
-- Aggregating trend points.
-- Calculating trend direction.
-- Generating non-diagnostic trend insights.
-- Filtering invalid or unsafe data.
-- Returning DTOs to Flutter.
-
-The backend must not expose Firestore document structures through this API.
-
----
-
-# Flutter Rules
-
-Flutter is responsible for:
-
-- Calling the Trends API.
-- Displaying charts.
-- Displaying trend cards.
-- Displaying empty states.
-- Displaying loading states.
-- Displaying errors.
-
-Flutter must not:
-
-- Read Firestore directly.
-- Calculate trends as the source of truth.
-- Access raw reports.
-- Access Firebase Storage paths.
-- Access raw sensor readings directly from Firestore.
-- Generate medical conclusions locally.
-- Call AI providers directly for trend explanations.
-
----
-
-# Safety Rules
-
-Trends are informational only.
-
-Trends must not:
-
-- Diagnose diseases.
-- Prescribe medication.
-- Recommend insulin dosing.
-- Replace healthcare professionals.
-- Make emergency decisions.
-- Claim clinical-grade accuracy.
-- Claim real-time medical monitoring.
-- Predict medical conditions as facts.
-
-When data is missing or insufficient, the backend must return empty trends or `UNKNOWN` direction instead of inventing values.
-
----
-
-# Update Behavior
-
-Trends are read-only from Flutter's perspective.
-
-Trends may change when source data changes, such as:
-
-- A new report is processed.
-- Biomarker extraction is completed.
-- Report insight is generated.
-- A sensor reading is ingested.
-- A device sync is completed.
-- Health Summary is updated.
-- Health Alert is generated or updated.
-
-Flutter does not create, update, or delete trend data.
-
----
-
-# Related DTO Specifications
+## Related DTOs
 
 ```text
 shared/dto-specs/Trends/GetTrendsResponse.md
 shared/dto-specs/Trends/TrendResponse.md
 shared/dto-specs/Trends/TrendPointResponse.md
-shared/dto-specs/Trends/TrendInsightResponse.md
+shared/dto-specs/Trends/TrendSummaryResponse.md
 ```
 
----
-
-# Related Documents
-
-```text
-docs/FIREBASE_STRUCTURE.md
-docs/API_STRUCTURE.md
-shared/domain/trends.md
-shared/domain/medical-reports.md
-shared/domain/sensor-readings.md
-shared/domain/health-summary.md
-shared/api-contracts/medical-reports.md
-shared/api-contracts/sensor-readings.md
-shared/api-contracts/health-summary.md
-```
-
----
-
-# Future Endpoints
-
-The following endpoints may be introduced in future releases:
-
-```text
-GET /api/v1/trends/biomarkers/{biomarkerCode}
-GET /api/v1/trends/sensors/{readingType}
-GET /api/v1/trends/health-score
-```
-
-These endpoints are not required in the current prototype.
+Potential specialized endpoints are future scope and are not part of v1.

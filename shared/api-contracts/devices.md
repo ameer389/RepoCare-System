@@ -1,10 +1,15 @@
 # Devices API Contract
 
+## Implementation status
+
+- Device list/detail `GET` endpoints: `IMPLEMENTED`.
+- Registration and unlink endpoints: `CONTRACTED / NOT YET IMPLEMENTED`.
+
 ## Overview
 
 The Devices module allows Flutter to display, register, view, and unlink connected health-related devices or data sources.
 
-Devices may include physical sensors, Raspberry Pi gateway-connected devices, Flutter BLE devices, or optional external API sources such as glucose data providers.
+The primary prototype device is the BLE-connected `REPOCARE_BAND`. Raspberry Pi gateway-connected devices and external API sources remain optional alternatives.
 
 Flutter does not directly write to Firestore.
 
@@ -66,6 +71,7 @@ Allowed values:
 
 | Device Type | Description |
 |------------|-------------|
+| REPOCARE_BAND | Current BLE wearable using the XIAO nRF52840 Sense and purchased sensors. |
 | HEART_RATE_SENSOR | Device that provides heart rate readings. |
 | OXIMETER | Device that provides oxygen saturation readings. |
 | GSR_STRESS_SENSOR | Device that provides stress-related GSR readings. |
@@ -80,8 +86,8 @@ Allowed values:
 
 | Source | Description |
 |--------|-------------|
-| RASPBERRY_PI_GATEWAY | Device is connected through Raspberry Pi or gateway. |
-| FLUTTER_BLE | Device is connected through Flutter BLE pairing. |
+| FLUTTER_BLE | Primary prototype connection through Flutter BLE pairing. |
+| RASPBERRY_PI_GATEWAY | Optional/future connection through Raspberry Pi or gateway. |
 | EXTERNAL_API | Device data comes from an external API source. |
 | MANUAL_TEST | Device is used for prototype or testing purposes. |
 | UNKNOWN | Source is unknown or not classified. |
@@ -152,10 +158,10 @@ Response:
     "devices": [
       {
         "deviceId": "dev_001",
-        "deviceName": "Oximeter Sensor",
-        "deviceType": "OXIMETER",
-        "connectionSource": "RASPBERRY_PI_GATEWAY",
-        "gatewayId": "gateway_001",
+        "deviceName": "RepoCare Band",
+        "deviceType": "REPOCARE_BAND",
+        "connectionSource": "FLUTTER_BLE",
+        "gatewayId": null,
         "status": "SYNCED",
         "batteryLevel": 82,
         "lastSyncAt": "2026-07-04T12:00:00Z",
@@ -233,10 +239,10 @@ Response:
   "message": "Device retrieved successfully.",
   "data": {
     "deviceId": "dev_001",
-    "deviceName": "Oximeter Sensor",
-    "deviceType": "OXIMETER",
-    "connectionSource": "RASPBERRY_PI_GATEWAY",
-    "gatewayId": "gateway_001",
+    "deviceName": "RepoCare Band",
+    "deviceType": "REPOCARE_BAND",
+    "connectionSource": "FLUTTER_BLE",
+    "gatewayId": null,
     "status": "SYNCED",
     "batteryLevel": 82,
     "lastSyncAt": "2026-07-04T12:00:00Z",
@@ -273,7 +279,7 @@ shared/dto-specs/Devices/DeviceResponse.md
 
 Registers or links a device/source to the authenticated user.
 
-This endpoint may be used after Flutter BLE pairing, gateway pairing, or optional external API source linking.
+This endpoint may be used after Flutter BLE pairing, optional gateway pairing, or optional external API source linking.
 
 For Raspberry Pi or gateway-based integration, the gateway may still use a separate hardware ingestion contract.
 

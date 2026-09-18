@@ -1,5 +1,9 @@
 # Report Insights API Contract
 
+## Implementation status
+
+The read endpoint is `IMPLEMENTED`. Generation behavior remains implementation-time backend/AI work.
+
 ## Overview
 
 The Report Insights module provides backend-generated, non-diagnostic explanations for processed medical reports.
@@ -55,6 +59,10 @@ The following rules apply to Report Insights:
 - Flutter must never create report insights directly.
 - Flutter must never write directly to Firestore.
 - Report insights must be based on structured biomarkers and processed report data.
+- Only `COMPLETED` Medical Reports are eligible.
+- Medical Reports remains the structured medical truth; Report Insights must not recalculate values, references, or flags, or create new medical facts.
+- `abnormalFindings` may contain only accepted Medical Report biomarkers flagged `LOW` or `HIGH`.
+- When `abnormalFindings` is empty, the summary should still explain the available normal values and what those biomarkers generally represent.
 - Report insights must not expose raw extracted text.
 - Report insights must not expose Firebase Storage paths.
 - Report insights must not expose raw AI provider responses as the main source of truth.
@@ -62,7 +70,7 @@ The following rules apply to Report Insights:
 
 ---
 
-# Risk Level Values
+# Transitional riskLevel compatibility
 
 Allowed values:
 
@@ -73,9 +81,7 @@ Allowed values:
 | HIGH | Higher attention may be needed. |
 | UNKNOWN | Risk level could not be confidently estimated. |
 
-Risk level is application-level informational priority.
-
-It is not a clinical diagnosis.
+The approved target Report Insight shape does not include `riskLevel`; attention priority belongs to Health Alerts. However, current main implementation and the active AI feature branch consume this field. It remains temporarily documented for compatibility and must be removed only in a coordinated backend/Flutter/AI implementation pass.
 
 ---
 
@@ -193,7 +199,6 @@ This may happen when:
 | 401 | Authentication required. |
 | 403 | Unauthorized access. |
 | 404 | Report or insight not found. |
-| 422 | Report status does not support insights. |
 | 500 | Unexpected server error. |
 
 ---
@@ -253,11 +258,9 @@ Report insights may be generated or updated by backend services after:
 - Report processing is retried successfully.
 - Backend insight logic changes and the report is reprocessed.
 
-After a report insight is generated, the backend may:
+After generation, the backend may make the processed explanation available for AI Chat context. Report Insight does not own Health Summary calculation or Health Alert generation. Medical Reports may feed those features independently.
 
-- Update `healthSummary`.
-- Generate a health alert if needed.
-- Make the insight available for AI Chat RAG context.
+Text may use deterministic templates or AI-assisted safe wording. Provider/model details are implementation-time. If AI-assisted, only structured backend-approved Medical Report truth may be used; raw PDFs are not medical truth.
 
 Flutter does not trigger insight generation in the current prototype.
 

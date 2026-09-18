@@ -1,12 +1,16 @@
 # Hardware Ingestion API Contract
 
+## Status
+
+`FUTURE / OPTIONAL ALTERNATIVE` — retained for compatibility and possible gateway prototypes. It is not the primary RepoCare Band path and is not currently implemented.
+
 ## Overview
 
 The Hardware Ingestion module defines how Raspberry Pi, gateway devices, or trusted hardware bridges send sensor readings to the RepoCare backend.
 
 This contract is mainly used by the Hardware Team and Backend Team.
 
-The primary prototype path is:
+The optional gateway path is:
 
 ```text
 Sensor / Device Source
@@ -98,7 +102,8 @@ Allowed reading types:
 |-------------|-------------|
 | heartRate | Heart rate reading. |
 | spo2 | Oxygen saturation reading. |
-| stressLevel | Stress-related reading derived from GSR or related signal. |
+| bodyTemperature | Wrist body/skin temperature reading. |
+| stressLevel | Optional/future stress-related reading when suitable hardware exists. |
 | glucose | Glucose reading from optional external source if backend allows it. |
 
 ---
@@ -111,6 +116,7 @@ Expected units:
 |-------------|-------------|
 | heartRate | bpm |
 | spo2 | percent |
+| bodyTemperature | celsius |
 | stressLevel | score |
 | glucose | mg/dL |
 
@@ -138,7 +144,7 @@ Other source values may be rejected unless explicitly approved by backend rules.
 
 Accepts a batch of sensor readings from a Raspberry Pi, gateway, or trusted hardware bridge.
 
-This endpoint is the primary prototype ingestion path for hardware readings.
+This endpoint is an optional alternative ingestion path. The primary current prototype uses RepoCare Band BLE through Flutter and the authenticated Sensor Readings API.
 
 ---
 

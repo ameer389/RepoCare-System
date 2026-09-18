@@ -4,7 +4,7 @@
 
 Represents a request from Flutter to register or link a device or external data source to the authenticated user.
 
-This DTO may be used for Raspberry Pi gateway-connected devices, Flutter BLE devices, or optional external API sources such as glucose data.
+This DTO is primarily used for Flutter BLE devices and may also support optional gateway-connected devices or external API sources.
 
 Flutter sends this request to the backend only.
 
@@ -35,6 +35,7 @@ POST /api/v1/devices/register
 
 Possible values:
 
+- REPOCARE_BAND
 - HEART_RATE_SENSOR
 - OXIMETER
 - GSR_STRESS_SENSOR
@@ -68,12 +69,12 @@ Possible values:
 
 ---
 
-# Example - Flutter BLE Device
+# Example - RepoCare Band over Flutter BLE
 
 ```json
 {
-  "deviceName": "Heart Rate Sensor",
-  "deviceType": "HEART_RATE_SENSOR",
+  "deviceName": "RepoCare Band",
+  "deviceType": "REPOCARE_BAND",
   "connectionSource": "FLUTTER_BLE",
   "gatewayId": null
 }

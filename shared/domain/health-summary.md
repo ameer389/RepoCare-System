@@ -36,7 +36,7 @@ This document covers:
 docs/FIREBASE_STRUCTURE.md
 docs/API_STRUCTURE.md
 shared/api-contracts/health-summary.md
-shared/dto-specs/Health-Summary/
+shared/dto-specs/health-summary/
 shared/domain/medical-reports.md
 ```
 
@@ -46,7 +46,7 @@ shared/domain/medical-reports.md
 
 Health Summary is the feature responsible for providing a fast, aggregated view of the user's current health information.
 
-Instead of making the dashboard scan all reports, sensor readings, health alerts, meal analyses, and chat history every time, the backend maintains a prepared summary in the `healthSummary` collection.
+Instead of making the dashboard scan all reports, sensor readings, health alerts, devices, and meal analyses every time, the backend maintains a prepared summary in the `healthSummary` collection.
 
 The Health Summary is generated and updated only by backend services.
 
@@ -105,11 +105,9 @@ Health Summary may use processed data from the following sources.
 |--------|-------|
 | `healthProfiles` | User age, gender, height, weight, chronic conditions, health goals. |
 | `medicalReports` | Latest completed reports, biomarkers, flags, report dates. |
-| `reportInsights` | Report-level non-diagnostic summaries and abnormal findings. |
 | `sensorReadings` | Latest readings and sync information. |
 | `mealAnalyses` | Recent nutrition risk summaries. |
 | `healthAlerts` | Active informational alerts and notification status. |
-| `chatSessions` | Optional context references, not raw AI answers as source of truth. |
 
 Health Summary must use processed and validated data only.
 
@@ -152,17 +150,7 @@ The score must not be presented as a medical diagnosis.
 0 to 100
 ```
 
-## Score Meaning
-
-| Range | Meaning |
-|------|---------|
-| 80 - 100 | Good informational status based on available data. |
-| 60 - 79 | Moderate attention may be needed. |
-| 0 - 59 | More attention or review may be needed. |
-
-These ranges are prototype-level informational categories.
-
-They are not clinical thresholds.
+The exact scoring formula and any mapping from score to status are deferred to Health Summary implementation. Do not invent clinical or scientific thresholds. When enough data does not exist, `healthScore` is `null` and `overallStatus` is `INCOMPLETE`.
 
 ---
 
@@ -265,14 +253,21 @@ Health Summary may include connected or recently synced device information.
 
 Examples:
 
-- Heart rate sensor
-- Oximeter sensor
-- Stress sensor
-- Glucose source
+- RepoCare Band
+- Optional stress sensor
+- Optional external glucose source
 
-The full sensor ingestion and device pairing logic belongs to Sensor Readings and Hardware features.
+Device identity/pairing belongs to Devices; reading processing belongs to Sensor Readings. Optional hardware transport details stay outside Health Summary.
 
 Health Summary only stores dashboard-friendly device summary.
+
+Connected-device summaries reuse the Devices status values `CONNECTED`, `SYNCED`, `DISCONNECTED`, `LOW_BATTERY`, and `UNKNOWN`; Health Summary must not invent a separate status enum.
+
+---
+
+# Latest Summary Wording
+
+`latestSummary` uses deterministic backend wording in v1. Health Summary does not require AI Chat or Report Insights to calculate `healthScore`, `overallStatus`, or this summary text.
 
 ---
 
@@ -289,11 +284,9 @@ Health Summary may update after:
 - Medical report processing completes.
 - Medical report processing fails.
 - Medical report is deleted.
-- Report insight is generated.
 - New sensor readings are synchronized.
 - Meal analysis is completed.
 - Health alert is created, read, or dismissed.
-- AI interaction creates useful context references.
 
 ---
 
@@ -323,6 +316,23 @@ Examples:
 - Manual rebuild is triggered by backend service.
 
 For the prototype, a simple full rebuild after major source changes is acceptable.
+
+No event bus or queue is required. A source service may request a synchronous or ordinary backend refresh after an important change.
+
+---
+
+# Health Score History
+
+Health Summary may maintain a bounded history inside the existing `healthSummary` model/document for Trends.
+
+- Use one minimal item per Asia/Riyadh calendar day.
+- Each item needs only the source date and integer score.
+- Recalculation on the same day updates that day's item.
+- Keep approximately the latest 90 daily items.
+- Do not create a separate collection unless a later active implementation demonstrates that embedding is unsafe.
+- Do not invent historical points from the current snapshot.
+
+This history is backend-owned source data for Trends. It does not change the current public Health Summary response unless a separately approved API requirement is added.
 
 ---
 
@@ -446,7 +456,6 @@ In this case:
 |----------|--------------|
 | Profile | Provides user health profile context. |
 | Medical Reports | Provides completed biomarkers and report statuses. |
-| Report Insights | Provides non-diagnostic report-level explanations. |
 | Health Alerts | Provides active informational alerts. |
 | Sensor Readings | Provides recent readings and sync status. |
 | Meal Analysis | Provides recent nutrition summaries. |

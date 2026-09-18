@@ -55,6 +55,7 @@ If no query parameters are provided:
   "alerts": [
     {
       "alertId": "alert_001",
+      "reasonCode": "ABNORMAL_BIOMARKER",
       "title": "Glucose needs attention",
       "message": "Your glucose value is above the reference range in your latest report.",
       "severity": "MEDIUM",
@@ -68,6 +69,7 @@ If no query parameters are provided:
     },
     {
       "alertId": "alert_002",
+      "reasonCode": "PROFILE_INCOMPLETE",
       "title": "Profile incomplete",
       "message": "Complete your health profile to improve your health summary.",
       "severity": "LOW",
@@ -105,6 +107,7 @@ If no query parameters are provided:
     "alerts": [
       {
         "alertId": "alert_001",
+        "reasonCode": "ABNORMAL_BIOMARKER",
         "title": "Glucose needs attention",
         "message": "Your glucose value is above the reference range in your latest report.",
         "severity": "MEDIUM",

@@ -41,6 +41,7 @@ POST /api/v1/devices/register
 
 Possible values:
 
+- REPOCARE_BAND
 - HEART_RATE_SENSOR
 - OXIMETER
 - GSR_STRESS_SENSOR
@@ -78,10 +79,10 @@ Possible values:
 ```json
 {
   "deviceId": "dev_001",
-  "deviceName": "Oximeter Sensor",
-  "deviceType": "OXIMETER",
-  "connectionSource": "RASPBERRY_PI_GATEWAY",
-  "gatewayId": "gateway_001",
+  "deviceName": "RepoCare Band",
+  "deviceType": "REPOCARE_BAND",
+  "connectionSource": "FLUTTER_BLE",
+  "gatewayId": null,
   "status": "SYNCED",
   "batteryLevel": 82,
   "lastSyncAt": "2026-07-04T12:00:00Z",
