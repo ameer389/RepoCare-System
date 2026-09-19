@@ -37,6 +37,59 @@ import org.mockito.ArgumentCaptor;
 
 class FirestoreMayoVectorKnowledgeRepositoryTests {
 
+    @Test
+    void identityScanProjectsOnlyMetadataAndPreservesMalformedValuesForPreflight() {
+        var query = mock(com.google.cloud.firestore.Query.class);
+        var snapshot = mock(com.google.cloud.firestore.QuerySnapshot.class);
+        var valid = mock(QueryDocumentSnapshot.class);
+        var malformed = mock(QueryDocumentSnapshot.class);
+        when(firestore.collection("mayoKnowledgeChunks")).thenReturn(collection);
+        when(collection.select("chunkId", "source", "sourceDocument", "sourceVersion")).thenReturn(query);
+        when(query.get()).thenReturn(ApiFutures.immediateFuture(snapshot));
+        when(snapshot.getDocuments()).thenReturn(List.of(valid, malformed));
+        when(valid.getId()).thenReturn("chunk-1");
+        when(valid.get("chunkId")).thenReturn("chunk-1");
+        when(valid.get("source")).thenReturn("MAYO_CLINIC_LABORATORIES");
+        when(valid.get("sourceDocument")).thenReturn("STANDARD");
+        when(valid.get("sourceVersion")).thenReturn("v1");
+        when(malformed.getId()).thenReturn("malformed");
+        when(malformed.get("sourceVersion")).thenReturn(17L);
+
+        assertThat(repository.listStoredChunkIdentities()).containsExactly(
+                new MayoVectorKnowledgeRepository.StoredChunkIdentity("chunk-1", "chunk-1",
+                        "MAYO_CLINIC_LABORATORIES", "STANDARD", "v1"),
+                new MayoVectorKnowledgeRepository.StoredChunkIdentity("malformed", null, null, null, null));
+        verify(collection).select("chunkId", "source", "sourceDocument", "sourceVersion");
+        org.mockito.Mockito.verify(valid, org.mockito.Mockito.never()).get("embedding");
+    }
+
+    @Test
+    void identityScanWrapsExecutionFailure() {
+        var query = mock(com.google.cloud.firestore.Query.class);
+        when(firestore.collection("mayoKnowledgeChunks")).thenReturn(collection);
+        when(collection.select("chunkId", "source", "sourceDocument", "sourceVersion")).thenReturn(query);
+        when(query.get()).thenReturn(ApiFutures.immediateFailedFuture(new RuntimeException("failure")));
+        assertThatThrownBy(repository::listStoredChunkIdentities)
+                .isInstanceOf(FirestorePersistenceException.class).hasMessage("Failed to list Mayo chunk identities.");
+    }
+
+    @Test
+    void identityScanRestoresInterruptFlag() throws Exception {
+        var query = mock(com.google.cloud.firestore.Query.class);
+        @SuppressWarnings("unchecked")
+        ApiFuture<com.google.cloud.firestore.QuerySnapshot> future = mock(ApiFuture.class);
+        when(firestore.collection("mayoKnowledgeChunks")).thenReturn(collection);
+        when(collection.select("chunkId", "source", "sourceDocument", "sourceVersion")).thenReturn(query);
+        when(query.get()).thenReturn(future);
+        when(future.get()).thenThrow(new InterruptedException());
+        try {
+            assertThatThrownBy(repository::listStoredChunkIdentities).isInstanceOf(FirestorePersistenceException.class);
+            assertThat(Thread.currentThread().isInterrupted()).isTrue();
+        } finally {
+            Thread.interrupted();
+        }
+    }
+
     private static final Instant NOW = Instant.parse("2026-09-05T12:00:00Z");
 
     private final Firestore firestore = mock(Firestore.class);

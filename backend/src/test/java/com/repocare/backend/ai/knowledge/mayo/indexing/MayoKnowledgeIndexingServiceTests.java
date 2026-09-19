@@ -32,6 +32,34 @@ import org.mockito.InOrder;
 
 class MayoKnowledgeIndexingServiceTests {
 
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"chunkId", "source", "sourceDocument", "sourceVersion",
+            "testId", "testName", "section", "chunkPart", "pageStart", "pageEnd", "biomarkerCode", "panel",
+            "text", "contentHash"})
+    void mismatchedMetadataIsNeverCurrentEvenWithMatchingEmbeddingHash(String field) throws Exception {
+        MayoKnowledgeChunk expected = chunk("chunk-1");
+        MayoKnowledgeChunkDocument matching = currentDocument(expected);
+        var components = MayoKnowledgeChunkDocument.class.getRecordComponents();
+        Object[] values = new Object[components.length];
+        Class<?>[] types = new Class<?>[components.length];
+        for (int i = 0; i < components.length; i++) {
+            var component = components[i];
+            types[i] = component.getType();
+            values[i] = component.getAccessor().invoke(matching);
+            if (component.getName().equals(field)) {
+                values[i] = component.getType() == int.class ? (Integer) values[i] + 1
+                        : component.getType() == MayoSourceDocument.class ? MayoSourceDocument.INTERPRETIVE
+                        : "different";
+            }
+        }
+        MayoKnowledgeChunkDocument stale = MayoKnowledgeChunkDocument.class.getDeclaredConstructor(types).newInstance(values);
+        when(repository.findByChunkId(expected.chunkId())).thenReturn(Optional.of(stale));
+        var result = service.index(List.of(expected), new MayoKnowledgeIndexingOptions(1, true));
+        assertThat(result.alreadyIndexed()).isZero();
+        assertThat(result.wouldEmbed()).isEqualTo(1);
+        verifyNoInteractions(embeddingProvider);
+    }
+
     private final EmbeddingProvider embeddingProvider = mock(EmbeddingProvider.class);
     private final MayoVectorKnowledgeRepository repository = mock(MayoVectorKnowledgeRepository.class);
     private final MayoEmbeddingInputFormatter formatter = new MayoEmbeddingInputFormatter();

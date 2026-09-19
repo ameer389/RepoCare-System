@@ -66,7 +66,7 @@ public class MayoKnowledgeIndexingService {
             String preparedText = formatter.formatDocument(chunk);
             String embeddingInputHash = EmbeddingInputHash.sha256(preparedText);
             Optional<MayoKnowledgeChunkDocument> existing = repository.findByChunkId(chunk.chunkId());
-            if (isCurrent(existing, embeddingInputHash)) {
+            if (isCurrent(existing, chunk, embeddingInputHash)) {
                 alreadyIndexed++;
                 continue;
             }
@@ -92,8 +92,14 @@ public class MayoKnowledgeIndexingService {
                 persisted);
     }
 
-    private boolean isCurrent(Optional<MayoKnowledgeChunkDocument> existing, String embeddingInputHash) {
+    private boolean isCurrent(Optional<MayoKnowledgeChunkDocument> existing, MayoKnowledgeChunk expected,
+            String embeddingInputHash) {
         return existing
+                .filter(document -> expected.equals(new MayoKnowledgeChunk(
+                        document.chunkId(), document.source(), document.sourceDocument(), document.sourceVersion(),
+                        document.testId(), document.testName(), document.section(), document.chunkPart(),
+                        document.pageStart(), document.pageEnd(), document.biomarkerCode(), document.panel(),
+                        document.text(), document.contentHash())))
                 .filter(MayoKnowledgeChunkDocument::hasCompleteEmbedding)
                 .filter(document -> embeddingInputHash.equals(document.embeddingInputHash()))
                 .filter(document -> MayoKnowledgeChunkDocumentMapper.EMBEDDING_MODEL.equals(document.embeddingModel()))

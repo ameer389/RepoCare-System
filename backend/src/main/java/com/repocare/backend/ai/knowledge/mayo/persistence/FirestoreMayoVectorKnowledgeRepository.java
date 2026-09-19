@@ -41,6 +41,28 @@ public class FirestoreMayoVectorKnowledgeRepository implements MayoVectorKnowled
     }
 
     @Override
+    public List<StoredChunkIdentity> listStoredChunkIdentities() {
+        try {
+            return collection().select("chunkId", "source", "sourceDocument", "sourceVersion")
+                    .get().get().getDocuments().stream()
+                    .map(snapshot -> new StoredChunkIdentity(snapshot.getId(),
+                            identityString(snapshot, "chunkId"), identityString(snapshot, "source"),
+                            identityString(snapshot, "sourceDocument"), identityString(snapshot, "sourceVersion")))
+                    .toList();
+        } catch (InterruptedException exception) {
+            Thread.currentThread().interrupt();
+            throw new FirestorePersistenceException("Interrupted while listing Mayo chunk identities.", exception);
+        } catch (ExecutionException exception) {
+            throw new FirestorePersistenceException("Failed to list Mayo chunk identities.", exception);
+        }
+    }
+
+    private String identityString(DocumentSnapshot snapshot, String field) {
+        Object value = snapshot.get(field);
+        return value instanceof String text ? text : null;
+    }
+
+    @Override
     public Optional<MayoKnowledgeChunkDocument> findByChunkId(String chunkId) {
         DocumentSnapshot snapshot = getDocument(chunkId);
         if (!snapshot.exists()) {
