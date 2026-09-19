@@ -1,5 +1,9 @@
 # UpdateAlertStatusRequest DTO
 
+## Implementation status
+
+`IMPLEMENTED`.
+
 ## Purpose
 
 Represents a request from Flutter to update the status of a health alert.
@@ -71,6 +75,19 @@ The backend validates:
 - Requested status value.
 - Whether the alert can be updated.
 
+Allowed transitions:
+
+| Current status | Requested status | Behavior |
+| --- | --- | --- |
+| UNREAD | READ | Set `readAt` and `updatedAt`. |
+| READ | READ | Idempotent; do not rewrite timestamps. |
+| UNREAD | DISMISSED | Set `dismissedAt` and `updatedAt`. |
+| READ | DISMISSED | Set `dismissedAt` and `updatedAt`; preserve `readAt`. |
+| DISMISSED | DISMISSED | Idempotent; do not rewrite timestamps. |
+| DISMISSED | READ | Invalid in v1. |
+
+`DISMISSED` is terminal in v1. Flutter cannot restore an alert to `UNREAD`.
+
 ---
 
 # Validation Errors
@@ -101,5 +118,6 @@ Example:
 - Flutter must not edit alert message.
 - Flutter must not edit severity.
 - Flutter must not edit source type or source ID.
-- Backend may update `readAt`, `dismissedAt`, and `updatedAt` based on the requested status.
-- Backend may update `healthSummary.activeAlerts` after an alert status changes.
+- Backend sets `readAt` or `dismissedAt` only on the first real transition into that state.
+- Backend updates `updatedAt` only on a real state change.
+- Later Health Summary generation work may synchronize its lightweight `activeAlerts` cache after a real status change; Health Alerts does not depend on that integration.

@@ -8,6 +8,8 @@ This DTO is used by Flutter to display the Alerts or Notifications screen.
 
 By default, dismissed alerts are not returned unless explicitly filtered by the API.
 
+The read endpoint is implemented with required public `reasonCode`, approved source-type validation, default dismissed hiding, and newest-first ordering.
+
 ---
 
 # Returned By
@@ -49,6 +51,8 @@ If no query parameters are provided:
 ---
 
 # Example
+
+Examples describe the contracted response shape. Catalog-ready future source examples do not imply that their generation triggers are implemented on `main`.
 
 ```json
 {
@@ -135,3 +139,4 @@ If no query parameters are provided:
 - Flutter must not generate alerts locally.
 - Backend owns alert generation and ownership validation.
 - Dismissed alerts are hidden from the default list.
+- `healthAlerts` remains the source of truth; `healthSummary.activeAlerts` is only a lightweight dashboard copy/cache.

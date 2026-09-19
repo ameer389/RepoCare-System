@@ -68,6 +68,7 @@ Before implementing a feature:
 | Medical Reports | `domain/medical-reports.md` | `api-contracts/medical-reports.md` | `dto-specs/Medical-Reports/` |
 | Health Summary | `domain/health-summary.md` | `api-contracts/health-summary.md` | `dto-specs/health-summary/` |
 | Health Alerts | Not required | `api-contracts/alerts.md` | `dto-specs/Alerts/` |
+| Notification Registration | Not required | `api-contracts/notifications.md` | Not required (`data: null`) |
 | Meal Analysis | Not required | `api-contracts/meal-analysis.md` | `dto-specs/Meal-Analysis/` |
 | Devices | Not required | `api-contracts/devices.md` | `dto-specs/Devices/` |
 | Sensor Readings | `domain/sensor-readings.md` | `api-contracts/sensor-readings.md` | `dto-specs/Sensor-Readings/` |
@@ -369,6 +370,7 @@ These are contract namespaces, not a claim that every endpoint is implemented. E
 /reports
 /health-summary
 /alerts
+/notifications
 /meals
 /devices
 /sensor-readings
@@ -397,7 +399,7 @@ chatSessions
 healthSummary
 ```
 
-`gateways` is reserved for optional/future gateway support. Trends has no collection in v1; it is computed from source data.
+`gateways` is reserved for optional/future gateway support. Trends has no collection in v1; it is computed from source data. FCM notification registrations are a bounded embedded list in `users/{uid}`, not a separate collection.
 
 Rules:
 

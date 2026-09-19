@@ -530,7 +530,7 @@ After device registration, sync, disconnection, or unlinking, the backend may:
 - Update the device status.
 - Update `lastSyncAt`.
 - Update Health Summary connected device data.
-- Generate a Health Alert if needed.
+- After the future Device alert integration is implemented, invoke the catalog-ready `DEVICE_LOW_BATTERY` or `DEVICE_DISCONNECTED` rule from approved lifecycle facts.
 - Make device status available for AI RAG context.
 
 ---

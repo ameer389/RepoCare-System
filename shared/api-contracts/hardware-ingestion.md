@@ -89,7 +89,7 @@ The following rules apply to hardware ingestion:
 - Backend may reject invalid readings.
 - Backend may mark suspicious readings as `SUSPECT`.
 - Backend may update Health Summary after valid readings are accepted.
-- Backend may generate Health Alerts when appropriate.
+- Future Device/Sensor integrations may invoke only approved Health Alert rules from processed facts; this optional gateway contract does not define alert triggers.
 - Sensor readings are informational and non-clinical.
 
 ---
@@ -429,7 +429,7 @@ After accepting readings, the backend may:
 - Update related device status.
 - Update `healthSummary.lastSensorSync`.
 - Update `healthSummary.connectedDevices`.
-- Generate Health Alerts when needed.
+- Make approved processed facts available to future Device/Sensor alert integrations without generating unapproved rules here.
 - Make normalized sensor summaries available for AI RAG context.
 
 ---
@@ -452,18 +452,9 @@ It must not store every raw reading.
 
 # Health Alerts Integration
 
-Backend may generate health alerts when:
+This optional/future transport does not define Health Alert triggers. Later source-owner integrations may use the catalog-ready `DEVICE_LOW_BATTERY`, `DEVICE_DISCONNECTED`, or `SENSOR_SYNC_STALE` rules after their lifecycle/stale criteria are approved.
 
-- A device stops syncing.
-- A device reports low battery.
-- A reading is suspicious.
-- A reading fails validation.
-- A reading value may need attention.
-- A gateway sends repeated invalid payloads.
-
-Alerts are informational only.
-
-Alert severity is application-level priority, not clinical emergency severity.
+`INVALID` readings and rejected gateway payloads must never act as valid alert evidence. Alerts remain informational, and severity is application-level priority rather than clinical emergency severity.
 
 ---
 

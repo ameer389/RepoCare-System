@@ -6,6 +6,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -186,8 +187,66 @@ class FirestoreReadRepositorySortingTests {
         var alerts = repository.findByUid(UID);
 
         assertThat(alerts).extracting("alertId").containsExactly("new-alert", "old-alert");
+        assertThat(alerts).extracting("reasonCode")
+                .containsExactly("PROFILE_INCOMPLETE", "PROFILE_INCOMPLETE");
         verify(collection).whereEqualTo("uid", UID);
         verify(uidQuery, never()).orderBy(anyString(), any(Query.Direction.class));
+    }
+
+    @Test
+    void alertsExcludeLegacyDocumentsWithoutRequiredReasonCode() {
+        Firestore firestore = mock(Firestore.class);
+        CollectionReference collection = mock(CollectionReference.class);
+        Query uidQuery = mock(Query.class);
+        QuerySnapshot querySnapshot = mock(QuerySnapshot.class);
+        FirestoreHealthAlertReadRepository repository = new FirestoreHealthAlertReadRepository(firestore);
+
+        when(firestore.collection("healthAlerts")).thenReturn(collection);
+        when(collection.whereEqualTo("uid", UID)).thenReturn(uidQuery);
+        when(uidQuery.get()).thenReturn(ApiFutures.immediateFuture(querySnapshot));
+        Map<String, Object> missingReason = alertData("missing-reason", "2026-07-03T10:00:00Z");
+        missingReason.remove("reasonCode");
+        Map<String, Object> blankReason = alertData("blank-reason", "2026-07-03T11:00:00Z");
+        blankReason.put("reasonCode", "  ");
+        QueryDocumentSnapshot missingReasonSnapshot = snapshot("missing-reason", missingReason);
+        QueryDocumentSnapshot blankReasonSnapshot = snapshot("blank-reason", blankReason);
+        QueryDocumentSnapshot validSnapshot = snapshot(
+                "valid", alertData("valid", "2026-07-03T12:00:00Z"));
+        when(querySnapshot.getDocuments()).thenReturn(List.of(
+                missingReasonSnapshot, blankReasonSnapshot, validSnapshot));
+
+        var alerts = repository.findByUid(UID);
+
+        assertThat(alerts).extracting("alertId").containsExactly("valid");
+    }
+
+    @Test
+    void alertLookupByUidAndAlertIdUsesUidQueryAndDoesNotExposeLegacyAlert() {
+        Firestore firestore = mock(Firestore.class);
+        CollectionReference collection = mock(CollectionReference.class);
+        Query uidQuery = mock(Query.class);
+        QuerySnapshot querySnapshot = mock(QuerySnapshot.class);
+        FirestoreHealthAlertReadRepository repository = new FirestoreHealthAlertReadRepository(firestore);
+
+        when(firestore.collection("healthAlerts")).thenReturn(collection);
+        when(collection.whereEqualTo("uid", UID)).thenReturn(uidQuery);
+        when(uidQuery.get()).thenReturn(ApiFutures.immediateFuture(querySnapshot));
+        Map<String, Object> legacy = alertData("legacy", "2026-07-03T10:00:00Z");
+        legacy.remove("reasonCode");
+        QueryDocumentSnapshot otherSnapshot = snapshot(
+                "other", alertData("other", "2026-07-03T11:00:00Z"));
+        QueryDocumentSnapshot legacySnapshot = snapshot("legacy", legacy);
+        QueryDocumentSnapshot wantedSnapshot = snapshot(
+                "wanted", alertData("wanted", "2026-07-03T12:00:00Z"));
+        when(querySnapshot.getDocuments()).thenReturn(List.of(otherSnapshot, legacySnapshot, wantedSnapshot));
+
+        assertThat(repository.findByUidAndAlertId(UID, "wanted"))
+                .get()
+                .extracting("alertId", "reasonCode")
+                .containsExactly("wanted", "PROFILE_INCOMPLETE");
+        assertThat(repository.findByUidAndAlertId(UID, "legacy")).isEmpty();
+        verify(collection, times(2)).whereEqualTo("uid", UID);
+        verify(uidQuery, never()).whereEqualTo(eq("alertId"), any());
     }
 
     @Test
@@ -349,6 +408,7 @@ class FirestoreReadRepositorySortingTests {
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("uid", UID);
         data.put("alertId", alertId);
+        data.put("reasonCode", "PROFILE_INCOMPLETE");
         data.put("title", "Title");
         data.put("message", "Message");
         data.put("severity", "LOW");

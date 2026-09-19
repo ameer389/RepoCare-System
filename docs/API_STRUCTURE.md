@@ -23,6 +23,7 @@ Examples:
 /api/v1/profile
 /api/v1/health-summary
 /api/v1/alerts
+/api/v1/notifications/registration
 /api/v1/meals/analyze
 /api/v1/devices
 /api/v1/sensor-readings/latest
@@ -42,6 +43,7 @@ Examples:
 | `/reports` | Medical report upload, management, and report insights |
 | `/health-summary` | Dashboard health summary |
 | `/alerts` | Backend-generated health alerts and notification-like messages |
+| `/notifications` | Authenticated mobile installation registration for FCM delivery |
 | `/meals` | Meal image analysis and nutrition summaries |
 | `/devices` | Connected devices and external data sources |
 | `/sensor-readings` | User-facing sensor reading retrieval and Flutter BLE submissions |
@@ -321,12 +323,23 @@ GET /api/v1/health-summary
 
 ## Health Alerts
 
-`GET IMPLEMENTED`; `PATCH CONTRACTED / NOT YET IMPLEMENTED`; generation rules deferred.
+`GET` and `PATCH` status lifecycle are `IMPLEMENTED`, including required `reasonCode`, approved source filters, UID ownership, transition validation, and targeted lifecycle persistence. Alert generation/reconciliation, deduplication producer flow, notification registration, and FCM delivery remain `CONTRACTED / TO IMPLEMENT`.
 
 ```text
 GET /api/v1/alerts
 PATCH /api/v1/alerts/{alertId}/status
 ```
+
+## Notification Registration
+
+`CONTRACTED / TO IMPLEMENT`
+
+```text
+PUT /api/v1/notifications/registration
+DELETE /api/v1/notifications/registration/{installationId}
+```
+
+The authenticated UID is never supplied by Flutter. Registrations are embedded in `users/{uid}` rather than stored in a new collection. See `shared/api-contracts/notifications.md`.
 
 ## Meal Analysis
 

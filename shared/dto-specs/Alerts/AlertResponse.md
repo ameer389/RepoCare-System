@@ -1,5 +1,9 @@
 # AlertResponse DTO
 
+## Implementation status
+
+`IMPLEMENTED` for `GET /api/v1/alerts` and `PATCH /api/v1/alerts/{alertId}/status`.
+
 ## Purpose
 
 Represents a single health alert returned to Flutter.
@@ -10,7 +14,7 @@ Flutter can display alerts and request status changes, but it must not create or
 
 This DTO is informational only and must not be treated as a medical diagnosis.
 
-V1 uses in-app alerts only; this DTO does not define push-notification delivery.
+This DTO contains the authenticated in-app content. FCM lock-screen content is deliberately generic and does not copy sensitive fields from this DTO.
 
 ---
 
@@ -77,7 +81,29 @@ Possible values:
 - DEVICE
 - MEAL_ANALYSIS
 
-The final reason-code catalog is implementation-time. Representative values include `ABNORMAL_BIOMARKER`, `REPORT_PROCESSING_FAILED`, `PROFILE_INCOMPLETE`, `DEVICE_LOW_BATTERY`, and `SENSOR_SYNC_STALE`.
+Only the approved v1 reason codes below may be used. Future trigger thresholds remain source-feature implementation details.
+
+`REPORT_INSIGHT` and `HEALTH_SUMMARY` are not allowed alert source types in v1.
+
+---
+
+# Reason Code Values
+
+Active Medical Reports integration:
+
+- ABNORMAL_BIOMARKER
+- REPORT_PROCESSING_FAILED
+- REPORT_UNSUPPORTED
+
+Defined for later source integration:
+
+- PROFILE_INCOMPLETE
+- DEVICE_LOW_BATTERY
+- DEVICE_DISCONNECTED
+- SENSOR_SYNC_STALE
+- MEAL_HIGH_RISK
+
+This is the approved v1 catalog. `SYSTEM` remains a valid source type without an invented placeholder reason code.
 
 ---
 
@@ -111,3 +137,5 @@ The final reason-code catalog is implementation-time. Representative values incl
 - This DTO must not expose Firestore document structures.
 - This DTO must not expose Firebase Storage paths.
 - Health alerts are informational and non-diagnostic.
+- Severity is application attention priority, not clinical emergency severity.
+- LOW alerts remain in-app only; MEDIUM and HIGH alerts use generic best-effort FCM push delivery in addition to persistence.

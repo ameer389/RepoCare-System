@@ -6,6 +6,7 @@ public record HealthAlertDocument(
         String firestoreDocumentId,
         String uid,
         String alertId,
+        String reasonCode,
         String title,
         String message,
         String severity,

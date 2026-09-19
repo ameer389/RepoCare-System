@@ -76,7 +76,7 @@ The following rules apply to every Sensor Readings endpoint:
 - Backend validates reading type, value, unit, timestamp, device ownership, and source.
 - Backend normalizes readings where needed.
 - Backend may update Health Summary after readings are stored.
-- Backend may generate Health Alerts from readings when appropriate.
+- A future Sensor integration may invoke the catalog-ready `SENSOR_SYNC_STALE` rule after its stale duration/trigger is approved. `INVALID` readings must never be valid alert evidence.
 - Readings are informational and non-clinical.
 
 ---
@@ -548,7 +548,7 @@ After a valid reading is stored, the backend may:
 - Update the related device status.
 - Update `healthSummary.lastSensorSync`.
 - Update `healthSummary.connectedDevices`.
-- Generate a Health Alert if needed.
+- A future Sensor integration may evaluate the catalog-ready `SENSOR_SYNC_STALE` rule using an approved stale duration; this trigger is not implemented or defined by the current read workflow.
 - Make normalized reading summaries available for AI RAG context.
 
 ---

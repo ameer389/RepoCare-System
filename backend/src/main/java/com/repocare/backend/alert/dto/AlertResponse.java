@@ -4,6 +4,7 @@ import java.time.Instant;
 
 public record AlertResponse(
         String alertId,
+        String reasonCode,
         String title,
         String message,
         String severity,

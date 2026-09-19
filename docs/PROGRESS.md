@@ -1,6 +1,6 @@
 # RepoCare Current Project State
 
-Last updated: 2026-09-19
+Last updated: 2026-09-20
 
 This is a status dashboard, not a contract. `shared/` remains the cross-team source of truth.
 
@@ -13,6 +13,7 @@ This is a status dashboard, not a contract. `shared/` remains the cross-team sou
 | AI Chat / RAG | Active work exists on `origin/feature/ai-provider-foundation` | AI-owned implementation requires coordinated integration; do not copy or redesign it from main. |
 | Hardware | Purchased RepoCare Band components and BLE path are documented; ingestion implementation is not present | BLE through Flutter is primary; gateway remains optional/future. |
 | Trends | `CONTRACTED / NOT YET IMPLEMENTED` | Shared contract is ready for implementation using processed source data. |
+| Health Alerts | Phase 1A read/status core implemented | GET is aligned to required `reasonCode` and approved sources; PATCH status lifecycle is implemented. Generation, source integrations, registration, and FCM remain later phases. |
 
 ## Feature matrix
 
@@ -23,7 +24,8 @@ This is a status dashboard, not a contract. `shared/` remains the cross-team sou
 | Medical Reports | `IMPLEMENTED / LOCKED` | PDF/image upload, PDFBox native extraction first, Google Document AI fallback, accepted panels/lifecycle/comparator semantics. |
 | Report Insights | `READ API IMPLEMENTED`; generation incomplete | Existing read shape is retained; target removal of `riskLevel` needs coordinated code migration. |
 | Health Summary | `READ API IMPLEMENTED`; aggregation/history incomplete | Public dashboard response exists. Comparator propagation and bounded daily score history remain implementation work. |
-| Health Alerts | `READ API IMPLEMENTED`; status mutation/generation incomplete | Contract defines READ/DISMISSED mutation, reason codes, source boundaries, and simple future deduplication. |
+| Health Alerts | `READ + STATUS LIFECYCLE IMPLEMENTED`; producer/delivery flows contracted | Required `reasonCode`, approved source filters, owned PATCH transitions, idempotency, and lifecycle timestamp persistence are implemented. Generation/reconciliation, deduplication producer flow, and FCM delivery remain implementation work. |
+| Notification Registration | `CONTRACTED / NOT YET IMPLEMENTED` | Authenticated PUT/DELETE API will manage a bounded embedded list in `users/{uid}`; no new collection. |
 | Devices | `READ API IMPLEMENTED`; registration/unlink incomplete | RepoCare Band over Flutter BLE is the primary prototype boundary. |
 | Sensor Readings | `READ API IMPLEMENTED`; submission/normalization/daily processing incomplete | Backend owns quality and processed downstream data. |
 | Hardware gateway ingestion | `FUTURE / OPTIONAL` | Contract retained as an alternative; it is not the primary prototype path. |
@@ -61,7 +63,8 @@ Medical Reports v1 is closed. Preserve:
 - Coordinate AI personal-context propagation of Medical Report and Health Summary `valueComparator`.
 - Coordinate removal of Report Insight `riskLevel` across backend, Flutter, Firestore compatibility, and AI consumers.
 - Enforce Report Insight eligibility for `COMPLETED` reports and restrict `abnormalFindings` to accepted `LOW`/`HIGH` Medical Report flags; the current read service maps stored data without these checks.
-- Implement Health Alert reason codes, status mutation, and generation rules without inventing medical thresholds.
+- Implement Health Alert Medical Report generation/reconciliation, simple dedup identity, and best-effort MEDIUM/HIGH FCM delivery; the read/status lifecycle core is complete.
+- Implement authenticated notification registration upsert/delete with merge-safe `users/{uid}` writes and invalid-token cleanup.
 - Implement Sensor Reading submission/validation/normalization and processed daily points.
 - Implement bounded Health Score daily history inside the existing Health Summary model/document.
 
@@ -70,7 +73,7 @@ Medical Reports v1 is closed. Preserve:
 - Health Score formula.
 - Sensor validation thresholds and daily aggregation method.
 - Trend tolerance registry or evidence research beyond the conservative fallback.
-- Final Alert reason-code/rule catalog and internal simple dedup key.
+- Profile completeness rule, Device lifecycle alert hooks, Sensor stale duration/trigger, and Meal Analysis alert trigger.
 - Meal Analysis provider/model/workflow.
 - Gateway authentication/ingestion implementation.
 - Haptic command or alert-to-band vibration behavior.

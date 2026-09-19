@@ -10,6 +10,7 @@ import com.repocare.backend.firebase.document.HealthAlertDocument;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.ExecutionException;
 import org.springframework.stereotype.Repository;
 
@@ -34,6 +35,7 @@ public class FirestoreHealthAlertReadRepository implements HealthAlertReadReposi
                     .getDocuments()
                     .stream()
                     .map(this::toDocument)
+                    .filter(this::hasRequiredReasonCode)
                     .sorted(Comparator.comparing(
                             HealthAlertDocument::createdAt,
                             Comparator.nullsLast(Comparator.reverseOrder())))
@@ -46,6 +48,13 @@ public class FirestoreHealthAlertReadRepository implements HealthAlertReadReposi
         }
     }
 
+    @Override
+    public Optional<HealthAlertDocument> findByUidAndAlertId(String uid, String alertId) {
+        return findByUid(uid).stream()
+                .filter(alert -> alertId.equals(alert.alertId()))
+                .findFirst();
+    }
+
     private HealthAlertDocument toDocument(DocumentSnapshot snapshot) {
         Map<String, Object> data = snapshot.getData();
         if (data == null) {
@@ -56,6 +65,7 @@ public class FirestoreHealthAlertReadRepository implements HealthAlertReadReposi
                 snapshot.getId(),
                 toStringValue(data.get("uid")),
                 alertId,
+                toStringValue(data.get("reasonCode")),
                 toStringValue(data.get("title")),
                 toStringValue(data.get("message")),
                 toStringValue(data.get("severity")),
@@ -66,6 +76,10 @@ public class FirestoreHealthAlertReadRepository implements HealthAlertReadReposi
                 toInstant(data.get("readAt")),
                 toInstant(data.get("dismissedAt")),
                 toInstant(data.get("updatedAt")));
+    }
+
+    private boolean hasRequiredReasonCode(HealthAlertDocument alert) {
+        return alert.reasonCode() != null && !alert.reasonCode().isBlank();
     }
 
     private String firstPresent(String value, String fallback) {

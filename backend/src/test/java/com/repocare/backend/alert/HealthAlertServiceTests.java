@@ -3,44 +3,69 @@ package com.repocare.backend.alert;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.repocare.backend.common.exception.InvalidFilterException;
+import com.repocare.backend.common.exception.ResourceNotFoundException;
 import com.repocare.backend.firebase.document.HealthAlertDocument;
 import com.repocare.backend.firebase.repository.HealthAlertReadRepository;
+import com.repocare.backend.firebase.repository.HealthAlertWriteRepository;
 import com.repocare.backend.security.AuthenticatedFirebasePrincipal;
+import java.time.Clock;
 import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 class HealthAlertServiceTests {
 
     private static final AuthenticatedFirebasePrincipal PRINCIPAL =
             new AuthenticatedFirebasePrincipal("uid-123", "user@example.com", "User", true);
+    private static final Instant CREATED_AT = Instant.parse("2026-07-03T17:30:00Z");
+    private static final Instant NOW = Instant.parse("2026-09-20T12:00:00Z");
 
-    private final HealthAlertReadRepository repository = mock(HealthAlertReadRepository.class);
-    private final HealthAlertService service = new HealthAlertService(repository);
+    private final HealthAlertReadRepository readRepository = mock(HealthAlertReadRepository.class);
+    private final HealthAlertWriteRepository writeRepository = mock(HealthAlertWriteRepository.class);
+    private final HealthAlertService service = new HealthAlertService(
+            readRepository,
+            writeRepository,
+            Clock.fixed(NOW, ZoneOffset.UTC));
 
     @Test
-    void getAlertsPassesUidAndHidesDismissedAlertsByDefault() {
-        when(repository.findByUid("uid-123")).thenReturn(List.of(
-                alert("alert-1", "UNREAD", "MEDIUM", "MEDICAL_REPORT"),
-                alert("alert-2", "READ", "LOW", "PROFILE"),
-                alert("alert-3", "DISMISSED", "LOW", "SYSTEM")));
+    void getAlertsReturnsReasonCodePassesUidHidesDismissedAndPreservesNewestFirstOrder() {
+        when(readRepository.findByUid("uid-123")).thenReturn(List.of(
+                alert("new-alert", "UNREAD", "MEDIUM", "MEDICAL_REPORT", CREATED_AT.plusSeconds(60)),
+                alert("old-alert", "READ", "LOW", "PROFILE", CREATED_AT),
+                alert("dismissed-alert", "DISMISSED", "LOW", "SYSTEM", CREATED_AT.minusSeconds(60))));
 
         var response = service.getAlerts(PRINCIPAL, null, null, null);
 
-        assertThat(response.alerts()).extracting("alertId").containsExactly("alert-1", "alert-2");
-        verify(repository).findByUid("uid-123");
+        assertThat(response.alerts()).extracting("alertId").containsExactly("new-alert", "old-alert");
+        assertThat(response.alerts().get(0).reasonCode()).isEqualTo("ABNORMAL_BIOMARKER");
+        verify(readRepository).findByUid("uid-123");
     }
 
     @Test
-    void getAlertsAppliesContractFilters() {
-        when(repository.findByUid("uid-123")).thenReturn(List.of(
-                alert("alert-1", "UNREAD", "MEDIUM", "MEDICAL_REPORT"),
-                alert("alert-2", "READ", "LOW", "PROFILE"),
-                alert("alert-3", "DISMISSED", "LOW", "SYSTEM")));
+    void getAlertsAcceptsDeviceSourceFilter() {
+        when(readRepository.findByUid("uid-123")).thenReturn(List.of(
+                alert("device-alert", "UNREAD", "MEDIUM", "DEVICE", CREATED_AT),
+                alert("profile-alert", "READ", "LOW", "PROFILE", CREATED_AT.minusSeconds(60))));
+
+        var response = service.getAlerts(PRINCIPAL, null, null, "DEVICE");
+
+        assertThat(response.alerts()).extracting("alertId").containsExactly("device-alert");
+    }
+
+    @Test
+    void getAlertsPreservesStatusSeverityAndSourceFiltering() {
+        when(readRepository.findByUid("uid-123")).thenReturn(List.of(
+                alert("alert-1", "UNREAD", "MEDIUM", "MEDICAL_REPORT", CREATED_AT),
+                alert("alert-2", "READ", "LOW", "PROFILE", CREATED_AT.minusSeconds(60)),
+                alert("alert-3", "DISMISSED", "LOW", "SYSTEM", CREATED_AT.minusSeconds(120))));
 
         var response = service.getAlerts(PRINCIPAL, "DISMISSED", "LOW", "SYSTEM");
 
@@ -48,26 +73,199 @@ class HealthAlertServiceTests {
     }
 
     @Test
-    void getAlertsRejectsUnsupportedFilterValues() {
+    void getAlertsRejectsUnsupportedStatusFilter() {
         assertThatThrownBy(() -> service.getAlerts(PRINCIPAL, "ARCHIVED", null, null))
                 .isInstanceOf(InvalidFilterException.class)
                 .hasMessage("Unsupported status filter value.");
     }
 
-    private HealthAlertDocument alert(String alertId, String status, String severity, String sourceType) {
+    @Test
+    void getAlertsRejectsRemovedAndUnknownSourceTypes() {
+        for (String sourceType : List.of("REPORT_INSIGHT", "HEALTH_SUMMARY", "OTHER")) {
+            assertThatThrownBy(() -> service.getAlerts(PRINCIPAL, null, null, sourceType))
+                    .isInstanceOf(InvalidFilterException.class)
+                    .hasMessage("Unsupported sourceType filter value.");
+        }
+        verifyNoInteractions(readRepository);
+    }
+
+    @Test
+    void getAlertsExcludesMalformedLegacyAlertsWithoutReasonCode() {
+        HealthAlertDocument missingReason = withReasonCode(
+                alert("legacy-null", "UNREAD", "LOW", "SYSTEM", CREATED_AT), null);
+        HealthAlertDocument blankReason = withReasonCode(
+                alert("legacy-blank", "UNREAD", "LOW", "SYSTEM", CREATED_AT), "  ");
+        when(readRepository.findByUid("uid-123")).thenReturn(List.of(
+                missingReason,
+                blankReason,
+                alert("valid", "UNREAD", "LOW", "SYSTEM", CREATED_AT)));
+
+        var response = service.getAlerts(PRINCIPAL, null, null, null);
+
+        assertThat(response.alerts()).extracting("alertId").containsExactly("valid");
+    }
+
+    @Test
+    void unreadToReadSetsFirstReadAndUpdatedTimestamps() {
+        HealthAlertDocument alert = alert("alert-1", "UNREAD", "MEDIUM", "MEDICAL_REPORT", CREATED_AT);
+        when(readRepository.findByUidAndAlertId("uid-123", "alert-1")).thenReturn(Optional.of(alert));
+
+        var response = service.updateStatus(PRINCIPAL, "alert-1", "READ");
+
+        assertThat(response.status()).isEqualTo("READ");
+        assertThat(response.readAt()).isEqualTo(NOW);
+        assertThat(response.dismissedAt()).isNull();
+        assertThat(response.updatedAt()).isEqualTo(NOW);
+        verify(writeRepository).markRead("doc-alert-1", NOW, NOW);
+        verify(writeRepository, never()).dismiss("doc-alert-1", NOW, NOW);
+    }
+
+    @Test
+    void readToReadIsIdempotentAndDoesNotWriteOrRewriteTimestamps() {
+        Instant firstReadAt = Instant.parse("2026-08-01T10:00:00Z");
+        Instant previousUpdatedAt = Instant.parse("2026-08-01T10:00:00Z");
+        HealthAlertDocument alert = withLifecycle(
+                alert("alert-1", "READ", "MEDIUM", "MEDICAL_REPORT", CREATED_AT),
+                "READ", firstReadAt, null, previousUpdatedAt);
+        when(readRepository.findByUidAndAlertId("uid-123", "alert-1")).thenReturn(Optional.of(alert));
+
+        var response = service.updateStatus(PRINCIPAL, "alert-1", "READ");
+
+        assertThat(response.readAt()).isEqualTo(firstReadAt);
+        assertThat(response.updatedAt()).isEqualTo(previousUpdatedAt);
+        verifyNoInteractions(writeRepository);
+    }
+
+    @Test
+    void unreadToDismissedLeavesReadAtNullAndSetsDismissedAndUpdatedTimestamps() {
+        HealthAlertDocument alert = alert("alert-1", "UNREAD", "LOW", "SYSTEM", CREATED_AT);
+        when(readRepository.findByUidAndAlertId("uid-123", "alert-1")).thenReturn(Optional.of(alert));
+
+        var response = service.updateStatus(PRINCIPAL, "alert-1", "DISMISSED");
+
+        assertThat(response.status()).isEqualTo("DISMISSED");
+        assertThat(response.readAt()).isNull();
+        assertThat(response.dismissedAt()).isEqualTo(NOW);
+        assertThat(response.updatedAt()).isEqualTo(NOW);
+        verify(writeRepository).dismiss("doc-alert-1", NOW, NOW);
+    }
+
+    @Test
+    void readToDismissedPreservesReadAt() {
+        Instant firstReadAt = Instant.parse("2026-08-01T10:00:00Z");
+        HealthAlertDocument alert = withLifecycle(
+                alert("alert-1", "READ", "LOW", "PROFILE", CREATED_AT),
+                "READ", firstReadAt, null, firstReadAt);
+        when(readRepository.findByUidAndAlertId("uid-123", "alert-1")).thenReturn(Optional.of(alert));
+
+        var response = service.updateStatus(PRINCIPAL, "alert-1", "DISMISSED");
+
+        assertThat(response.readAt()).isEqualTo(firstReadAt);
+        assertThat(response.dismissedAt()).isEqualTo(NOW);
+        assertThat(response.updatedAt()).isEqualTo(NOW);
+        verify(writeRepository).dismiss("doc-alert-1", NOW, NOW);
+    }
+
+    @Test
+    void dismissedToDismissedIsIdempotent() {
+        Instant dismissedAt = Instant.parse("2026-08-02T10:00:00Z");
+        HealthAlertDocument alert = withLifecycle(
+                alert("alert-1", "DISMISSED", "LOW", "SYSTEM", CREATED_AT),
+                "DISMISSED", null, dismissedAt, dismissedAt);
+        when(readRepository.findByUidAndAlertId("uid-123", "alert-1")).thenReturn(Optional.of(alert));
+
+        var response = service.updateStatus(PRINCIPAL, "alert-1", "DISMISSED");
+
+        assertThat(response.dismissedAt()).isEqualTo(dismissedAt);
+        assertThat(response.updatedAt()).isEqualTo(dismissedAt);
+        verifyNoInteractions(writeRepository);
+    }
+
+    @Test
+    void dismissedToReadIsRejectedWithoutWriting() {
+        HealthAlertDocument alert = withLifecycle(
+                alert("alert-1", "DISMISSED", "LOW", "SYSTEM", CREATED_AT),
+                "DISMISSED", null, CREATED_AT.plusSeconds(60), CREATED_AT.plusSeconds(60));
+        when(readRepository.findByUidAndAlertId("uid-123", "alert-1")).thenReturn(Optional.of(alert));
+
+        assertThatThrownBy(() -> service.updateStatus(PRINCIPAL, "alert-1", "READ"))
+                .isInstanceOf(InvalidFilterException.class)
+                .hasMessage("Dismissed alerts cannot be marked as read.");
+        verifyNoInteractions(writeRepository);
+    }
+
+    @Test
+    void rejectsUnreadUnknownBlankAndNullRequestedStatusesBeforeLookup() {
+        for (String status : new String[]{"UNREAD", "ARCHIVED", "", " ", null}) {
+            assertThatThrownBy(() -> service.updateStatus(PRINCIPAL, "alert-1", status))
+                    .isInstanceOf(InvalidFilterException.class)
+                    .hasMessage("Status must be READ or DISMISSED.");
+        }
+        verifyNoInteractions(readRepository, writeRepository);
+    }
+
+    @Test
+    void missingOwnedAlertReturnsNotFoundWithoutWriting() {
+        when(readRepository.findByUidAndAlertId("uid-123", "missing")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.updateStatus(PRINCIPAL, "missing", "READ"))
+                .isInstanceOf(ResourceNotFoundException.class)
+                .hasMessage("Health alert not found.");
+        verifyNoInteractions(writeRepository);
+    }
+
+    @Test
+    void statusLookupUsesOnlyAuthenticatedUidForOwnershipIsolation() {
+        when(readRepository.findByUidAndAlertId("uid-123", "other-user-alert")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.updateStatus(PRINCIPAL, "other-user-alert", "DISMISSED"))
+                .isInstanceOf(ResourceNotFoundException.class);
+
+        verify(readRepository).findByUidAndAlertId("uid-123", "other-user-alert");
+        verifyNoInteractions(writeRepository);
+    }
+
+    private HealthAlertDocument alert(
+            String alertId,
+            String status,
+            String severity,
+            String sourceType,
+            Instant createdAt
+    ) {
         return new HealthAlertDocument(
-                alertId,
+                "doc-" + alertId,
                 "uid-123",
                 alertId,
+                "ABNORMAL_BIOMARKER",
                 "Title",
                 "Message",
                 severity,
                 sourceType,
                 null,
                 status,
-                Instant.parse("2026-07-03T17:30:00Z"),
+                createdAt,
                 null,
                 null,
-                Instant.parse("2026-07-03T17:30:00Z"));
+                createdAt);
+    }
+
+    private HealthAlertDocument withReasonCode(HealthAlertDocument alert, String reasonCode) {
+        return new HealthAlertDocument(
+                alert.firestoreDocumentId(), alert.uid(), alert.alertId(), reasonCode, alert.title(), alert.message(),
+                alert.severity(), alert.sourceType(), alert.sourceId(), alert.status(), alert.createdAt(), alert.readAt(),
+                alert.dismissedAt(), alert.updatedAt());
+    }
+
+    private HealthAlertDocument withLifecycle(
+            HealthAlertDocument alert,
+            String status,
+            Instant readAt,
+            Instant dismissedAt,
+            Instant updatedAt
+    ) {
+        return new HealthAlertDocument(
+                alert.firestoreDocumentId(), alert.uid(), alert.alertId(), alert.reasonCode(), alert.title(),
+                alert.message(), alert.severity(), alert.sourceType(), alert.sourceId(), status, alert.createdAt(),
+                readAt, dismissedAt, updatedAt);
     }
 }

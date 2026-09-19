@@ -517,7 +517,7 @@ After a meal analysis is completed, the backend may:
 
 - Store the result in `mealAnalyses`.
 - Update `healthSummary`.
-- Generate a health alert if the meal risk level is high.
+- After the future Meal Analysis alert integration is approved and implemented, invoke the catalog-ready `MEAL_HIGH_RISK` rule defined by Health Alerts. The current provisional workflow does not lock its trigger/model details.
 - Make the structured result available for AI RAG context.
 
 ---

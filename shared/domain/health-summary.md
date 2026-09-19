@@ -111,6 +111,8 @@ Health Summary may use processed data from the following sources.
 
 Health Summary must use processed and validated data only.
 
+The `healthAlerts` collection is the alert source of truth. `healthSummary.activeAlerts` is only a lightweight dashboard copy/cache. Alerts v1 does not depend on Health Summary implementation; synchronization belongs to later Health Summary generation work.
+
 It must not use raw Firestore documents directly as AI input.
 
 It must not expose raw extracted text, Firebase Storage paths, or internal processing metadata.
@@ -446,7 +448,7 @@ In this case:
 - `overallStatus` should be `INCOMPLETE`.
 - `healthScore` may be `null`.
 - `latestSummary` should explain what data is missing.
-- `activeAlerts` may include a low-priority informational alert.
+- Once the future Profile alert trigger is implemented, `activeAlerts` may include its low-priority informational alert.
 
 ---
 
