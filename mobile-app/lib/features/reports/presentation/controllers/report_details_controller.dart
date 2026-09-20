@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/datasources/reports_remote_datasource.dart';
@@ -10,16 +11,22 @@ import '../services/report_polling_scheduler.dart';
 
 enum ReportInsightStatus { loading, available, unavailable, failure }
 
+enum ReportActionResult { success, failure }
+
 class ReportDetailsState {
   const ReportDetailsState({
     required this.report,
     required this.insightStatus,
     this.insight,
+    this.isRetrying = false,
+    this.isDeleting = false,
   });
 
   final GetMedicalReportResponse report;
   final ReportInsightStatus insightStatus;
   final ReportInsightResponse? insight;
+  final bool isRetrying;
+  final bool isDeleting;
 
   bool get isProcessing => report.status.toUpperCase() == 'PROCESSING';
 
@@ -27,12 +34,16 @@ class ReportDetailsState {
     GetMedicalReportResponse? report,
     ReportInsightStatus? insightStatus,
     ReportInsightResponse? insight,
+    bool? isRetrying,
+    bool? isDeleting,
     bool clearInsight = false,
   }) {
     return ReportDetailsState(
       report: report ?? this.report,
       insightStatus: insightStatus ?? this.insightStatus,
       insight: clearInsight ? null : insight ?? this.insight,
+      isRetrying: isRetrying ?? this.isRetrying,
+      isDeleting: isDeleting ?? this.isDeleting,
     );
   }
 }
@@ -44,6 +55,8 @@ class ReportDetailsController extends AsyncNotifier<ReportDetailsState> {
   ReportPollingHandle? _pollingHandle;
   bool _reportRequestInFlight = false;
   bool _insightRequestInFlight = false;
+  bool _retryRequestInFlight = false;
+  bool _deleteRequestInFlight = false;
   bool _disposed = false;
 
   @override
@@ -92,6 +105,89 @@ class ReportDetailsController extends AsyncNotifier<ReportDetailsState> {
 
     await _loadReport();
     unawaited(_loadInsight());
+  }
+
+  Future<ReportActionResult> retryProcessing() async {
+    final current = _currentState;
+    if (current == null ||
+        current.report.status.toUpperCase() != 'FAILED' ||
+        _retryRequestInFlight) {
+      return ReportActionResult.failure;
+    }
+
+    _retryRequestInFlight = true;
+    state = AsyncData(current.copyWith(isRetrying: true));
+
+    try {
+      final retryResponse = await ref
+          .read(reportsRepositoryProvider)
+          .retryReport(_reportId);
+      if (_disposed) {
+        return ReportActionResult.failure;
+      }
+
+      final latest = _currentState;
+      if (latest != null) {
+        final processingReport = latest.report.copyWith(
+          status: retryResponse.status,
+          processedAt: null,
+          biomarkers: const [],
+          clearProcessedAt: true,
+        );
+        state = AsyncData(
+          latest.copyWith(
+            report: processingReport,
+            insightStatus: ReportInsightStatus.loading,
+            isRetrying: false,
+            clearInsight: true,
+          ),
+        );
+        _syncPolling(processingReport);
+      }
+      ref.invalidate(reportsControllerProvider);
+      unawaited(_loadReport());
+      return ReportActionResult.success;
+    } catch (_) {
+      if (!_disposed) {
+        final latest = _currentState;
+        if (latest != null) {
+          state = AsyncData(latest.copyWith(isRetrying: false));
+        }
+      }
+      return ReportActionResult.failure;
+    } finally {
+      _retryRequestInFlight = false;
+    }
+  }
+
+  Future<ReportActionResult> deleteReport() async {
+    final current = _currentState;
+    if (current == null || _deleteRequestInFlight) {
+      return ReportActionResult.failure;
+    }
+
+    _deleteRequestInFlight = true;
+    state = AsyncData(current.copyWith(isDeleting: true));
+
+    try {
+      await ref.read(reportsRepositoryProvider).deleteReport(_reportId);
+      _stopPolling();
+      ref.invalidate(reportsControllerProvider);
+      return ReportActionResult.success;
+    } on DioException catch (error) {
+      if (error.response?.statusCode == 404) {
+        _stopPolling();
+        ref.invalidate(reportsControllerProvider);
+        return ReportActionResult.success;
+      }
+      _restoreDeleteState();
+      return ReportActionResult.failure;
+    } catch (_) {
+      _restoreDeleteState();
+      return ReportActionResult.failure;
+    } finally {
+      _deleteRequestInFlight = false;
+    }
   }
 
   Future<void> _loadReport() async {
@@ -217,6 +313,17 @@ class ReportDetailsController extends AsyncNotifier<ReportDetailsState> {
   void _stopPolling() {
     _pollingHandle?.cancel();
     _pollingHandle = null;
+  }
+
+  void _restoreDeleteState() {
+    if (_disposed) {
+      return;
+    }
+
+    final latest = _currentState;
+    if (latest != null) {
+      state = AsyncData(latest.copyWith(isDeleting: false));
+    }
   }
 
   ReportDetailsState? get _currentState {

@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/core/network/dio_client.dart';
 import 'package:mobile/core/network/interceptors/auth_interceptor.dart';
 import 'package:mobile/features/reports/data/datasources/reports_remote_datasource.dart';
+import 'package:mobile/features/reports/data/models/report_file_response.dart';
 import 'package:mobile/features/reports/data/models/upload_medical_report_request.dart';
 
 void main() {
@@ -154,6 +155,91 @@ void main() {
 
     expect(_fieldValue(formData, 'reportName'), isNull);
   });
+
+  test(
+    'retryReport calls POST /reports/{reportId}/retry and parses data',
+    () async {
+      final adapter = _JsonAdapter({
+        'success': true,
+        'message': 'Medical report processing restarted successfully.',
+        'data': {'reportId': 'rep_123456', 'status': 'PROCESSING'},
+        'errors': null,
+        'timestamp': '2026-07-03T17:30:00Z',
+      });
+      final dioClient = DioClient(authInterceptor: _NoopAuthInterceptor())
+        ..dio.httpClientAdapter = adapter;
+      final datasource = ReportsRemoteDatasource(dioClient);
+
+      final response = await datasource.retryReport('rep_123456');
+
+      expect(adapter.method, 'POST');
+      expect(adapter.path, '/reports/rep_123456/retry');
+      expect(response.reportId, 'rep_123456');
+      expect(response.status, 'PROCESSING');
+    },
+  );
+
+  test('deleteReport calls DELETE /reports/{reportId}', () async {
+    final adapter = _JsonAdapter({
+      'success': true,
+      'message': 'Medical report deleted successfully.',
+      'data': null,
+      'errors': null,
+      'timestamp': '2026-07-03T17:30:00Z',
+    });
+    final dioClient = DioClient(authInterceptor: _NoopAuthInterceptor())
+      ..dio.httpClientAdapter = adapter;
+    final datasource = ReportsRemoteDatasource(dioClient);
+
+    await datasource.deleteReport('rep_123456');
+
+    expect(adapter.method, 'DELETE');
+    expect(adapter.path, '/reports/rep_123456');
+  });
+
+  test(
+    'getReportFile calls file endpoint with byte response handling',
+    () async {
+      final adapter = _BytesAdapter(
+        bytes: Uint8List.fromList([1, 2, 3, 4]),
+        contentType: 'application/pdf',
+      );
+      final dioClient = DioClient(authInterceptor: _NoopAuthInterceptor())
+        ..dio.httpClientAdapter = adapter;
+      final datasource = ReportsRemoteDatasource(dioClient);
+
+      final response = await datasource.getReportFile('rep_123456');
+
+      expect(adapter.method, 'GET');
+      expect(adapter.path, '/reports/rep_123456/file');
+      expect(adapter.responseType, ResponseType.bytes);
+      expect(response.bytes, [1, 2, 3, 4]);
+      expect(response.contentType, 'application/pdf');
+      expect(response.kind, ReportFileKind.pdf);
+    },
+  );
+
+  test('report file MIME detection supports pdf jpeg png and unknown', () {
+    expect(
+      ReportFileResponse(
+        bytes: Uint8List(0),
+        contentType: 'application/pdf',
+      ).kind,
+      ReportFileKind.pdf,
+    );
+    expect(
+      ReportFileResponse(bytes: Uint8List(0), contentType: 'image/jpeg').kind,
+      ReportFileKind.jpeg,
+    );
+    expect(
+      ReportFileResponse(bytes: Uint8List(0), contentType: 'image/png').kind,
+      ReportFileKind.png,
+    );
+    expect(
+      ReportFileResponse(bytes: Uint8List(0), contentType: 'text/plain').kind,
+      ReportFileKind.unsupported,
+    );
+  });
 }
 
 class _NoopAuthInterceptor extends AuthInterceptor {
@@ -189,6 +275,38 @@ class _JsonAdapter implements HttpClientAdapter {
       statusCode,
       headers: {
         Headers.contentTypeHeader: [Headers.jsonContentType],
+      },
+    );
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
+
+class _BytesAdapter implements HttpClientAdapter {
+  _BytesAdapter({required this.bytes, required this.contentType});
+
+  final Uint8List bytes;
+  final String contentType;
+  String? method;
+  String? path;
+  ResponseType? responseType;
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    method = options.method;
+    path = options.path;
+    responseType = options.responseType;
+
+    return ResponseBody.fromBytes(
+      bytes,
+      200,
+      headers: {
+        Headers.contentTypeHeader: [contentType],
       },
     );
   }

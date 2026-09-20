@@ -1610,6 +1610,96 @@ abstract class AppLocalizations {
   /// **'Report processing failed'**
   String get reportProcessingFailed;
 
+  /// No description provided for @retryProcessing.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry processing'**
+  String get retryProcessing;
+
+  /// No description provided for @retrying.
+  ///
+  /// In en, this message translates to:
+  /// **'Retrying'**
+  String get retrying;
+
+  /// No description provided for @unableToRetryReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to retry report'**
+  String get unableToRetryReport;
+
+  /// No description provided for @deleteReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete report'**
+  String get deleteReport;
+
+  /// No description provided for @deleteReportQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete report?'**
+  String get deleteReportQuestion;
+
+  /// No description provided for @deleteReportConfirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'This report and its related data will be permanently deleted. This action cannot be undone.'**
+  String get deleteReportConfirmation;
+
+  /// No description provided for @delete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get delete;
+
+  /// No description provided for @deleting.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleting'**
+  String get deleting;
+
+  /// No description provided for @reportDeletedSuccessfully.
+  ///
+  /// In en, this message translates to:
+  /// **'Report deleted successfully.'**
+  String get reportDeletedSuccessfully;
+
+  /// No description provided for @unableToDeleteReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to delete report'**
+  String get unableToDeleteReport;
+
+  /// No description provided for @viewOriginalReport.
+  ///
+  /// In en, this message translates to:
+  /// **'View original report'**
+  String get viewOriginalReport;
+
+  /// No description provided for @originalReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Original report'**
+  String get originalReport;
+
+  /// No description provided for @unableToLoadOriginalReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to load original report'**
+  String get unableToLoadOriginalReport;
+
+  /// No description provided for @unsupportedFileType.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsupported file type'**
+  String get unsupportedFileType;
+
+  /// No description provided for @fileNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'File not found'**
+  String get fileNotFound;
+
   /// No description provided for @tryAgain.
   ///
   /// In en, this message translates to:

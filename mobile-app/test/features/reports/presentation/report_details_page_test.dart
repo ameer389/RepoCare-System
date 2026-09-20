@@ -7,7 +7,9 @@ import 'package:mobile/features/profile/presentation/providers/profile_providers
 import 'package:mobile/features/reports/data/datasources/reports_remote_datasource.dart';
 import 'package:mobile/features/reports/data/models/get_medical_report_response.dart';
 import 'package:mobile/features/reports/data/models/get_medical_reports_response.dart';
+import 'package:mobile/features/reports/data/models/report_file_response.dart';
 import 'package:mobile/features/reports/data/models/report_insight_response.dart';
+import 'package:mobile/features/reports/data/models/retry_medical_report_response.dart';
 import 'package:mobile/features/reports/data/models/upload_medical_report_request.dart';
 import 'package:mobile/features/reports/data/models/upload_medical_report_response.dart';
 import 'package:mobile/features/reports/data/repositories/reports_repository.dart';
@@ -367,7 +369,55 @@ void main() {
     );
 
     expect(find.text('Report processing failed'), findsWidgets);
+    expect(find.byKey(const ValueKey('retry-report-button')), findsOneWidget);
     expect(find.byKey(const ValueKey('biomarker-card-HGB')), findsNothing);
+  });
+
+  testWidgets('retry action only appears for failed reports', (tester) async {
+    for (final status in ['PROCESSING', 'COMPLETED', 'UNSUPPORTED']) {
+      await _pumpDetails(
+        tester,
+        report: _completedReport(status: status, biomarkers: const []),
+      );
+
+      expect(
+        find.byKey(const ValueKey('retry-report-button')),
+        findsNothing,
+        reason: 'Retry must not appear for $status',
+      );
+    }
+  });
+
+  testWidgets('successful retry switches failed report to processing', (
+    tester,
+  ) async {
+    final repository = _WidgetReportsRepository(
+      report: _completedReport(status: 'FAILED', biomarkers: const []),
+      reportAfterRetry: _completedReport(
+        status: 'PROCESSING',
+        biomarkers: const [],
+      ),
+    );
+    await tester.pumpWidget(
+      _app(
+        repository: repository,
+        child: const ReportDetailsPage(reportId: 'rep-1'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('retry-report-button')),
+      200,
+    );
+    await tester.drag(find.byType(ListView), const Offset(0, -180));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('retry-report-button')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(repository.retryCallCount, 1);
+    expect(find.text('Processing your report'), findsOneWidget);
   });
 
   testWidgets('unsupported UI renders', (tester) async {
@@ -383,6 +433,99 @@ void main() {
       findsOneWidget,
     );
     expect(find.byKey(const ValueKey('biomarker-card-HGB')), findsNothing);
+  });
+
+  testWidgets('delete confirmation cancel does not delete', (tester) async {
+    final repository = _WidgetReportsRepository(report: _completedReport());
+    await _pumpDetails(
+      tester,
+      report: _completedReport(),
+      repository: repository,
+    );
+
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('delete-report-button')),
+      300,
+    );
+    await tester.tap(find.byKey(const ValueKey('delete-report-button')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Delete report?'), findsOneWidget);
+
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+
+    expect(repository.deleteCallCount, 0);
+  });
+
+  testWidgets('delete confirmation confirm deletes and leaves details', (
+    tester,
+  ) async {
+    final repository = _WidgetReportsRepository(report: _completedReport());
+    final router = GoRouter(
+      initialLocation: AppRoutes.reportDetails('rep-1'),
+      routes: [
+        GoRoute(
+          path: AppRoutes.reports,
+          builder: (_, _) => const Scaffold(body: Text('History')),
+        ),
+        GoRoute(
+          path: AppRoutes.reportDetailsPath,
+          builder: (_, state) => ReportDetailsPage(
+            reportId: state.pathParameters['reportId'] ?? '',
+          ),
+        ),
+      ],
+    );
+
+    await tester.pumpWidget(_app(repository: repository, router: router));
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('delete-report-button')),
+      300,
+    );
+    await tester.tap(find.byKey(const ValueKey('delete-report-button')));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const ValueKey('confirm-delete-report-button')),
+    );
+    await tester.pumpAndSettle();
+
+    expect(repository.deleteCallCount, 1);
+    expect(find.text('History'), findsOneWidget);
+    expect(find.text('Report deleted successfully.'), findsOneWidget);
+  });
+
+  testWidgets('view original report opens file route', (tester) async {
+    final repository = _WidgetReportsRepository(report: _completedReport());
+    final router = GoRouter(
+      initialLocation: AppRoutes.reportDetails('rep-1'),
+      routes: [
+        GoRoute(
+          path: AppRoutes.reportDetailsPath,
+          builder: (_, state) => ReportDetailsPage(
+            reportId: state.pathParameters['reportId'] ?? '',
+          ),
+        ),
+        GoRoute(
+          path: AppRoutes.reportFilePath,
+          builder: (_, _) => const Text('Original file viewer'),
+        ),
+      ],
+    );
+
+    await tester.pumpWidget(_app(repository: repository, router: router));
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('view-original-report-button')),
+      300,
+    );
+    await tester.tap(find.byKey(const ValueKey('view-original-report-button')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Original file viewer'), findsOneWidget);
   });
 
   testWidgets('insight unavailable placeholder displays on 404', (
@@ -482,13 +625,16 @@ Future<void> _pumpDetails(
   WidgetTester tester, {
   required GetMedicalReportResponse report,
   Object? insightResult,
+  ReportsRepository? repository,
 }) async {
   await tester.pumpWidget(
     _app(
-      repository: _WidgetReportsRepository(
-        report: report,
-        insightResult: insightResult,
-      ),
+      repository:
+          repository ??
+          _WidgetReportsRepository(
+            report: report,
+            insightResult: insightResult,
+          ),
       child: ReportDetailsPage(reportId: report.reportId),
     ),
   );
@@ -603,11 +749,18 @@ ReportInsightResponse _insight({
 }
 
 class _WidgetReportsRepository implements ReportsRepository {
-  _WidgetReportsRepository({required this.report, this.insightResult});
+  _WidgetReportsRepository({
+    required this.report,
+    this.reportAfterRetry,
+    this.insightResult,
+  });
 
   final GetMedicalReportResponse report;
+  final GetMedicalReportResponse? reportAfterRetry;
   final Object? insightResult;
   String? lastReportId;
+  int retryCallCount = 0;
+  int deleteCallCount = 0;
 
   @override
   Future<GetMedicalReportsResponse> getReports() async {
@@ -629,6 +782,10 @@ class _WidgetReportsRepository implements ReportsRepository {
   @override
   Future<GetMedicalReportResponse> getReport(String reportId) async {
     lastReportId = reportId;
+    if (retryCallCount > 0 && reportAfterRetry != null) {
+      return reportAfterRetry!;
+    }
+
     return report;
   }
 
@@ -643,6 +800,22 @@ class _WidgetReportsRepository implements ReportsRepository {
     }
 
     throw const ReportInsightUnavailableException();
+  }
+
+  @override
+  Future<RetryMedicalReportResponse> retryReport(String reportId) async {
+    retryCallCount += 1;
+    return RetryMedicalReportResponse(reportId: reportId, status: 'PROCESSING');
+  }
+
+  @override
+  Future<void> deleteReport(String reportId) async {
+    deleteCallCount += 1;
+  }
+
+  @override
+  Future<ReportFileResponse> getReportFile(String reportId) {
+    throw UnimplementedError();
   }
 
   @override

@@ -1,10 +1,14 @@
+import 'dart:typed_data';
+
 import 'package:dio/dio.dart';
 
 import '../../../../core/network/dio_client.dart';
 import '../../../../core/network/models/api_response.dart';
 import '../models/get_medical_report_response.dart';
 import '../models/get_medical_reports_response.dart';
+import '../models/report_file_response.dart';
 import '../models/report_insight_response.dart';
+import '../models/retry_medical_report_response.dart';
 import '../models/upload_medical_report_request.dart';
 import '../models/upload_medical_report_response.dart';
 
@@ -76,6 +80,49 @@ class ReportsRemoteDatasource {
     }
   }
 
+  Future<RetryMedicalReportResponse> retryReport(String reportId) async {
+    final response = await _dioClient.dio.post<Map<String, dynamic>>(
+      '/reports/$reportId/retry',
+    );
+    final envelope = ApiResponse<RetryMedicalReportResponse>.fromJson(
+      response.data ?? const <String, dynamic>{},
+      (json) => RetryMedicalReportResponse.fromJson(_asMap(json)),
+    );
+
+    final retryResponse = envelope.data;
+    if (!envelope.success || retryResponse == null) {
+      throw StateError('Retry response did not include report data.');
+    }
+
+    return retryResponse;
+  }
+
+  Future<void> deleteReport(String reportId) async {
+    await _dioClient.dio.delete<void>('/reports/$reportId');
+  }
+
+  Future<ReportFileResponse> getReportFile(String reportId) async {
+    final response = await _dioClient.dio.get<List<int>>(
+      '/reports/$reportId/file',
+      options: Options(
+        responseType: ResponseType.bytes,
+        headers: const {'Accept': '*/*'},
+      ),
+    );
+    final bytes = response.data ?? const <int>[];
+    final contentType =
+        response.headers.value(Headers.contentTypeHeader) ??
+        Headers.jsonContentType;
+
+    return ReportFileResponse(
+      bytes: Uint8List.fromList(bytes),
+      contentType: contentType,
+      filename: _filenameFromContentDisposition(
+        response.headers.value('content-disposition'),
+      ),
+    );
+  }
+
   Future<UploadMedicalReportResponse> uploadReport(
     UploadMedicalReportRequest request,
   ) async {
@@ -131,5 +178,17 @@ class ReportsRemoteDatasource {
     }
 
     return const <String, dynamic>{};
+  }
+
+  static String? _filenameFromContentDisposition(String? value) {
+    if (value == null || value.trim().isEmpty) {
+      return null;
+    }
+
+    final match = RegExp(
+      r'''filename\*?=(?:UTF-8'')?["']?([^;"']+)''',
+      caseSensitive: false,
+    ).firstMatch(value);
+    return match?.group(1);
   }
 }

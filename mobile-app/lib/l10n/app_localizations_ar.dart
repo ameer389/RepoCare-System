@@ -796,6 +796,52 @@ class AppLocalizationsAr extends AppLocalizations {
   String get reportProcessingFailed => 'فشلت معالجة التقرير';
 
   @override
+  String get retryProcessing => 'إعادة المحاولة';
+
+  @override
+  String get retrying => 'جارٍ إعادة المحاولة';
+
+  @override
+  String get unableToRetryReport => 'تعذرت إعادة محاولة معالجة التقرير';
+
+  @override
+  String get deleteReport => 'حذف التقرير';
+
+  @override
+  String get deleteReportQuestion => 'حذف التقرير؟';
+
+  @override
+  String get deleteReportConfirmation =>
+      'سيتم حذف هذا التقرير والبيانات المرتبطة به نهائيًا، ولا يمكن التراجع عن هذا الإجراء.';
+
+  @override
+  String get delete => 'حذف';
+
+  @override
+  String get deleting => 'جارٍ الحذف';
+
+  @override
+  String get reportDeletedSuccessfully => 'تم حذف التقرير بنجاح.';
+
+  @override
+  String get unableToDeleteReport => 'تعذر حذف التقرير';
+
+  @override
+  String get viewOriginalReport => 'عرض التقرير الأصلي';
+
+  @override
+  String get originalReport => 'التقرير الأصلي';
+
+  @override
+  String get unableToLoadOriginalReport => 'تعذر تحميل التقرير الأصلي';
+
+  @override
+  String get unsupportedFileType => 'نوع الملف غير مدعوم';
+
+  @override
+  String get fileNotFound => 'الملف غير موجود';
+
+  @override
   String get tryAgain => 'حاول مرة أخرى.';
 
   @override

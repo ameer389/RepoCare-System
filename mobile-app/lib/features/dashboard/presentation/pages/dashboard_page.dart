@@ -97,7 +97,7 @@ class _DashboardContent extends ConsumerWidget {
           const SizedBox(height: AppSpacing.lg),
           TopInsightsSection(summary: state.healthSummary),
           const SizedBox(height: AppSpacing.lg),
-          LatestReportSection(summary: state.healthSummary),
+          const LatestReportSection(),
         ],
       ),
     );

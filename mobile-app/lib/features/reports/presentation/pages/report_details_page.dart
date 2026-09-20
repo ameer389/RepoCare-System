@@ -99,7 +99,9 @@ class _ReportDetailsContent extends ConsumerWidget {
             biomarkerCodes: state.report.biomarkers.map((e) => e.code).toSet(),
           ),
           const SizedBox(height: AppSpacing.md),
-          _StatusBody(report: state.report, findingsByCode: findingsByCode),
+          _StatusBody(state: state, findingsByCode: findingsByCode),
+          const SizedBox(height: AppSpacing.md),
+          _ReportActionsCard(state: state),
         ],
       ),
     );
@@ -390,6 +392,52 @@ class _DetectedPanelsCard extends StatelessWidget {
   }
 }
 
+class _ReportActionsCard extends ConsumerWidget {
+  const _ReportActionsCard({required this.state});
+
+  final ReportDetailsState state;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final reportId = state.report.reportId;
+
+    return AppCard(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      child: Row(
+        children: [
+          Expanded(
+            child: OutlinedButton.icon(
+              key: const ValueKey('view-original-report-button'),
+              onPressed: () => context.push(AppRoutes.reportFile(reportId)),
+              icon: const Icon(Icons.visibility_outlined),
+              label: Text(
+                l10n.viewOriginalReport,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          IconButton(
+            key: const ValueKey('delete-report-button'),
+            tooltip: l10n.deleteReport,
+            onPressed: state.isDeleting
+                ? null
+                : () => _deleteReport(context, ref, reportId),
+            color: AppColors.error,
+            icon: state.isDeleting
+                ? const SizedBox.square(
+                    dimension: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.delete_outline_rounded),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _FlagCountTile extends StatelessWidget {
   const _FlagCountTile({
     required this.count,
@@ -433,15 +481,16 @@ class _FlagCountTile extends StatelessWidget {
   }
 }
 
-class _StatusBody extends StatelessWidget {
-  const _StatusBody({required this.report, required this.findingsByCode});
+class _StatusBody extends ConsumerWidget {
+  const _StatusBody({required this.state, required this.findingsByCode});
 
-  final GetMedicalReportResponse report;
+  final ReportDetailsState state;
   final Map<String, AbnormalFindingResponse> findingsByCode;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    final report = state.report;
     final status = report.status.toUpperCase();
 
     return switch (status) {
@@ -456,6 +505,19 @@ class _StatusBody extends StatelessWidget {
         title: l10n.reportProcessingFailed,
         message: l10n.reportProcessingFailed,
         color: AppColors.error,
+        action: FilledButton.icon(
+          key: const ValueKey('retry-report-button'),
+          onPressed: state.isRetrying
+              ? null
+              : () => _retryReport(context, ref, report.reportId),
+          icon: state.isRetrying
+              ? const SizedBox.square(
+                  dimension: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Icon(Icons.refresh_rounded),
+          label: Text(state.isRetrying ? l10n.retrying : l10n.retryProcessing),
+        ),
       ),
       'UNSUPPORTED' => _StateMessageCard(
         icon: Icons.info_outline_rounded,
@@ -477,12 +539,14 @@ class _StateMessageCard extends StatelessWidget {
     required this.title,
     required this.message,
     required this.color,
+    this.action,
   });
 
   final IconData icon;
   final String title;
   final String message;
   final Color color;
+  final Widget? action;
 
   @override
   Widget build(BuildContext context) {
@@ -511,6 +575,13 @@ class _StateMessageCard extends StatelessWidget {
                     fontWeight: FontWeight.w600,
                   ),
                 ),
+                if (action != null) ...[
+                  const SizedBox(height: AppSpacing.md),
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: action,
+                  ),
+                ],
               ],
             ),
           ),
@@ -1252,4 +1323,78 @@ void _comingSoon(BuildContext context) {
   ScaffoldMessenger.of(context).showSnackBar(
     SnackBar(content: Text(AppLocalizations.of(context).comingSoon)),
   );
+}
+
+Future<void> _retryReport(
+  BuildContext context,
+  WidgetRef ref,
+  String reportId,
+) async {
+  final result = await ref
+      .read(reportDetailsControllerProvider(reportId).notifier)
+      .retryProcessing();
+  if (!context.mounted) {
+    return;
+  }
+
+  if (result == ReportActionResult.failure) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(AppLocalizations.of(context).unableToRetryReport)),
+    );
+  }
+}
+
+Future<void> _deleteReport(
+  BuildContext context,
+  WidgetRef ref,
+  String reportId,
+) async {
+  final confirmed = await _confirmDeleteReport(context);
+  if (!confirmed || !context.mounted) {
+    return;
+  }
+
+  final messenger = ScaffoldMessenger.of(context);
+  final l10n = AppLocalizations.of(context);
+  final result = await ref
+      .read(reportDetailsControllerProvider(reportId).notifier)
+      .deleteReport();
+  if (!context.mounted) {
+    return;
+  }
+
+  if (result == ReportActionResult.success) {
+    ref.invalidate(reportDetailsControllerProvider(reportId));
+    context.go(AppRoutes.reports);
+    messenger.showSnackBar(
+      SnackBar(content: Text(l10n.reportDeletedSuccessfully)),
+    );
+  } else {
+    messenger.showSnackBar(SnackBar(content: Text(l10n.unableToDeleteReport)));
+  }
+}
+
+Future<bool> _confirmDeleteReport(BuildContext context) async {
+  final l10n = AppLocalizations.of(context);
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: Text(l10n.deleteReportQuestion),
+      content: Text(l10n.deleteReportConfirmation),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(false),
+          child: Text(l10n.cancel),
+        ),
+        TextButton(
+          key: const ValueKey('confirm-delete-report-button'),
+          onPressed: () => Navigator.of(context).pop(true),
+          style: TextButton.styleFrom(foregroundColor: AppColors.error),
+          child: Text(l10n.delete),
+        ),
+      ],
+    ),
+  );
+
+  return confirmed ?? false;
 }

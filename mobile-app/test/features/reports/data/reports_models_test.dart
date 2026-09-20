@@ -3,6 +3,7 @@ import 'package:mobile/features/reports/data/models/biomarker_response.dart';
 import 'package:mobile/features/reports/data/models/get_medical_report_response.dart';
 import 'package:mobile/features/reports/data/models/get_medical_reports_response.dart';
 import 'package:mobile/features/reports/data/models/report_insight_response.dart';
+import 'package:mobile/features/reports/data/models/retry_medical_report_response.dart';
 import 'package:mobile/features/reports/data/models/upload_medical_report_response.dart';
 
 void main() {
@@ -83,6 +84,18 @@ void main() {
   group('UploadMedicalReportResponse', () {
     test('parses reportId and status', () {
       final response = UploadMedicalReportResponse.fromJson({
+        'reportId': 'rep_123456',
+        'status': 'PROCESSING',
+      });
+
+      expect(response.reportId, 'rep_123456');
+      expect(response.status, 'PROCESSING');
+    });
+  });
+
+  group('RetryMedicalReportResponse', () {
+    test('parses reportId and processing status', () {
+      final response = RetryMedicalReportResponse.fromJson({
         'reportId': 'rep_123456',
         'status': 'PROCESSING',
       });

@@ -2,6 +2,8 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:mobile/core/routing/app_router.dart';
 import 'package:mobile/features/authentication/data/models/complete_registration_request_model.dart';
 import 'package:mobile/features/authentication/data/models/complete_registration_response_model.dart';
 import 'package:mobile/features/authentication/data/models/current_user_model.dart';
@@ -17,9 +19,34 @@ import 'package:mobile/features/profile/data/models/update_profile_request_model
 import 'package:mobile/features/profile/data/models/update_profile_response_model.dart';
 import 'package:mobile/features/profile/data/repositories/profile_repository.dart';
 import 'package:mobile/features/profile/presentation/providers/profile_providers.dart';
+import 'package:mobile/features/reports/data/models/get_medical_reports_response.dart';
+import 'package:mobile/features/reports/data/repositories/reports_repository.dart';
+import 'package:mobile/features/reports/presentation/providers/reports_providers.dart';
 import 'package:mobile/l10n/app_localizations.dart';
 
 void main() {
+  testWidgets('Health Score upload action opens existing report upload route', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _dashboardRouterApp(
+        _FakeDashboardRepository(summary: _summary(healthScore: null)),
+        reportsRepository: const _FakeReportsRepository([]),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final uploadChip = find.byKey(
+      const ValueKey('health-score-upload-report-button'),
+    );
+    await tester.tap(
+      find.descendant(of: uploadChip, matching: find.byType(InkWell)),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Upload route'), findsOneWidget);
+  });
+
   testWidgets('Dashboard shows incomplete state when healthScore is null', (
     tester,
   ) async {
@@ -145,17 +172,87 @@ void main() {
     expect(find.text('Unable to load latest readings'), findsOneWidget);
     expect(find.text('Unable to load dashboard'), findsNothing);
   });
+
+  testWidgets('Latest Report keeps empty state when reports are empty', (
+    tester,
+  ) async {
+    await _setDashboardSurface(tester);
+    await tester.pumpWidget(
+      _dashboardApp(
+        _FakeDashboardRepository(),
+        reportsRepository: const _FakeReportsRepository([]),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(find.text('No reports yet'), 300);
+
+    expect(find.text('No reports yet'), findsOneWidget);
+    expect(
+      find.text('Upload a medical report to see insights here.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('Latest Report shows latest report and opens details route', (
+    tester,
+  ) async {
+    await _setDashboardSurface(tester);
+    await tester.pumpWidget(
+      _dashboardRouterApp(
+        _FakeDashboardRepository(),
+        reportsRepository: _FakeReportsRepository([
+          _report(
+            reportId: 'rep-latest',
+            reportName: 'Latest lipid panel',
+            reportType: 'LIPID_PROFILE',
+            detectedReportTypes: const ['LIPID_PROFILE'],
+            status: 'COMPLETED',
+            reportDate: '2026-09-14',
+          ),
+          _report(
+            reportId: 'rep-older',
+            reportName: 'Older CBC report',
+            reportType: 'CBC',
+            detectedReportTypes: const ['CBC'],
+            status: 'FAILED',
+            reportDate: '2026-09-02',
+          ),
+        ]),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(find.text('Latest lipid panel'), 300);
+
+    expect(find.text('Latest lipid panel'), findsOneWidget);
+    expect(
+      find.text('Lipid Profile • Sep 14, 2026 • Completed'),
+      findsOneWidget,
+    );
+    expect(find.text('Older CBC report'), findsNothing);
+
+    final card = find.byKey(const ValueKey('latest-report-card-rep-latest'));
+    await tester.tap(find.descendant(of: card, matching: find.byType(InkWell)));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Details rep-latest'), findsOneWidget);
+  });
 }
 
 // Dashboard widget tests use fake data to cover rendering states only.
 Widget _dashboardApp(
   DashboardRepository dashboardRepository, {
   ProfileRepository? profileRepository,
+  ReportsRepository? reportsRepository,
 }) {
   return ProviderScope(
     overrides: [
       authRepositoryProvider.overrideWith((ref) => _FakeAuthRepository()),
       dashboardRepositoryProvider.overrideWith((ref) => dashboardRepository),
+      reportsRepositoryProvider.overrideWith(
+        (ref) => reportsRepository ?? const _FakeReportsRepository([]),
+      ),
       profileRepositoryProvider.overrideWith(
         (ref) => profileRepository ?? _FakeProfileRepository(),
       ),
@@ -166,6 +263,56 @@ Widget _dashboardApp(
       home: DashboardPage(),
     ),
   );
+}
+
+Widget _dashboardRouterApp(
+  DashboardRepository dashboardRepository, {
+  ReportsRepository? reportsRepository,
+}) {
+  final router = GoRouter(
+    initialLocation: AppRoutes.dashboard,
+    routes: [
+      GoRoute(
+        path: AppRoutes.dashboard,
+        builder: (_, _) => const DashboardPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.reportsUpload,
+        builder: (_, _) => const Text('Upload route'),
+      ),
+      GoRoute(
+        path: AppRoutes.reportDetailsPath,
+        builder: (_, state) =>
+            Text('Details ${state.pathParameters['reportId']}'),
+      ),
+      GoRoute(
+        path: AppRoutes.reports,
+        builder: (_, _) => const Text('Reports route'),
+      ),
+    ],
+  );
+  return ProviderScope(
+    overrides: [
+      authRepositoryProvider.overrideWith((ref) => _FakeAuthRepository()),
+      dashboardRepositoryProvider.overrideWith((ref) => dashboardRepository),
+      reportsRepositoryProvider.overrideWith(
+        (ref) => reportsRepository ?? const _FakeReportsRepository([]),
+      ),
+      profileRepositoryProvider.overrideWith((ref) => _FakeProfileRepository()),
+    ],
+    child: MaterialApp.router(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      routerConfig: router,
+    ),
+  );
+}
+
+Future<void> _setDashboardSurface(WidgetTester tester) async {
+  tester.view.physicalSize = const Size(430, 1200);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
 }
 
 ProfileModel _profile({
@@ -210,6 +357,25 @@ SensorReadingModel _reading(String type, Object value, String unit) {
     recordedAt: '2026-09-08T12:00:00Z',
     receivedAt: '2026-09-08T12:01:00Z',
     syncBatchId: 'batch-1',
+  );
+}
+
+MedicalReportSummary _report({
+  required String reportId,
+  required String reportName,
+  required String reportType,
+  required List<String> detectedReportTypes,
+  required String status,
+  required String reportDate,
+}) {
+  return MedicalReportSummary(
+    reportId: reportId,
+    reportName: reportName,
+    reportType: reportType,
+    detectedReportTypes: detectedReportTypes,
+    status: status,
+    reportDate: reportDate,
+    uploadedAt: '${reportDate}T12:00:00Z',
   );
 }
 
@@ -314,4 +480,20 @@ class _FakeAuthRepository implements AuthRepository {
 
   @override
   Future<void> signOut() async {}
+}
+
+class _FakeReportsRepository implements ReportsRepository {
+  const _FakeReportsRepository(this.reports);
+
+  final List<MedicalReportSummary> reports;
+
+  @override
+  Future<GetMedicalReportsResponse> getReports() async {
+    return GetMedicalReportsResponse(reports: reports);
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) {
+    return super.noSuchMethod(invocation);
+  }
 }

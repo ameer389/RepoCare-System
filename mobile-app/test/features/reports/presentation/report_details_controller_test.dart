@@ -5,7 +5,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/features/reports/data/datasources/reports_remote_datasource.dart';
 import 'package:mobile/features/reports/data/models/get_medical_report_response.dart';
 import 'package:mobile/features/reports/data/models/get_medical_reports_response.dart';
+import 'package:mobile/features/reports/data/models/report_file_response.dart';
 import 'package:mobile/features/reports/data/models/report_insight_response.dart';
+import 'package:mobile/features/reports/data/models/retry_medical_report_response.dart';
 import 'package:mobile/features/reports/data/models/upload_medical_report_request.dart';
 import 'package:mobile/features/reports/data/models/upload_medical_report_response.dart';
 import 'package:mobile/features/reports/data/repositories/reports_repository.dart';
@@ -203,6 +205,105 @@ void main() {
     expect(state.report.reportId, 'rep-1');
     expect(state.insightStatus, ReportInsightStatus.failure);
   });
+
+  test('retry failed report posts retry and resumes polling', () async {
+    final scheduler = _ManualPollingScheduler();
+    final repository = _DetailsRepository(
+      reportResults: [
+        _report(status: 'FAILED', biomarkers: const []),
+        _report(status: 'PROCESSING', biomarkers: const []),
+      ],
+    );
+    final container = _container(repository, scheduler: scheduler);
+    addTearDown(container.dispose);
+    _watchDetails(container);
+    await container.read(reportDetailsControllerProvider('rep-1').future);
+
+    final result = await container
+        .read(reportDetailsControllerProvider('rep-1').notifier)
+        .retryProcessing();
+    await container.pump();
+
+    final state = container
+        .read(reportDetailsControllerProvider('rep-1'))
+        .requireValue;
+    expect(result, ReportActionResult.success);
+    expect(repository.retryCallCount, 1);
+    expect(repository.getReportCallCount, greaterThanOrEqualTo(2));
+    expect(state.report.status, 'PROCESSING');
+    expect(scheduler.startCount, 1);
+    expect(scheduler.handle?.isCanceled, isFalse);
+  });
+
+  test('duplicate retry submission is prevented', () async {
+    final retryCompleter = Completer<RetryMedicalReportResponse>();
+    final repository = _DetailsRepository(
+      reportResults: [
+        _report(status: 'FAILED', biomarkers: const []),
+        _report(status: 'PROCESSING', biomarkers: const []),
+      ],
+      retryResult: retryCompleter.future,
+    );
+    final container = _container(repository);
+    addTearDown(container.dispose);
+    _watchDetails(container);
+    await container.read(reportDetailsControllerProvider('rep-1').future);
+
+    final notifier = container.read(
+      reportDetailsControllerProvider('rep-1').notifier,
+    );
+    final first = notifier.retryProcessing();
+    final second = await notifier.retryProcessing();
+
+    expect(second, ReportActionResult.failure);
+    expect(repository.retryCallCount, 1);
+
+    retryCompleter.complete(
+      const RetryMedicalReportResponse(reportId: 'rep-1', status: 'PROCESSING'),
+    );
+    await first;
+  });
+
+  test('retry failure leaves failed state', () async {
+    final repository = _DetailsRepository(
+      reportResults: [_report(status: 'FAILED', biomarkers: const [])],
+      retryResult: Exception('retry failed'),
+    );
+    final container = _container(repository);
+    addTearDown(container.dispose);
+    _watchDetails(container);
+    await container.read(reportDetailsControllerProvider('rep-1').future);
+
+    final result = await container
+        .read(reportDetailsControllerProvider('rep-1').notifier)
+        .retryProcessing();
+
+    final state = container
+        .read(reportDetailsControllerProvider('rep-1'))
+        .requireValue;
+    expect(result, ReportActionResult.failure);
+    expect(state.report.status, 'FAILED');
+    expect(state.isRetrying, isFalse);
+  });
+
+  test('delete report stops polling', () async {
+    final scheduler = _ManualPollingScheduler();
+    final repository = _DetailsRepository(
+      reportResults: [_report(status: 'PROCESSING', biomarkers: const [])],
+    );
+    final container = _container(repository, scheduler: scheduler);
+    addTearDown(container.dispose);
+    _watchDetails(container);
+    await container.read(reportDetailsControllerProvider('rep-1').future);
+
+    final result = await container
+        .read(reportDetailsControllerProvider('rep-1').notifier)
+        .deleteReport();
+
+    expect(result, ReportActionResult.success);
+    expect(repository.deleteCallCount, 1);
+    expect(scheduler.handle?.isCanceled, isTrue);
+  });
 }
 
 ProviderContainer _container(
@@ -287,12 +388,19 @@ ReportInsightResponse _insight() {
 }
 
 class _DetailsRepository implements ReportsRepository {
-  _DetailsRepository({required this.reportResults, this.insightResult});
+  _DetailsRepository({
+    required this.reportResults,
+    this.insightResult,
+    this.retryResult,
+  });
 
   final List<Object> reportResults;
   final Object? insightResult;
+  final Object? retryResult;
   int getReportCallCount = 0;
   int getInsightCallCount = 0;
+  int retryCallCount = 0;
+  int deleteCallCount = 0;
 
   @override
   Future<GetMedicalReportsResponse> getReports() {
@@ -327,6 +435,34 @@ class _DetailsRepository implements ReportsRepository {
     }
 
     throw const ReportInsightUnavailableException();
+  }
+
+  @override
+  Future<RetryMedicalReportResponse> retryReport(String reportId) async {
+    retryCallCount += 1;
+    final result = retryResult;
+
+    if (result is Exception) {
+      throw result;
+    }
+    if (result is Future<RetryMedicalReportResponse>) {
+      return result;
+    }
+    if (result is RetryMedicalReportResponse) {
+      return result;
+    }
+
+    return RetryMedicalReportResponse(reportId: reportId, status: 'PROCESSING');
+  }
+
+  @override
+  Future<void> deleteReport(String reportId) async {
+    deleteCallCount += 1;
+  }
+
+  @override
+  Future<ReportFileResponse> getReportFile(String reportId) {
+    throw UnimplementedError();
   }
 
   @override

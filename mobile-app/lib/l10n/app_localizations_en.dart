@@ -802,6 +802,52 @@ class AppLocalizationsEn extends AppLocalizations {
   String get reportProcessingFailed => 'Report processing failed';
 
   @override
+  String get retryProcessing => 'Retry processing';
+
+  @override
+  String get retrying => 'Retrying';
+
+  @override
+  String get unableToRetryReport => 'Unable to retry report';
+
+  @override
+  String get deleteReport => 'Delete report';
+
+  @override
+  String get deleteReportQuestion => 'Delete report?';
+
+  @override
+  String get deleteReportConfirmation =>
+      'This report and its related data will be permanently deleted. This action cannot be undone.';
+
+  @override
+  String get delete => 'Delete';
+
+  @override
+  String get deleting => 'Deleting';
+
+  @override
+  String get reportDeletedSuccessfully => 'Report deleted successfully.';
+
+  @override
+  String get unableToDeleteReport => 'Unable to delete report';
+
+  @override
+  String get viewOriginalReport => 'View original report';
+
+  @override
+  String get originalReport => 'Original report';
+
+  @override
+  String get unableToLoadOriginalReport => 'Unable to load original report';
+
+  @override
+  String get unsupportedFileType => 'Unsupported file type';
+
+  @override
+  String get fileNotFound => 'File not found';
+
+  @override
   String get tryAgain => 'Try again.';
 
   @override

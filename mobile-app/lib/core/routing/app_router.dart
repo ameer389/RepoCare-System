@@ -10,6 +10,7 @@ import '../../features/dashboard/presentation/pages/dashboard_page.dart';
 import '../../features/profile/presentation/pages/edit_profile_page.dart';
 import '../../features/profile/presentation/pages/profile_page.dart';
 import '../../features/reports/presentation/pages/report_details_page.dart';
+import '../../features/reports/presentation/pages/report_file_viewer_page.dart';
 import '../../features/reports/presentation/pages/reports_page.dart';
 import '../../features/reports/presentation/pages/upload_report_page.dart';
 
@@ -25,10 +26,12 @@ abstract final class AppRoutes {
   static const reports = '/reports';
   static const reportsUpload = '/reports/upload';
   static const reportDetailsPath = '/reports/:reportId';
+  static const reportFilePath = '/reports/:reportId/file';
   static const profile = '/profile';
   static const profileEdit = '/profile/edit';
 
   static String reportDetails(String reportId) => '/reports/$reportId';
+  static String reportFile(String reportId) => '/reports/$reportId/file';
 }
 
 // Connects app routes to their Flutter pages.
@@ -58,6 +61,12 @@ final GoRouter appRouter = GoRouter(
     GoRoute(
       path: AppRoutes.reportsUpload,
       builder: (_, _) => const UploadReportPage(),
+    ),
+    GoRoute(
+      path: AppRoutes.reportFilePath,
+      builder: (_, state) => ReportFileViewerPage(
+        reportId: state.pathParameters['reportId'] ?? '',
+      ),
     ),
     GoRoute(
       path: AppRoutes.reportDetailsPath,

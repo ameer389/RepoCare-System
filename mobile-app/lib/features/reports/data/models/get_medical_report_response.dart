@@ -43,6 +43,31 @@ class GetMedicalReportResponse {
           : const [],
     );
   }
+
+  GetMedicalReportResponse copyWith({
+    String? reportId,
+    String? reportName,
+    String? reportType,
+    List<String>? detectedReportTypes,
+    String? status,
+    String? reportDate,
+    String? uploadedAt,
+    String? processedAt,
+    List<BiomarkerResponse>? biomarkers,
+    bool clearProcessedAt = false,
+  }) {
+    return GetMedicalReportResponse(
+      reportId: reportId ?? this.reportId,
+      reportName: reportName ?? this.reportName,
+      reportType: reportType ?? this.reportType,
+      detectedReportTypes: detectedReportTypes ?? this.detectedReportTypes,
+      status: status ?? this.status,
+      reportDate: reportDate ?? this.reportDate,
+      uploadedAt: uploadedAt ?? this.uploadedAt,
+      processedAt: clearProcessedAt ? null : processedAt ?? this.processedAt,
+      biomarkers: biomarkers ?? this.biomarkers,
+    );
+  }
 }
 
 List<String> _stringList(Object? value) {

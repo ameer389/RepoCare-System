@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../../core/routing/app_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_shadows.dart';
@@ -168,9 +170,10 @@ class _IncompleteScore extends StatelessWidget {
           runSpacing: AppSpacing.sm,
           children: [
             _SmallActionChip(
+              key: const ValueKey('health-score-upload-report-button'),
               label: l10n.uploadReport,
               icon: Icons.upload_rounded,
-              onTap: () => _comingSoon(context),
+              onTap: () => context.push(AppRoutes.reportsUpload),
             ),
             _SmallActionChip(
               label: l10n.connectDevice,
@@ -192,6 +195,7 @@ class _IncompleteScore extends StatelessWidget {
 
 class _SmallActionChip extends StatelessWidget {
   const _SmallActionChip({
+    super.key,
     required this.label,
     required this.icon,
     required this.onTap,
