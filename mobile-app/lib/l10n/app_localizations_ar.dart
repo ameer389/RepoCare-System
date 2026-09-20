@@ -732,6 +732,70 @@ class AppLocalizationsAr extends AppLocalizations {
   String get unableToLoadReports => 'تعذر تحميل التقارير.';
 
   @override
+  String get reportResults => 'نتائج التقرير';
+
+  @override
+  String get reportDetails => 'تفاصيل التقرير';
+
+  @override
+  String get detectedPanels => 'الأقسام المكتشفة';
+
+  @override
+  String get biomarkerResults => 'نتائج المؤشرات الحيوية';
+
+  @override
+  String get value => 'القيمة';
+
+  @override
+  String get referenceRange => 'النطاق المرجعي';
+
+  @override
+  String get normal => 'طبيعي';
+
+  @override
+  String get high => 'مرتفع';
+
+  @override
+  String get low => 'منخفض';
+
+  @override
+  String get notAvailable => 'غير متوفر';
+
+  @override
+  String get referenceNotAvailable => 'النطاق المرجعي غير متوفر';
+
+  @override
+  String get processingYourReport => 'جارٍ معالجة تقريرك';
+
+  @override
+  String get yourReportIsStillBeingProcessed => 'لا يزال تقريرك قيد المعالجة.';
+
+  @override
+  String get unableToLoadReport => 'تعذر تحميل التقرير';
+
+  @override
+  String get insights => 'التحليلات الذكية';
+
+  @override
+  String get insightsUnavailableYet => 'التحليلات الذكية غير متوفرة حاليًا.';
+
+  @override
+  String get recommendedFollowUp => 'المتابعة الموصى بها';
+
+  @override
+  String get riskLevel => 'مستوى الخطورة';
+
+  @override
+  String get askRepoCareAi => 'اسأل RepoCare AI';
+
+  @override
+  String get unsupportedReportDescription =>
+      'لا يحتوي هذا التقرير على لوحة مختبرية مدعومة حاليًا.';
+
+  @override
+  String get reportProcessingFailed => 'فشلت معالجة التقرير';
+
+  @override
   String get tryAgain => 'حاول مرة أخرى.';
 
   @override

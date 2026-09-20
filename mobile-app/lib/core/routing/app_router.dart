@@ -9,6 +9,7 @@ import '../../features/authentication/presentation/pages/splash_page.dart';
 import '../../features/dashboard/presentation/pages/dashboard_page.dart';
 import '../../features/profile/presentation/pages/edit_profile_page.dart';
 import '../../features/profile/presentation/pages/profile_page.dart';
+import '../../features/reports/presentation/pages/report_details_page.dart';
 import '../../features/reports/presentation/pages/reports_page.dart';
 import '../../features/reports/presentation/pages/upload_report_page.dart';
 
@@ -23,8 +24,11 @@ abstract final class AppRoutes {
   static const dashboard = '/dashboard';
   static const reports = '/reports';
   static const reportsUpload = '/reports/upload';
+  static const reportDetailsPath = '/reports/:reportId';
   static const profile = '/profile';
   static const profileEdit = '/profile/edit';
+
+  static String reportDetails(String reportId) => '/reports/$reportId';
 }
 
 // Connects app routes to their Flutter pages.
@@ -54,6 +58,11 @@ final GoRouter appRouter = GoRouter(
     GoRoute(
       path: AppRoutes.reportsUpload,
       builder: (_, _) => const UploadReportPage(),
+    ),
+    GoRoute(
+      path: AppRoutes.reportDetailsPath,
+      builder: (_, state) =>
+          ReportDetailsPage(reportId: state.pathParameters['reportId'] ?? ''),
     ),
     GoRoute(path: AppRoutes.profile, builder: (_, _) => const ProfilePage()),
     GoRoute(

@@ -2,9 +2,15 @@ import 'package:dio/dio.dart';
 
 import '../../../../core/network/dio_client.dart';
 import '../../../../core/network/models/api_response.dart';
+import '../models/get_medical_report_response.dart';
 import '../models/get_medical_reports_response.dart';
+import '../models/report_insight_response.dart';
 import '../models/upload_medical_report_request.dart';
 import '../models/upload_medical_report_response.dart';
+
+class ReportInsightUnavailableException implements Exception {
+  const ReportInsightUnavailableException();
+}
 
 // Calls Medical Reports endpoints through the authenticated backend API.
 class ReportsRemoteDatasource {
@@ -25,6 +31,49 @@ class ReportsRemoteDatasource {
     }
 
     return reports;
+  }
+
+  Future<GetMedicalReportResponse> getReport(String reportId) async {
+    final response = await _dioClient.dio.get<Map<String, dynamic>>(
+      '/reports/$reportId',
+    );
+    final envelope = ApiResponse<GetMedicalReportResponse>.fromJson(
+      response.data ?? const <String, dynamic>{},
+      (json) => GetMedicalReportResponse.fromJson(_asMap(json)),
+    );
+
+    final report = envelope.data;
+    if (!envelope.success || report == null) {
+      throw StateError('Report response did not include report data.');
+    }
+
+    return report;
+  }
+
+  Future<ReportInsightResponse> getReportInsight(String reportId) async {
+    try {
+      final response = await _dioClient.dio.get<Map<String, dynamic>>(
+        '/reports/$reportId/insight',
+      );
+      final envelope = ApiResponse<ReportInsightResponse>.fromJson(
+        response.data ?? const <String, dynamic>{},
+        (json) => ReportInsightResponse.fromJson(_asMap(json)),
+      );
+
+      final insight = envelope.data;
+      if (!envelope.success || insight == null) {
+        throw StateError('Insight response did not include insight data.');
+      }
+
+      return insight;
+    } on DioException catch (error) {
+      final statusCode = error.response?.statusCode;
+      if (statusCode == 404 || statusCode == 422) {
+        throw const ReportInsightUnavailableException();
+      }
+
+      rethrow;
+    }
   }
 
   Future<UploadMedicalReportResponse> uploadReport(

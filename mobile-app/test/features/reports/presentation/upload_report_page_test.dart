@@ -8,7 +8,9 @@ import 'package:go_router/go_router.dart';
 import 'package:mobile/core/routing/app_router.dart';
 import 'package:mobile/features/dashboard/presentation/widgets/quick_actions_section.dart';
 import 'package:mobile/features/profile/presentation/providers/profile_providers.dart';
+import 'package:mobile/features/reports/data/models/get_medical_report_response.dart';
 import 'package:mobile/features/reports/data/models/get_medical_reports_response.dart';
+import 'package:mobile/features/reports/data/models/report_insight_response.dart';
 import 'package:mobile/features/reports/data/models/upload_medical_report_request.dart';
 import 'package:mobile/features/reports/data/models/upload_medical_report_response.dart';
 import 'package:mobile/features/reports/data/repositories/reports_repository.dart';
@@ -485,6 +487,16 @@ class _FakeReportsRepository implements ReportsRepository {
   Future<GetMedicalReportsResponse> getReports() async {
     getReportsCallCount += 1;
     return GetMedicalReportsResponse(reports: reports);
+  }
+
+  @override
+  Future<GetMedicalReportResponse> getReport(String reportId) {
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<ReportInsightResponse> getReportInsight(String reportId) {
+    throw UnimplementedError();
   }
 
   @override

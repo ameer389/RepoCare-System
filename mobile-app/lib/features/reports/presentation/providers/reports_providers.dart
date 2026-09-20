@@ -3,8 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/network/dio_client_provider.dart';
 import '../../data/datasources/reports_remote_datasource.dart';
 import '../../data/repositories/reports_repository.dart';
+import '../controllers/report_details_controller.dart';
 import '../controllers/reports_controller.dart';
 import '../controllers/upload_report_controller.dart';
+import '../services/report_polling_scheduler.dart';
 import '../services/report_file_picker.dart';
 
 final reportsRemoteDatasourceProvider = Provider<ReportsRemoteDatasource>((
@@ -27,6 +29,19 @@ final uploadReportControllerProvider =
     NotifierProvider<UploadReportController, UploadReportSubmissionState>(
       UploadReportController.new,
     );
+
+final reportDetailsControllerProvider = AsyncNotifierProvider.autoDispose
+    .family<ReportDetailsController, ReportDetailsState, String>(
+      (reportId) => ReportDetailsController(reportId),
+    );
+
+final reportPollingIntervalProvider = Provider<Duration>((ref) {
+  return const Duration(seconds: 4);
+});
+
+final reportPollingSchedulerProvider = Provider<ReportPollingScheduler>((ref) {
+  return const TimerReportPollingScheduler();
+});
 
 final reportFilePickerProvider = Provider<ReportFilePicker>((ref) {
   return const FilePickerReportFilePicker();

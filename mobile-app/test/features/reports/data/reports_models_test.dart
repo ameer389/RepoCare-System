@@ -1,5 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mobile/features/reports/data/models/biomarker_response.dart';
+import 'package:mobile/features/reports/data/models/get_medical_report_response.dart';
 import 'package:mobile/features/reports/data/models/get_medical_reports_response.dart';
+import 'package:mobile/features/reports/data/models/report_insight_response.dart';
 import 'package:mobile/features/reports/data/models/upload_medical_report_response.dart';
 
 void main() {
@@ -88,6 +91,121 @@ void main() {
       expect(response.status, 'PROCESSING');
     });
   });
+
+  group('GetMedicalReportResponse', () {
+    test('parses processing report with empty biomarkers', () {
+      final report = GetMedicalReportResponse.fromJson({
+        ..._detailJson(status: 'PROCESSING'),
+        'biomarkers': [],
+      });
+
+      expect(report.reportId, 'rep_123456');
+      expect(report.status, 'PROCESSING');
+      expect(report.biomarkers, isEmpty);
+      expect(report.processedAt, isNull);
+    });
+
+    test('parses completed report with biomarkers', () {
+      final report = GetMedicalReportResponse.fromJson({
+        ..._detailJson(),
+        'processedAt': '2026-06-20T13:26:05Z',
+        'biomarkers': [_biomarkerJson()],
+      });
+
+      expect(report.status, 'COMPLETED');
+      expect(report.processedAt, '2026-06-20T13:26:05Z');
+      expect(report.biomarkers.single.code, 'HGB');
+    });
+
+    test('parses multiple detectedReportTypes', () {
+      final report = GetMedicalReportResponse.fromJson(
+        _detailJson(
+          reportType: 'MIXED',
+          detectedReportTypes: ['LFT', 'KFT', 'BLOOD_GLUCOSE'],
+        ),
+      );
+
+      expect(report.detectedReportTypes, ['LFT', 'KFT', 'BLOOD_GLUCOSE']);
+    });
+  });
+
+  group('BiomarkerResponse', () {
+    test('parses biomarker response', () {
+      final biomarker = BiomarkerResponse.fromJson(_biomarkerJson());
+
+      expect(biomarker.code, 'HGB');
+      expect(biomarker.value, 14.2);
+      expect(biomarker.valueComparator, 'EQ');
+      expect(biomarker.referenceRule, 'RANGE');
+      expect(biomarker.flag, 'NORMAL');
+    });
+
+    test('parses null biomarker value', () {
+      final biomarker = BiomarkerResponse.fromJson(
+        _biomarkerJson(value: null, valueComparator: null, flag: null),
+      );
+
+      expect(biomarker.value, isNull);
+      expect(biomarker.valueComparator, isNull);
+      expect(biomarker.flag, isNull);
+    });
+
+    test('parses EQ and bounded comparators', () {
+      for (final comparator in ['EQ', 'GT', 'GTE', 'LT', 'LTE']) {
+        final biomarker = BiomarkerResponse.fromJson(
+          _biomarkerJson(valueComparator: comparator),
+        );
+
+        expect(biomarker.valueComparator, comparator);
+      }
+    });
+
+    test('parses range and one-sided references', () {
+      final range = BiomarkerResponse.fromJson(_biomarkerJson());
+      final oneSided = BiomarkerResponse.fromJson(
+        _biomarkerJson(
+          referenceMin: 60.0,
+          referenceMax: null,
+          referenceRule: 'GTE',
+        ),
+      );
+
+      expect(range.referenceRule, 'RANGE');
+      expect(range.referenceMin, 13);
+      expect(range.referenceMax, 17);
+      expect(oneSided.referenceRule, 'GTE');
+      expect(oneSided.referenceMin, 60);
+      expect(oneSided.referenceMax, isNull);
+    });
+
+    test('parses null flag', () {
+      final biomarker = BiomarkerResponse.fromJson(_biomarkerJson(flag: null));
+
+      expect(biomarker.flag, isNull);
+    });
+  });
+
+  group('ReportInsightResponse', () {
+    test('parses report insight response', () {
+      final insight = ReportInsightResponse.fromJson(_insightJson());
+
+      expect(insight.insightId, 'insight_001');
+      expect(insight.reportId, 'rep_123456');
+      expect(insight.summary, contains('CBC'));
+      expect(insight.recommendedFollowUp, contains('professional'));
+      expect(insight.riskLevel, 'MEDIUM');
+    });
+
+    test('parses abnormal findings', () {
+      final insight = ReportInsightResponse.fromJson(_insightJson());
+      final finding = insight.abnormalFindings.single;
+
+      expect(finding.biomarkerCode, 'LDL_C');
+      expect(finding.displayName, 'LDL');
+      expect(finding.flag, 'HIGH');
+      expect(finding.message, contains('above'));
+    });
+  });
 }
 
 Map<String, dynamic> _reportJson({
@@ -107,5 +225,68 @@ Map<String, dynamic> _reportJson({
     'status': status,
     'reportDate': reportDate,
     'uploadedAt': uploadedAt,
+  };
+}
+
+Map<String, dynamic> _detailJson({
+  String reportId = 'rep_123456',
+  String reportName = 'Annual CBC',
+  String reportType = 'CBC',
+  List<String> detectedReportTypes = const ['CBC'],
+  String status = 'COMPLETED',
+}) {
+  return {
+    'reportId': reportId,
+    'reportName': reportName,
+    'reportType': reportType,
+    'detectedReportTypes': detectedReportTypes,
+    'status': status,
+    'reportDate': '2026-06-20',
+    'uploadedAt': '2026-06-20T13:25:11Z',
+    'processedAt': null,
+    'biomarkers': [_biomarkerJson()],
+  };
+}
+
+Map<String, dynamic> _biomarkerJson({
+  Object? value = 14.2,
+  String? valueComparator = 'EQ',
+  Object? referenceMin = 13.0,
+  Object? referenceMax = 17.0,
+  String referenceRule = 'RANGE',
+  String? flag = 'NORMAL',
+}) {
+  return {
+    'code': 'HGB',
+    'displayName': 'Hemoglobin',
+    'panelType': 'CBC',
+    'value': value,
+    'valueComparator': valueComparator,
+    'unit': 'g/dL',
+    'referenceMin': referenceMin,
+    'referenceMax': referenceMax,
+    'referenceRule': referenceRule,
+    'flag': flag,
+    'order': 1,
+  };
+}
+
+Map<String, dynamic> _insightJson() {
+  return {
+    'insightId': 'insight_001',
+    'reportId': 'rep_123456',
+    'summary': 'Your CBC report contains structured biomarkers.',
+    'abnormalFindings': [
+      {
+        'biomarkerCode': 'LDL_C',
+        'displayName': 'LDL',
+        'flag': 'HIGH',
+        'message': 'LDL is above the reference range in this report.',
+      },
+    ],
+    'recommendedFollowUp': 'Review this result with a healthcare professional.',
+    'riskLevel': 'MEDIUM',
+    'generatedAt': '2026-07-04T12:30:00Z',
+    'updatedAt': '2026-07-04T12:30:00Z',
   };
 }

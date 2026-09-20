@@ -737,6 +737,71 @@ class AppLocalizationsEn extends AppLocalizations {
   String get unableToLoadReports => 'Unable to load reports.';
 
   @override
+  String get reportResults => 'Report results';
+
+  @override
+  String get reportDetails => 'Report details';
+
+  @override
+  String get detectedPanels => 'Detected panels';
+
+  @override
+  String get biomarkerResults => 'Biomarker results';
+
+  @override
+  String get value => 'Value';
+
+  @override
+  String get referenceRange => 'Reference range';
+
+  @override
+  String get normal => 'Normal';
+
+  @override
+  String get high => 'High';
+
+  @override
+  String get low => 'Low';
+
+  @override
+  String get notAvailable => 'Not available';
+
+  @override
+  String get referenceNotAvailable => 'Reference not available';
+
+  @override
+  String get processingYourReport => 'Processing your report';
+
+  @override
+  String get yourReportIsStillBeingProcessed =>
+      'Your report is still being processed.';
+
+  @override
+  String get unableToLoadReport => 'Unable to load report';
+
+  @override
+  String get insights => 'Insights';
+
+  @override
+  String get insightsUnavailableYet => 'Insights are not available yet.';
+
+  @override
+  String get recommendedFollowUp => 'Recommended follow-up';
+
+  @override
+  String get riskLevel => 'Risk level';
+
+  @override
+  String get askRepoCareAi => 'Ask RepoCare AI';
+
+  @override
+  String get unsupportedReportDescription =>
+      'This report does not contain a currently supported laboratory panel.';
+
+  @override
+  String get reportProcessingFailed => 'Report processing failed';
+
+  @override
   String get tryAgain => 'Try again.';
 
   @override

@@ -1484,6 +1484,132 @@ abstract class AppLocalizations {
   /// **'Unable to load reports.'**
   String get unableToLoadReports;
 
+  /// No description provided for @reportResults.
+  ///
+  /// In en, this message translates to:
+  /// **'Report results'**
+  String get reportResults;
+
+  /// No description provided for @reportDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Report details'**
+  String get reportDetails;
+
+  /// No description provided for @detectedPanels.
+  ///
+  /// In en, this message translates to:
+  /// **'Detected panels'**
+  String get detectedPanels;
+
+  /// No description provided for @biomarkerResults.
+  ///
+  /// In en, this message translates to:
+  /// **'Biomarker results'**
+  String get biomarkerResults;
+
+  /// No description provided for @value.
+  ///
+  /// In en, this message translates to:
+  /// **'Value'**
+  String get value;
+
+  /// No description provided for @referenceRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Reference range'**
+  String get referenceRange;
+
+  /// No description provided for @normal.
+  ///
+  /// In en, this message translates to:
+  /// **'Normal'**
+  String get normal;
+
+  /// No description provided for @high.
+  ///
+  /// In en, this message translates to:
+  /// **'High'**
+  String get high;
+
+  /// No description provided for @low.
+  ///
+  /// In en, this message translates to:
+  /// **'Low'**
+  String get low;
+
+  /// No description provided for @notAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Not available'**
+  String get notAvailable;
+
+  /// No description provided for @referenceNotAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Reference not available'**
+  String get referenceNotAvailable;
+
+  /// No description provided for @processingYourReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Processing your report'**
+  String get processingYourReport;
+
+  /// No description provided for @yourReportIsStillBeingProcessed.
+  ///
+  /// In en, this message translates to:
+  /// **'Your report is still being processed.'**
+  String get yourReportIsStillBeingProcessed;
+
+  /// No description provided for @unableToLoadReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to load report'**
+  String get unableToLoadReport;
+
+  /// No description provided for @insights.
+  ///
+  /// In en, this message translates to:
+  /// **'Insights'**
+  String get insights;
+
+  /// No description provided for @insightsUnavailableYet.
+  ///
+  /// In en, this message translates to:
+  /// **'Insights are not available yet.'**
+  String get insightsUnavailableYet;
+
+  /// No description provided for @recommendedFollowUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Recommended follow-up'**
+  String get recommendedFollowUp;
+
+  /// No description provided for @riskLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Risk level'**
+  String get riskLevel;
+
+  /// No description provided for @askRepoCareAi.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask RepoCare AI'**
+  String get askRepoCareAi;
+
+  /// No description provided for @unsupportedReportDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'This report does not contain a currently supported laboratory panel.'**
+  String get unsupportedReportDescription;
+
+  /// No description provided for @reportProcessingFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Report processing failed'**
+  String get reportProcessingFailed;
+
   /// No description provided for @tryAgain.
   ///
   /// In en, this message translates to:

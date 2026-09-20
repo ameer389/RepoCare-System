@@ -41,6 +41,65 @@ void main() {
     expect(response.reports.single.reportName, 'Annual CBC');
   });
 
+  test('getReport calls GET /reports/{reportId} and parses data', () async {
+    final adapter = _JsonAdapter({
+      'success': true,
+      'message': 'Medical report retrieved successfully.',
+      'data': _reportDetailBody(),
+      'errors': null,
+      'timestamp': '2026-07-03T17:30:00Z',
+    });
+    final dioClient = DioClient(authInterceptor: _NoopAuthInterceptor())
+      ..dio.httpClientAdapter = adapter;
+    final datasource = ReportsRemoteDatasource(dioClient);
+
+    final response = await datasource.getReport('rep_123456');
+
+    expect(adapter.method, 'GET');
+    expect(adapter.path, '/reports/rep_123456');
+    expect(response.reportId, 'rep_123456');
+    expect(response.biomarkers.single.code, 'HGB');
+  });
+
+  test('getReportInsight calls insight endpoint and parses data', () async {
+    final adapter = _JsonAdapter({
+      'success': true,
+      'message': 'Report insight retrieved successfully.',
+      'data': _insightBody(),
+      'errors': null,
+      'timestamp': '2026-07-04T12:30:00Z',
+    });
+    final dioClient = DioClient(authInterceptor: _NoopAuthInterceptor())
+      ..dio.httpClientAdapter = adapter;
+    final datasource = ReportsRemoteDatasource(dioClient);
+
+    final response = await datasource.getReportInsight('rep_123456');
+
+    expect(adapter.method, 'GET');
+    expect(adapter.path, '/reports/rep_123456/insight');
+    expect(response.abnormalFindings.single.biomarkerCode, 'HGB');
+  });
+
+  test('getReportInsight maps 404 and 422 to unavailable', () async {
+    for (final statusCode in [404, 422]) {
+      final adapter = _JsonAdapter({
+        'success': false,
+        'message': 'Report insight is not available for this report.',
+        'data': null,
+        'errors': null,
+        'timestamp': '2026-07-04T12:30:00Z',
+      }, statusCode: statusCode);
+      final dioClient = DioClient(authInterceptor: _NoopAuthInterceptor())
+        ..dio.httpClientAdapter = adapter;
+      final datasource = ReportsRemoteDatasource(dioClient);
+
+      expect(
+        datasource.getReportInsight('rep_123456'),
+        throwsA(isA<ReportInsightUnavailableException>()),
+      );
+    }
+  });
+
   test(
     'uploadReport posts multipart form with reportName when provided',
     () async {
@@ -145,6 +204,54 @@ Map<String, dynamic> _uploadBody() {
     'data': {'reportId': 'rep_123456', 'status': 'PROCESSING'},
     'errors': null,
     'timestamp': '2026-07-03T17:30:00Z',
+  };
+}
+
+Map<String, dynamic> _reportDetailBody() {
+  return {
+    'reportId': 'rep_123456',
+    'reportName': 'Annual CBC',
+    'reportType': 'CBC',
+    'detectedReportTypes': ['CBC'],
+    'status': 'COMPLETED',
+    'reportDate': '2026-06-20',
+    'uploadedAt': '2026-06-20T13:25:11Z',
+    'processedAt': '2026-06-20T13:26:05Z',
+    'biomarkers': [
+      {
+        'code': 'HGB',
+        'displayName': 'Hemoglobin',
+        'panelType': 'CBC',
+        'value': 14.2,
+        'valueComparator': 'EQ',
+        'unit': 'g/dL',
+        'referenceMin': 13.0,
+        'referenceMax': 17.0,
+        'referenceRule': 'RANGE',
+        'flag': 'NORMAL',
+        'order': 1,
+      },
+    ],
+  };
+}
+
+Map<String, dynamic> _insightBody() {
+  return {
+    'insightId': 'insight_001',
+    'reportId': 'rep_123456',
+    'summary': 'Report insight summary.',
+    'abnormalFindings': [
+      {
+        'biomarkerCode': 'HGB',
+        'displayName': 'Hemoglobin',
+        'flag': 'HIGH',
+        'message': 'Hemoglobin is above the reference range.',
+      },
+    ],
+    'recommendedFollowUp': 'Review with a healthcare professional.',
+    'riskLevel': 'MEDIUM',
+    'generatedAt': '2026-07-04T12:30:00Z',
+    'updatedAt': '2026-07-04T12:30:00Z',
   };
 }
 

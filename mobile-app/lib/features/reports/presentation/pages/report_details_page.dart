@@ -1,0 +1,1255 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart' as intl;
+
+import '../../../../core/routing/app_router.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_radius.dart';
+import '../../../../core/theme/app_shadows.dart';
+import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/widgets/app_card.dart';
+import '../../../../l10n/app_localizations.dart';
+import '../../../dashboard/presentation/widgets/dashboard_bottom_navigation.dart';
+import '../../data/models/biomarker_response.dart';
+import '../../data/models/get_medical_report_response.dart';
+import '../../data/models/report_insight_response.dart';
+import '../controllers/report_details_controller.dart';
+import '../providers/reports_providers.dart';
+
+class ReportDetailsPage extends ConsumerWidget {
+  const ReportDetailsPage({required this.reportId, super.key});
+
+  final String reportId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final details = ref.watch(reportDetailsControllerProvider(reportId));
+
+    return Scaffold(
+      extendBody: true,
+      backgroundColor: AppColors.background,
+      body: Stack(
+        children: [
+          Positioned.fill(
+            child: SafeArea(
+              child: details.hasValue
+                  ? _ReportDetailsContent(state: details.requireValue)
+                  : details.hasError
+                  ? _ReportDetailsError(
+                      onRetry: () => ref
+                          .read(
+                            reportDetailsControllerProvider(reportId).notifier,
+                          )
+                          .retry(),
+                    )
+                  : const _ReportDetailsLoading(),
+            ),
+          ),
+          PositionedDirectional(
+            start: AppSpacing.lg,
+            end: AppSpacing.lg,
+            bottom: MediaQuery.paddingOf(context).bottom + AppSpacing.md,
+            child: const DashboardBottomNavigation(
+              activeTab: DashboardBottomNavTab.reports,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ReportDetailsContent extends ConsumerWidget {
+  const _ReportDetailsContent({required this.state});
+
+  final ReportDetailsState state;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final reportId = state.report.reportId;
+    final insight = state.insight;
+    final findingsByCode = {
+      if (insight != null)
+        for (final finding in insight.abnormalFindings)
+          finding.biomarkerCode: finding,
+    };
+
+    return RefreshIndicator(
+      onRefresh: () => ref
+          .read(reportDetailsControllerProvider(reportId).notifier)
+          .refresh(),
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.md,
+          AppSpacing.md,
+          AppSpacing.md,
+          152,
+        ),
+        children: [
+          const _DetailsHeader(),
+          const SizedBox(height: AppSpacing.lg),
+          _ReportInfoCard(report: state.report),
+          const SizedBox(height: AppSpacing.md),
+          _DetectedPanelsCard(report: state.report),
+          const SizedBox(height: AppSpacing.md),
+          _InsightSection(
+            status: state.insightStatus,
+            insight: state.insight,
+            biomarkerCodes: state.report.biomarkers.map((e) => e.code).toSet(),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          _StatusBody(report: state.report, findingsByCode: findingsByCode),
+        ],
+      ),
+    );
+  }
+}
+
+class _ReportDetailsLoading extends StatelessWidget {
+  const _ReportDetailsLoading();
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.md,
+        AppSpacing.md,
+        AppSpacing.md,
+        152,
+      ),
+      children: const [
+        _DetailsHeader(),
+        SizedBox(height: 200),
+        Center(child: CircularProgressIndicator()),
+      ],
+    );
+  }
+}
+
+class _ReportDetailsError extends StatelessWidget {
+  const _ReportDetailsError({required this.onRetry});
+
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.md,
+        AppSpacing.md,
+        AppSpacing.md,
+        152,
+      ),
+      children: [
+        const _DetailsHeader(),
+        const SizedBox(height: 140),
+        Center(
+          child: Column(
+            children: [
+              const Icon(
+                Icons.cloud_off_rounded,
+                color: AppColors.textSecondary,
+                size: 48,
+              ),
+              const SizedBox(height: AppSpacing.md),
+              Text(
+                l10n.unableToLoadReport,
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  color: AppColors.textPrimary,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              FilledButton.icon(
+                onPressed: onRetry,
+                icon: const Icon(Icons.refresh_rounded),
+                label: Text(l10n.tryAgain),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _DetailsHeader extends StatelessWidget {
+  const _DetailsHeader();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+
+    return Container(
+      height: 58,
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [AppColors.sky, AppColors.blue],
+          begin: Alignment.centerLeft,
+          end: Alignment.centerRight,
+        ),
+        borderRadius: BorderRadius.circular(28),
+        boxShadow: AppShadows.card,
+      ),
+      child: Row(
+        children: [
+          _HeaderIconButton(
+            tooltip: l10n.backTooltip,
+            icon: const BackButtonIcon(),
+            onTap: () => context.canPop()
+                ? context.pop()
+                : context.go(AppRoutes.reports),
+          ),
+          const SizedBox(width: AppSpacing.xs),
+          Expanded(
+            child: Text(
+              l10n.reportResults,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                color: Colors.white,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+          ),
+          _HeaderIconButton(
+            tooltip: l10n.comingSoon,
+            icon: const Icon(Icons.ios_share_rounded),
+            onTap: () => _comingSoon(context),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _HeaderIconButton extends StatelessWidget {
+  const _HeaderIconButton({
+    required this.tooltip,
+    required this.icon,
+    required this.onTap,
+  });
+
+  final String tooltip;
+  final Widget icon;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 48,
+      height: 48,
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.14),
+        shape: BoxShape.circle,
+      ),
+      child: IconButton(
+        tooltip: tooltip,
+        onPressed: onTap,
+        icon: icon,
+        color: Colors.white,
+      ),
+    );
+  }
+}
+
+class _ReportInfoCard extends StatelessWidget {
+  const _ReportInfoCard({required this.report});
+
+  final GetMedicalReportResponse report;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+
+    return AppCard(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              color: const Color(0xFFEAF4FF),
+              borderRadius: BorderRadius.circular(AppRadius.sm),
+            ),
+            child: const Icon(
+              Icons.description_outlined,
+              color: AppColors.blue,
+            ),
+          ),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  report.reportName.trim().isEmpty
+                      ? _panelTypeLabel(report.reportType, l10n)
+                      : report.reportName.trim(),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    color: AppColors.textPrimary,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  _formatDate(report.reportDate, l10n.localeName),
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: AppColors.textSecondary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          _StatusBadge(status: report.status),
+        ],
+      ),
+    );
+  }
+}
+
+class _DetectedPanelsCard extends StatelessWidget {
+  const _DetectedPanelsCard({required this.report});
+
+  final GetMedicalReportResponse report;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final detected = report.detectedReportTypes
+        .where((type) => type.trim().isNotEmpty)
+        .map((type) => _panelTypeLabel(type, l10n))
+        .toList(growable: false);
+    final panels = detected.isEmpty
+        ? _panelTypeLabel(report.reportType, l10n)
+        : detected.join(' • ');
+    final counts = _flagCounts(report.biomarkers);
+
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            l10n.detectedPanels,
+            style: Theme.of(context).textTheme.labelLarge?.copyWith(
+              color: AppColors.textSecondary,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            panels,
+            style: Theme.of(context).textTheme.titleSmall?.copyWith(
+              color: AppColors.textPrimary,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+          if (report.status.toUpperCase() == 'COMPLETED') ...[
+            const SizedBox(height: AppSpacing.md),
+            Row(
+              children: [
+                Expanded(
+                  child: _FlagCountTile(
+                    count: counts.normal,
+                    label: l10n.normal,
+                    color: const Color(0xFF16C784),
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: _FlagCountTile(
+                    count: counts.high,
+                    label: l10n.high,
+                    color: const Color(0xFFE53935),
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: _FlagCountTile(
+                    count: counts.low,
+                    label: l10n.low,
+                    color: const Color(0xFFF5A623),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _FlagCountTile extends StatelessWidget {
+  const _FlagCountTile({
+    required this.count,
+    required this.label,
+    required this.color,
+  });
+
+  final int count;
+  final String label;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(AppRadius.sm),
+      ),
+      child: Column(
+        children: [
+          Text(
+            count.toString(),
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+              color: color,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+          Text(
+            label.toUpperCase(),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+              color: color,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _StatusBody extends StatelessWidget {
+  const _StatusBody({required this.report, required this.findingsByCode});
+
+  final GetMedicalReportResponse report;
+  final Map<String, AbnormalFindingResponse> findingsByCode;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final status = report.status.toUpperCase();
+
+    return switch (status) {
+      'PROCESSING' => _StateMessageCard(
+        icon: Icons.hourglass_top_rounded,
+        title: l10n.processingYourReport,
+        message: l10n.yourReportIsStillBeingProcessed,
+        color: AppColors.blue,
+      ),
+      'FAILED' => _StateMessageCard(
+        icon: Icons.error_outline_rounded,
+        title: l10n.reportProcessingFailed,
+        message: l10n.reportProcessingFailed,
+        color: AppColors.error,
+      ),
+      'UNSUPPORTED' => _StateMessageCard(
+        icon: Icons.info_outline_rounded,
+        title: l10n.unsupported,
+        message: l10n.unsupportedReportDescription,
+        color: const Color(0xFFB46A00),
+      ),
+      _ => _BiomarkerResults(
+        biomarkers: report.biomarkers,
+        findingsByCode: findingsByCode,
+      ),
+    };
+  }
+}
+
+class _StateMessageCard extends StatelessWidget {
+  const _StateMessageCard({
+    required this.icon,
+    required this.title,
+    required this.message,
+    required this.color,
+  });
+
+  final IconData icon;
+  final String title;
+  final String message;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return AppCard(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, color: color),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                    color: AppColors.textPrimary,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  message,
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: AppColors.textSecondary,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _BiomarkerResults extends StatelessWidget {
+  const _BiomarkerResults({
+    required this.biomarkers,
+    required this.findingsByCode,
+  });
+
+  final List<BiomarkerResponse> biomarkers;
+  final Map<String, AbnormalFindingResponse> findingsByCode;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final groups = _groupBiomarkersByPanel(biomarkers);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          l10n.biomarkerResults,
+          style: Theme.of(context).textTheme.titleSmall?.copyWith(
+            color: AppColors.textPrimary,
+            fontWeight: FontWeight.w900,
+          ),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        for (final entry in groups.entries) ...[
+          Padding(
+            padding: const EdgeInsets.only(
+              top: AppSpacing.sm,
+              bottom: AppSpacing.xs,
+            ),
+            child: Text(
+              _panelTypeLabel(entry.key, l10n),
+              style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                color: AppColors.textSecondary,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+          ),
+          for (final biomarker in entry.value) ...[
+            _BiomarkerCard(
+              biomarker: biomarker,
+              finding: findingsByCode[biomarker.code],
+            ),
+            const SizedBox(height: AppSpacing.sm),
+          ],
+        ],
+      ],
+    );
+  }
+}
+
+class _BiomarkerCard extends StatelessWidget {
+  const _BiomarkerCard({required this.biomarker, this.finding});
+
+  final BiomarkerResponse biomarker;
+  final AbnormalFindingResponse? finding;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final flagColor = _flagColor(biomarker.flag);
+    final valueText = _valueText(biomarker, l10n);
+    final unit = biomarker.unit;
+
+    return Container(
+      key: ValueKey('biomarker-card-${biomarker.code}'),
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        boxShadow: AppShadows.card,
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 4,
+            height: 48,
+            decoration: BoxDecoration(
+              color: flagColor,
+              borderRadius: BorderRadius.circular(4),
+            ),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            biomarker.displayName,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.titleSmall
+                                ?.copyWith(
+                                  color: AppColors.textPrimary,
+                                  fontWeight: FontWeight.w900,
+                                ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            '${l10n.referenceRange}: ${_referenceText(biomarker, l10n)}',
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.labelSmall
+                                ?.copyWith(
+                                  color: AppColors.textSecondary,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Text(
+                          valueText,
+                          key: ValueKey('biomarker-value-${biomarker.code}'),
+                          style: Theme.of(context).textTheme.titleMedium
+                              ?.copyWith(
+                                color: AppColors.textPrimary,
+                                fontWeight: FontWeight.w900,
+                                height: 1,
+                              ),
+                        ),
+                        if (unit != null && unit.trim().isNotEmpty)
+                          Text(
+                            unit,
+                            style: Theme.of(context).textTheme.labelSmall
+                                ?.copyWith(
+                                  color: AppColors.textSecondary,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                          ),
+                        const SizedBox(height: AppSpacing.xs),
+                        if (biomarker.flag != null)
+                          _FlagBadge(flag: biomarker.flag!),
+                      ],
+                    ),
+                  ],
+                ),
+                if (_shouldShowRangeIndicator(biomarker)) ...[
+                  const SizedBox(height: AppSpacing.sm),
+                  BiomarkerRangeIndicator(
+                    value: biomarker.value!,
+                    referenceMin: biomarker.referenceMin!,
+                    referenceMax: biomarker.referenceMax!,
+                    flag: biomarker.flag,
+                  ),
+                ],
+                if (finding != null && finding!.message.trim().isNotEmpty) ...[
+                  const SizedBox(height: AppSpacing.sm),
+                  Text(
+                    finding!.message,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: AppColors.textSecondary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class BiomarkerRangeIndicator extends StatelessWidget {
+  const BiomarkerRangeIndicator({
+    required this.value,
+    required this.referenceMin,
+    required this.referenceMax,
+    this.flag,
+    super.key,
+  });
+
+  final double value;
+  final double referenceMin;
+  final double referenceMax;
+  final String? flag;
+
+  @override
+  Widget build(BuildContext context) {
+    final position = _markerFraction(
+      value: value,
+      referenceMin: referenceMin,
+      referenceMax: referenceMax,
+    );
+
+    return SizedBox(
+      key: const ValueKey('biomarker-range-indicator'),
+      width: BiomarkerRangeIndicatorPainter.indicatorWidth,
+      height: BiomarkerRangeIndicatorPainter.indicatorHeight,
+      child: CustomPaint(
+        key: const ValueKey('biomarker-range-custom-paint'),
+        painter: BiomarkerRangeIndicatorPainter(
+          normalizedPosition: position,
+          markerColor: _flagColor(flag),
+        ),
+        child: const SizedBox.expand(),
+      ),
+    );
+  }
+}
+
+class BiomarkerRangeIndicatorPainter extends CustomPainter {
+  const BiomarkerRangeIndicatorPainter({
+    required this.normalizedPosition,
+    required this.markerColor,
+  });
+
+  static const indicatorWidth = 108.0;
+  static const indicatorHeight = 22.0;
+  static const markerDiameter = 16.0;
+
+  static const _barHeight = 6.0;
+  static const _markerStrokeWidth = 3.0;
+  static const _lowColor = Color(0xFFF5A623);
+  static const _normalColor = Color(0xFF16C784);
+  static const _highColor = Color(0xFFFF5A5F);
+
+  final double normalizedPosition;
+  final Color markerColor;
+
+  double markerCenterX(Size size) {
+    final clampedPosition = normalizedPosition.clamp(0.0, 1.0);
+    final radius = markerDiameter / 2;
+    final usableWidth = (size.width - markerDiameter).clamp(0.0, size.width);
+    return radius + (usableWidth * clampedPosition);
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.width <= 0 || size.height <= 0) {
+      return;
+    }
+
+    final centerY = size.height / 2;
+    final barTop = centerY - (_barHeight / 2);
+    final barRect = Rect.fromLTWH(0, barTop, size.width, _barHeight);
+    final barRadius = Radius.circular(_barHeight / 2);
+    final roundedTrack = RRect.fromRectAndRadius(barRect, barRadius);
+
+    canvas.save();
+    canvas.clipRRect(roundedTrack);
+    canvas.drawRect(
+      Rect.fromLTWH(0, barTop, size.width * 0.2, _barHeight),
+      Paint()..color = _lowColor,
+    );
+    canvas.drawRect(
+      Rect.fromLTWH(size.width * 0.2, barTop, size.width * 0.6, _barHeight),
+      Paint()..color = _normalColor,
+    );
+    canvas.drawRect(
+      Rect.fromLTWH(size.width * 0.8, barTop, size.width * 0.2, _barHeight),
+      Paint()..color = _highColor,
+    );
+    canvas.restore();
+
+    final markerCenter = Offset(markerCenterX(size), centerY);
+    final markerRadius = markerDiameter / 2;
+    canvas.drawCircle(
+      markerCenter,
+      markerRadius,
+      Paint()..color = Colors.white,
+    );
+    canvas.drawCircle(
+      markerCenter,
+      markerRadius - (_markerStrokeWidth / 2),
+      Paint()
+        ..color = markerColor
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = _markerStrokeWidth,
+    );
+  }
+
+  @override
+  bool shouldRepaint(BiomarkerRangeIndicatorPainter oldDelegate) {
+    return normalizedPosition != oldDelegate.normalizedPosition ||
+        markerColor != oldDelegate.markerColor;
+  }
+}
+
+class _FlagBadge extends StatelessWidget {
+  const _FlagBadge({required this.flag});
+
+  final String flag;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final color = _flagColor(flag);
+
+    return Container(
+      key: ValueKey('biomarker-flag-${flag.toUpperCase()}'),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Text(
+        _flagLabel(flag, l10n).toUpperCase(),
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+          color: color,
+          fontWeight: FontWeight.w900,
+        ),
+      ),
+    );
+  }
+}
+
+class _InsightSection extends StatelessWidget {
+  const _InsightSection({
+    required this.status,
+    required this.biomarkerCodes,
+    this.insight,
+  });
+
+  final ReportInsightStatus status;
+  final ReportInsightResponse? insight;
+  final Set<String> biomarkerCodes;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final insight = this.insight;
+
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 28,
+                height: 28,
+                decoration: BoxDecoration(
+                  color: AppColors.blue.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(AppRadius.sm),
+                ),
+                child: const Icon(
+                  Icons.auto_awesome_rounded,
+                  color: AppColors.blue,
+                  size: 18,
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: Text(
+                  l10n.insights,
+                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                    color: AppColors.textPrimary,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+              ),
+              if (insight != null) _RiskBadge(riskLevel: insight.riskLevel),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          if (status == ReportInsightStatus.loading)
+            const LinearProgressIndicator(minHeight: 3)
+          else if (status == ReportInsightStatus.available && insight != null)
+            _InsightContent(insight: insight, biomarkerCodes: biomarkerCodes)
+          else
+            Text(
+              l10n.insightsUnavailableYet,
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: AppColors.textSecondary,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          const SizedBox(height: AppSpacing.md),
+          const _AskRepoCareAiButton(),
+        ],
+      ),
+    );
+  }
+}
+
+class _InsightContent extends StatelessWidget {
+  const _InsightContent({required this.insight, required this.biomarkerCodes});
+
+  final ReportInsightResponse insight;
+  final Set<String> biomarkerCodes;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final unmappedFindings = insight.abnormalFindings
+        .where((finding) => !biomarkerCodes.contains(finding.biomarkerCode))
+        .toList(growable: false);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          insight.summary,
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+            color: AppColors.textPrimary,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        for (final finding in unmappedFindings) ...[
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            finding.message,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: AppColors.textSecondary,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+        if (insight.recommendedFollowUp != null &&
+            insight.recommendedFollowUp!.trim().isNotEmpty) ...[
+          const SizedBox(height: AppSpacing.md),
+          Text(
+            l10n.recommendedFollowUp,
+            style: Theme.of(context).textTheme.labelLarge?.copyWith(
+              color: AppColors.textSecondary,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            insight.recommendedFollowUp!,
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              color: AppColors.textPrimary,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _RiskBadge extends StatelessWidget {
+  const _RiskBadge({required this.riskLevel});
+
+  final String riskLevel;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final color = switch (riskLevel.toUpperCase()) {
+      'LOW' => const Color(0xFF16C784),
+      'MEDIUM' => const Color(0xFFF5A623),
+      'HIGH' => const Color(0xFFE53935),
+      _ => AppColors.textSecondary,
+    };
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Text(
+        '${l10n.riskLevel}: ${riskLevel.toUpperCase()}',
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+          color: color,
+          fontWeight: FontWeight.w900,
+        ),
+      ),
+    );
+  }
+}
+
+class _AskRepoCareAiButton extends StatelessWidget {
+  const _AskRepoCareAiButton();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+
+    return SizedBox(
+      height: 42,
+      child: FilledButton.icon(
+        key: const ValueKey('ask-repocare-ai-button'),
+        onPressed: () => _comingSoon(context),
+        style: FilledButton.styleFrom(
+          backgroundColor: AppColors.blue,
+          foregroundColor: Colors.white,
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+          minimumSize: const Size(0, 42),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadius.sm),
+          ),
+        ),
+        icon: const Icon(Icons.chat_bubble_outline_rounded, size: 18),
+        label: Text(
+          l10n.askRepoCareAi,
+          style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13),
+        ),
+      ),
+    );
+  }
+}
+
+class _StatusBadge extends StatelessWidget {
+  const _StatusBadge({required this.status});
+
+  final String status;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final normalized = status.toUpperCase();
+    final color = switch (normalized) {
+      'COMPLETED' => const Color(0xFF16C784),
+      'PROCESSING' => AppColors.blue,
+      'FAILED' => AppColors.error,
+      'UNSUPPORTED' => const Color(0xFFB46A00),
+      _ => AppColors.textSecondary,
+    };
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Text(
+        _statusLabel(normalized, l10n),
+        style: Theme.of(context).textTheme.labelMedium?.copyWith(
+          color: color,
+          fontWeight: FontWeight.w900,
+        ),
+      ),
+    );
+  }
+}
+
+({int normal, int high, int low}) _flagCounts(List<BiomarkerResponse> items) {
+  var normal = 0;
+  var high = 0;
+  var low = 0;
+
+  for (final item in items) {
+    switch (item.flag?.toUpperCase()) {
+      case 'NORMAL':
+        normal += 1;
+      case 'HIGH':
+        high += 1;
+      case 'LOW':
+        low += 1;
+    }
+  }
+
+  return (normal: normal, high: high, low: low);
+}
+
+Map<String, List<BiomarkerResponse>> _groupBiomarkersByPanel(
+  List<BiomarkerResponse> biomarkers,
+) {
+  final grouped = <String, List<BiomarkerResponse>>{};
+
+  for (final biomarker in biomarkers) {
+    if (!_shouldDisplayBiomarker(biomarker)) {
+      continue;
+    }
+
+    grouped.putIfAbsent(biomarker.panelType, () => []).add(biomarker);
+  }
+
+  for (final group in grouped.values) {
+    group.sort((a, b) {
+      final aCategory = _hasUsableReferenceInfo(a) ? 0 : 1;
+      final bCategory = _hasUsableReferenceInfo(b) ? 0 : 1;
+      final categoryComparison = aCategory.compareTo(bCategory);
+
+      if (categoryComparison != 0) {
+        return categoryComparison;
+      }
+
+      return a.order.compareTo(b.order);
+    });
+  }
+
+  return grouped;
+}
+
+bool _shouldDisplayBiomarker(BiomarkerResponse biomarker) {
+  return biomarker.value != null;
+}
+
+bool _hasUsableReferenceInfo(BiomarkerResponse biomarker) {
+  final min = biomarker.referenceMin;
+  final max = biomarker.referenceMax;
+
+  return switch (biomarker.referenceRule.toUpperCase()) {
+    'RANGE' when min != null && max != null && max > min => true,
+    'LT' || 'LTE' when max != null => true,
+    'GT' || 'GTE' when min != null => true,
+    _ => false,
+  };
+}
+
+bool _shouldShowRangeIndicator(BiomarkerResponse biomarker) {
+  final min = biomarker.referenceMin;
+  final max = biomarker.referenceMax;
+  final comparator = biomarker.valueComparator?.toUpperCase();
+
+  return biomarker.referenceRule.toUpperCase() == 'RANGE' &&
+      biomarker.value != null &&
+      min != null &&
+      max != null &&
+      max > min &&
+      (comparator == null || comparator == 'EQ');
+}
+
+double _markerFraction({
+  required double value,
+  required double referenceMin,
+  required double referenceMax,
+}) {
+  final span = referenceMax - referenceMin;
+  final visualPadding = span / 3;
+  final visualMin = referenceMin - visualPadding;
+  final visualMax = referenceMax + visualPadding;
+
+  // Presentation-only positioning; biomarker flags remain backend-owned.
+  return ((value - visualMin) / (visualMax - visualMin)).clamp(0.0, 1.0);
+}
+
+String _valueText(BiomarkerResponse biomarker, AppLocalizations l10n) {
+  final value = biomarker.value;
+  if (value == null) {
+    return l10n.notAvailable;
+  }
+
+  final formatted = _formatNumber(value);
+  return switch (biomarker.valueComparator?.toUpperCase()) {
+    'LT' => '<$formatted',
+    'LTE' => '≤$formatted',
+    'GT' => '> $formatted',
+    'GTE' => '≥$formatted',
+    _ => formatted,
+  };
+}
+
+String _referenceText(BiomarkerResponse biomarker, AppLocalizations l10n) {
+  final min = biomarker.referenceMin;
+  final max = biomarker.referenceMax;
+
+  return switch (biomarker.referenceRule.toUpperCase()) {
+    'RANGE' when min != null && max != null =>
+      '${_formatNumber(min)} - ${_formatNumber(max)}',
+    'LT' when max != null => '< ${_formatNumber(max)}',
+    'LTE' when max != null => '≤ ${_formatNumber(max)}',
+    'GT' when min != null => '> ${_formatNumber(min)}',
+    'GTE' when min != null => '≥ ${_formatNumber(min)}',
+    _ => l10n.referenceNotAvailable,
+  };
+}
+
+String _formatNumber(double value) {
+  if (value == value.roundToDouble()) {
+    return value.toStringAsFixed(0);
+  }
+
+  return value
+      .toStringAsFixed(2)
+      .replaceFirst(RegExp(r'0+$'), '')
+      .replaceFirst(RegExp(r'\.$'), '');
+}
+
+String _panelTypeLabel(String reportType, AppLocalizations l10n) {
+  return switch (reportType.trim().toUpperCase()) {
+    'CBC' => l10n.completeBloodCount,
+    'LFT' => l10n.liverFunction,
+    'KFT' => l10n.kidneyFunction,
+    'LIPID_PROFILE' => l10n.lipidProfile,
+    'BLOOD_GLUCOSE' => l10n.bloodGlucose,
+    'MIXED' => l10n.mixedReport,
+    _ => reportType,
+  };
+}
+
+String _flagLabel(String flag, AppLocalizations l10n) {
+  return switch (flag.toUpperCase()) {
+    'NORMAL' => l10n.normal,
+    'HIGH' => l10n.high,
+    'LOW' => l10n.low,
+    _ => flag,
+  };
+}
+
+Color _flagColor(String? flag) {
+  return switch (flag?.toUpperCase()) {
+    'NORMAL' => const Color(0xFF16C784),
+    'HIGH' => const Color(0xFFE53935),
+    'LOW' => const Color(0xFFF5A623),
+    _ => AppColors.textSecondary,
+  };
+}
+
+String _statusLabel(String status, AppLocalizations l10n) {
+  return switch (status) {
+    'COMPLETED' => l10n.completed,
+    'PROCESSING' => l10n.processing,
+    'FAILED' => l10n.failed,
+    'UNSUPPORTED' => l10n.unsupported,
+    _ => status,
+  };
+}
+
+String _formatDate(String value, String localeName) {
+  final parsed = DateTime.tryParse(value);
+  if (parsed == null) {
+    return value;
+  }
+
+  return intl.DateFormat.yMMMd(localeName).format(parsed);
+}
+
+void _comingSoon(BuildContext context) {
+  ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(content: Text(AppLocalizations.of(context).comingSoon)),
+  );
+}

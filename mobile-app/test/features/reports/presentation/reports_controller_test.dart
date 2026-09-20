@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/features/reports/data/datasources/reports_remote_datasource.dart';
+import 'package:mobile/features/reports/data/models/get_medical_report_response.dart';
 import 'package:mobile/features/reports/data/models/get_medical_reports_response.dart';
+import 'package:mobile/features/reports/data/models/report_insight_response.dart';
 import 'package:mobile/features/reports/data/models/upload_medical_report_request.dart';
 import 'package:mobile/features/reports/data/models/upload_medical_report_response.dart';
 import 'package:mobile/features/reports/data/repositories/reports_repository.dart';
@@ -220,6 +222,16 @@ class _FakeReportsRemoteDatasource implements ReportsRemoteDatasource {
   }
 
   @override
+  Future<GetMedicalReportResponse> getReport(String reportId) {
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<ReportInsightResponse> getReportInsight(String reportId) {
+    throw UnimplementedError();
+  }
+
+  @override
   Future<UploadMedicalReportResponse> uploadReport(
     UploadMedicalReportRequest request,
   ) {
@@ -235,6 +247,16 @@ class _CompleterReportsRepository implements ReportsRepository {
   @override
   Future<GetMedicalReportsResponse> getReports() {
     return completer.future;
+  }
+
+  @override
+  Future<GetMedicalReportResponse> getReport(String reportId) {
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<ReportInsightResponse> getReportInsight(String reportId) {
+    throw UnimplementedError();
   }
 
   @override
@@ -261,6 +283,16 @@ class _QueueReportsRepository implements ReportsRepository {
     }
 
     return result as GetMedicalReportsResponse;
+  }
+
+  @override
+  Future<GetMedicalReportResponse> getReport(String reportId) {
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<ReportInsightResponse> getReportInsight(String reportId) {
+    throw UnimplementedError();
   }
 
   @override
@@ -291,6 +323,16 @@ class _UploadReportsRepository implements ReportsRepository {
   @override
   Future<GetMedicalReportsResponse> getReports() async {
     return const GetMedicalReportsResponse();
+  }
+
+  @override
+  Future<GetMedicalReportResponse> getReport(String reportId) {
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<ReportInsightResponse> getReportInsight(String reportId) {
+    throw UnimplementedError();
   }
 
   @override
