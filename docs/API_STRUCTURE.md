@@ -323,7 +323,7 @@ GET /api/v1/health-summary
 
 ## Health Alerts
 
-`GET` and `PATCH` status lifecycle are `IMPLEMENTED`, including required `reasonCode`, approved source filters, UID ownership, transition validation, and targeted lifecycle persistence. Alert generation/reconciliation, deduplication producer flow, notification registration, and FCM delivery remain `CONTRACTED / TO IMPLEMENT`.
+`GET`, `PATCH` status lifecycle, generic persisted creation/deduplication, and Medical Report generation/reconciliation are `IMPLEMENTED`. Notification registration, FCM delivery, invalid-token cleanup, future source triggers, Health Summary cache synchronization, and Flutter Alerts UI remain `CONTRACTED / TO IMPLEMENT` or source-owner future work.
 
 ```text
 GET /api/v1/alerts

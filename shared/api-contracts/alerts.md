@@ -4,10 +4,11 @@
 
 - `GET /api/v1/alerts`: `IMPLEMENTED`, including required `reasonCode`, approved source filters, legacy-record exclusion, default dismissed hiding, and newest-first ordering.
 - `PATCH /api/v1/alerts/{alertId}/status`: `IMPLEMENTED`, including UID ownership, terminal dismissal, idempotency, and lifecycle timestamps.
-- Alert write/generation, deduplication, Medical Report reconciliation, and FCM delivery: `CONTRACTED / TO IMPLEMENT`.
+- Generic persisted creation/deduplication and Medical Report generation/lifecycle reconciliation: `IMPLEMENTED`.
+- Notification registration, MEDIUM/HIGH FCM delivery, and invalid-token cleanup: `CONTRACTED / TO IMPLEMENT`.
 - Profile, Device, Sensor Reading, and Meal Analysis triggers: `FUTURE SOURCE INTEGRATIONS` owned by those features.
 
-The implemented read/status lifecycle does not make the contracted generation, deduplication, source integrations, notification registration, or push behavior live.
+The implemented read/status and Medical Report producer flows do not make future source integrations, notification registration, or push behavior live.
 
 ## Overview and ownership
 
@@ -108,6 +109,8 @@ sourceId
 The authenticated Alerts API returns the full in-app content. Device-token registration is defined in `shared/api-contracts/notifications.md`.
 
 ## Medical Report generation rules
+
+`IMPLEMENTED` for current-attempt `COMPLETED`, `FAILED`, and `UNSUPPORTED` outcomes, retry cleanup, and report deletion cleanup. Alert persistence remains downstream and cannot change Medical Report truth.
 
 ### ABNORMAL_BIOMARKER
 

@@ -2,10 +2,13 @@ package com.repocare.backend.report;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.repocare.backend.firebase.document.BiomarkerDocument;
@@ -56,6 +59,8 @@ class MedicalReportProcessingJobTests {
     private final ReportFileStorage reportFileStorage = mock(ReportFileStorage.class);
     private final DocumentExtractionService documentExtractionService = mock(DocumentExtractionService.class);
     private final HealthProfileRepository healthProfileRepository = mock(HealthProfileRepository.class);
+    private final MedicalReportAlertIntegrationService alertIntegrationService =
+            mock(MedicalReportAlertIntegrationService.class);
 
     @Test
     void supportedCbcExtractionDetectsParsesStructuresAndGuardedlyCompletes() {
@@ -244,6 +249,74 @@ class MedicalReportProcessingJobTests {
         assertThat(updates).containsEntry("detectedReportTypes", List.of());
         assertThat(updates).containsEntry("biomarkers", List.of());
         verify(writeRepository, never()).markFailedIfCurrentAttempt(any(), org.mockito.ArgumentMatchers.anyInt(), any());
+        verify(alertIntegrationService).reconcileUnsupported("uid", "rep-1");
+    }
+
+    @Test
+    void completedCurrentAttemptReconcilesAlertsOnlyAfterAcceptedFinalMutation() {
+        arrangeSuccessfulExtraction("CBC\nHGB 18.2 g/dL 13 - 17", ReportExpectationType.CBC);
+
+        job().processCurrentAttempt("rep-1", "rep-1", 1);
+
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<List<BiomarkerDocument>> biomarkersCaptor = ArgumentCaptor.forClass(List.class);
+        verify(writeRepository).applyFinalProcessingMutationIfCurrentAttempt(eq("rep-1"), eq(1), any());
+        verify(alertIntegrationService).reconcileCompleted(eq("uid"), eq("rep-1"), biomarkersCaptor.capture());
+        assertThat(biomarker(biomarkersCaptor.getValue(), "HGB").flag()).isEqualTo("HIGH");
+    }
+
+    @Test
+    void rejectedCompletedFinalMutationDoesNotReconcileAlerts() {
+        arrangeSuccessfulExtraction("CBC\nHGB 18.2 g/dL 13 - 17", ReportExpectationType.CBC);
+        when(writeRepository.applyFinalProcessingMutationIfCurrentAttempt(eq("rep-1"), eq(1), any()))
+                .thenReturn(false);
+
+        job().processCurrentAttempt("rep-1", "rep-1", 1);
+
+        verifyNoInteractions(alertIntegrationService);
+    }
+
+    @Test
+    void rejectedUnsupportedFinalMutationDoesNotReconcileAlerts() {
+        arrangeSuccessfulExtraction("Thyroid Profile\nTSH 2.1 uIU/mL", ReportExpectationType.CBC);
+        when(writeRepository.applyFinalProcessingMutationIfCurrentAttempt(eq("rep-1"), eq(1), any()))
+                .thenReturn(false);
+
+        job().processCurrentAttempt("rep-1", "rep-1", 1);
+
+        verifyNoInteractions(alertIntegrationService);
+    }
+
+    @Test
+    void failedCurrentAttemptReconcilesFailureButRejectedStaleFailureDoesNot() {
+        StoredReportFile file = new StoredReportFile(
+                "users/uid/reports/rep-1/original", "scan.pdf", "application/pdf", "pdf".getBytes());
+        when(readRepository.findByFirestoreDocumentId("rep-1"))
+                .thenReturn(Optional.of(report("PROCESSING", ReportExpectationType.CBC)));
+        when(reportFileStorage.loadOriginal(file.storagePath())).thenReturn(file);
+        when(documentExtractionService.extract(file)).thenThrow(new DocumentExtractionException("OCR unavailable"));
+        when(writeRepository.markFailedIfCurrentAttempt("rep-1", 3, CLOCK.instant()))
+                .thenReturn(true, false);
+
+        job().processCurrentAttempt("rep-1", "rep-1", 3);
+        verify(alertIntegrationService).reconcileFailed("uid", "rep-1");
+
+        org.mockito.Mockito.clearInvocations(alertIntegrationService);
+        job().processCurrentAttempt("rep-1", "rep-1", 3);
+        verifyNoInteractions(alertIntegrationService);
+    }
+
+    @Test
+    void alertFailureAfterCompletedMutationCannotMarkReportFailed() {
+        arrangeSuccessfulExtraction("CBC\nHGB 18.2 g/dL 13 - 17", ReportExpectationType.CBC);
+        doThrow(new RuntimeException("alerts unavailable"))
+                .when(alertIntegrationService)
+                .reconcileCompleted(eq("uid"), eq("rep-1"), any());
+
+        job().processCurrentAttempt("rep-1", "rep-1", 1);
+
+        verify(writeRepository).applyFinalProcessingMutationIfCurrentAttempt(eq("rep-1"), eq(1), any());
+        verify(writeRepository, never()).markFailedIfCurrentAttempt(any(), anyInt(), any());
     }
 
     @Test
@@ -457,7 +530,13 @@ class MedicalReportProcessingJobTests {
     }
 
     private void resetProcessingMocks() {
-        org.mockito.Mockito.reset(readRepository, writeRepository, reportFileStorage, documentExtractionService, healthProfileRepository);
+        org.mockito.Mockito.reset(
+                readRepository,
+                writeRepository,
+                reportFileStorage,
+                documentExtractionService,
+                healthProfileRepository,
+                alertIntegrationService);
     }
 
     private MedicalReportProcessingJob job() {
@@ -485,6 +564,7 @@ class MedicalReportProcessingJobTests {
                 new StructuredReportPipeline(),
                 new StructuredBiomarkerDocumentMapper(),
                 new MedicalReportExtractionProperties(null, null, null, null, null, 500_000, null),
+                alertIntegrationService,
                 CLOCK);
     }
 
@@ -501,6 +581,7 @@ class MedicalReportProcessingJobTests {
                 pipeline,
                 new StructuredBiomarkerDocumentMapper(),
                 new MedicalReportExtractionProperties(null, null, null, null, null, 500_000, null),
+                alertIntegrationService,
                 CLOCK);
     }
 
@@ -520,6 +601,7 @@ class MedicalReportProcessingJobTests {
                 new StructuredReportPipeline(),
                 new StructuredBiomarkerDocumentMapper(),
                 new MedicalReportExtractionProperties(null, null, null, null, null, rawTextLimit, null),
+                alertIntegrationService,
                 CLOCK);
     }
 

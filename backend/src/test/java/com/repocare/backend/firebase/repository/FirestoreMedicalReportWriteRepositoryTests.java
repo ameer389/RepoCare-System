@@ -398,6 +398,8 @@ class FirestoreMedicalReportWriteRepositoryTests {
         Query processingQuery = mock(Query.class);
         QuerySnapshot querySnapshot = mock(QuerySnapshot.class);
         QueryDocumentSnapshot stale = querySnapshot("stale", Map.of(
+                "uid", "uid-123",
+                "reportId", "rep-123",
                 "status", "PROCESSING",
                 "processingAttempt", 1,
                 "processingStartedAt", com.google.cloud.Timestamp.parseTimestamp("2026-06-21T09:00:00Z")));
@@ -419,11 +421,11 @@ class FirestoreMedicalReportWriteRepositoryTests {
                 "processingAttempt", 1));
         when(transaction.get(document)).thenReturn(ApiFutures.immediateFuture(currentAttemptSnapshot));
 
-        int recovered = repository.recoverStaleProcessing(
+        List<RecoveredMedicalReport> recovered = repository.recoverStaleProcessing(
                 Instant.parse("2026-06-21T09:30:00Z"),
                 Instant.parse("2026-06-21T10:00:00Z"));
 
-        assertThat(recovered).isEqualTo(1);
+        assertThat(recovered).containsExactly(new RecoveredMedicalReport("uid-123", "rep-123"));
     }
 
     private void arrangeDocument(String documentId) {

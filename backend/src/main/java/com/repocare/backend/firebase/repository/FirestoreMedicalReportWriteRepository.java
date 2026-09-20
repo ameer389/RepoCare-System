@@ -11,6 +11,7 @@ import com.repocare.backend.firebase.document.BiomarkerDocument;
 import com.repocare.backend.firebase.document.DetectedReportType;
 import com.repocare.backend.firebase.document.MedicalReportDocument;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -186,13 +187,13 @@ public class FirestoreMedicalReportWriteRepository implements MedicalReportWrite
     }
 
     @Override
-    public int recoverStaleProcessing(Instant staleBefore, Instant updatedAt) {
+    public List<RecoveredMedicalReport> recoverStaleProcessing(Instant staleBefore, Instant updatedAt) {
         try {
             QuerySnapshot snapshot = firestore.collection(COLLECTION_NAME)
                     .whereEqualTo("status", "PROCESSING")
                     .get()
                     .get();
-            int recovered = 0;
+            List<RecoveredMedicalReport> recovered = new ArrayList<>();
             for (QueryDocumentSnapshot document : snapshot.getDocuments()) {
                 Map<String, Object> data = document.getData();
                 Instant processingStartedAt = FirestoreDocumentMapper.toInstant(data.get("processingStartedAt"));
@@ -201,10 +202,12 @@ public class FirestoreMedicalReportWriteRepository implements MedicalReportWrite
                         && processingAttempt != null
                         && processingStartedAt.isBefore(staleBefore)
                         && markFailedIfCurrentAttempt(document.getId(), processingAttempt, updatedAt)) {
-                    recovered++;
+                    recovered.add(new RecoveredMedicalReport(
+                            FirestoreDocumentMapper.toStringValue(data.get("uid")),
+                            FirestoreDocumentMapper.toStringValue(data.get("reportId"))));
                 }
             }
-            return recovered;
+            return List.copyOf(recovered);
         } catch (InterruptedException exception) {
             Thread.currentThread().interrupt();
             throw new FirestorePersistenceException("Interrupted while recovering stale medical reports.", exception);

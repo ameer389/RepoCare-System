@@ -2,6 +2,7 @@ package com.repocare.backend.firebase.repository;
 
 import com.repocare.backend.firebase.document.MedicalReportDocument;
 import java.time.Instant;
+import java.util.List;
 
 public interface MedicalReportWriteRepository {
 
@@ -33,7 +34,7 @@ public interface MedicalReportWriteRepository {
 
     boolean markFailedIfCurrentAttempt(String firestoreDocumentId, int processingAttempt, Instant updatedAt);
 
-    int recoverStaleProcessing(Instant staleBefore, Instant updatedAt);
+    List<RecoveredMedicalReport> recoverStaleProcessing(Instant staleBefore, Instant updatedAt);
 
     void deleteByFirestoreDocumentId(String firestoreDocumentId);
 }

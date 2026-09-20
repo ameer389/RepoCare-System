@@ -545,7 +545,7 @@ Approved source types:
 - `DEVICE`
 - `MEAL_ANALYSIS`
 
-Medical Reports is the first contracted v1 generation integration but is not yet implemented. Profile, Device, Sensor Reading, and Meal Analysis triggers remain future source-owner integrations. Report Insights and Health Summary do not produce Alerts.
+Medical Reports is the implemented v1 generation integration. It runs only after a current-attempt final report mutation succeeds and performs source-scoped lifecycle reconciliation. Profile, Device, Sensor Reading, and Meal Analysis triggers remain future source-owner integrations. Report Insights and Health Summary do not produce Alerts.
 
 Flow:
 
@@ -557,7 +557,7 @@ Backend evaluates alert rule
 Backend creates or updates health alert
     ↓
 LOW: in-app only
-MEDIUM/HIGH: attempt generic best-effort FCM push
+MEDIUM/HIGH: future Phase 1C generic best-effort FCM push
     ↓
 Flutter reads full alert through authenticated backend API
     ->
@@ -573,6 +573,7 @@ Rules:
 - The approved Medical Report reason codes are `ABNORMAL_BIOMARKER`, `REPORT_PROCESSING_FAILED`, and `REPORT_UNSUPPORTED`.
 - Profile, Device, Sensor, and Meal reason codes are catalog-ready, but their triggers/thresholds remain deferred to source-feature work.
 - V1 deduplication uses `uid + reasonCode + sourceType + sourceId`; no complex anti-spam framework is required.
+- Medical Report alerts use a deterministic hashed document ID for transaction-safe create-if-absent deduplication; the dedup identity is not exposed as a separate public field.
 - FCM push display content is always generic and must not expose health details. Its data payload contains routing identifiers only.
 - FCM delivery is best effort; failure never rolls back or deletes the alert and never changes Medical Report truth.
 - No event bus, notification queue, quiet-hours system, or scheduler is required.

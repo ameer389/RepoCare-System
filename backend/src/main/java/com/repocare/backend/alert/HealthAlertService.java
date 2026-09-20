@@ -8,8 +8,12 @@ import com.repocare.backend.firebase.document.HealthAlertDocument;
 import com.repocare.backend.firebase.repository.HealthAlertReadRepository;
 import com.repocare.backend.firebase.repository.HealthAlertWriteRepository;
 import com.repocare.backend.security.AuthenticatedFirebasePrincipal;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -24,6 +28,15 @@ public class HealthAlertService {
     private static final Set<String> SOURCE_TYPES = Set.of(
             "SYSTEM", "PROFILE", "MEDICAL_REPORT", "SENSOR_READING", "DEVICE", "MEAL_ANALYSIS");
     private static final Set<String> CLIENT_STATUSES = Set.of("READ", "DISMISSED");
+    private static final Set<String> REASON_CODES = Set.of(
+            "ABNORMAL_BIOMARKER",
+            "REPORT_PROCESSING_FAILED",
+            "REPORT_UNSUPPORTED",
+            "PROFILE_INCOMPLETE",
+            "DEVICE_LOW_BATTERY",
+            "DEVICE_DISCONNECTED",
+            "SENSOR_SYNC_STALE",
+            "MEAL_HIGH_RISK");
 
     private final HealthAlertReadRepository healthAlertReadRepository;
     private final HealthAlertWriteRepository healthAlertWriteRepository;
@@ -100,6 +113,40 @@ public class HealthAlertService {
         return toResponse(updated);
     }
 
+    public boolean createIfAbsent(HealthAlertCreationRequest request) {
+        validateCreationRequest(request);
+        Instant now = clock.instant();
+        String alertId = deterministicAlertId(request);
+        return healthAlertWriteRepository.createIfAbsent(new HealthAlertDocument(
+                alertId,
+                request.uid(),
+                alertId,
+                request.reasonCode(),
+                request.title(),
+                request.message(),
+                request.severity(),
+                request.sourceType(),
+                request.sourceId(),
+                "UNREAD",
+                now,
+                null,
+                null,
+                now));
+    }
+
+    public void deleteBySourceExceptReasonCodes(
+            String uid,
+            String sourceType,
+            String sourceId,
+            Set<String> retainedReasonCodes
+    ) {
+        healthAlertWriteRepository.deleteByUidAndSourceExceptReasonCodes(
+                uid,
+                sourceType,
+                sourceId,
+                Set.copyOf(retainedReasonCodes));
+    }
+
     private void validateFilter(String field, String value, Set<String> allowedValues) {
         if (value != null && !allowedValues.contains(value)) {
             throw new InvalidFilterException(field, "Unsupported " + field + " filter value.");
@@ -120,6 +167,50 @@ public class HealthAlertService {
                 alert.readAt(),
                 alert.dismissedAt(),
                 alert.updatedAt());
+    }
+
+    private void validateCreationRequest(HealthAlertCreationRequest request) {
+        Objects.requireNonNull(request, "request must not be null");
+        requireText(request.uid(), "uid");
+        requireText(request.reasonCode(), "reasonCode");
+        requireText(request.title(), "title");
+        requireText(request.message(), "message");
+        requireText(request.severity(), "severity");
+        requireText(request.sourceType(), "sourceType");
+        if (!REASON_CODES.contains(request.reasonCode())) {
+            throw new IllegalArgumentException("Unsupported alert reason code.");
+        }
+        if (!SEVERITIES.contains(request.severity())) {
+            throw new IllegalArgumentException("Unsupported alert severity.");
+        }
+        if (!SOURCE_TYPES.contains(request.sourceType())) {
+            throw new IllegalArgumentException("Unsupported alert source type.");
+        }
+    }
+
+    private void requireText(String value, String field) {
+        if (value == null || value.isBlank()) {
+            throw new IllegalArgumentException(field + " must not be blank.");
+        }
+    }
+
+    private String deterministicAlertId(HealthAlertCreationRequest request) {
+        String identity = lengthPrefixed(request.uid())
+                + lengthPrefixed(request.reasonCode())
+                + lengthPrefixed(request.sourceType())
+                + lengthPrefixed(request.sourceId());
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256")
+                    .digest(identity.getBytes(StandardCharsets.UTF_8));
+            return "alert_" + HexFormat.of().formatHex(digest);
+        } catch (NoSuchAlgorithmException exception) {
+            throw new IllegalStateException("SHA-256 is unavailable.", exception);
+        }
+    }
+
+    private String lengthPrefixed(String value) {
+        String safeValue = value == null ? "" : value;
+        return safeValue.length() + ":" + safeValue;
     }
 
     private HealthAlertDocument withLifecycle(

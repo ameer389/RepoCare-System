@@ -667,7 +667,7 @@ Deleted reports are not returned by the API.
 
 Workers must not recreate or overwrite a report that was deleted during processing.
 
-As downstream cleanup, deleting a report must remove Health Alerts whose `sourceType` is `MEDICAL_REPORT` and whose `sourceId` matches the deleted `reportId`. Health Alert rules remain owned by `shared/api-contracts/alerts.md`; this does not change Medical Reports lifecycle or endpoint semantics.
+As implemented downstream cleanup, deleting a report removes Health Alerts whose `sourceType` is `MEDICAL_REPORT` and whose `sourceId` matches the deleted `reportId`. Health Alert rules remain owned by `shared/api-contracts/alerts.md`; this does not change Medical Reports lifecycle or endpoint semantics.
 
 ---
 
@@ -763,7 +763,7 @@ A retry does not create a new medical report.
 
 The existing report document is updated after processing completes.
 
-Before the new attempt, the backend reconciles/removes the stale `REPORT_PROCESSING_FAILED` Health Alert for this report. After processing, only alerts valid for the new final report state should remain or be generated. Alert or FCM failures must not change the Medical Report processing truth/status.
+Before the new attempt, the backend now reconciles/removes the stale `REPORT_PROCESSING_FAILED` Health Alert for this report. After processing, only alerts valid for the new final report state remain or are generated. Alert failures must not change the Medical Report processing truth/status; FCM delivery remains a later phase.
 
 ---
 

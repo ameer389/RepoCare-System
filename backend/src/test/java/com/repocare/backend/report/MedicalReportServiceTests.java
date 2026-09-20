@@ -39,6 +39,7 @@ import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.util.unit.DataSize;
 
@@ -56,6 +57,8 @@ class MedicalReportServiceTests {
     private final MedicalReportProcessingLifecycleService processingLifecycleService =
             mock(MedicalReportProcessingLifecycleService.class);
     private final MedicalReportProcessingJob processingJob = mock(MedicalReportProcessingJob.class);
+    private final MedicalReportAlertIntegrationService alertIntegrationService =
+            mock(MedicalReportAlertIntegrationService.class);
     private final MedicalReportUploadProperties uploadProperties =
             new MedicalReportUploadProperties(DataSize.ofMegabytes(5));
     private final MedicalReportService service = new MedicalReportService(
@@ -67,6 +70,7 @@ class MedicalReportServiceTests {
             uploadProperties,
             processingLifecycleService,
             processingJob,
+            alertIntegrationService,
             CLOCK);
 
     @Test
@@ -200,6 +204,7 @@ class MedicalReportServiceTests {
                 Instant.parse("2026-06-21T10:00:00Z"));
         verify(processingLifecycleService).dispatchCurrentAttempt(
                 org.mockito.ArgumentMatchers.eq("rep-123"),
+                org.mockito.ArgumentMatchers.eq("uid-123"),
                 org.mockito.ArgumentMatchers.eq("rep-123"),
                 org.mockito.ArgumentMatchers.eq(1),
                 org.mockito.ArgumentMatchers.any(Runnable.class));
@@ -243,6 +248,7 @@ class MedicalReportServiceTests {
                 new MedicalReportUploadProperties(DataSize.ofBytes(2)),
                 processingLifecycleService,
                 processingJob,
+                alertIntegrationService,
                 CLOCK);
 
         assertThatThrownBy(() -> smallLimitService.uploadReport(PRINCIPAL,
@@ -314,6 +320,7 @@ class MedicalReportServiceTests {
                 .when(processingLifecycleService)
                 .dispatchCurrentAttempt(
                         org.mockito.ArgumentMatchers.eq("rep-123"),
+                        org.mockito.ArgumentMatchers.eq("uid-123"),
                         org.mockito.ArgumentMatchers.eq("rep-123"),
                         org.mockito.ArgumentMatchers.eq(1),
                         org.mockito.ArgumentMatchers.any(Runnable.class));
@@ -339,12 +346,36 @@ class MedicalReportServiceTests {
         assertThat(response.reportId()).isEqualTo("rep-1");
         assertThat(response.status()).isEqualTo("PROCESSING");
         verify(writeRepository).retryFailedReport("rep-1", "uid-123", Instant.parse("2026-06-21T10:00:00Z"));
-        verify(processingLifecycleService).dispatchCurrentAttempt(
+        InOrder retryOrder = org.mockito.Mockito.inOrder(alertIntegrationService, processingLifecycleService);
+        retryOrder.verify(alertIntegrationService).clearForRetry("uid-123", "rep-1");
+        retryOrder.verify(processingLifecycleService).dispatchCurrentAttempt(
                 org.mockito.ArgumentMatchers.eq("rep-1"),
+                org.mockito.ArgumentMatchers.eq("uid-123"),
                 org.mockito.ArgumentMatchers.eq("rep-1"),
                 org.mockito.ArgumentMatchers.eq(2),
                 org.mockito.ArgumentMatchers.any(Runnable.class));
         verifyNoInteractions(reportFileStorage);
+    }
+
+    @Test
+    void retryAlertCleanupFailureDoesNotStrandProcessingOrPreventDispatch() {
+        MedicalReportDocument report = report("rep-1", ReportExpectationType.CBC, "FAILED", List.of(), List.of(),
+                "cbc.pdf", "users/uid-123/reports/rep-1/original");
+        when(readRepository.findByUidAndReportId("uid-123", "rep-1")).thenReturn(Optional.of(report));
+        when(writeRepository.retryFailedReport("rep-1", "uid-123", Instant.parse("2026-06-21T10:00:00Z")))
+                .thenReturn(new ProcessingAttemptTransition(ProcessingAttemptTransition.Status.STARTED, 2));
+        doThrow(new RuntimeException("alerts unavailable"))
+                .when(alertIntegrationService).clearForRetry("uid-123", "rep-1");
+
+        RetryMedicalReportResponse response = service.retryReport(PRINCIPAL, "rep-1");
+
+        assertThat(response.status()).isEqualTo("PROCESSING");
+        verify(processingLifecycleService).dispatchCurrentAttempt(
+                org.mockito.ArgumentMatchers.eq("rep-1"),
+                org.mockito.ArgumentMatchers.eq("uid-123"),
+                org.mockito.ArgumentMatchers.eq("rep-1"),
+                org.mockito.ArgumentMatchers.eq(2),
+                org.mockito.ArgumentMatchers.any(Runnable.class));
     }
 
     @Test
@@ -419,7 +450,25 @@ class MedicalReportServiceTests {
 
         verify(reportFileStorage).deleteOriginal("users/uid-123/reports/rep-1/original");
         verify(insightCleanupRepository).deleteByUidAndReportId("uid-123", "rep-1");
+        verify(alertIntegrationService).clearForDeletedReport("uid-123", "rep-1");
         verify(writeRepository).deleteByFirestoreDocumentId("rep-1");
+    }
+
+    @Test
+    void deleteAlertCleanupFailureStopsBeforeDeletingReportOrRelatedResources() {
+        MedicalReportDocument report = report("rep-1", ReportExpectationType.CBC, "COMPLETED", List.of(), List.of(),
+                "cbc.pdf", "users/uid-123/reports/rep-1/original");
+        when(readRepository.findByUidAndReportId("uid-123", "rep-1")).thenReturn(Optional.of(report));
+        doThrow(new RuntimeException("alerts unavailable"))
+                .when(alertIntegrationService).clearForDeletedReport("uid-123", "rep-1");
+
+        assertThatThrownBy(() -> service.deleteReport(PRINCIPAL, "rep-1"))
+                .isInstanceOf(RuntimeException.class)
+                .hasMessage("alerts unavailable");
+
+        verify(reportFileStorage, never()).deleteOriginal(any());
+        verify(insightCleanupRepository, never()).deleteByUidAndReportId(any(), any());
+        verify(writeRepository, never()).deleteByFirestoreDocumentId(any());
     }
 
     @Test

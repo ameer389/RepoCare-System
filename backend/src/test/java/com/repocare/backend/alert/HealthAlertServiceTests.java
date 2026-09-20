@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -20,6 +21,7 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 
 class HealthAlertServiceTests {
 
@@ -225,6 +227,75 @@ class HealthAlertServiceTests {
         verifyNoInteractions(writeRepository);
     }
 
+    @Test
+    void createIfAbsentBuildsUnreadAlertWithDeterministicLifecycleTimestamps() {
+        HealthAlertCreationRequest request = creationRequest(
+                "uid-123", "ABNORMAL_BIOMARKER", "MEDICAL_REPORT", "rep-1");
+        when(writeRepository.createIfAbsent(org.mockito.ArgumentMatchers.any())).thenReturn(true);
+
+        assertThat(service.createIfAbsent(request)).isTrue();
+
+        ArgumentCaptor<HealthAlertDocument> captor = ArgumentCaptor.forClass(HealthAlertDocument.class);
+        verify(writeRepository).createIfAbsent(captor.capture());
+        HealthAlertDocument document = captor.getValue();
+        assertThat(document.firestoreDocumentId()).isEqualTo(document.alertId());
+        assertThat(document.alertId()).startsWith("alert_");
+        assertThat(document.uid()).isEqualTo("uid-123");
+        assertThat(document.reasonCode()).isEqualTo("ABNORMAL_BIOMARKER");
+        assertThat(document.status()).isEqualTo("UNREAD");
+        assertThat(document.readAt()).isNull();
+        assertThat(document.dismissedAt()).isNull();
+        assertThat(document.createdAt()).isEqualTo(NOW);
+        assertThat(document.updatedAt()).isEqualTo(NOW);
+    }
+
+    @Test
+    void dedupIdentityIsStableAndSeparatesReasonReportAndOwner() {
+        service.createIfAbsent(creationRequest(
+                "uid-123", "REPORT_PROCESSING_FAILED", "MEDICAL_REPORT", "rep-1"));
+        service.createIfAbsent(creationRequest(
+                "uid-123", "REPORT_PROCESSING_FAILED", "MEDICAL_REPORT", "rep-1"));
+        service.createIfAbsent(creationRequest(
+                "uid-123", "REPORT_UNSUPPORTED", "MEDICAL_REPORT", "rep-1"));
+        service.createIfAbsent(creationRequest(
+                "uid-123", "REPORT_PROCESSING_FAILED", "MEDICAL_REPORT", "rep-2"));
+        service.createIfAbsent(creationRequest(
+                "other-uid", "REPORT_PROCESSING_FAILED", "MEDICAL_REPORT", "rep-1"));
+
+        ArgumentCaptor<HealthAlertDocument> captor = ArgumentCaptor.forClass(HealthAlertDocument.class);
+        verify(writeRepository, times(5)).createIfAbsent(captor.capture());
+        List<String> ids = captor.getAllValues().stream().map(HealthAlertDocument::alertId).toList();
+        assertThat(ids.get(0)).isEqualTo(ids.get(1));
+        assertThat(ids.get(2)).isNotEqualTo(ids.get(0));
+        assertThat(ids.get(3)).isNotEqualTo(ids.get(0));
+        assertThat(ids.get(4)).isNotEqualTo(ids.get(0));
+    }
+
+    @Test
+    void repeatedCreationReturnsDeduplicatedRepositoryOutcome() {
+        HealthAlertCreationRequest request = creationRequest(
+                "uid-123", "REPORT_PROCESSING_FAILED", "MEDICAL_REPORT", "rep-1");
+        when(writeRepository.createIfAbsent(org.mockito.ArgumentMatchers.any()))
+                .thenReturn(true, false);
+
+        assertThat(service.createIfAbsent(request)).isTrue();
+        assertThat(service.createIfAbsent(request)).isFalse();
+
+        ArgumentCaptor<HealthAlertDocument> captor = ArgumentCaptor.forClass(HealthAlertDocument.class);
+        verify(writeRepository, times(2)).createIfAbsent(captor.capture());
+        assertThat(captor.getAllValues().get(0).alertId())
+                .isEqualTo(captor.getAllValues().get(1).alertId());
+    }
+
+    @Test
+    void sourceCleanupDelegatesExactOwnedScopeAndRetainedReasons() {
+        service.deleteBySourceExceptReasonCodes(
+                "uid-123", "MEDICAL_REPORT", "rep-1", java.util.Set.of("ABNORMAL_BIOMARKER"));
+
+        verify(writeRepository).deleteByUidAndSourceExceptReasonCodes(
+                "uid-123", "MEDICAL_REPORT", "rep-1", java.util.Set.of("ABNORMAL_BIOMARKER"));
+    }
+
     private HealthAlertDocument alert(
             String alertId,
             String status,
@@ -247,6 +318,22 @@ class HealthAlertServiceTests {
                 null,
                 null,
                 createdAt);
+    }
+
+    private HealthAlertCreationRequest creationRequest(
+            String uid,
+            String reasonCode,
+            String sourceType,
+            String sourceId
+    ) {
+        return new HealthAlertCreationRequest(
+                uid,
+                reasonCode,
+                "Title",
+                "Message",
+                "MEDIUM",
+                sourceType,
+                sourceId);
     }
 
     private HealthAlertDocument withReasonCode(HealthAlertDocument alert, String reasonCode) {

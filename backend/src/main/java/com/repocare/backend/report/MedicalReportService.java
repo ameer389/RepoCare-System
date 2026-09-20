@@ -52,6 +52,7 @@ public class MedicalReportService {
     private final MedicalReportUploadProperties uploadProperties;
     private final MedicalReportProcessingLifecycleService processingLifecycleService;
     private final MedicalReportProcessingJob processingJob;
+    private final MedicalReportAlertIntegrationService alertIntegrationService;
     private final Clock clock;
 
     @Autowired
@@ -63,7 +64,8 @@ public class MedicalReportService {
             ReportIdGenerator reportIdGenerator,
             MedicalReportUploadProperties uploadProperties,
             MedicalReportProcessingLifecycleService processingLifecycleService,
-            MedicalReportProcessingJob processingJob
+            MedicalReportProcessingJob processingJob,
+            MedicalReportAlertIntegrationService alertIntegrationService
     ) {
         this(
                 medicalReportReadRepository,
@@ -74,6 +76,7 @@ public class MedicalReportService {
                 uploadProperties,
                 processingLifecycleService,
                 processingJob,
+                alertIntegrationService,
                 Clock.systemUTC());
     }
 
@@ -86,6 +89,7 @@ public class MedicalReportService {
             MedicalReportUploadProperties uploadProperties,
             MedicalReportProcessingLifecycleService processingLifecycleService,
             MedicalReportProcessingJob processingJob,
+            MedicalReportAlertIntegrationService alertIntegrationService,
             Clock clock
     ) {
         this.medicalReportReadRepository = medicalReportReadRepository;
@@ -96,6 +100,7 @@ public class MedicalReportService {
         this.uploadProperties = uploadProperties;
         this.processingLifecycleService = processingLifecycleService;
         this.processingJob = processingJob;
+        this.alertIntegrationService = alertIntegrationService;
         this.clock = clock;
     }
 
@@ -158,7 +163,7 @@ public class MedicalReportService {
         if (!storagePath.equals(storedFile.storagePath())) {
             LOGGER.warn("Stored medical report path differed from expected resource path for report {}.", reportId);
         }
-        dispatchCurrentAttempt(reportId, reportId, 1);
+        dispatchCurrentAttempt(principal.uid(), reportId, reportId, 1);
         return new UploadMedicalReportResponse(reportId, "PROCESSING");
     }
 
@@ -176,7 +181,11 @@ public class MedicalReportService {
             throw new MedicalReportValidationException(List.of(
                     new ApiError("status", "Only failed reports can be retried.")));
         }
-        dispatchCurrentAttempt(report.firestoreDocumentId(), report.reportId(), transition.processingAttempt());
+        runAlertIntegration(
+                report.reportId(),
+                () -> alertIntegrationService.clearForRetry(principal.uid(), report.reportId()));
+        dispatchCurrentAttempt(
+                principal.uid(), report.firestoreDocumentId(), report.reportId(), transition.processingAttempt());
         return new RetryMedicalReportResponse(report.reportId(), "PROCESSING");
     }
 
@@ -209,6 +218,7 @@ public class MedicalReportService {
     public void deleteReport(AuthenticatedFirebasePrincipal principal, String reportId) {
         MedicalReportDocument report = medicalReportReadRepository.findByUidAndReportId(principal.uid(), reportId)
                 .orElseThrow(() -> new ResourceNotFoundException("Medical report not found."));
+        alertIntegrationService.clearForDeletedReport(principal.uid(), reportId);
         if (StringUtils.hasText(report.storagePath())) {
             reportFileStorage.deleteOriginal(report.storagePath());
         }
@@ -420,12 +430,26 @@ public class MedicalReportService {
         return "users/%s/reports/%s/original".formatted(uid, reportId);
     }
 
-    private void dispatchCurrentAttempt(String firestoreDocumentId, String reportId, int processingAttempt) {
+    private void dispatchCurrentAttempt(
+            String uid,
+            String firestoreDocumentId,
+            String reportId,
+            int processingAttempt
+    ) {
         processingLifecycleService.dispatchCurrentAttempt(
                 firestoreDocumentId,
+                uid,
                 reportId,
                 processingAttempt,
                 () -> processingJob.processCurrentAttempt(firestoreDocumentId, reportId, processingAttempt));
+    }
+
+    private void runAlertIntegration(String reportId, Runnable action) {
+        try {
+            action.run();
+        } catch (RuntimeException exception) {
+            LOGGER.warn("Health Alert reconciliation failed for medical report {}.", reportId);
+        }
     }
 
     private record ValidatedUploadRequest(

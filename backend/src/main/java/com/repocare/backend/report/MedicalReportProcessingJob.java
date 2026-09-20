@@ -28,12 +28,16 @@ import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
 @Service
 public class MedicalReportProcessingJob {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(MedicalReportProcessingJob.class);
 
     private final MedicalReportReadRepository medicalReportReadRepository;
     private final MedicalReportWriteRepository medicalReportWriteRepository;
@@ -46,6 +50,7 @@ public class MedicalReportProcessingJob {
     private final StructuredReportPipeline structuredReportPipeline;
     private final StructuredBiomarkerDocumentMapper biomarkerDocumentMapper;
     private final MedicalReportExtractionProperties extractionProperties;
+    private final MedicalReportAlertIntegrationService alertIntegrationService;
     private final Clock clock;
 
     @Autowired
@@ -55,7 +60,8 @@ public class MedicalReportProcessingJob {
             ReportFileStorage reportFileStorage,
             DocumentExtractionService documentExtractionService,
             HealthProfileRepository healthProfileRepository,
-            MedicalReportExtractionProperties extractionProperties
+            MedicalReportExtractionProperties extractionProperties,
+            MedicalReportAlertIntegrationService alertIntegrationService
     ) {
         this(
                 medicalReportReadRepository,
@@ -69,6 +75,7 @@ public class MedicalReportProcessingJob {
                 new StructuredReportPipeline(),
                 new StructuredBiomarkerDocumentMapper(),
                 extractionProperties,
+                alertIntegrationService,
                 Clock.systemUTC());
     }
 
@@ -84,6 +91,7 @@ public class MedicalReportProcessingJob {
             StructuredReportPipeline structuredReportPipeline,
             StructuredBiomarkerDocumentMapper biomarkerDocumentMapper,
             MedicalReportExtractionProperties extractionProperties,
+            MedicalReportAlertIntegrationService alertIntegrationService,
             Clock clock
     ) {
         this.medicalReportReadRepository = medicalReportReadRepository;
@@ -97,12 +105,14 @@ public class MedicalReportProcessingJob {
         this.structuredReportPipeline = structuredReportPipeline;
         this.biomarkerDocumentMapper = biomarkerDocumentMapper;
         this.extractionProperties = extractionProperties;
+        this.alertIntegrationService = alertIntegrationService;
         this.clock = clock;
     }
 
     public void processCurrentAttempt(String firestoreDocumentId, String reportId, int processingAttempt) {
+        MedicalReportDocument report = null;
         try {
-            MedicalReportDocument report = medicalReportReadRepository.findByFirestoreDocumentId(firestoreDocumentId)
+            report = medicalReportReadRepository.findByFirestoreDocumentId(firestoreDocumentId)
                     .orElse(null);
             if (report == null) {
                 return;
@@ -134,7 +144,7 @@ public class MedicalReportProcessingJob {
             NormalizedDocument normalizedDocument = textNormalizer.normalize(extractedDocument);
             PanelDetectionResult detectionResult = panelDetector.detect(normalizedDocument);
             if (detectionResult.detectedPanelTypes().isEmpty()) {
-                medicalReportWriteRepository.applyFinalProcessingMutationIfCurrentAttempt(
+                boolean applied = medicalReportWriteRepository.applyFinalProcessingMutationIfCurrentAttempt(
                         firestoreDocumentId,
                         processingAttempt,
                         MedicalReportProcessingMutation.builder()
@@ -144,6 +154,12 @@ public class MedicalReportProcessingJob {
                                 .detectedReportTypes(List.of())
                                 .biomarkers(List.of())
                                 .build());
+                if (applied) {
+                    MedicalReportDocument finalizedReport = report;
+                    runAlertIntegration(
+                            reportId,
+                            () -> alertIntegrationService.reconcileUnsupported(finalizedReport.uid(), reportId));
+                }
                 return;
             }
 
@@ -153,15 +169,12 @@ public class MedicalReportProcessingJob {
                     detectionResult.detectedPanelTypes(),
                     demographicContext(report.uid()));
             if (!structuredResult.hasUsableSupportedEvidence()) {
-                medicalReportWriteRepository.markFailedIfCurrentAttempt(
-                        firestoreDocumentId,
-                        processingAttempt,
-                        now);
+                markFailedAndReconcile(report, firestoreDocumentId, reportId, processingAttempt, now);
                 return;
             }
 
             List<BiomarkerDocument> biomarkers = biomarkerDocumentMapper.toDocuments(structuredResult);
-            medicalReportWriteRepository.applyFinalProcessingMutationIfCurrentAttempt(
+            boolean applied = medicalReportWriteRepository.applyFinalProcessingMutationIfCurrentAttempt(
                     firestoreDocumentId,
                     processingAttempt,
                     MedicalReportProcessingMutation.builder()
@@ -171,16 +184,43 @@ public class MedicalReportProcessingJob {
                             .detectedReportTypes(structuredResult.detectedReportTypes())
                             .biomarkers(biomarkers)
                             .build());
+            if (applied) {
+                MedicalReportDocument finalizedReport = report;
+                runAlertIntegration(
+                        reportId,
+                        () -> alertIntegrationService.reconcileCompleted(
+                                finalizedReport.uid(), reportId, biomarkers));
+            }
         } catch (DocumentExtractionException | ReportFileStorageException | ResourceNotFoundException exception) {
-            medicalReportWriteRepository.markFailedIfCurrentAttempt(
-                    firestoreDocumentId,
-                    processingAttempt,
-                    Instant.now(clock));
+            markFailedAndReconcile(
+                    report, firestoreDocumentId, reportId, processingAttempt, Instant.now(clock));
         } catch (RuntimeException exception) {
-            medicalReportWriteRepository.markFailedIfCurrentAttempt(
-                    firestoreDocumentId,
-                    processingAttempt,
-                    Instant.now(clock));
+            markFailedAndReconcile(
+                    report, firestoreDocumentId, reportId, processingAttempt, Instant.now(clock));
+        }
+    }
+
+    private void markFailedAndReconcile(
+            MedicalReportDocument report,
+            String firestoreDocumentId,
+            String reportId,
+            int processingAttempt,
+            Instant now
+    ) {
+        boolean applied = medicalReportWriteRepository.markFailedIfCurrentAttempt(
+                firestoreDocumentId,
+                processingAttempt,
+                now);
+        if (applied && report != null) {
+            runAlertIntegration(reportId, () -> alertIntegrationService.reconcileFailed(report.uid(), reportId));
+        }
+    }
+
+    private void runAlertIntegration(String reportId, Runnable action) {
+        try {
+            action.run();
+        } catch (RuntimeException exception) {
+            LOGGER.warn("Health Alert integration failed after medical report finalization for report {}.", reportId);
         }
     }
 
