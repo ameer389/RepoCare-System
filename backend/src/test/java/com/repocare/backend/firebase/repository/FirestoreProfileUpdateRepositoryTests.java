@@ -11,6 +11,7 @@ import com.google.api.core.ApiFutures;
 import com.google.cloud.firestore.CollectionReference;
 import com.google.cloud.firestore.DocumentReference;
 import com.google.cloud.firestore.Firestore;
+import com.google.cloud.firestore.SetOptions;
 import com.google.cloud.firestore.WriteBatch;
 import com.google.cloud.firestore.WriteResult;
 import com.repocare.backend.firebase.FirestorePersistenceException;
@@ -48,14 +49,14 @@ class FirestoreProfileUpdateRepositoryTests {
         when(usersCollection.document(UID)).thenReturn(userDocumentReference);
         when(healthProfilesCollection.document(UID)).thenReturn(healthProfileDocumentReference);
         when(firestore.batch()).thenReturn(writeBatch);
-        when(writeBatch.set(eq(userDocumentReference), anyMap())).thenReturn(writeBatch);
+        when(writeBatch.set(eq(userDocumentReference), anyMap(), eq(SetOptions.merge()))).thenReturn(writeBatch);
         when(writeBatch.set(eq(healthProfileDocumentReference), anyMap())).thenReturn(writeBatch);
 
         repository = new FirestoreProfileUpdateRepository(firestore);
     }
 
     @Test
-    void updateProfileCommitsUserAndHealthProfileInSingleBatch() {
+    void updateProfileMergesUserWithoutWipingNotificationRegistrations() {
         when(writeBatch.commit()).thenReturn(ApiFutures.immediateFuture(List.of(mock(WriteResult.class))));
 
         repository.updateProfile(userDocument(), healthProfileDocument());
@@ -66,7 +67,8 @@ class FirestoreProfileUpdateRepositoryTests {
         verify(writeBatch).set(eq(userDocumentReference), org.mockito.ArgumentMatchers.argThat(data ->
                 UID.equals(data.get("uid"))
                         && "Updated User".equals(data.get("displayName"))
-                        && Boolean.TRUE.equals(data.get("profileCompleted"))));
+                        && Boolean.TRUE.equals(data.get("profileCompleted"))
+                        && !data.containsKey("notificationRegistrations")), eq(SetOptions.merge()));
         verify(writeBatch).set(eq(healthProfileDocumentReference), org.mockito.ArgumentMatchers.argThat(data ->
                 UID.equals(data.get("uid")) && "FEMALE".equals(data.get("gender"))));
         verify(writeBatch).commit();

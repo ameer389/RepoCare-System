@@ -323,7 +323,7 @@ GET /api/v1/health-summary
 
 ## Health Alerts
 
-`GET`, `PATCH` status lifecycle, generic persisted creation/deduplication, and Medical Report generation/reconciliation are `IMPLEMENTED`. Notification registration, FCM delivery, invalid-token cleanup, future source triggers, Health Summary cache synchronization, and Flutter Alerts UI remain `CONTRACTED / TO IMPLEMENT` or source-owner future work.
+`GET`, `PATCH` status lifecycle, generic persisted creation/deduplication, and Medical Report generation/reconciliation are `IMPLEMENTED`. Notification registration is also implemented. FCM delivery, invalid-token cleanup invocation, future source triggers, Health Summary cache synchronization, and Flutter Alerts UI remain later work.
 
 ```text
 GET /api/v1/alerts
@@ -332,7 +332,7 @@ PATCH /api/v1/alerts/{alertId}/status
 
 ## Notification Registration
 
-`CONTRACTED / TO IMPLEMENT`
+`IMPLEMENTED` for authenticated PUT/DELETE and embedded persistence. FCM sending remains `CONTRACTED / TO IMPLEMENT`.
 
 ```text
 PUT /api/v1/notifications/registration

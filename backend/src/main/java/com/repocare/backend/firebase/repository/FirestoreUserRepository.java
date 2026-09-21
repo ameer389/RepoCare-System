@@ -4,6 +4,7 @@ import com.google.cloud.Timestamp;
 import com.google.cloud.firestore.DocumentReference;
 import com.google.cloud.firestore.DocumentSnapshot;
 import com.google.cloud.firestore.Firestore;
+import com.google.cloud.firestore.SetOptions;
 import com.repocare.backend.firebase.FirestorePersistenceException;
 import com.repocare.backend.firebase.document.UserDocument;
 import java.time.Instant;
@@ -43,7 +44,7 @@ public class FirestoreUserRepository implements UserRepository {
     @Override
     public UserDocument save(UserDocument userDocument) {
         try {
-            document(userDocument.getUid()).set(toFirestoreData(userDocument)).get();
+            document(userDocument.getUid()).set(toFirestoreData(userDocument), SetOptions.merge()).get();
         } catch (InterruptedException exception) {
             Thread.currentThread().interrupt();
             throw new FirestorePersistenceException("Interrupted while saving user document.", exception);

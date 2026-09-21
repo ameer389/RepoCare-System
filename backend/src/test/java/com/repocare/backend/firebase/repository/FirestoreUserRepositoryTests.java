@@ -2,6 +2,7 @@ package com.repocare.backend.firebase.repository;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyMap;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -12,6 +13,7 @@ import com.google.cloud.firestore.CollectionReference;
 import com.google.cloud.firestore.DocumentReference;
 import com.google.cloud.firestore.DocumentSnapshot;
 import com.google.cloud.firestore.Firestore;
+import com.google.cloud.firestore.SetOptions;
 import com.google.cloud.firestore.WriteResult;
 import com.repocare.backend.firebase.document.UserDocument;
 import java.time.Instant;
@@ -44,7 +46,7 @@ class FirestoreUserRepositoryTests {
 
     @Test
     @SuppressWarnings({"unchecked", "rawtypes"})
-    void saveStoresUserDocumentAtFirebaseUid() {
+    void saveMergesUserFieldsWithoutWipingUnrelatedNotificationRegistrations() {
         Instant createdAt = Instant.parse("2026-08-21T10:15:30Z");
         Instant updatedAt = Instant.parse("2026-08-21T10:20:30Z");
         UserDocument userDocument = new UserDocument(
@@ -56,7 +58,8 @@ class FirestoreUserRepositoryTests {
                 createdAt,
                 updatedAt);
 
-        when(documentReference.set(anyMap())).thenReturn(ApiFutures.immediateFuture(mock(WriteResult.class)));
+        when(documentReference.set(anyMap(), eq(SetOptions.merge())))
+                .thenReturn(ApiFutures.immediateFuture(mock(WriteResult.class)));
 
         UserDocument saved = repository.save(userDocument);
 
@@ -65,7 +68,7 @@ class FirestoreUserRepositoryTests {
         verify(collectionReference).document(UID);
 
         ArgumentCaptor<Map<String, Object>> dataCaptor = ArgumentCaptor.forClass((Class) Map.class);
-        verify(documentReference).set(dataCaptor.capture());
+        verify(documentReference).set(dataCaptor.capture(), eq(SetOptions.merge()));
 
         Map<String, Object> data = dataCaptor.getValue();
         assertThat(data)
@@ -76,6 +79,7 @@ class FirestoreUserRepositoryTests {
                 .containsEntry("profileCompleted", true);
         assertThat(data.get("createdAt")).isInstanceOf(Timestamp.class);
         assertThat(data.get("updatedAt")).isInstanceOf(Timestamp.class);
+        assertThat(data).doesNotContainKey("notificationRegistrations");
     }
 
     @Test

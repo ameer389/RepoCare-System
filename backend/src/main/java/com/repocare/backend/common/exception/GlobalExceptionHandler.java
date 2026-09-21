@@ -3,6 +3,7 @@ package com.repocare.backend.common.exception;
 import com.repocare.backend.common.response.ApiError;
 import com.repocare.backend.common.response.ApiResponse;
 import com.repocare.backend.firebase.FirestorePersistenceException;
+import com.repocare.backend.notification.NotificationRegistrationValidationException;
 import com.repocare.backend.report.MedicalReportPayloadTooLargeException;
 import com.repocare.backend.report.MedicalReportValidationException;
 import com.repocare.backend.report.ReportFileStorageException;
@@ -63,6 +64,16 @@ public class GlobalExceptionHandler {
         return ResponseEntity
                 .status(HttpStatus.UNPROCESSABLE_ENTITY)
                 .body(ApiResponse.failure("Validation failed.", exception.getErrors()));
+    }
+
+    @ExceptionHandler(NotificationRegistrationValidationException.class)
+    ResponseEntity<ApiResponse<Void>> handleNotificationRegistrationValidation(
+            NotificationRegistrationValidationException exception
+    ) {
+        return ResponseEntity
+                .status(HttpStatus.UNPROCESSABLE_ENTITY)
+                .body(ApiResponse.failure("Validation failed.",
+                        List.of(new ApiError(exception.field(), exception.getMessage()))));
     }
 
     @ExceptionHandler(MedicalReportValidationException.class)

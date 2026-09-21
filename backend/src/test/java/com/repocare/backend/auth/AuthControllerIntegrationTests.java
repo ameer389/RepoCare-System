@@ -150,6 +150,40 @@ class AuthControllerIntegrationTests {
     }
 
     @Test
+    void meFallsBackToPrincipalForPartialNotificationOnlyUserDocument() throws Exception {
+        UserDocument partialUser = new UserDocument(
+                "uid-123", null, null, null, null, null, null);
+        when(tokenVerifier.verify("valid-token"))
+                .thenReturn(new AuthenticatedFirebasePrincipal(
+                        "uid-123", "principal@example.com", "Principal User", true));
+        when(userRepository.findByUid("uid-123")).thenReturn(Optional.of(partialUser));
+
+        mockMvc.perform(get("/api/v1/auth/me").header("Authorization", "Bearer valid-token"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.uid").value("uid-123"))
+                .andExpect(jsonPath("$.data.email").value("principal@example.com"))
+                .andExpect(jsonPath("$.data.displayName").value("Principal User"))
+                .andExpect(jsonPath("$.data.profileCompleted").value(false));
+    }
+
+    @Test
+    void meFallsBackToPrincipalForBlankStoredIdentityAndExplicitFalseCompletion() throws Exception {
+        UserDocument partialUser = new UserDocument(
+                "uid-123", "  ", "\t", null, false, null, null);
+        when(tokenVerifier.verify("valid-token"))
+                .thenReturn(new AuthenticatedFirebasePrincipal(
+                        "uid-123", "principal@example.com", "Principal User", true));
+        when(userRepository.findByUid("uid-123")).thenReturn(Optional.of(partialUser));
+
+        mockMvc.perform(get("/api/v1/auth/me").header("Authorization", "Bearer valid-token"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.uid").value("uid-123"))
+                .andExpect(jsonPath("$.data.email").value("principal@example.com"))
+                .andExpect(jsonPath("$.data.displayName").value("Principal User"))
+                .andExpect(jsonPath("$.data.profileCompleted").value(false));
+    }
+
+    @Test
     void meDoesNotExposeFirestoreDocumentFields() throws Exception {
         UserDocument userDocument = new UserDocument(
                 "uid-123",
@@ -272,6 +306,51 @@ class AuthControllerIntegrationTests {
         assertThat(healthProfileDocument.getAllergies()).isEmpty();
         assertThat(healthProfileDocument.getMedications()).isEmpty();
         assertThat(healthProfileDocument.getUpdatedAt()).isNotNull();
+    }
+
+    @Test
+    void completeRegistrationCanCompletePartialNotificationOnlyUserAndInitializeCreatedAt() throws Exception {
+        UserDocument partialUser = new UserDocument(
+                "uid-123", null, null, null, null, null, null);
+        when(tokenVerifier.verify("valid-token"))
+                .thenReturn(new AuthenticatedFirebasePrincipal(
+                        "uid-123", "firebase@example.com", "Firebase Name", true));
+        when(userRepository.findByUid("uid-123")).thenReturn(Optional.of(partialUser));
+        Instant before = Instant.now();
+
+        mockMvc.perform(postCompleteRegistration(validRegistrationJson()).header("Authorization", "Bearer valid-token"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.profileCompleted").value(true));
+
+        Instant after = Instant.now();
+        ArgumentCaptor<UserDocument> userCaptor = ArgumentCaptor.forClass(UserDocument.class);
+        verify(registrationCompletionRepository).completeRegistration(userCaptor.capture(), any());
+        UserDocument completedUser = userCaptor.getValue();
+        assertThat(completedUser.getUid()).isEqualTo("uid-123");
+        assertThat(completedUser.getEmail()).isEqualTo("firebase@example.com");
+        assertThat(completedUser.getDisplayName()).isEqualTo("Ahmed Ali");
+        assertThat(completedUser.getProfileCompleted()).isTrue();
+        assertThat(completedUser.getCreatedAt()).isBetween(before, after);
+        assertThat(completedUser.getUpdatedAt()).isEqualTo(completedUser.getCreatedAt());
+    }
+
+    @Test
+    void completeRegistrationPreservesExistingPartialUserCreatedAt() throws Exception {
+        Instant createdAt = Instant.parse("2026-08-20T10:15:30Z");
+        UserDocument partialUser = new UserDocument(
+                "uid-123", null, null, null, false, createdAt, createdAt);
+        when(tokenVerifier.verify("valid-token"))
+                .thenReturn(new AuthenticatedFirebasePrincipal(
+                        "uid-123", "firebase@example.com", "Firebase Name", true));
+        when(userRepository.findByUid("uid-123")).thenReturn(Optional.of(partialUser));
+
+        mockMvc.perform(postCompleteRegistration(validRegistrationJson()).header("Authorization", "Bearer valid-token"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.profileCompleted").value(true));
+
+        ArgumentCaptor<UserDocument> userCaptor = ArgumentCaptor.forClass(UserDocument.class);
+        verify(registrationCompletionRepository).completeRegistration(userCaptor.capture(), any());
+        assertThat(userCaptor.getValue().getCreatedAt()).isEqualTo(createdAt);
     }
 
     @Test

@@ -2,9 +2,9 @@
 
 ## Implementation status
 
-`CONTRACTED / TO IMPLEMENT`.
+Registration PUT/DELETE endpoints and embedded persistence: `IMPLEMENTED` on `main`. FCM sending and invalid-token cleanup invocation: `CONTRACTED / TO IMPLEMENT`.
 
-This contract defines the minimal authenticated backend boundary used by Flutter to register an installation for Health Alert FCM delivery. It does not make push delivery or registration endpoints currently implemented on `main`.
+This contract defines the authenticated backend boundary used by Flutter to register an installation for future Health Alert FCM delivery. Registration does not send push notifications.
 
 ## Ownership and storage
 
@@ -48,7 +48,7 @@ Fields:
 | --- | --- | --- |
 | `installationId` | Yes | Opaque identifier generated for this app installation. It is not a Firebase UID, RepoCare health-device ID, or wearable ID. |
 | `fcmToken` | Yes | Current FCM registration token for the installation. |
-| `platform` | Yes | `ANDROID` is required for the current prototype. `IOS` is compatible future client scope. |
+| `platform` | Yes | Nonblank platform label; the current prototype client uses `ANDROID`. `IOS` remains compatible future client scope. |
 
 Success: `200 OK` using the standard RepoCare `ApiResponse` with `data: null`. No response DTO is required.
 
@@ -74,7 +74,7 @@ Success: `200 OK` using the standard RepoCare `ApiResponse` with `data: null`.
 
 ## Invalid or stale registrations
 
-The backend may remove a registration when FCM definitively reports that its token is invalid or unregistered. Cleanup must match the failing stored token/registration so that a stale send result cannot delete a newer refreshed token. V1 does not define speculative retry queues, delivery receipts, or complex delivery tracking.
+The repository supports conditional cleanup matching the installation and failed stored token. Invoking it after an FCM invalid/unregistered response belongs to the later sending phase, so a stale send result cannot delete a newer refreshed token. V1 does not define speculative retry queues, delivery receipts, or complex delivery tracking.
 
 ## Security and privacy
 
@@ -88,7 +88,8 @@ The backend may remove a registration when FCM definitively reports that its tok
 
 | Status | Description |
 | --- | --- |
-| `400` | Invalid registration request or installation identifier. |
+| `400` | Malformed HTTP request. |
+| `422` | Required registration field or installation identifier failed validation. |
 | `401` | Authentication required. |
 | `403` | Unauthorized operation. |
 | `500` | Unexpected backend error. |

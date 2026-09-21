@@ -3,6 +3,7 @@ package com.repocare.backend.firebase.repository;
 import com.google.cloud.Timestamp;
 import com.google.cloud.firestore.DocumentReference;
 import com.google.cloud.firestore.Firestore;
+import com.google.cloud.firestore.SetOptions;
 import com.google.cloud.firestore.WriteBatch;
 import com.repocare.backend.firebase.FirestorePersistenceException;
 import com.repocare.backend.firebase.document.HealthProfileDocument;
@@ -29,7 +30,8 @@ public class FirestoreProfileUpdateRepository implements ProfileUpdateRepository
     public void updateProfile(UserDocument userDocument, HealthProfileDocument healthProfileDocument) {
         try {
             WriteBatch batch = firestore.batch();
-            batch.set(document(USERS_COLLECTION, userDocument.getUid()), toFirestoreData(userDocument));
+            batch.set(document(USERS_COLLECTION, userDocument.getUid()),
+                    toFirestoreData(userDocument), SetOptions.merge());
             batch.set(document(HEALTH_PROFILES_COLLECTION, healthProfileDocument.getUid()), toFirestoreData(healthProfileDocument));
             batch.commit().get();
         } catch (InterruptedException exception) {

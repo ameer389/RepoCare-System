@@ -11,6 +11,7 @@ import com.repocare.backend.security.AuthenticatedFirebasePrincipal;
 import java.time.Instant;
 import java.util.List;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 @Service
 public class AuthService {
@@ -28,7 +29,7 @@ public class AuthService {
 
     public CurrentUserResponse getCurrentUser(AuthenticatedFirebasePrincipal principal) {
         return userRepository.findByUid(principal.uid())
-                .map(this::toCurrentUserResponse)
+                .map(userDocument -> toCurrentUserResponse(userDocument, principal))
                 .orElseGet(() -> new CurrentUserResponse(
                         principal.uid(),
                         principal.email(),
@@ -75,11 +76,15 @@ public class AuthService {
         return new CompleteRegistrationResponse(true);
     }
 
-    private CurrentUserResponse toCurrentUserResponse(UserDocument userDocument) {
+    private CurrentUserResponse toCurrentUserResponse(
+            UserDocument userDocument,
+            AuthenticatedFirebasePrincipal principal
+    ) {
         return new CurrentUserResponse(
                 userDocument.getUid(),
-                userDocument.getEmail(),
-                userDocument.getDisplayName(),
+                StringUtils.hasText(userDocument.getEmail()) ? userDocument.getEmail() : principal.email(),
+                StringUtils.hasText(userDocument.getDisplayName())
+                        ? userDocument.getDisplayName() : principal.displayName(),
                 Boolean.TRUE.equals(userDocument.getProfileCompleted()));
     }
 

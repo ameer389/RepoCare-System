@@ -13,7 +13,7 @@ This is a status dashboard, not a contract. `shared/` remains the cross-team sou
 | AI Chat / RAG | Active work exists on `origin/feature/ai-provider-foundation` | AI-owned implementation requires coordinated integration; do not copy or redesign it from main. |
 | Hardware | Purchased RepoCare Band components and BLE path are documented; ingestion implementation is not present | BLE through Flutter is primary; gateway remains optional/future. |
 | Trends | `CONTRACTED / NOT YET IMPLEMENTED` | Shared contract is ready for implementation using processed source data. |
-| Health Alerts | Phase 1B Medical Report producer integration implemented | GET/status, generic persisted creation/deduplication, Medical Report final-state generation, retry reconciliation, and delete cleanup are implemented. Registration and FCM remain Phase 1C. |
+| Health Alerts | Phase 1C-A notification registration implemented | GET/status, Medical Report producer integration, and authenticated registration persistence are implemented. FCM delivery remains Phase 1C-B. |
 
 ## Feature matrix
 
@@ -24,8 +24,8 @@ This is a status dashboard, not a contract. `shared/` remains the cross-team sou
 | Medical Reports | `IMPLEMENTED / LOCKED` | PDF/image upload, PDFBox native extraction first, Google Document AI fallback, accepted panels/lifecycle/comparator semantics. |
 | Report Insights | `READ API IMPLEMENTED`; generation incomplete | Existing read shape is retained; target removal of `riskLevel` needs coordinated code migration. |
 | Health Summary | `READ API IMPLEMENTED`; aggregation/history incomplete | Public dashboard response exists. Comparator propagation and bounded daily score history remain implementation work. |
-| Health Alerts | `READ + STATUS + MEDICAL REPORT PRODUCER IMPLEMENTED`; delivery contracted | Generic persisted create-if-absent, Medical Report generation/reconciliation, retry cleanup, and deletion cleanup are implemented. FCM, registration, future source triggers, Health Summary cache synchronization, and Flutter UI remain. |
-| Notification Registration | `CONTRACTED / NOT YET IMPLEMENTED` | Authenticated PUT/DELETE API will manage a bounded embedded list in `users/{uid}`; no new collection. |
+| Health Alerts | `READ + STATUS + MEDICAL REPORT PRODUCER IMPLEMENTED`; delivery contracted | Generic persisted create-if-absent, Medical Report generation/reconciliation, retry cleanup, and deletion cleanup are implemented. FCM, future source triggers, Health Summary cache synchronization, and Flutter UI remain. |
+| Notification Registration | `IMPLEMENTED`; FCM sending not yet implemented | Authenticated PUT/DELETE API manages a bounded embedded list in `users/{uid}` with merge-safe account writes; no new collection. |
 | Devices | `READ API IMPLEMENTED`; registration/unlink incomplete | RepoCare Band over Flutter BLE is the primary prototype boundary. |
 | Sensor Readings | `READ API IMPLEMENTED`; submission/normalization/daily processing incomplete | Backend owns quality and processed downstream data. |
 | Hardware gateway ingestion | `FUTURE / OPTIONAL` | Contract retained as an alternative; it is not the primary prototype path. |
@@ -64,7 +64,7 @@ Medical Reports v1 is closed. Preserve:
 - Coordinate removal of Report Insight `riskLevel` across backend, Flutter, Firestore compatibility, and AI consumers.
 - Enforce Report Insight eligibility for `COMPLETED` reports and restrict `abnormalFindings` to accepted `LOW`/`HIGH` Medical Report flags; the current read service maps stored data without these checks.
 - Implement best-effort MEDIUM/HIGH FCM delivery and invalid-token cleanup on top of the completed Health Alert read/status and Medical Report producer core.
-- Implement authenticated notification registration upsert/delete with merge-safe `users/{uid}` writes and invalid-token cleanup.
+- Wire the implemented conditional invalid-token cleanup to definitive FCM invalid/unregistered responses during Phase 1C-B.
 - Implement Sensor Reading submission/validation/normalization and processed daily points.
 - Implement bounded Health Score daily history inside the existing Health Summary model/document.
 

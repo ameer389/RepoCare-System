@@ -11,6 +11,7 @@ import com.google.api.core.ApiFutures;
 import com.google.cloud.firestore.CollectionReference;
 import com.google.cloud.firestore.DocumentReference;
 import com.google.cloud.firestore.Firestore;
+import com.google.cloud.firestore.SetOptions;
 import com.google.cloud.firestore.WriteBatch;
 import com.google.cloud.firestore.WriteResult;
 import com.repocare.backend.firebase.FirestorePersistenceException;
@@ -48,14 +49,14 @@ class FirestoreRegistrationCompletionRepositoryTests {
         when(usersCollection.document(UID)).thenReturn(userDocumentReference);
         when(healthProfilesCollection.document(UID)).thenReturn(healthProfileDocumentReference);
         when(firestore.batch()).thenReturn(writeBatch);
-        when(writeBatch.set(eq(userDocumentReference), anyMap())).thenReturn(writeBatch);
+        when(writeBatch.set(eq(userDocumentReference), anyMap(), eq(SetOptions.merge()))).thenReturn(writeBatch);
         when(writeBatch.set(eq(healthProfileDocumentReference), anyMap())).thenReturn(writeBatch);
 
         repository = new FirestoreRegistrationCompletionRepository(firestore);
     }
 
     @Test
-    void completeRegistrationCommitsUserAndHealthProfileInSingleBatch() {
+    void completeRegistrationMergesUserWithoutWipingNotificationRegistrations() {
         when(writeBatch.commit()).thenReturn(ApiFutures.immediateFuture(List.of(mock(WriteResult.class))));
 
         repository.completeRegistration(userDocument(), healthProfileDocument());
@@ -64,7 +65,9 @@ class FirestoreRegistrationCompletionRepositoryTests {
         verify(usersCollection).document(UID);
         verify(healthProfilesCollection).document(UID);
         verify(writeBatch).set(eq(userDocumentReference), org.mockito.ArgumentMatchers.argThat(data ->
-                UID.equals(data.get("uid")) && Boolean.TRUE.equals(data.get("profileCompleted"))));
+                UID.equals(data.get("uid"))
+                        && Boolean.TRUE.equals(data.get("profileCompleted"))
+                        && !data.containsKey("notificationRegistrations")), eq(SetOptions.merge()));
         verify(writeBatch).set(eq(healthProfileDocumentReference), org.mockito.ArgumentMatchers.argThat(data ->
                 UID.equals(data.get("uid")) && "MALE".equals(data.get("gender"))));
         verify(writeBatch).commit();

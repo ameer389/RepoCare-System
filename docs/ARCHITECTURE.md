@@ -581,6 +581,8 @@ Rules:
 
 ## Notification Registration Flow
 
+Backend PUT/DELETE registration and merge-safe `users/{uid}` persistence are implemented. FCM delivery remains future Phase 1C-B work.
+
 Flutter registers each app installation through authenticated backend APIs:
 
 ```text

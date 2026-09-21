@@ -5,10 +5,10 @@
 - `GET /api/v1/alerts`: `IMPLEMENTED`, including required `reasonCode`, approved source filters, legacy-record exclusion, default dismissed hiding, and newest-first ordering.
 - `PATCH /api/v1/alerts/{alertId}/status`: `IMPLEMENTED`, including UID ownership, terminal dismissal, idempotency, and lifecycle timestamps.
 - Generic persisted creation/deduplication and Medical Report generation/lifecycle reconciliation: `IMPLEMENTED`.
-- Notification registration, MEDIUM/HIGH FCM delivery, and invalid-token cleanup: `CONTRACTED / TO IMPLEMENT`.
+- Notification registration API/persistence: `IMPLEMENTED`. MEDIUM/HIGH FCM delivery and invalid-token cleanup invocation: `CONTRACTED / TO IMPLEMENT`.
 - Profile, Device, Sensor Reading, and Meal Analysis triggers: `FUTURE SOURCE INTEGRATIONS` owned by those features.
 
-The implemented read/status and Medical Report producer flows do not make future source integrations, notification registration, or push behavior live.
+The implemented read/status, Medical Report producer, and notification-registration flows do not make future source integrations or push behavior live.
 
 ## Overview and ownership
 
