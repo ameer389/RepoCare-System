@@ -557,7 +557,7 @@ Backend evaluates alert rule
 Backend creates or updates health alert
     ↓
 LOW: in-app only
-MEDIUM/HIGH: future Phase 1C generic best-effort FCM push
+MEDIUM/HIGH: implemented generic best-effort backend FCM push after new alert persistence
     ↓
 Flutter reads full alert through authenticated backend API
     ->
@@ -576,12 +576,14 @@ Rules:
 - Medical Report alerts use a deterministic hashed document ID for transaction-safe create-if-absent deduplication; the dedup identity is not exposed as a separate public field.
 - FCM push display content is always generic and must not expose health details. Its data payload contains routing identifiers only.
 - FCM delivery is best effort; failure never rolls back or deletes the alert and never changes Medical Report truth.
+- Deduplicated alerts do not send again. Only definitive FCM `UNREGISTERED` triggers conditional cleanup of the matching stored token; ambiguous failures retain registrations.
+- Flutter notification-client integration remains future work; backend delivery alone does not complete device notification UI.
 - No event bus, notification queue, quiet-hours system, or scheduler is required.
 - `healthAlerts` is the source of truth; `healthSummary.activeAlerts` is only a lightweight dashboard copy/cache.
 
 ## Notification Registration Flow
 
-Backend PUT/DELETE registration and merge-safe `users/{uid}` persistence are implemented. FCM delivery remains future Phase 1C-B work.
+Backend PUT/DELETE registration, merge-safe `users/{uid}` persistence, and best-effort MEDIUM/HIGH FCM delivery are implemented. Flutter notification-client integration remains future work.
 
 Flutter registers each app installation through authenticated backend APIs:
 
@@ -601,7 +603,7 @@ Rules:
 - The embedded list supports multiple installations and is bounded to five entries per user for the prototype.
 - Reusing an `installationId` updates its token rather than creating a duplicate.
 - Logout may remove the current installation through the DELETE registration endpoint.
-- Backend may remove a token only when FCM definitively reports it invalid.
+- Backend removes a registration conditionally only for definitive FCM `UNREGISTERED`; ambiguous failures do not remove it.
 - User-document writes must be merge-safe and preserve unrelated internal fields such as `notificationRegistrations`.
 - Notification registrations do not have a separate Firestore collection.
 

@@ -160,7 +160,7 @@ Rules:
 - Flutter registers and removes installations only through authenticated notification APIs and never writes this field directly.
 - Auth, Profile, and notification-registration writes must preserve unrelated fields in the user document. Adding or updating account metadata must not erase `notificationRegistrations`.
 - FCM tokens are backend-managed delivery metadata and must never be returned by APIs or logged in full.
-- The backend may remove an entry when FCM definitively reports its stored token invalid/unregistered, but cleanup must match the failing token/registration and must not delete a newer refreshed token.
+- The backend conditionally removes an entry only when FCM returns `UNREGISTERED`; cleanup matches the failing stored token/registration and must not delete a newer refreshed token. Ambiguous failures retain the registration.
 
 ---
 
@@ -689,7 +689,7 @@ Rules:
 - Approved active reason codes are `ABNORMAL_BIOMARKER`, `REPORT_PROCESSING_FAILED`, and `REPORT_UNSUPPORTED`.
 - Catalog-ready future reason codes are `PROFILE_INCOMPLETE`, `DEVICE_LOW_BATTERY`, `DEVICE_DISCONNECTED`, `SENSOR_SYNC_STALE`, and `MEAL_HIGH_RISK`; their source triggers remain deferred.
 - The simple v1 dedup identity is `uid + reasonCode + sourceType + sourceId`.
-- LOW alerts are in-app only. MEDIUM and HIGH best-effort FCM push delivery is contracted but not yet implemented.
+- LOW alerts are in-app only. MEDIUM and HIGH best-effort backend FCM push delivery is implemented; Flutter notification-client integration remains future work.
 - FCM failure must not roll back or delete the persisted alert.
 - Push display content is always generic and contains no health details. Its data payload may contain only `alertId`, `sourceType`, and `sourceId` routing identifiers.
 - Deleting a Medical Report removes alerts with matching `sourceType = MEDICAL_REPORT` and `sourceId`. Retrying a FAILED report reconciles its stale failure alert before the new attempt.

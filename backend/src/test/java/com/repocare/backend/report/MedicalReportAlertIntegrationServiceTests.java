@@ -174,7 +174,8 @@ class MedicalReportAlertIntegrationServiceTests {
                     return storedAlert.compareAndSet(null, created);
                 });
         HealthAlertService realAlertService = new HealthAlertService(
-                mock(HealthAlertReadRepository.class), writeRepository);
+                mock(HealthAlertReadRepository.class), writeRepository,
+                mock(com.repocare.backend.alert.HealthAlertNotificationDeliveryService.class));
 
         new MedicalReportAlertIntegrationService(realAlertService).reconcileFailed("uid-1", "rep-1");
 

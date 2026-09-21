@@ -12,8 +12,8 @@ This is a status dashboard, not a contract. `shared/` remains the cross-team sou
 | Flutter / Auth, Profile, Dashboard | Active implementation exists on `main` | Preserve current public Auth/Profile/Health Summary shapes; track model drift separately. |
 | AI Chat / RAG | Active work exists on `origin/feature/ai-provider-foundation` | AI-owned implementation requires coordinated integration; do not copy or redesign it from main. |
 | Hardware | Purchased RepoCare Band components and BLE path are documented; ingestion implementation is not present | BLE through Flutter is primary; gateway remains optional/future. |
-| Trends | `CONTRACTED / NOT YET IMPLEMENTED` | Shared contract is ready for implementation using processed source data. |
-| Health Alerts | Phase 1C-A notification registration implemented | GET/status, Medical Report producer integration, and authenticated registration persistence are implemented. FCM delivery remains Phase 1C-B. |
+| Trends | `BIOMARKER V1 IMPLEMENTED / CLOSED` | Deterministic backend aggregation is implemented; SENSOR output awaits processed daily source data, and `healthScoreTrend` remains null until Health Summary score history exists. |
+| Health Alerts | Phase 1C-B backend delivery implemented | GET/status, Medical Report producer integration, authenticated registration persistence, and best-effort MEDIUM/HIGH FCM delivery are implemented. Flutter notification-client integration remains. |
 
 ## Feature matrix
 
@@ -24,14 +24,14 @@ This is a status dashboard, not a contract. `shared/` remains the cross-team sou
 | Medical Reports | `IMPLEMENTED / LOCKED` | PDF/image upload, PDFBox native extraction first, Google Document AI fallback, accepted panels/lifecycle/comparator semantics. |
 | Report Insights | `READ API IMPLEMENTED`; generation incomplete | Existing read shape is retained; target removal of `riskLevel` needs coordinated code migration. |
 | Health Summary | `READ API IMPLEMENTED`; aggregation/history incomplete | Public dashboard response exists. Comparator propagation and bounded daily score history remain implementation work. |
-| Health Alerts | `READ + STATUS + MEDICAL REPORT PRODUCER IMPLEMENTED`; delivery contracted | Generic persisted create-if-absent, Medical Report generation/reconciliation, retry cleanup, and deletion cleanup are implemented. FCM, future source triggers, Health Summary cache synchronization, and Flutter UI remain. |
-| Notification Registration | `IMPLEMENTED`; FCM sending not yet implemented | Authenticated PUT/DELETE API manages a bounded embedded list in `users/{uid}` with merge-safe account writes; no new collection. |
+| Health Alerts | `READ + STATUS + MEDICAL REPORT PRODUCER + BACKEND FCM IMPLEMENTED` | Generic persisted create-if-absent, Medical Report lifecycle integration, and best-effort MEDIUM/HIGH FCM delivery are implemented; LOW remains in-app only. Future source triggers, Health Summary cache synchronization, and Flutter notification UI remain. |
+| Notification Registration | `IMPLEMENTED` | Authenticated PUT/DELETE manages a bounded embedded list in `users/{uid}`; definitive FCM `UNREGISTERED` triggers conditional cleanup. Ambiguous failures retain registrations; no new collection. |
 | Devices | `READ API IMPLEMENTED`; registration/unlink incomplete | RepoCare Band over Flutter BLE is the primary prototype boundary. |
 | Sensor Readings | `READ API IMPLEMENTED`; submission/normalization/daily processing incomplete | Backend owns quality and processed downstream data. |
 | Hardware gateway ingestion | `FUTURE / OPTIONAL` | Contract retained as an alternative; it is not the primary prototype path. |
 | AI Chat / RAG | `ACTIVE FEATURE BRANCH / NOT ON MAIN` | Provider, retrieval, and session work is AI-team owned. Comparator propagation is a known coordination item. |
 | Meal Analysis | `PROVISIONAL / NOT YET IMPLEMENTED` | Backend boundary is defined; provider/model/workflow details remain AI-team pending. |
-| Trends | `CONTRACTED / NOT YET IMPLEMENTED` | Deterministic, non-AI, read-only computed feature; no Trends collection. |
+| Trends | `BIOMARKER V1 IMPLEMENTED / CLOSED` | Deterministic, non-AI, read-only backend aggregation; SENSOR output remains empty until its source producer exists, and `healthScoreTrend` remains null until Health Summary score history exists. No Trends collection. |
 
 ## Medical Reports v1 acceptance
 
@@ -63,8 +63,7 @@ Medical Reports v1 is closed. Preserve:
 - Coordinate AI personal-context propagation of Medical Report and Health Summary `valueComparator`.
 - Coordinate removal of Report Insight `riskLevel` across backend, Flutter, Firestore compatibility, and AI consumers.
 - Enforce Report Insight eligibility for `COMPLETED` reports and restrict `abnormalFindings` to accepted `LOW`/`HIGH` Medical Report flags; the current read service maps stored data without these checks.
-- Implement best-effort MEDIUM/HIGH FCM delivery and invalid-token cleanup on top of the completed Health Alert read/status and Medical Report producer core.
-- Wire the implemented conditional invalid-token cleanup to definitive FCM invalid/unregistered responses during Phase 1C-B.
+- Integrate the Flutter notification client, permission handling, and navigation before claiming end-to-end device notification UX.
 - Implement Sensor Reading submission/validation/normalization and processed daily points.
 - Implement bounded Health Score daily history inside the existing Health Summary model/document.
 

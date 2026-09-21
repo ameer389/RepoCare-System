@@ -17,11 +17,15 @@ import java.util.HexFormat;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 @Service
 public class HealthAlertService {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(HealthAlertService.class);
 
     private static final Set<String> STATUSES = Set.of("UNREAD", "READ", "DISMISSED");
     private static final Set<String> SEVERITIES = Set.of("LOW", "MEDIUM", "HIGH");
@@ -40,23 +44,27 @@ public class HealthAlertService {
 
     private final HealthAlertReadRepository healthAlertReadRepository;
     private final HealthAlertWriteRepository healthAlertWriteRepository;
+    private final HealthAlertNotificationDeliveryService notificationDeliveryService;
     private final Clock clock;
 
     @Autowired
     public HealthAlertService(
             HealthAlertReadRepository healthAlertReadRepository,
-            HealthAlertWriteRepository healthAlertWriteRepository
+            HealthAlertWriteRepository healthAlertWriteRepository,
+            HealthAlertNotificationDeliveryService notificationDeliveryService
     ) {
-        this(healthAlertReadRepository, healthAlertWriteRepository, Clock.systemUTC());
+        this(healthAlertReadRepository, healthAlertWriteRepository, notificationDeliveryService, Clock.systemUTC());
     }
 
     HealthAlertService(
             HealthAlertReadRepository healthAlertReadRepository,
             HealthAlertWriteRepository healthAlertWriteRepository,
+            HealthAlertNotificationDeliveryService notificationDeliveryService,
             Clock clock
     ) {
         this.healthAlertReadRepository = healthAlertReadRepository;
         this.healthAlertWriteRepository = healthAlertWriteRepository;
+        this.notificationDeliveryService = notificationDeliveryService;
         this.clock = clock;
     }
 
@@ -117,7 +125,7 @@ public class HealthAlertService {
         validateCreationRequest(request);
         Instant now = clock.instant();
         String alertId = deterministicAlertId(request);
-        return healthAlertWriteRepository.createIfAbsent(new HealthAlertDocument(
+        HealthAlertDocument alert = new HealthAlertDocument(
                 alertId,
                 request.uid(),
                 alertId,
@@ -131,7 +139,17 @@ public class HealthAlertService {
                 now,
                 null,
                 null,
-                now));
+                now);
+        boolean created = healthAlertWriteRepository.createIfAbsent(alert);
+        if (created && ("MEDIUM".equals(alert.severity()) || "HIGH".equals(alert.severity()))) {
+            try {
+                notificationDeliveryService.deliver(alert);
+            } catch (RuntimeException exception) {
+                // The persisted alert remains authoritative even if delivery fails unexpectedly.
+                LOGGER.warn("Health Alert push delivery failed for alert {}.", alert.alertId());
+            }
+        }
+        return created;
     }
 
     public void deleteBySourceExceptReasonCodes(

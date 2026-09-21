@@ -8,6 +8,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.doThrow;
 
 import com.repocare.backend.common.exception.InvalidFilterException;
 import com.repocare.backend.common.exception.ResourceNotFoundException;
@@ -32,9 +33,12 @@ class HealthAlertServiceTests {
 
     private final HealthAlertReadRepository readRepository = mock(HealthAlertReadRepository.class);
     private final HealthAlertWriteRepository writeRepository = mock(HealthAlertWriteRepository.class);
+    private final HealthAlertNotificationDeliveryService deliveryService =
+            mock(HealthAlertNotificationDeliveryService.class);
     private final HealthAlertService service = new HealthAlertService(
             readRepository,
             writeRepository,
+            deliveryService,
             Clock.fixed(NOW, ZoneOffset.UTC));
 
     @Test
@@ -285,6 +289,58 @@ class HealthAlertServiceTests {
         verify(writeRepository, times(2)).createIfAbsent(captor.capture());
         assertThat(captor.getAllValues().get(0).alertId())
                 .isEqualTo(captor.getAllValues().get(1).alertId());
+        verify(deliveryService, times(1)).deliver(org.mockito.ArgumentMatchers.any());
+    }
+
+    @Test
+    void newlyCreatedLowDoesNotAttemptPush() {
+        when(writeRepository.createIfAbsent(org.mockito.ArgumentMatchers.any())).thenReturn(true);
+        HealthAlertCreationRequest request = new HealthAlertCreationRequest(
+                "uid-123", "REPORT_UNSUPPORTED", "Title", "Message", "LOW", "MEDICAL_REPORT", "rep-1");
+
+        assertThat(service.createIfAbsent(request)).isTrue();
+
+        verifyNoInteractions(deliveryService);
+    }
+
+    @Test
+    void newlyCreatedMediumAndHighEachAttemptPushOnce() {
+        when(writeRepository.createIfAbsent(org.mockito.ArgumentMatchers.any())).thenReturn(true);
+        HealthAlertCreationRequest medium = creationRequest(
+                "uid-123", "ABNORMAL_BIOMARKER", "MEDICAL_REPORT", "rep-1");
+        HealthAlertCreationRequest high = new HealthAlertCreationRequest(
+                "uid-123", "ABNORMAL_BIOMARKER", "Title", "Message", "HIGH", "MEDICAL_REPORT", "rep-2");
+
+        assertThat(service.createIfAbsent(medium)).isTrue();
+        assertThat(service.createIfAbsent(high)).isTrue();
+
+        ArgumentCaptor<HealthAlertDocument> captor = ArgumentCaptor.forClass(HealthAlertDocument.class);
+        verify(deliveryService, times(2)).deliver(captor.capture());
+        assertThat(captor.getAllValues()).extracting(HealthAlertDocument::severity)
+                .containsExactly("MEDIUM", "HIGH");
+    }
+
+    @Test
+    void deduplicatedHighDoesNotDeliver() {
+        when(writeRepository.createIfAbsent(org.mockito.ArgumentMatchers.any())).thenReturn(false);
+        HealthAlertCreationRequest high = new HealthAlertCreationRequest(
+                "uid-123", "ABNORMAL_BIOMARKER", "Title", "Message", "HIGH", "MEDICAL_REPORT", "rep-2");
+
+        assertThat(service.createIfAbsent(high)).isFalse();
+
+        verifyNoInteractions(deliveryService);
+    }
+
+    @Test
+    void deliveryExceptionCannotUndoSuccessfulPersistence() {
+        when(writeRepository.createIfAbsent(org.mockito.ArgumentMatchers.any())).thenReturn(true);
+        doThrow(new IllegalStateException("provider failure"))
+                .when(deliveryService).deliver(org.mockito.ArgumentMatchers.any());
+
+        assertThat(service.createIfAbsent(creationRequest(
+                "uid-123", "ABNORMAL_BIOMARKER", "MEDICAL_REPORT", "rep-1"))).isTrue();
+
+        verify(writeRepository).createIfAbsent(org.mockito.ArgumentMatchers.any());
     }
 
     @Test

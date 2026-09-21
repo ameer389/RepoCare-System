@@ -2,9 +2,9 @@
 
 ## Implementation status
 
-Registration PUT/DELETE endpoints and embedded persistence: `IMPLEMENTED` on `main`. FCM sending and invalid-token cleanup invocation: `CONTRACTED / TO IMPLEMENT`.
+Registration PUT/DELETE endpoints, embedded persistence, MEDIUM/HIGH best-effort backend FCM sending, and conditional `UNREGISTERED` cleanup: `IMPLEMENTED` on `main`. Flutter notification-client integration remains future work.
 
-This contract defines the authenticated backend boundary used by Flutter to register an installation for future Health Alert FCM delivery. Registration does not send push notifications.
+This contract defines the authenticated backend boundary used by Flutter to register an installation for Health Alert FCM delivery. Registration itself does not send push notifications.
 
 ## Ownership and storage
 
@@ -74,7 +74,7 @@ Success: `200 OK` using the standard RepoCare `ApiResponse` with `data: null`.
 
 ## Invalid or stale registrations
 
-The repository supports conditional cleanup matching the installation and failed stored token. Invoking it after an FCM invalid/unregistered response belongs to the later sending phase, so a stale send result cannot delete a newer refreshed token. V1 does not define speculative retry queues, delivery receipts, or complex delivery tracking.
+The backend invokes conditional cleanup only after FCM definitively returns `UNREGISTERED`, matching the installation and failed stored token so a stale send result cannot delete a newer refreshed token. Ambiguous failures, including `INVALID_ARGUMENT`, do not remove registrations. V1 does not define speculative retry queues, delivery receipts, or complex delivery tracking.
 
 ## Security and privacy
 

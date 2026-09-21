@@ -5,10 +5,10 @@
 - `GET /api/v1/alerts`: `IMPLEMENTED`, including required `reasonCode`, approved source filters, legacy-record exclusion, default dismissed hiding, and newest-first ordering.
 - `PATCH /api/v1/alerts/{alertId}/status`: `IMPLEMENTED`, including UID ownership, terminal dismissal, idempotency, and lifecycle timestamps.
 - Generic persisted creation/deduplication and Medical Report generation/lifecycle reconciliation: `IMPLEMENTED`.
-- Notification registration API/persistence: `IMPLEMENTED`. MEDIUM/HIGH FCM delivery and invalid-token cleanup invocation: `CONTRACTED / TO IMPLEMENT`.
+- Notification registration API/persistence and MEDIUM/HIGH best-effort backend FCM delivery: `IMPLEMENTED`. Conditional invalid-token cleanup is implemented only for definitive FCM `UNREGISTERED` responses. Flutter notification-client integration remains future work.
 - Profile, Device, Sensor Reading, and Meal Analysis triggers: `FUTURE SOURCE INTEGRATIONS` owned by those features.
 
-The implemented read/status, Medical Report producer, and notification-registration flows do not make future source integrations or push behavior live.
+Backend MEDIUM/HIGH push delivery is implemented, but Flutter notification-client/device UX and future Profile, Device, Sensor Reading, and Meal Analysis alert source integrations are not yet live.
 
 ## Overview and ownership
 
@@ -88,6 +88,8 @@ MEAL_HIGH_RISK
 | `HIGH` | Persisted in-app alert plus best-effort FCM push. |
 
 Push delivery is secondary to persistence. A failed FCM send must not roll back, delete, or invalidate the persisted alert. No notification queue, delivery-tracking subsystem, quiet-hours system, or weekly scheduler is required in v1.
+
+Push is attempted only after a newly persisted MEDIUM/HIGH alert. A deduplicated alert does not send again. Each current installation is attempted independently. Only FCM `UNREGISTERED` triggers conditional registration cleanup against the failed stored token; ambiguous or transient failures retain the registration.
 
 ### Push privacy
 
