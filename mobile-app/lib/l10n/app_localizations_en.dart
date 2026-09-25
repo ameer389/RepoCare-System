@@ -795,6 +795,28 @@ class AppLocalizationsEn extends AppLocalizations {
   String get askRepoCareAi => 'Ask RepoCare AI';
 
   @override
+  String get biomarkerDetails => 'Biomarker details';
+
+  @override
+  String get biomarkerNotFound => 'Biomarker not found';
+
+  @override
+  String get reference => 'Reference';
+
+  @override
+  String get lastTest => 'Last test';
+
+  @override
+  String get whyThisMatters => 'Why this matters';
+
+  @override
+  String get askAboutThis => 'Ask about this';
+
+  @override
+  String get noAdditionalBiomarkerInfo =>
+      'No additional information is available for this biomarker right now.';
+
+  @override
   String get unsupportedReportDescription =>
       'This report does not contain a currently supported laboratory panel.';
 

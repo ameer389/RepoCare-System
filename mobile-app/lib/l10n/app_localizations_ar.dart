@@ -789,6 +789,28 @@ class AppLocalizationsAr extends AppLocalizations {
   String get askRepoCareAi => 'اسأل RepoCare AI';
 
   @override
+  String get biomarkerDetails => 'تفاصيل المؤشر الحيوي';
+
+  @override
+  String get biomarkerNotFound => 'لم يتم العثور على المؤشر الحيوي';
+
+  @override
+  String get reference => 'النطاق المرجعي';
+
+  @override
+  String get lastTest => 'آخر فحص';
+
+  @override
+  String get whyThisMatters => 'لماذا هذا مهم';
+
+  @override
+  String get askAboutThis => 'اسأل عن هذا';
+
+  @override
+  String get noAdditionalBiomarkerInfo =>
+      'لا توجد معلومات إضافية متوفرة لهذا المؤشر حاليًا.';
+
+  @override
   String get unsupportedReportDescription =>
       'لا يحتوي هذا التقرير على لوحة مختبرية مدعومة حاليًا.';
 

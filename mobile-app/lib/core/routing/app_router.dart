@@ -26,11 +26,15 @@ abstract final class AppRoutes {
   static const reports = '/reports';
   static const reportsUpload = '/reports/upload';
   static const reportDetailsPath = '/reports/:reportId';
+  static const reportBiomarkerDetailsPath =
+      '/reports/:reportId/biomarkers/:biomarkerCode';
   static const reportFilePath = '/reports/:reportId/file';
   static const profile = '/profile';
   static const profileEdit = '/profile/edit';
 
   static String reportDetails(String reportId) => '/reports/$reportId';
+  static String reportBiomarkerDetails(String reportId, String biomarkerCode) =>
+      '/reports/$reportId/biomarkers/${Uri.encodeComponent(biomarkerCode)}';
   static String reportFile(String reportId) => '/reports/$reportId/file';
 }
 
@@ -66,6 +70,13 @@ final GoRouter appRouter = GoRouter(
       path: AppRoutes.reportFilePath,
       builder: (_, state) => ReportFileViewerPage(
         reportId: state.pathParameters['reportId'] ?? '',
+      ),
+    ),
+    GoRoute(
+      path: AppRoutes.reportBiomarkerDetailsPath,
+      builder: (_, state) => BiomarkerDetailsPage(
+        reportId: state.pathParameters['reportId'] ?? '',
+        biomarkerCode: state.pathParameters['biomarkerCode'] ?? '',
       ),
     ),
     GoRoute(

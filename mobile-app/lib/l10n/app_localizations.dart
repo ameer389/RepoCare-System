@@ -1598,6 +1598,48 @@ abstract class AppLocalizations {
   /// **'Ask RepoCare AI'**
   String get askRepoCareAi;
 
+  /// No description provided for @biomarkerDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Biomarker details'**
+  String get biomarkerDetails;
+
+  /// No description provided for @biomarkerNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Biomarker not found'**
+  String get biomarkerNotFound;
+
+  /// No description provided for @reference.
+  ///
+  /// In en, this message translates to:
+  /// **'Reference'**
+  String get reference;
+
+  /// No description provided for @lastTest.
+  ///
+  /// In en, this message translates to:
+  /// **'Last test'**
+  String get lastTest;
+
+  /// No description provided for @whyThisMatters.
+  ///
+  /// In en, this message translates to:
+  /// **'Why this matters'**
+  String get whyThisMatters;
+
+  /// No description provided for @askAboutThis.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask about this'**
+  String get askAboutThis;
+
+  /// No description provided for @noAdditionalBiomarkerInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'No additional information is available for this biomarker right now.'**
+  String get noAdditionalBiomarkerInfo;
+
   /// No description provided for @unsupportedReportDescription.
   ///
   /// In en, this message translates to:

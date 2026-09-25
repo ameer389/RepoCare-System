@@ -49,6 +49,46 @@ void main() {
     expect(find.text('Report results'), findsOneWidget);
   });
 
+  testWidgets('tapping displayed biomarker opens Biomarker Details route', (
+    tester,
+  ) async {
+    final repository = _WidgetReportsRepository(report: _completedReport());
+    final router = GoRouter(
+      initialLocation: AppRoutes.reportDetails('rep-1'),
+      routes: [
+        GoRoute(
+          path: AppRoutes.reportDetailsPath,
+          builder: (_, state) => ReportDetailsPage(
+            reportId: state.pathParameters['reportId'] ?? '',
+          ),
+        ),
+        GoRoute(
+          path: AppRoutes.reportBiomarkerDetailsPath,
+          builder: (_, state) => BiomarkerDetailsPage(
+            reportId: state.pathParameters['reportId'] ?? '',
+            biomarkerCode: state.pathParameters['biomarkerCode'] ?? '',
+          ),
+        ),
+      ],
+    );
+
+    await tester.pumpWidget(_app(repository: repository, router: router));
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('biomarker-card-HGB')),
+      300,
+    );
+    await tester.drag(find.byType(ListView), const Offset(0, -260));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('biomarker-card-HGB')));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(BiomarkerDetailsPage), findsOneWidget);
+    expect(repository.lastReportId, 'rep-1');
+    expect(find.text('Hemoglobin'), findsOneWidget);
+  });
+
   testWidgets('completed report displays metadata biomarkers and insight', (
     tester,
   ) async {
@@ -117,6 +157,224 @@ void main() {
     await tester.scrollUntilVisible(find.text('Backend summary.'), 260);
     expect(find.text('Backend summary.'), findsOneWidget);
     expect(find.text('Recommended follow-up'), findsOneWidget);
+  });
+
+  testWidgets(
+    'Biomarker Details displays header value panel and backend flag',
+    (tester) async {
+      await _pumpBiomarkerDetails(
+        tester,
+        report: _completedReport(),
+        insightResult: _insight(),
+      );
+
+      expect(
+        find.byKey(const ValueKey('biomarker-details-title')),
+        findsOneWidget,
+      );
+      expect(find.text('Hemoglobin'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('biomarker-details-value')),
+        findsOneWidget,
+      );
+      expect(find.text('14.2'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('biomarker-details-unit')),
+        findsOneWidget,
+      );
+      expect(find.text('g/dL'), findsWidgets);
+      expect(find.text('Complete Blood Count'), findsWidgets);
+      expect(
+        find.byKey(const ValueKey('biomarker-details-flag')),
+        findsOneWidget,
+      );
+    },
+  );
+
+  testWidgets('Biomarker Details comparator formatting remains correct', (
+    tester,
+  ) async {
+    final cases = [
+      ('EQ', 'EQ', 60.0, '60'),
+      ('LT', 'LT', 5.0, '<5'),
+      ('LTE', 'LTE', 5.0, '≤5'),
+      ('GT', 'GT', 60.0, '> 60'),
+      ('GTE', 'GTE', 60.0, '≥60'),
+    ];
+
+    for (final item in cases) {
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump();
+      await _pumpBiomarkerDetails(
+        tester,
+        biomarkerCode: item.$1,
+        report: _completedReport(
+          reportId: 'rep-${item.$1}',
+          biomarkers: [
+            _biomarker(
+              code: item.$1,
+              displayName: item.$1,
+              value: item.$3,
+              comparator: item.$2,
+            ),
+          ],
+        ),
+      );
+
+      final value = tester.widget<Text>(
+        find.byKey(const ValueKey('biomarker-details-value')),
+      );
+      expect(value.data, item.$4);
+    }
+  });
+
+  testWidgets(
+    'Biomarker Details renders large range indicator for exact range',
+    (tester) async {
+      await _pumpBiomarkerDetails(tester, report: _completedReport());
+
+      expect(
+        find.byKey(const ValueKey('biomarker-detail-range-indicator')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('biomarker-current-value-bubble')),
+        findsOneWidget,
+      );
+      expect(find.text('Low'), findsOneWidget);
+      expect(find.text('Normal'), findsWidgets);
+      expect(find.text('High'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'Biomarker Details keeps value without reference and omits range marker',
+    (tester) async {
+      await _pumpBiomarkerDetails(
+        tester,
+        biomarkerCode: 'MCH',
+        report: _completedReport(
+          biomarkers: [
+            _biomarker(
+              code: 'MCH',
+              displayName: 'Mean Corpuscular Hemoglobin',
+              value: 30,
+              unit: 'pg',
+              referenceMin: null,
+              referenceMax: null,
+              referenceRule: 'NONE',
+              flag: null,
+            ),
+          ],
+        ),
+      );
+
+      expect(find.text('Mean Corpuscular Hemoglobin'), findsOneWidget);
+      expect(find.text('30'), findsOneWidget);
+      expect(find.text('pg'), findsOneWidget);
+      expect(find.text('Reference not available'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('biomarker-detail-range-indicator')),
+        findsNothing,
+      );
+    },
+  );
+
+  testWidgets(
+    'Biomarker Details shows matching abnormal finding message only',
+    (tester) async {
+      await _pumpBiomarkerDetails(
+        tester,
+        report: _completedReport(),
+        insightResult: _insight(
+          findings: [
+            {
+              'biomarkerCode': 'HGB',
+              'displayName': 'Hemoglobin',
+              'flag': 'HIGH',
+              'message': 'Backend biomarker-specific message.',
+            },
+          ],
+        ),
+      );
+
+      expect(find.text('Backend biomarker-specific message.'), findsOneWidget);
+      expect(find.text('Backend summary.'), findsNothing);
+    },
+  );
+
+  testWidgets('Biomarker Details shows unavailable why message without match', (
+    tester,
+  ) async {
+    await _pumpBiomarkerDetails(
+      tester,
+      report: _completedReport(),
+      insightResult: _insight(),
+    );
+
+    expect(
+      find.text(
+        'No additional information is available for this biomarker right now.',
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('Biomarker Details renders normally when insight unavailable', (
+    tester,
+  ) async {
+    await _pumpBiomarkerDetails(
+      tester,
+      report: _completedReport(),
+      insightResult: const ReportInsightUnavailableException(),
+    );
+
+    expect(find.text('Hemoglobin'), findsOneWidget);
+    expect(find.text('14.2'), findsOneWidget);
+    expect(
+      find.text(
+        'No additional information is available for this biomarker right now.',
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets(
+    'Biomarker Details Last Test remains unavailable without history',
+    (tester) async {
+      await _pumpBiomarkerDetails(tester, report: _completedReport());
+
+      expect(find.text('LAST TEST'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('biomarker-last-test-value')),
+        findsOneWidget,
+      );
+      expect(find.text('Not available'), findsWidgets);
+      expect(find.textContaining('%'), findsNothing);
+    },
+  );
+
+  testWidgets('Ask about this shows Coming soon', (tester) async {
+    await _pumpBiomarkerDetails(tester, report: _completedReport());
+
+    final button = find.byKey(const ValueKey('ask-about-this-button'));
+    await tester.scrollUntilVisible(button, 300);
+    await tester.drag(find.byType(ListView), const Offset(0, -220));
+    await tester.pumpAndSettle();
+    await tester.tap(button);
+    await tester.pump();
+
+    expect(find.text('Coming soon'), findsOneWidget);
+  });
+
+  testWidgets('unknown biomarker code shows clean error state', (tester) async {
+    await _pumpBiomarkerDetails(
+      tester,
+      biomarkerCode: 'UNKNOWN',
+      report: _completedReport(),
+    );
+
+    expect(find.text('Biomarker not found'), findsOneWidget);
   });
 
   testWidgets('comparator formatting renders bounded values', (tester) async {
@@ -641,6 +899,30 @@ Future<void> _pumpDetails(
   await tester.pumpAndSettle();
 }
 
+Future<void> _pumpBiomarkerDetails(
+  WidgetTester tester, {
+  required GetMedicalReportResponse report,
+  String biomarkerCode = 'HGB',
+  Object? insightResult,
+  ReportsRepository? repository,
+}) async {
+  await tester.pumpWidget(
+    _app(
+      repository:
+          repository ??
+          _WidgetReportsRepository(
+            report: report,
+            insightResult: insightResult,
+          ),
+      child: BiomarkerDetailsPage(
+        reportId: report.reportId,
+        biomarkerCode: biomarkerCode,
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
 Widget _app({
   required ReportsRepository repository,
   GoRouter? router,
@@ -687,13 +969,14 @@ class _NoopPollingHandle implements ReportPollingHandle {
 }
 
 GetMedicalReportResponse _completedReport({
+  String reportId = 'rep-1',
   String status = 'COMPLETED',
   String reportType = 'CBC',
   List<String> detectedReportTypes = const ['CBC'],
   List<Map<String, dynamic>>? biomarkers,
 }) {
   return GetMedicalReportResponse.fromJson({
-    'reportId': 'rep-1',
+    'reportId': reportId,
     'reportName': 'Annual Lab Report',
     'reportType': reportType,
     'detectedReportTypes': detectedReportTypes,
