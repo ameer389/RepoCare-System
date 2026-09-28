@@ -120,7 +120,8 @@ Do not create a fake `TrendSummary` for an empty response.
 - Medical values are eligible only when `valueComparator = EQ`; never flatten bounded values.
 - Preserve Medical Report flags; Trends does not reclassify them.
 - `INVALID` sensor readings are not eligible evidence.
-- Health Score history is one point per Asia/Riyadh day, with same-day recalculation updating that point.
+- Health Score history is one point per Asia/Riyadh day, with same-day recalculation replacing that point.
+- Health Score points are usable together only when they share the same `scoreVersion`; points from different score versions are never compared.
 - Fewer than two usable Health Score history points means `healthScoreTrend = null`.
 
 Detailed same-day biomarker and direction rules are defined in `shared/domain/trends.md`.

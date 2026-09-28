@@ -315,7 +315,7 @@ GET /api/v1/reports/{reportId}/insight
 
 ## Health Summary
 
-`READ ENDPOINT IMPLEMENTED`; aggregation and bounded score history remain incomplete.
+`READ ENDPOINT IMPLEMENTED`; full-rebuild generation, Health Score V1, Overall Status rules, comparator propagation, non-synthetic empty state, and versioned score history are specified in `shared/domain/health-summary.md` and remain implementation work.
 
 ```text
 GET /api/v1/health-summary

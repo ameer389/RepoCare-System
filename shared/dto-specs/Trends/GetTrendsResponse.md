@@ -12,7 +12,7 @@ Returned by `GET /api/v1/trends`.
 | --- | --- | --- | --- |
 | biomarkerTrends | List<TrendResponse> | No | Eligible Medical Report biomarker trends. |
 | sensorTrends | List<TrendResponse> | No | Eligible processed daily sensor trends. |
-| healthScoreTrend | TrendResponse | Yes | Health Score trend, or `null` when fewer than two usable daily history points exist. |
+| healthScoreTrend | TrendResponse | Yes | Health Score trend, or `null` when fewer than two usable daily history points of the current `scoreVersion` exist. |
 | generatedAt | Instant | No | Time the response was computed. |
 
 There is no top-level `trendInsights` or `trendSummaries` field. Each returned `TrendResponse` contains exactly one nested `summary`.

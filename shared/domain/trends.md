@@ -76,11 +76,12 @@ The exact daily aggregation/storage strategy remains Sensor Readings implementat
 
 Trends consumes Health Score history; it does not calculate the score.
 
+- Health Summary keeps a bounded history of approximately the latest 90 daily `{date, score, scoreVersion}` items in its existing model/document.
 - One historical score point exists per Asia/Riyadh calendar day.
-- Recalculation on the same day updates that day's point.
-- Health Summary may keep a bounded history of approximately the latest 90 daily points in its existing model/document.
+- Recalculation on the same day replaces that day's point; if the day's score becomes `null`, that day's point is removed. Unavailable scores are never stored as `0`.
+- Only points with the same `scoreVersion` are usable together. Points from different score versions are never compared; Trends uses the current score version's points only.
 - If fewer than two usable historical points exist, `healthScoreTrend` is `null`.
-- Do not invent history from the current snapshot.
+- Do not invent history from the current snapshot and do not backfill.
 
 ## Trend point
 

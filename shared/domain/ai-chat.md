@@ -402,6 +402,16 @@ Allowed:
 
 Health Summary is often the safest first context source for general dashboard questions.
 
+When consuming Health Summary, AI Chat must:
+
+- treat `healthScore` as an estimated informational score based only on the supported V1 factors (BMI, non-HDL cholesterol, glucose), not as overall clinical health;
+- not assume `healthScore == null` means `overallStatus == INCOMPLETE`; score and status are independent;
+- accept `activeAlerts = []` as a normal state;
+- preserve `valueComparator` on biomarker highlights and ground bounded values as bounded;
+- never calculate or recalculate the Health Score or Overall Status.
+
+AI Chat does not need the score formula, `scoreHistory`, or `scoreVersion`. See `shared/domain/health-summary.md`.
+
 ---
 
 # Relationship With Health Alerts

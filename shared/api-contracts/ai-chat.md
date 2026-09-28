@@ -482,7 +482,7 @@ Response:
     "assistantMessage": {
       "messageId": "msg_011",
       "role": "ASSISTANT",
-      "content": "Your health score may have changed because the latest available data includes new alerts or updated readings. The score is informational and should not be treated as a diagnosis.",
+      "content": "Your estimated health score is based only on your weight, cholesterol, and glucose information. It may have changed because one of those values was updated in your profile or a newer medical report. The score is informational and should not be treated as a diagnosis.",
       "contextReferences": [
         {
           "contextType": "HEALTH_SUMMARY",

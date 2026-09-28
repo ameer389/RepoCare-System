@@ -1,6 +1,6 @@
 # RepoCare Current Project State
 
-Last updated: 2026-09-20
+Last updated: 2026-09-29
 
 This is a status dashboard, not a contract. `shared/` remains the cross-team source of truth.
 
@@ -23,7 +23,7 @@ This is a status dashboard, not a contract. `shared/` remains the cross-team sou
 | Profile | `IMPLEMENTED` | `GET` and `PUT /api/v1/profile`; `/profile/summary` is future/not implemented. |
 | Medical Reports | `IMPLEMENTED / LOCKED` | PDF/image upload, PDFBox native extraction first, Google Document AI fallback, accepted panels/lifecycle/comparator semantics. |
 | Report Insights | `READ API IMPLEMENTED`; generation incomplete | Existing read shape is retained; target removal of `riskLevel` needs coordinated code migration. |
-| Health Summary | `READ API IMPLEMENTED`; aggregation/history incomplete | Public dashboard response exists. Comparator propagation and bounded daily score history remain implementation work. |
+| Health Summary | `READ API IMPLEMENTED`; V1 design specified, generation not implemented | Public dashboard response exists. Health Score V1, Overall Status rules, full rebuild, empty state, and versioned score history are specified in `shared/domain/health-summary.md`. Implementation starts after the AI branch is integrated into `main`. |
 | Health Alerts | `READ + STATUS + MEDICAL REPORT PRODUCER + BACKEND FCM IMPLEMENTED` | Generic persisted create-if-absent, Medical Report lifecycle integration, and best-effort MEDIUM/HIGH FCM delivery are implemented; LOW remains in-app only. Future source triggers, Health Summary cache synchronization, and Flutter notification UI remain. |
 | Notification Registration | `IMPLEMENTED` | Authenticated PUT/DELETE manages a bounded embedded list in `users/{uid}`; definitive FCM `UNREGISTERED` triggers conditional cleanup. Ambiguous failures retain registrations; no new collection. |
 | Devices | `READ API IMPLEMENTED`; registration/unlink incomplete | RepoCare Band over Flutter BLE is the primary prototype boundary. |
@@ -58,18 +58,20 @@ Medical Reports v1 is closed. Preserve:
 ## Confirmed implementation backlog
 
 - Add `valueComparator` to backend Health Summary persistence/response mapping.
+- Remove the synthetic `alert_incomplete_profile` empty-state alert and return `lastUpdated = null` when no snapshot exists.
+- Implement `HealthSummaryGenerationService.rebuild(uid)` with Health Score V1, Overall Status rules, deterministic `latestSummary`, and downstream failure isolation.
+- Update Flutter Health Summary handling so `healthScore == null` is not treated as `INCOMPLETE` and `lastUpdated` stays nullable.
 - Preserve nullable Health Summary, Alert, Device, and Sensor fields in Flutter instead of flattening them to empty strings.
 - Update Flutter dashboard fixtures whose status, comparator, quality, or LocalDate examples drift from shared contracts.
-- Coordinate AI personal-context propagation of Medical Report and Health Summary `valueComparator`.
+- Coordinate AI personal-context propagation of Medical Report and Health Summary `valueComparator`, and ensure AI does not treat `healthScore == null` as `INCOMPLETE` (during AI branch integration).
 - Coordinate removal of Report Insight `riskLevel` across backend, Flutter, Firestore compatibility, and AI consumers.
 - Enforce Report Insight eligibility for `COMPLETED` reports and restrict `abnormalFindings` to accepted `LOW`/`HIGH` Medical Report flags; the current read service maps stored data without these checks.
 - Integrate the Flutter notification client, permission handling, and navigation before claiming end-to-end device notification UX.
 - Implement Sensor Reading submission/validation/normalization and processed daily points.
-- Implement bounded Health Score daily history inside the existing Health Summary model/document.
+- Implement bounded, versioned (`scoreVersion`) Health Score daily history inside the existing Health Summary model/document.
 
 ## Deferred implementation details
 
-- Health Score formula.
 - Sensor validation thresholds and daily aggregation method.
 - Trend tolerance registry or evidence research beyond the conservative fallback.
 - Profile completeness rule, Device lifecycle alert hooks, Sensor stale duration/trigger, and Meal Analysis alert trigger.
