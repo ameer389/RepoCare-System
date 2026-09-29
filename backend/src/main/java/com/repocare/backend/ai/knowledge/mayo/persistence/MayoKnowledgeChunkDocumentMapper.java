@@ -64,7 +64,7 @@ public final class MayoKnowledgeChunkDocumentMapper {
                 null);
     }
 
-    Map<String, Object> toFirestoreData(MayoKnowledgeChunkDocument document) {
+    public Map<String, Object> toFirestoreData(MayoKnowledgeChunkDocument document) {
         if (document == null) {
             throw new IllegalArgumentException("Mayo knowledge chunk document is required.");
         }
@@ -95,7 +95,7 @@ public final class MayoKnowledgeChunkDocumentMapper {
         return data;
     }
 
-    MayoKnowledgeChunkDocument fromSnapshot(DocumentSnapshot snapshot) {
+    public MayoKnowledgeChunkDocument fromSnapshot(DocumentSnapshot snapshot) {
         Map<String, Object> data = data(snapshot, "Mayo knowledge chunk document data is empty.");
         String chunkId = chunkId(snapshot, data);
         try {
