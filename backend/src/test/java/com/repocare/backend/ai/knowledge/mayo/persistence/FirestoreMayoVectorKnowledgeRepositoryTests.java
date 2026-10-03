@@ -38,6 +38,48 @@ import org.mockito.ArgumentCaptor;
 class FirestoreMayoVectorKnowledgeRepositoryTests {
 
     @Test
+    void defaultProductionConstructorTargetsLegacyCollection() {
+        Firestore defaultFirestore = mock(Firestore.class);
+        CollectionReference defaultCollection = mock(CollectionReference.class);
+        DocumentReference documentReference = mock(DocumentReference.class);
+        DocumentSnapshot missingSnapshot = mock(DocumentSnapshot.class);
+        when(defaultFirestore.collection("mayoKnowledgeChunks")).thenReturn(defaultCollection);
+        when(defaultCollection.document("missing")).thenReturn(documentReference);
+        when(documentReference.get()).thenReturn(ApiFutures.immediateFuture(missingSnapshot));
+
+        var defaultRepository = new FirestoreMayoVectorKnowledgeRepository(defaultFirestore);
+
+        assertThat(defaultRepository.findByChunkId("missing")).isEmpty();
+        verify(defaultFirestore).collection("mayoKnowledgeChunks");
+    }
+
+    @Test
+    void explicitVerifiedR2ConstructorTargetsOnlyR2Collection() {
+        Firestore r2Firestore = mock(Firestore.class);
+        CollectionReference r2Collection = mock(CollectionReference.class);
+        DocumentReference documentReference = mock(DocumentReference.class);
+        DocumentSnapshot missingSnapshot = mock(DocumentSnapshot.class);
+        when(r2Firestore.collection("mayoKnowledgeChunks_r2")).thenReturn(r2Collection);
+        when(r2Collection.document("missing")).thenReturn(documentReference);
+        when(documentReference.get()).thenReturn(ApiFutures.immediateFuture(missingSnapshot));
+
+        var r2Repository = new FirestoreMayoVectorKnowledgeRepository(
+                r2Firestore,
+                FirestoreMayoVectorKnowledgeRepository.CollectionIdentity.VERIFIED_R2);
+
+        assertThat(r2Repository.findByChunkId("missing")).isEmpty();
+        verify(r2Firestore).collection("mayoKnowledgeChunks_r2");
+        org.mockito.Mockito.verify(r2Firestore, org.mockito.Mockito.never()).collection("mayoKnowledgeChunks");
+    }
+
+    @Test
+    void explicitConstructorRejectsMissingCollectionIdentity() {
+        assertThatThrownBy(() -> new FirestoreMayoVectorKnowledgeRepository(firestore, null))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("collection identity");
+    }
+
+    @Test
     void identityScanProjectsOnlyMetadataAndPreservesMalformedValuesForPreflight() {
         var query = mock(com.google.cloud.firestore.Query.class);
         var snapshot = mock(com.google.cloud.firestore.QuerySnapshot.class);

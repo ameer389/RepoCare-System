@@ -1,0 +1,119 @@
+[
+  {
+    "testId": "GLBF",
+    "testName": "Glucose, Body Fluid",
+    "section": "CLINICAL_INFORMATION",
+    "chunkPart": 1,
+    "pageStart": 2486,
+    "pageEnd": 2487,
+    "text": "Clinical Information:\nBlood glucose is measured to assess the glycemic state of a patient. Body fluid glucose\nconcentrations that are lower than expected indicate increased cellularity and, therefore,\nglycolysis within the body fluid space. This serves as an indicator of infection or\npossibly malignancy. Body fluid glucose concentrations are expected to be lower than\nthat found in serum or plasma. Ideally, they are measured in the fasting state, whereby\nglucose is able to equilibrate into the space the body fluid is contained within.\nPleural fluid:\nLow pleural fluid glucose concentrations (<40-60 mg/dL) indicate a complicated\nparapneumonic or malignant effusion.(1) However, low glucose is not specific for\ninfection or malignancy and may be attributed to hemothorax, tuberculosis, or\nrheumatoid or lupus pleuritis, among other diseases. pH is the preferred test for making\nthis determination when available.\nPericardial fluid:\nPericardial fluid glucose levels have been investigated on a limited basis. In presumed\nnormal specimens collected during surgery, pericardial fluid-to-serum ratio for glucose\nwas 1.0 (95% CI, 0.8-1.2).(2)\nPeritoneal fluid:\nAscitic fluid glucose should be interpreted in conjunction with serum glucose\nmeasurement. In a cohort of noninfected patients with alcohol-related cirrhosis, the\nmean (SD) ascitic fluid-to-serum glucose ratio was 1.04 (0.25).(3) Ascitic fluid glucose\nmay be helpful in differentiating spontaneous bacterial peritonitis from secondary\nperitonitis caused by bowel perforation.(4) Secondary peritonitis is likely if 2 of the 3\nfollowing criteria are met:\n1. Total protein is greater than 1 g/dL\n2. Lactate dehydrogenase is greater than 225 IU/L (or greater than the upper limit of\nnormal for serum)\n3. Glucose is less than 50 mg/dL(4)\nAmniotic fluid:\nAmniotic fluid is produced by the amnion and placenta, representing a plasma\nultrafiltrate. Amniocentesis may be performed to assess fetal distress. Intraamniotic\ninfection or chorioamnionitis is an acute inflammation of the fetal membranes\ncommonly caused by bacterial infection prompting an inflammatory response leading to\nlabor and term or preterm birth.(5) Chorioamnionitis may be symptomatic (clinical) or\nasymptomatic (histological), occurring most often during prolonged labor or as a\nconsequence of membrane rupture as bacteria have greater opportunity to ascend the\nlower genital tract to colonize the uterus. Prompt diagnosis and treatment for clinical\nchorioamnionitis is critical to avoid maternal and fetal morbidity and mortality. Culture\nand gram stain are often used in the assessment of infection, however, gram stain lacks\nsensitivity and culture results are not returned in a timely enough manner to make\nclinical decisions. Low glucose concentrations have been associated with positive\nculture results and consequently poor outcomes.(6)\nSynovial fluid:\nSynovial fluid is present in joint cavities and serves a number of important roles in\nmaintaining joint health and mobility. Symptoms of joint problems include pain,\nswelling, stiffness, or decreased range of motion.\nRoutine analysis of synovial fluid includes Gram stain, culture, crystal analysis, and cell\ncount with white blood cells differential. In normal synovial fluid, glucose\nconcentrations are similar to those observed in fasting serum. Low synovial fluid\nglucose has been associated with septic arthritis or inflammation.(7)\nPancreatice Cyst:"
+  },
+  {
+    "testId": "GLBF",
+    "testName": "Glucose, Body Fluid",
+    "section": "CLINICAL_INFORMATION",
+    "chunkPart": 2,
+    "pageStart": 2487,
+    "pageEnd": 2488,
+    "text": "maintaining joint health and mobility. Symptoms of joint problems include pain,\nswelling, stiffness, or decreased range of motion.\nRoutine analysis of synovial fluid includes Gram stain, culture, crystal analysis, and cell\ncount with white blood cells differential. In normal synovial fluid, glucose\nconcentrations are similar to those observed in fasting serum. Low synovial fluid\nglucose has been associated with septic arthritis or inflammation.(7)\nPancreatice Cyst:\nPancreatic cyst fluid glucose may be useful for differentiating mucinous from non-\nmucinous cystic lesions."
+  },
+  {
+    "testId": "GLBF",
+    "testName": "Glucose, Body Fluid",
+    "section": "USEFUL_FOR",
+    "chunkPart": 1,
+    "pageStart": 2488,
+    "pageEnd": 2488,
+    "text": "Useful For:\nAiding in the diagnosis of infection using body fluid specimens"
+  },
+  {
+    "testId": "GLBF",
+    "testName": "Glucose, Body Fluid",
+    "section": "INTERPRETATION",
+    "chunkPart": 1,
+    "pageStart": 2488,
+    "pageEnd": 2488,
+    "text": "Interpretation:\nBody fluid glucose concentrations may be decreased due to increased cellular metabolism and should be\ninterpreted in the context of blood glucose concentrations and in conjunction with other laboratory and\nclinical findings.(8, 9)\nPleural, peritoneal, and pericardial fluid and serum glucose concentrations are similar in the absence of\ninfection.(3)\nTransudative pleural fluid glucose concentrations are similar to serum glucose concentrations, while\nexudates have glucose concentrations less than serum glucose. Glucose levels below 60 mg/dL are\ntypically associated with low fluid pH.(1,10)\nAmniotic fluid glucose levels below 16 mg/dL is suggestive of infection.(6)\nSynovial fluid glucose concentrations are similar to fasting blood glucose concentrations or\napproximately 50% of the nonfasting serum glucose concentration under normal conditions. Values\nbelow this can be seen with infection.(7)\nPancreatic cyst fluid glucose less than50 mg/dL is associated with mucinous cystic lesions.(13-15)"
+  },
+  {
+    "testId": "GLURA",
+    "testName": "Glucose, Random, Serum",
+    "section": "CLINICAL_INFORMATION",
+    "chunkPart": 1,
+    "pageStart": 2489,
+    "pageEnd": 2489,
+    "text": "Clinical Information:\nThe most common disease related to carbohydrate metabolism is diabetes mellitus, which\nis characterized by insufficient blood levels of active insulin. Symptoms include polyuria,\nabnormally elevated blood and urine glucose values, excessive thirst, constant hunger,\nsudden weight loss, and possibly elevated blood and urine ketones. Complications from\ndiabetes are the third leading cause of death in the United States. There are approximately\n16 million diabetics in the United States, and that number is growing. It is estimated that\nat least 5 million of these people have not been diagnosed. The prevalence in the\npopulation age 65 and older is 18.4%, representing 6.3 million cases. The cost of diabetes\nto the US economy exceeds $92 billion annually.\nOverproduction or excess administration of insulin causes a decrease in blood glucose to\nlevels below normal. In severe cases, the resulting extreme hypoglycemia is followed by\nmuscular spasm and loss of consciousness, known as insulin shock."
+  },
+  {
+    "testId": "GLURA",
+    "testName": "Glucose, Random, Serum",
+    "section": "USEFUL_FOR",
+    "chunkPart": 1,
+    "pageStart": 2490,
+    "pageEnd": 2490,
+    "text": "Useful For:\nDiagnosing and managing diabetes mellitus and other carbohydrate metabolism disorders including\ngestational diabetes, neonatal hypoglycemia, idiopathic hypoglycemia, and pancreatic islet cell\ncarcinoma"
+  },
+  {
+    "testId": "GLURA",
+    "testName": "Glucose, Random, Serum",
+    "section": "INTERPRETATION",
+    "chunkPart": 1,
+    "pageStart": 2490,
+    "pageEnd": 2490,
+    "text": "Interpretation:\nAny of the following results, confirmed on a subsequent day, can be considered diagnostic for diabetes:\n-Fasting plasma or serum glucose > or =126 mg/dL after an 8-hour fast\n-2-Hour plasma or serum glucose > or =200 mg/ dL during a 75-gram oral glucose tolerance test\n(OGTT)\n-Random glucose >200 mg/dL, plus typical symptoms\nPatients with \"impaired\" glucose regulation are those whose fasting serum or plasma glucose fall\nbetween 101 and 126 mg/dL, or whose 2-hour value on oral glucose tolerance test fall between 140 and\n199 mg/dL. These patients have a markedly increased risk of developing type 2 diabetes and should be\ncounseled for lifestyle changes and followed up with more testing. Indications for screening and testing\ninclude strong family history, marked obesity, history of babies over 9 pounds, and recurrent skin and\ngenitourinary infections.\nGlucose levels of 25 mg/dL or lower in infants younger than 1 week are considered to be potentially life\nthreatening, as are glucose levels of 40 mg/dL or lower in infants older than 1 week.\nGlucose levels of 400 mg/dL and higher are considered a critical value."
+  },
+  {
+    "testId": "GLUR1",
+    "testName": "Glucose, Random, Urine",
+    "section": "CLINICAL_INFORMATION",
+    "chunkPart": 1,
+    "pageStart": 2490,
+    "pageEnd": 2491,
+    "text": "Clinical Information:\nThe test is specific for glucose. No other substance excreted in urine is known to give a\npositive result, including other reducing substances (eg, galactose, fructose, and\nlactose). This test may be used to determine whether the reducing substance found in\nurine is glucose. Glucosuria occurs when the renal threshold for glucose is exceeded\n(typically >180 mg/dL); this is most commonly, although not exclusively, seen in\ndiabetes. However, if the urine glucose is high and the patient is not known to have\ndiabetes mellitus, more specific testing should be considered (fasting blood glucose\nand/or glycosylated hemoglobin)."
+  },
+  {
+    "testId": "GLUR1",
+    "testName": "Glucose, Random, Urine",
+    "section": "USEFUL_FOR",
+    "chunkPart": 1,
+    "pageStart": 2491,
+    "pageEnd": 2491,
+    "text": "Useful For:\nLimited usefulness for routine screening or management of diabetes mellitus"
+  },
+  {
+    "testId": "GLUR1",
+    "testName": "Glucose, Random, Urine",
+    "section": "INTERPRETATION",
+    "chunkPart": 1,
+    "pageStart": 2491,
+    "pageEnd": 2491,
+    "text": "Interpretation:\nSmall amounts of glucose are normally excreted by the kidney. These amounts are usually below the\nsensitivity of this test but, on occasion, may produce a color between negative and 100 mg/dL (trace),\nwhich is interpreted by the instrument as a positive. Results at the first positive level may be\nsignificantly abnormal if found consistently."
+  },
+  {
+    "testId": "GLSF",
+    "testName": "Glucose, Spinal Fluid",
+    "section": "CLINICAL_INFORMATION",
+    "chunkPart": 1,
+    "pageStart": 2491,
+    "pageEnd": 2491,
+    "text": "Clinical Information:\nCerebrospinal fluid (CSF) is secreted by the choroid plexuses, around the cerebral\nvessels, and along the walls of the ventricles of the brain, filling the ventricles and\ncisternae and bathing the spinal cord. CSF is reabsorbed into the blood through the\narachnoid villi. CSF turnover is rapid, exchanging about 4 times per day.\nCSF glucose levels may be decreased due to consumption by microorganisms, impaired\nglucose transport, or increased glycolysis. Elevated CSF glucose levels are consistent\nwith hyperglycemia."
+  },
+  {
+    "testId": "GLSF",
+    "testName": "Glucose, Spinal Fluid",
+    "section": "USEFUL_FOR",
+    "chunkPart": 1,
+    "pageStart": 2491,
+    "pageEnd": 2492,
+    "text": "Useful For:\nInvestigating possible central nervous system infection"
+  },
+  {
+    "testId": "GLSF",
+    "testName": "Glucose, Spinal Fluid",
+    "section": "INTERPRETATION",
+    "chunkPart": 1,
+    "pageStart": 2492,
+    "pageEnd": 2492,
+    "text": "Interpretation:\nCerebrospinal fluid (CSF) glucose levels may be decreased in any central nervous system infection,\nalthough levels are typically normal in viral meningitis, low in bacterial meningitis, and may be normal\nor low in fungal meningitis.\nCSF glucose levels are normally about 60% of blood glucose levels."
+  }
+]

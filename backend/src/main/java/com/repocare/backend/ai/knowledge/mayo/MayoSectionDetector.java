@@ -47,6 +47,11 @@ public class MayoSectionDetector {
 
         for (MayoTextLine line : testBlock.lines()) {
             String heading = sectionFor(line.text(), sourceDocument);
+            // PDF extraction can put the catalog and first heading on one physical line.
+            // Keep that line exactly once, with its original page, under the correct section.
+            if (heading == null && GENERAL_SECTION.equals(currentSection) && currentLines.size() <= 8) {
+                heading = sectionFor(line.text().replaceFirst("^\\d{2,8}\\s+", ""), sourceDocument);
+            }
             if (heading != null) {
                 flush(sections, currentSection, currentLines);
                 currentSection = heading;

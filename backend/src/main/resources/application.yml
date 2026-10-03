@@ -8,6 +8,11 @@ spring:
 server:
   port: ${PORT:8080}
 
+repocare:
+  ai:
+    intent-understanding:
+      enabled: ${REPOCARE_AI_INTENT_ENABLED:false}
+
 management:
   endpoints:
     web:

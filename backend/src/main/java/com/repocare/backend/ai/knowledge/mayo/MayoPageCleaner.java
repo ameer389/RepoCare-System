@@ -43,7 +43,13 @@ public class MayoPageCleaner {
     }
 
     private void removeMayoFooter(List<String> lines) {
-        removeEdgeLineIf(lines, false, this::isMayoFooter);
+        // Extraction can place the next catalog number below the footer. It is not
+        // necessarily the final nonblank line, even on a correctly ordered PDF page.
+        for (int i = lines.size() - 1; i >= 0; i--) {
+            if (!isMayoFooter(lines.get(i))) continue;
+            String retained = footerRemainder(lines.get(i));
+            if (retained.isBlank()) lines.remove(i); else lines.set(i, retained);
+        }
     }
 
     private void removeEdgeLineIf(List<String> lines, boolean first, java.util.function.Predicate<String> predicate) {
@@ -57,6 +63,42 @@ public class MayoPageCleaner {
                 lines.remove(i);
             }
             return;
+        }
+    }
+
+    /** Recover only an unambiguous uppercase ID/catalog interleaved with a known footer prefix.
+     * Date/time/phone/page digits are outside the recovery window. No page or test IDs are special-cased. */
+    static String footerRemainder(String line) {
+        var date = java.util.regex.Pattern.compile("^(.+?)\\s+\\d{1,2},\\s+\\d{4}\\b").matcher(line);
+        if (date.find()) {
+            String prefix = date.group(1).replaceAll("\\s", "");
+            if (prefix.length() <= 60) {
+                var recovered = new java.util.HashSet<String>();
+                for (var month : java.time.Month.values()) {
+                    String monthName = month.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.ENGLISH);
+                    recover(prefix, "Currentasof" + monthName, 0, 0, "", recovered);
+                }
+                if (recovered.size() == 1) {
+                    String suffix = line.replaceFirst("^.*mayocliniclabs\\.com\\s+Page\\s+\\d{1,5}", "").strip();
+                    return (recovered.iterator().next() + " " + suffix).strip();
+                }
+            }
+        }
+        // Ordinary inline footer: preserve source text on either side, never the footer itself.
+        var footer = java.util.regex.Pattern.compile("Current as of (?:January|February|March|April|May|June|July|August|September|October|November|December) \\d{1,2}, \\d{4}.*?mayocliniclabs\\.com\\s+Page\\s+\\d{1,5}").matcher(line);
+        return footer.find() ? (line.substring(0, footer.start()) + " " + line.substring(footer.end())).strip() : "";
+    }
+
+    private static void recover(String input, String footer, int i, int j, String extra, java.util.Set<String> found) {
+        if (extra.length() > 10 || found.size() > 1) return;
+        if (i == input.length()) {
+            if (j == footer.length() && (extra.isEmpty() || extra.matches("[A-Z0-9][A-Z0-9_/-]{1,9}"))) found.add(extra);
+            return;
+        }
+        char c = input.charAt(i);
+        if (j < footer.length() && c == footer.charAt(j)) recover(input, footer, i + 1, j + 1, extra, found);
+        if ((c >= 'A' && c <= 'Z') || Character.isDigit(c) || c == '_' || c == '/' || c == '-') {
+            recover(input, footer, i + 1, j, extra + c, found);
         }
     }
 

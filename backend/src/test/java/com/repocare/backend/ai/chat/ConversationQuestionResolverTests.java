@@ -58,6 +58,40 @@ class ConversationQuestionResolverTests {
     }
 
     @Test
+    void arabicPersonalFollowUpUsesOnlyAllowlistedPriorTopic() {
+        var result = resolver.resolve("طيب ونتيجتي؟", List.of(user("وش الهيموجلوبين؟")));
+        assertThat(result.requiresClarification()).isFalse();
+        assertThat(result.resolvedTopic()).isEqualTo("hemoglobin");
+        assertThat(result.retrievalQuestion()).isEqualTo("What is my hemoglobin value?");
+    }
+
+    @Test
+    void followUpPreservesExplicitCreatinineSpecimenIdentity() {
+        var result = resolver.resolve("Is mine high?", List.of(user("What is serum creatinine?")));
+        assertThat(result.resolvedTopic()).isEqualTo("serum creatinine");
+        assertThat(result.retrievalQuestion()).isEqualTo("Explain whether my serum creatinine result is high.");
+    }
+
+    @Test
+    void personalAstFollowUpUsesBackendResolvedTopic() {
+        var result = resolver.resolve("What does that mean?", List.of(user("My AST result was high.")));
+
+        assertThat(result.requiresClarification()).isFalse();
+        assertThat(result.resolvedTopic()).isEqualTo("AST");
+        assertThat(result.retrievalQuestion()).isEqualTo("Explain my AST result.");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"RDW-SD", "RDW\u2011SD", "RDW\u2013SD", "RDW_SD"})
+    void rdwSdFollowUpHandlesCanonicalPunctuationVariants(String rdwSd) {
+        var result = resolver.resolve("What does that mean?", List.of(user("Explain my " + rdwSd + ".")));
+
+        assertThat(result.requiresClarification()).isFalse();
+        assertThat(result.resolvedTopic()).isEqualTo("RDW-SD");
+        assertThat(result.retrievalQuestion()).isEqualTo("Explain my RDW-SD result.");
+    }
+
+    @Test
     void topicMatchingUsesWordBoundariesAndCanonicalCase() {
         assertThat(resolver.resolve("What does that mean?", List.of(user("salt"))).requiresClarification()).isTrue();
         assertThat(resolver.resolve("What does that mean?", List.of(user("hBa1C"))).resolvedTopic()).isEqualTo("HbA1c");

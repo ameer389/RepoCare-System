@@ -23,6 +23,7 @@ import java.util.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
@@ -148,11 +149,33 @@ class AiChatMessageServiceTests {
     }
 
     @Test
+    void hybridWithInsufficientMayoEvidencePreservesAuthorizedPersonalFactsWithoutInventingExplanation() {
+        when(retrieval.retrieve(any())).thenReturn(new RetrievalResult(RetrievalMode.HYBRID,
+                List.of(personal()), List.of()));
+        var response = send("What does my high ALT mean?", null, null);
+        assertThat(response.assistantMessage().content()).contains("User-provided profile age: 35.",
+                AiChatSafetyPolicy.REFERENCE_UNAVAILABLE);
+        assertThat(response.assistantMessage().contextReferences()).containsExactly(
+                new ContextReferenceResponse("PROFILE", "retrieved-profile", "Health profile"));
+        verifyNoInteractions(provider);
+    }
+
+    @Test
     void retrievalFailurePreventsProviderAndPersistence() {
         when(retrieval.retrieve(any())).thenThrow(new ResourceNotFoundException("Report not found."));
         assertThatThrownBy(() -> send("Explain", null, null)).isInstanceOf(ResourceNotFoundException.class);
         verifyNoInteractions(provider);
         verify(repository, never()).appendExchange(any(), any(), any(), any());
+    }
+
+    @Test
+    void semanticAmbiguityUsesExistingClarificationWithoutAnswerGeneration() {
+        when(retrieval.retrieve(any())).thenThrow(new IntentClarificationRequiredException());
+
+        var response = send("Explain this unclear laboratory result", null, null);
+
+        assertThat(response.assistantMessage().content()).isEqualTo(AiChatSafetyPolicy.CLARIFICATION);
+        verifyNoInteractions(provider);
     }
 
     @Test
@@ -365,7 +388,7 @@ class AiChatMessageServiceTests {
     void medicalReportSpecificBiomarkerUsesDeterministicFacts() {
         var report = new MedicalReportContext("rep_private", "SENTINEL_REPORT_NAME", "LAB", "COMPLETED",
                 java.time.LocalDate.of(2026, 8, 19), List.of(
-                new MedicalReportBiomarkerContext("TOTAL_BILIRUBIN", "Total Bilirubin", 0.9, "mg/dL", 0.2, 1.2, "NORMAL"),
+                new MedicalReportBiomarkerContext("TOTAL_BILIRUBIN", "Total Bilirubin", 0.9, "EQ", "mg/dL", 0.2, 1.2, "NORMAL"),
                 new MedicalReportBiomarkerContext("ALT", "ALT", null, "U/L", null, null, null),
                 new MedicalReportBiomarkerContext("AST", "AST", null, "U/L", null, null, null)));
         when(retrieval.retrieve(any())).thenReturn(new RetrievalResult(RetrievalMode.PERSONAL_ONLY,
@@ -380,6 +403,36 @@ class AiChatMessageServiceTests {
         verify(provider).generateText(anyString(), prompt.capture());
         assertThat(prompt.getValue()).contains("Total Bilirubin").doesNotContain("0.9", "0.2", "1.2", "NORMAL",
                 "rep_private", question, "SENTINEL_", "2026-08-19", "mg/dL");
+        verifyNoMoreInteractions(provider);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"MEDICAL_REPORT,GT", "HEALTH_SUMMARY,GT", "MEDICAL_REPORT,", "HEALTH_SUMMARY,"})
+    void comparatorGroundingStaysLocalForReportsAndSummary(String type, String comparator) {
+        Object payload = type.equals("MEDICAL_REPORT")
+                ? new MedicalReportContext("private-report", "PRIVATE_NAME", "KFT", "COMPLETED", null,
+                        List.of(new MedicalReportBiomarkerContext("CREATININE", "Creatinine", 60.0,
+                                comparator, "mL/min/1.73m\u00b2", 10.0, 90.0, "NORMAL")))
+                : new HealthSummaryContext(null, null, null, "private-report", null,
+                        List.of(new BiomarkerHighlightContext("CREATININE", "Creatinine", 60.0,
+                                comparator, "mL/min/1.73m\u00b2", "NORMAL", "private-report", null)),
+                        List.of(), List.of(), null, null);
+        when(retrieval.retrieve(any())).thenReturn(new RetrievalResult(RetrievalMode.HYBRID,
+                List.of(RetrievedPersonalContext.available(type, "private-context", "PRIVATE_LABEL", payload)),
+                List.of(chunk())));
+        var answer = send("Explain my creatinine.", type, "private-context").assistantMessage().content();
+        if (comparator == null) {
+            assertThat(answer).contains("a numeric value is stored", "exact or bounded result meaning is unavailable")
+                    .doesNotContain("60.0");
+        } else {
+            assertThat(answer).contains("RepoCare recorded Creatinine: > 60.0 mL/min/1.73m\u00b2.");
+        }
+        assertThat(answer).doesNotContain("RepoCare recorded Creatinine: 60.0");
+        var prompt = ArgumentCaptor.forClass(String.class);
+        verify(provider).generateText(anyString(), prompt.capture());
+        assertThat(prompt.getValue()).contains("creatinine", "Mayo reference text")
+                .doesNotContain("60.0", "10.0", "90.0", "mL/min", "NORMAL", "valueComparator",
+                        "private-report", "private-context", "PRIVATE_", "Explain my creatinine.");
         verifyNoMoreInteractions(provider);
     }
 
@@ -460,7 +513,7 @@ class AiChatMessageServiceTests {
     void liveOverclaimWordingInPersonalInputsNeverReachesProvider(String overclaim) {
         // These regressions belong at the data boundary, not in an ever-growing output regex.
         var report = new MedicalReportContext("private-report", overclaim, "LAB", "COMPLETED", null,
-                List.of(new MedicalReportBiomarkerContext("TOTAL_BILIRUBIN", "Total Bilirubin", 0.9, "mg/dL", 0.2, 1.2, "NORMAL")));
+                List.of(new MedicalReportBiomarkerContext("TOTAL_BILIRUBIN", "Total Bilirubin", 0.9, "EQ", "mg/dL", 0.2, 1.2, "NORMAL")));
         when(retrieval.retrieve(any())).thenReturn(new RetrievalResult(RetrievalMode.PERSONAL_ONLY,
                 List.of(RetrievedPersonalContext.available("MEDICAL_REPORT", "private-report", overclaim, report)), List.of()));
         when(history.load(principal, "session")).thenReturn(List.of(new ConversationHistoryMessage("ASSISTANT", overclaim)));

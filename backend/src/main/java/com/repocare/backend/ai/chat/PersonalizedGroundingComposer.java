@@ -55,7 +55,7 @@ public final class PersonalizedGroundingComposer {
                     var summary = require(context.payload(), HealthSummaryContext.class);
                     biomarkers = typed(summary.latestBiomarkers(), BiomarkerHighlightContext.class).stream()
                             .map(b -> new MedicalReportBiomarkerContext(b.code(), b.displayName(), b.value(),
-                                    b.unit(), null, null, b.flag())).toList();
+                                    b.valueComparator(), b.unit(), null, null, b.flag())).toList();
                     typed(summary.activeAlerts(), HealthAlertContext.class);
                     typed(summary.connectedDevices(), DeviceSummaryContext.class);
                     field(current, "Stored health summary score", summary.healthScore());
@@ -167,7 +167,23 @@ public final class PersonalizedGroundingComposer {
             facts.add("RepoCare recorded " + name + ": no stored value available.");
             return;
         }
-        result.add("RepoCare recorded " + name + ": " + b.value() + unit(b.unit()) + ".");
+        String operator = b.valueComparator() == null ? null : switch (b.valueComparator()) {
+            case "EQ" -> "";
+            case "LT" -> "< ";
+            case "LTE" -> "\u2264 ";
+            case "GT" -> "> ";
+            case "GTE" -> "\u2265 ";
+            default -> null;
+        };
+        if (operator == null) {
+            // Pre-integration DTOs cannot distinguish a threshold from an exact result.
+            // Keep the numeric fact in context, but withhold its ambiguous number from grounding.
+            result.add("RepoCare recorded " + name + ": a numeric value is stored, but its comparator is missing"
+                    + " or unsupported; exact or bounded result meaning is unavailable.");
+            field(result, "Stored result unit", b.unit());
+        } else {
+            result.add("RepoCare recorded " + name + ": " + operator + b.value() + unit(b.unit()) + ".");
+        }
         if (b.referenceMin() != null && b.referenceMax() != null) {
             result.add("The stored reference range in this report is " + b.referenceMin() + "–"
                     + b.referenceMax() + unit(b.unit()) + ".");

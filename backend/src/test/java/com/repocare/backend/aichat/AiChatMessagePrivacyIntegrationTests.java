@@ -11,6 +11,8 @@ import com.repocare.backend.ai.context.*;
 import com.repocare.backend.ai.embedding.*;
 import com.repocare.backend.ai.history.ConversationHistoryMessage;
 import com.repocare.backend.ai.history.ConversationHistoryService;
+import com.repocare.backend.ai.knowledge.mayo.MayoSourceDocument;
+import com.repocare.backend.ai.knowledge.mayo.persistence.MayoKnowledgeSearchResult;
 import com.repocare.backend.ai.knowledge.mayo.persistence.MayoVectorKnowledgeRepository;
 import com.repocare.backend.ai.retrieval.HybridRetrievalManager;
 import com.repocare.backend.ai.retrieval.RetrievalRequest;
@@ -28,10 +30,10 @@ import org.mockito.ArgumentCaptor;
 class AiChatMessagePrivacyIntegrationTests {
     @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
-            "Is mine high?|Explain whether my creatinine result is high.|true",
-            "What does that mean?|Explain my creatinine result.|true",
-            "Explain my glucose.|Explain my glucose.|true",
-            "What is cholesterol?|What is cholesterol?|true",
+            "Is mine high?|serum creatinine clinical interpretation|true",
+            "What does that mean?|serum creatinine laboratory test information|true",
+            "Explain my glucose.|glucose laboratory test information|true",
+            "What is cholesterol?|cholesterol definition|true",
             "What about mine?|What is my creatinine value?|false"})
     void exactEmbeddingInputContainsOnlyCurrentQuestionOrControlledCanonicalTemplate(
             String current, String query, boolean embeds) {
@@ -41,7 +43,7 @@ class AiChatMessagePrivacyIntegrationTests {
         var embedding = mock(EmbeddingProvider.class);
         var vectors = mock(MayoVectorKnowledgeRepository.class);
         var provider = mock(AiProvider.class);
-        String priorSentence = "My creatinine was 2.1 last Tuesday in report rep_secret_123.";
+        String priorSentence = "My serum creatinine was 2.1 last Tuesday in report rep_secret_123.";
         var historicalRefs = List.of(new ContextReferenceDocument("MEDICAL_REPORT", "rep_secret_123", "secret-reference-label"));
         var owned = new ChatSessionDocument("secret-doc", principal.uid(), "session", "Chat", Instant.EPOCH, Instant.EPOCH,
                 List.of(new ChatMessageDocument("old-user", "USER", priorSentence, historicalRefs, Instant.EPOCH),
@@ -53,7 +55,7 @@ class AiChatMessagePrivacyIntegrationTests {
                         List.of(new MedicalReportBiomarkerContext("creatinine", "Creatinine", 9876.5, "mg/dL", null, null, "HIGH"))));
         when(personal.retrieveMedicalReport(principal, "rep_current")).thenReturn(context);
         when(embedding.embed(anyString())).thenReturn(new EmbeddingResult("fake", 1, new double[] {1}));
-        when(vectors.findNearest(any(), eq(5))).thenReturn(List.of());
+        when(vectors.findNearest(any(), eq(12))).thenReturn(List.of(referenceChunk()));
         when(provider.generateText(anyString(), anyString())).thenReturn("Safe answer");
         when(repository.appendExchange(any(), any(), any(), any())).thenAnswer(call -> {
             ChatMessageDocument user = call.getArgument(2);
@@ -90,9 +92,9 @@ class AiChatMessagePrivacyIntegrationTests {
     @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "What is ALT?|What about mine?|PERSONAL_ONLY|What is my ALT value?",
-            "What is creatinine?|Is mine high?|HYBRID|Explain whether my creatinine result is high.",
-            "Explain my glucose.|What does that mean?|HYBRID|Explain my glucose result.",
-            "What is ALT?|What does that mean?|MAYO_ONLY|Explain ALT.",
+            "What is creatinine?|Is mine high?|HYBRID|creatinine clinical interpretation",
+            "Explain my glucose.|What does that mean?|HYBRID|glucose laboratory test information",
+            "What is ALT?|What does that mean?|MAYO_ONLY|alt laboratory test information",
             "Explain my ALT.|Hello|NONE|Hello"})
     void controlledContinuityPreservesPhase5ModesWithoutExplicitHint(String prior, String current, String mode, String query) {
         var principal = new AuthenticatedFirebasePrincipal("uid", null, null, true);
@@ -103,7 +105,7 @@ class AiChatMessagePrivacyIntegrationTests {
                 "HEALTH_SUMMARY", "summary", "Summary", new HealthSummaryContext(null, null, null, null, null,
                         List.of(), List.of(), List.of(), null, null)));
         when(embedding.embed(anyString())).thenReturn(new EmbeddingResult("fake", 1, new double[] {1}));
-        when(vectors.findNearest(any(), eq(5))).thenReturn(List.of());
+        when(vectors.findNearest(any(), eq(12))).thenReturn(List.of());
         var resolution = new ConversationQuestionResolver().resolve(current, List.of(
                 new ConversationHistoryMessage("USER", prior)));
         var result = new HybridRetrievalManager(personal, embedding, vectors).retrieve(
@@ -117,5 +119,13 @@ class AiChatMessagePrivacyIntegrationTests {
         if (mode.equals("MAYO_ONLY") || mode.equals("NONE")) {
             verifyNoInteractions(personal);
         }
+    }
+
+    private MayoKnowledgeSearchResult referenceChunk() {
+        return new MayoKnowledgeSearchResult("chunk", "MAYO", MayoSourceDocument.INTERPRETIVE, "synthetic-v1",
+                "MULTI", "Serum Creatinine ALT Glucose Cholesterol", "CLINICAL_INFORMATION",
+                1, 1, 1, null, null,
+                "Serum creatinine, ALT, glucose, and cholesterol clinical reference information.",
+                "synthetic-hash", 0.5);
     }
 }

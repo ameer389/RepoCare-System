@@ -85,6 +85,9 @@ class PersonalContextRetrievalServiceTests {
         assertThat(context.status()).isEqualTo(PersonalContextStatus.AVAILABLE);
         HealthSummaryContext payload = (HealthSummaryContext) context.payload();
         assertThat(payload.latestBiomarkers()).extracting("code").containsExactly("GLUCOSE");
+        // Current production DTO lacks comparator; integration must supply it later, not infer EQ.
+        assertThat(payload.latestBiomarkers().get(0).value()).isEqualTo(104.0);
+        assertThat(payload.latestBiomarkers().get(0).valueComparator()).isNull();
         assertThat(payload.activeAlerts()).extracting("alertId").containsExactly("alert-1");
         assertThat(payload.connectedDevices()).extracting("deviceId").containsExactly("dev-1");
         verify(healthSummaryService).getHealthSummary(PRINCIPAL);
@@ -125,6 +128,8 @@ class PersonalContextRetrievalServiceTests {
         assertThat(payload.status()).isEqualTo("COMPLETED");
         assertThat(payload.biomarkers()).hasSize(1);
         assertThat(payload.biomarkers().get(0).code()).isEqualTo("GLUCOSE");
+        assertThat(payload.biomarkers().get(0).value()).isNotNull();
+        assertThat(payload.biomarkers().get(0).valueComparator()).isNull();
         assertThat(recordFields(payload.getClass())).doesNotContain(
                 "uploadedAt", "processedAt", "storagePath", "rawExtractedText", "extractionVersion");
         assertThat(recordFields(payload.biomarkers().get(0).getClass())).doesNotContain(

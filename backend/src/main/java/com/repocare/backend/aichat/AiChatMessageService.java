@@ -8,6 +8,7 @@ import com.repocare.backend.ai.chat.PersonalizedGroundingComposer;
 import com.repocare.backend.ai.context.PersonalContextStatus;
 import com.repocare.backend.ai.history.ConversationHistoryService;
 import com.repocare.backend.ai.retrieval.RetrievalManager;
+import com.repocare.backend.ai.retrieval.IntentClarificationRequiredException;
 import com.repocare.backend.ai.retrieval.RetrievalMode;
 import com.repocare.backend.ai.retrieval.RetrievalRequest;
 import com.repocare.backend.ai.retrieval.RetrievalResult;
@@ -74,29 +75,38 @@ public class AiChatMessageService {
             finalAnswer = AiChatSafetyPolicy.CLARIFICATION;
         } else {
             String retrievalQuestion = resolution.retrievalQuestion();
-            RetrievalResult retrieval = retrievalManager.retrieve(new RetrievalRequest(principal, retrievalQuestion,
-                    validated.contextType(), validated.contextId()));
-            String deterministic = unavailableResponse(retrieval);
-            if (deterministic != null) {
-                finalAnswer = deterministic;
-            } else {
-                boolean personal = retrieval.personalContexts().stream()
-                        .anyMatch(c -> c.status() == PersonalContextStatus.AVAILABLE);
-                var grounding = personal ? groundingComposer.compose(originalQuestion, resolution.resolvedTopic(),
-                        retrieval.personalContexts()) : null;
-                var prompt = personal
-                        ? promptBuilder.buildGeneralExplanation(grounding.safeTopic(), retrieval.mayoKnowledge())
-                        : promptBuilder.build(originalQuestion, resolution.resolvedTopic(), history, retrieval);
-                // Provider retries are provider-owned. No repair/title calls, and no generation in the transaction.
-                var decision = safety.validateGeneratedResponse(
-                        provider.generateText(safety.systemPrompt(), prompt.userPrompt()));
-                finalAnswer = decision.content();
-                if (!decision.medicalFallback()) {
-                    if (grounding != null) {
-                        finalAnswer = grounding.deterministicFacts() + "\n\nGeneral educational information:\n" + finalAnswer;
+            try {
+                RetrievalResult retrieval = retrievalManager.retrieve(new RetrievalRequest(principal, retrievalQuestion,
+                        validated.contextType(), validated.contextId()));
+                String deterministic = unavailableResponse(retrieval);
+                if (deterministic != null) {
+                    finalAnswer = deterministic;
+                } else {
+                    boolean personal = retrieval.personalContexts().stream()
+                            .anyMatch(c -> c.status() == PersonalContextStatus.AVAILABLE);
+                    var grounding = personal ? groundingComposer.compose(originalQuestion, resolution.resolvedTopic(),
+                            retrieval.personalContexts()) : null;
+                    if (personal && retrieval.mode() == RetrievalMode.HYBRID
+                            && retrieval.mayoKnowledge().isEmpty()) {
+                        finalAnswer = grounding.deterministicFacts() + "\n\n" + AiChatSafetyPolicy.REFERENCE_UNAVAILABLE;
                         references = grounding.references();
+                    } else {
+                        var prompt = personal
+                                ? promptBuilder.buildGeneralExplanation(grounding.safeTopic(), retrieval.mayoKnowledge())
+                                : promptBuilder.build(originalQuestion, resolution.resolvedTopic(), history, retrieval);
+                        // Provider retries are provider-owned. No repair/title calls, and no generation in the transaction.
+                        var decision = safety.validateGeneratedResponse(
+                                provider.generateText(safety.systemPrompt(), prompt.userPrompt()));
+                        finalAnswer = decision.content();
+                        if (!decision.medicalFallback() && grounding != null) {
+                            finalAnswer = grounding.deterministicFacts()
+                                    + "\n\nGeneral educational information:\n" + finalAnswer;
+                            references = grounding.references();
+                        }
                     }
                 }
+            } catch (IntentClarificationRequiredException ambiguity) {
+                finalAnswer = AiChatSafetyPolicy.CLARIFICATION;
             }
         }
         var finalDecision = safety.validateGeneratedResponse(finalAnswer);

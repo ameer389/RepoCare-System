@@ -1,0 +1,62 @@
+[
+  {
+    "testId": "GLURA",
+    "testName": "Glucose, Random, Serum",
+    "sourceDocument": "INTERPRETIVE",
+    "section": "CLINICAL_INFORMATION",
+    "chunkPart": 1,
+    "pageStart": 2489,
+    "pageEnd": 2489,
+    "text": "Clinical Information:\nThe most common disease related to carbohydrate metabolism is diabetes mellitus, which\nis characterized by insufficient blood levels of active insulin. Symptoms include polyuria,\nabnormally elevated blood and urine glucose values, excessive thirst, constant hunger,\nsudden weight loss, and possibly elevated blood and urine ketones. Complications from\ndiabetes are the third leading cause of death in the United States. There are approximately\n16 million diabetics in the United States, and that number is growing. It is estimated that\nat least 5 million of these people have not been diagnosed. The prevalence in the\npopulation age 65 and older is 18.4%, representing 6.3 million cases. The cost of diabetes\nto the US economy exceeds $92 billion annually.\nOverproduction or excess administration of insulin causes a decrease in blood glucose to\nlevels below normal. In severe cases, the resulting extreme hypoglycemia is followed by\nmuscular spasm and loss of consciousness, known as insulin shock."
+  },
+  {
+    "testId": "GLURA",
+    "testName": "Glucose, Random, Serum",
+    "sourceDocument": "INTERPRETIVE",
+    "section": "INTERPRETATION",
+    "chunkPart": 1,
+    "pageStart": 2490,
+    "pageEnd": 2490,
+    "text": "Interpretation:\nAny of the following results, confirmed on a subsequent day, can be considered diagnostic for diabetes:\n-Fasting plasma or serum glucose > or =126 mg/dL after an 8-hour fast\n-2-Hour plasma or serum glucose > or =200 mg/ dL during a 75-gram oral glucose tolerance test\n(OGTT)\n-Random glucose >200 mg/dL, plus typical symptoms\nPatients with \"impaired\" glucose regulation are those whose fasting serum or plasma glucose fall\nbetween 101 and 126 mg/dL, or whose 2-hour value on oral glucose tolerance test fall between 140 and\n199 mg/dL. These patients have a markedly increased risk of developing type 2 diabetes and should be\ncounseled for lifestyle changes and followed up with more testing. Indications for screening and testing\ninclude strong family history, marked obesity, history of babies over 9 pounds, and recurrent skin and\ngenitourinary infections.\nGlucose levels of 25 mg/dL or lower in infants younger than 1 week are considered to be potentially life\nthreatening, as are glucose levels of 40 mg/dL or lower in infants older than 1 week.\nGlucose levels of 400 mg/dL and higher are considered a critical value."
+  },
+  {
+    "testId": "LPSC1",
+    "testName": "Lipid Panel, Serum",
+    "sourceDocument": "INTERPRETIVE",
+    "section": "CLINICAL_INFORMATION",
+    "chunkPart": 1,
+    "pageStart": 3396,
+    "pageEnd": 3397,
+    "text": "Clinical Information:\nLipoprotein cholesterol measurements are essential in managing risk for atherosclerotic\ncardiovascular disease (ASCVD). Atherosclerosis is defined by a buildup of plaque\nwithin arterial walls. ASCVD includes coronary heart disease, strokes, and peripheral\nartery disease. ASCVD develops over decades and is often asymptomatic until the\npatient experiences a life-threatening event such as a heart attack, stroke, or aneurysm.\nCholesterol is a lipid that is synthesized in most tissues and actively absorbed from the\ndiet. There is a strong association between serum cholesterol concentrations and\ncardiovascular disease.\nCholesterol is carried in the blood by lipoproteins. Some lipoproteins carry a stronger\nrisk of cardiovascular disease while others are associated with reduced cardiovascular\nrisk. Total cholesterol concentration includes the sum of all \"good\" and \"bad\"\ncholesterol. Therefore, total cholesterol is recommended to be interpreted in context of\na lipid panel that includes high-density lipoprotein cholesterol (HDL-C) and triglyceride\nmeasurements.\nLow-density lipoprotein cholesterol (LDL-C) is the primary lipoprotein responsible for\natherogenic plaque. Very low-density lipoprotein cholesterol (VLDL-C) is also\natherogenic and the combination of LDL-C and VLDL-C is called non-HDL cholesterol\nand often referred to as \"bad\" cholesterol. Serum total cholesterol, LDL-C, and non-\nHDL cholesterol are all directly associated with risk for ASCVD.\nHDL-C is associated with lower risk of cardiovascular disease. Excess cholesterol is\nactively pumped into HDL to be carried in the blood circulation and cleared by the liver\nin a process known as reverse cholesterol transport. For these reasons, HDL-C is often\nreferred to as \"good\" cholesterol.\nTriglycerides are oily lipids carried in the blood by lipoproteins. Triglycerides are\nprimarily carried by VLDL, chylomicrons, and remnant lipoproteins. Recent evidence\nsupports triglycerides as an independent risk factor for ASCVD. Several conditions are\nassociated with increased plasma triglycerides, including obesity, pregnancy, physical\ninactivity, excess alcohol intake, kidney disease, and diabetes. Elevated triglycerides are\noften associated with reduced HDL-C, insulin resistance, hypertension, fatty liver\ndisease, and increased waist circumference. In addition to cardiovascular risk, elevated\ntriglycerides confer a risk for acute pancreatitis."
+  },
+  {
+    "testId": "LPSC1",
+    "testName": "Lipid Panel, Serum",
+    "sourceDocument": "INTERPRETIVE",
+    "section": "INTERPRETATION",
+    "chunkPart": 1,
+    "pageStart": 3397,
+    "pageEnd": 3397,
+    "text": "Interpretation:\nMaintaining desirable concentrations of lipids lowers atherosclerotic cardiovascular disease (ASCVD)\nrisk. Establishing appropriate treatment strategies and lipid goals require blood lipid values be\nconsidered in context with other risk factors including, age, sex, smoking status, and medical history of\nhypertension, diabetes, and cardiovascular disease.\nTriglycerides results of 500 mg/dL or above are severely elevated increasing the risk of pancreatitis.\nTriglycerides can be lowered by increasing physical activity, low-fat diet, weight loss, and/or\ntriglyceride lowering pharmaceuticals.\nLow high-density lipoprotein cholesterol is a risk factor for cardiovascular disease.\nHigh density lipoprotein (HDL) cholesterol can be increased by the same lifestyle changes that reduce\nrisk for cardiovascular disease; physical activity, smoking cessation, and eating healthier. However,\nmedications that specifically increase HDL levels have failed to reduce cardiovascular disease.\nExtremely low HDL values (<20 mg/dL) may indicate liver disease or inherited dyslipidemia.\nLow-density lipoprotein cholesterol results of 190 mg/dL or above in adults (> or =160 mg/dL in\nchildren) are severely elevated and may indicate familial hypercholesterolemia.\nFor non-HDL cholesterol results of 220 mg/dL or above, a possible inherited hyperlipidemia diagnosis\nshould be considered."
+  },
+  {
+    "testId": "NAS",
+    "testName": "Sodium, Serum",
+    "sourceDocument": "INTERPRETIVE",
+    "section": "CLINICAL_INFORMATION",
+    "chunkPart": 1,
+    "pageStart": 5054,
+    "pageEnd": 5055,
+    "text": "Clinical Information:\nSodium is the primary extracellular cation. Sodium is responsible for almost one-half\nthe osmolality of the plasma and, therefore, plays a central role in maintaining the\nnormal distribution of water and the osmotic pressure in the extracellular fluid\ncompartment. The amount of sodium in the body is a reflection of the balance between\nsodium intake and output.\nHyponatremia (low sodium) is a predictable consequence of decreased intake of\nsodium, particularly that precipitated or complicated by unusual losses of sodium from\nthe gastrointestinal tract (eg, vomiting and diarrhea), kidneys, or sweat glands. Renal\nloss may be caused by inappropriate choice, dose, or use of diuretics; by primary or\nsecondary deficiency of aldosterone and other mineralocorticoids; or by severe\npolyuria. It is common in metabolic acidosis. Hyponatremia also occurs in nephrotic\nsyndrome, hypoproteinemia, primary and secondary adrenocortical insufficiency, and\ncongestive heart failure. Symptoms of hyponatremia are a result of brain swelling and\nrange from weakness to seizures, coma, and death.\nHypernatremia (high sodium) is often attributable to excessive loss of sodium-poor\nbody fluids. Hypernatremia is often associated with hypercalcemia and hypokalemia\nand is seen in liver disease, cardiac failure, pregnancy, burns, and osmotic diuresis.\nOther causes include decreased production of antidiuretic hormone (ADH; also known\nas vasopressin) or decreased tubular sensitivity to the hormone (ie, diabetes insipidus),\ninappropriate forms of parenteral therapy with saline solutions, or high salt intake\nwithout corresponding intake of water. Hypernatremia occurs in dehydration, increased\nrenal sodium conservation in hyperaldosteronism, Cushing syndrome, and diabetic\nacidosis. Severe hypernatremia may be associated with volume contraction, lactic\nacidosis, and increased hematocrit. Symptoms of hypernatremia range from thirst to\nconfusion, irritability, seizures, coma, and death."
+  },
+  {
+    "testId": "NAS",
+    "testName": "Sodium, Serum",
+    "sourceDocument": "INTERPRETIVE",
+    "section": "INTERPRETATION",
+    "chunkPart": 1,
+    "pageStart": 5055,
+    "pageEnd": 5055,
+    "text": "Interpretation:\nSymptoms of hyponatremia depend primarily upon the rate of change in sodium concentration, rather\nthan the absolute level. Typically, sodium values less than 120 mEq/L result in weakness; values less\nthan 100 mEq/L result in bulbar or pseudobulbar palsy; and values between 90 and 105 mEq/L result in\nsevere signs and symptoms of neurological impairment.\nSymptoms associated with hypernatremia depend upon the degree of hyperosmolality present."
+  }
+]

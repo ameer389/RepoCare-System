@@ -300,6 +300,22 @@ The AI layer may support:
 
 AI modules consume processed context, not raw reports, raw sensor packets, raw Firestore documents, or Firebase Storage paths.
 
+Phase 9 implemented flow:
+
+```text
+Flutter -> Spring Boot -> backend authentication / ownership / safety
+    -> deterministic personal retrieval + Mayo semantic retrieval
+    -> Mayo evidence selector -> grounded context -> shared AiProvider
+    -> response validation -> Flutter
+```
+
+Selective semantic intent assistance remains OFF by default; backend reconciliation and authorization
+remain authoritative. Medical Reports truth is independent from Mayo explanatory evidence: identity,
+value, unit, comparator, report reference range and LOW/NORMAL/HIGH flags are not rewritten by AI.
+Production stays on `mayoKnowledgeChunks`; r2 is explicitly evaluation-only. See
+[AI Chat implementation](AI_CHAT_RAG_IMPLEMENTATION.md#phase-9-implemented-state-and-closure) for
+retrieval bounds, source limitations and Amir/Osama shared-contract coordination.
+
 AI Chat uses Hybrid RAG:
 
 - Personal RepoCare data uses deterministic backend retrieval through approved services and repositories.

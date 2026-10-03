@@ -2,11 +2,12 @@
 
 ## Purpose And Scope
 
-This document records the Phase 0 architecture decision for Faisal's AI Chat + RAG feature.
-
-Phase 0 is documentation and architecture synchronization only. It does not implement chat sessions, controllers, services, repositories, AI clients, vector search, ingestion, tests, Firebase resources, Storage uploads, or deployed configuration changes.
-
-The goal is to align RepoCare's internal architecture before implementation begins.
+This document records Faisal's implemented AI Chat + RAG architecture on
+`feature/ai-provider-foundation`, including Phase 9 closure work. The original Phase 0
+architecture remains below, reconciled with the implementation. Phase 9 intent validation
+and verified source-supported selector gaps are closed. The glucose specimen fix is locally and
+live-verified; final offline verification passed on 2026-10-04. The branch is ready for commit review,
+with shared-contract merge dependencies documented below.
 
 ---
 
@@ -51,13 +52,13 @@ Osama owns the shared `AiProvider`, provider infrastructure, Report Insights, Me
 
 Backend Core / Amir owns authentication, authorization, persistence boundaries, Firebase structure review, and cross-feature integration boundaries.
 
-For this Phase 0, Amir authorized the Firebase/RAG documentation additions on Faisal's feature branch. These documentation additions do not change public API endpoints, request DTOs, response DTOs, public enum values, existing ContextType values, Medical Reports contracts, or existing API behavior.
+During Phase 0, Amir authorized the Firebase/RAG documentation additions on Faisal's feature branch. These documentation additions do not change public API endpoints, request DTOs, response DTOs, public enum values, existing ContextType values, Medical Reports contracts, or existing API behavior.
 
 ---
 
 # Hybrid RAG Overview
 
-RepoCare AI Chat v1 will use Hybrid RAG with two retrieval paths:
+RepoCare AI Chat v1 uses Hybrid RAG with two retrieval paths:
 
 ```text
 User Question
@@ -130,7 +131,7 @@ Mayo retrieval is for explanation and contextual knowledge. It is not the source
 
 # Mayo Corpus Sources
 
-RepoCare will use two Mayo Clinic Laboratories reference documents as the external RAG knowledge corpus:
+RepoCare uses two Mayo Clinic Laboratories reference documents as the external RAG knowledge corpus:
 
 ```text
 Mayo Interpretive Handbook
@@ -143,7 +144,7 @@ Each ingested corpus version must be tied to explicit source versions and source
 
 # Knowledge Ingestion Architecture
 
-The planned Mayo ingestion pipeline is an offline/admin workflow:
+The implemented Mayo ingestion pipeline is an offline/admin workflow:
 
 ```text
 Mayo Standard PDF
@@ -307,20 +308,15 @@ Rules:
 - Faisal must reuse Osama's `AiProvider`.
 - Do not redesign or duplicate Osama's provider infrastructure.
 
-Embedding dimensions are not permanently locked. Evaluation candidates include:
-
-```text
-768
-1536
-```
-
-`1536` is the current starting candidate. It is not documented as medically or empirically proven superior; the final dimension must be selected using retrieval evaluation.
+The implemented model is `gemini-embedding-2`, with **1536** dimensions and Firestore
+`DOT_PRODUCT` retrieval. These are the current configuration, not a claim of clinical superiority.
+A future dimension/model change requires separate evaluation and index planning.
 
 ---
 
 # Firestore Vector Search Decision
 
-RepoCare will initially use Cloud Firestore Vector Search for the Mayo RAG knowledge base.
+RepoCare uses Cloud Firestore Vector Search for the Mayo RAG knowledge base.
 
 This is the best current architectural fit for RepoCare v1 because:
 
@@ -332,7 +328,7 @@ This is the best current architectural fit for RepoCare v1 because:
 - The Mayo corpus is appropriate for prototype scale.
 - This avoids introducing Pinecone, Qdrant, or PostgreSQL solely for RAG.
 
-The implementation must hide vector persistence behind an abstraction such as a future `VectorKnowledgeRepository`. If evaluation or future scale proves Firestore insufficient, the vector-store implementation can later be replaced without redesigning the entire AI Chat feature.
+The implementation hides vector persistence behind `MayoVectorKnowledgeRepository`. If evaluation or future scale proves Firestore insufficient, the vector-store implementation can later be replaced without redesigning the entire AI Chat feature.
 
 This decision does not claim Firestore is universally superior to Pinecone, Qdrant, or pgvector.
 
@@ -389,7 +385,7 @@ Flutter must never upload to these paths or access them directly. Storage paths 
 
 # RetrievalManager Conceptual Behavior
 
-`RetrievalManager` will eventually determine whether a user question requires:
+`RetrievalManager` determines whether a user question requires:
 
 - no retrieval;
 - personal RepoCare data;
@@ -424,7 +420,7 @@ Routing should prefer:
 2. verified `contextType/contextId` hints;
 3. bounded recent conversation history;
 4. simple deterministic routing;
-5. AI intent classification only as a fallback for genuinely ambiguous requests if later justified.
+5. selective, bounded Claude-assisted interpretation when enabled; backend validation and ambiguity checks remain authoritative (see Phase 9 below).
 
 ---
 
@@ -593,7 +589,7 @@ The following values are not permanently locked:
 
 - chunk size;
 - overlap size;
-- embedding dimension, including `768` versus `1536`;
+- future embedding dimension alternatives (implemented baseline: `1536`);
 - Top-K;
 - similarity threshold;
 - conversation history message limit;
@@ -611,7 +607,7 @@ These examples are experimental candidates only.
 
 ---
 
-# Planned Implementation Phases After Phase 0
+# Implementation Phase History
 
 ```text
 Phase 0
@@ -642,4 +638,131 @@ Phase 8
 RAG evaluation + end-to-end coverage
 ```
 
-Phase 1 through Phase 8 are not implemented by Phase 0.
+Phase 0 was documentation only. Phases 1-8 now have backend implementations and local coverage.
+Phase 9 adds the selective intent, selector, evaluation and retrieval work below; final live closure
+and the complete offline backend suite have passed. Historical test counts in audit documents are scoped to their recorded run.
+
+
+# Phase 9 Implemented State And Closure
+
+## Selective Intent Understanding
+
+`HybridRetrievalManager` builds a deterministic profile and may invoke
+`SelectiveIntentUnderstandingService` through shared `AiProvider` for Claude-assisted semantic
+interpretation. `repocare.ai.intent-understanding.enabled` uses
+`REPOCARE_AI_INTENT_ENABLED:false`: **OFF by default**. At most one classifier invocation is made
+per message; this is an application invocation bound, not a change to shared provider transport retries.
+Backend validation/reconciliation controls canonical identities, ambiguity/clarification and personal
+context dependency. Model labels cannot grant ownership, select a UID, or authorize a report.
+Personal retrieval runs through authorized backend services before Mayo retrieval.
+
+Completed intent validation covers English definitions, Arabic, Saudi colloquial wording,
+multi-identity semantics, personal HYBRID routing, ambiguity, mixed-language RDW_SD and authorized
+AST follow-up. The final supplied AST validation had `[AST]`, personal/Mayo requested, no clarification,
+backend reconciliation applied, HYBRID, and agreement with expectation. This is intent validation,
+not proof that Mayo supports an RDW_SD explanation.
+
+## Retrieval Planner And Selector Safety
+
+`MayoRetrievalPlanner` embeds backend-owned generic phrases, not personal report text or values.
+One identity uses one query; 2-4 identities use one query each. More than four identities are rejected
+before transmission. Bounds are four embeddings, four vector searches, 12 candidates per query and
+48 raw candidates. Candidates are merged/deduplicated with provenance preserved. The original full
+profile remains authoritative for selection and comparisons; at most five chunks are selected.
+Fan-out improves retrieval coverage but cannot create source support.
+
+`MedicalQuestionProfile` owns bounded retrieval wording, for example `NON_HDL_C` becomes
+`non-HDL cholesterol`. This affects query phrasing only, never canonical identity or report truth.
+`MayoEvidenceSelector` and `MayoCanonicalSelectorRegistry` gate test ownership, specimen/subtype,
+section and content. Canonical inventory: **61**. Selector support: **40/61**, with **zero remaining
+verified source-supported selector gaps**. The other **21** intentionally lack verified selector/source
+support. This is not Medical Reports coverage, a defect count, or a requirement to force 61/61.
+Support is intent-specific; having a selector path does not prove every source or question is supported.
+
+Required distinctions remain MCV/MCH, GGT/ALP, RDW_CV/RDW_SD, ABS/PCT differential counts,
+BUN/UREA, serum/urine/body-fluid, total/ionized calcium, phosphorus/phosphatase,
+total protein/albumin-only, NON_HDL_C/HDL/LDL/VLDL/ratios, and fasting/random glucose.
+
+The final glucose correction bounds fasting/random eligibility to compatible blood/serum/plasma
+owning tests; urine, body-fluid, CSF, unrelated specimens and FGHTP/Ghrelin cannot supply evidence.
+Incidental fasting text in a random test cannot establish fasting identity. The exact fasting/random
+comparison may retain compatible random evidence when fasting evidence is absent; other comparisons
+retain their existing completeness gate. Legitimate test-owned supporting context remains eligible
+without being counted as independent identity/definition coverage. The diagnostic's coverage labels
+are independent of production eligibility; see the root-cause audit for this distinction.
+
+## Corpus Extraction And Chat Safety Corrections
+
+Phase 9 also corrected Mayo PDF boundary handling: bounded overlapping-header recovery uses the
+source PDF content order and matching character signatures; footer cleaning preserves recoverable
+test IDs; section detection handles catalog numbers sharing heading lines. These changes preserve
+source provenance and reduce cross-test contamination. Existing boundary/source replay tests and
+evaluation tools document the r2 baseline; this closure performs no re-extraction, migration or indexing.
+
+Conversation follow-up resolution preserves bounded Arabic/English and measurement distinctions.
+Intent ambiguity returns clarification. Personal HYBRID requests with unavailable Mayo evidence keep
+deterministic personal facts plus reference-unavailable wording. Missing/unsupported comparators are
+not rendered as exact values. Provider responses pass safety validation before assistant-message
+persistence; raw provider payloads are not the stored source of truth.
+
+## Source Limitations And Evaluation
+
+MCV and GGT support were live-confirmed; generic RDW was rejected for RDW_CV definition.
+ANC definition is unsupported, RDW_SD Mayo support is not established, generic RDW cannot establish
+RDW_CV definition, and fasting-glucose preparation lacks verified source support. Fasting versus
+random can correctly remain `SOURCE_PARTIAL` / `MULTI_PARTIAL` / `PARTIAL_SOURCE_SUPPORT`.
+No synthetic completeness is permitted.
+
+The final 15-identity batch initially passed 13 cases. Sodium diagnostic set-adequacy and Non-HDL
+ratio/concentrations substring handling were corrected. The saved final-three report confirms both
+as SUCCESS/ADEQUATE, but exposed glucose specimen contamination. The production correction and
+local source replay are documented in [MAYO_RETRIEVAL_FINAL_CLOSURE.md](MAYO_RETRIEVAL_FINAL_CLOSURE.md).
+The user-run glucose-only live retest is accepted: three GLURA random-serum chunks, no GLBF/GLUR1/
+GLSF/FGHTP, random-only identity coverage and SOURCE_PARTIAL/MULTI_PARTIAL. Two embeddings and two
+searches were recorded. The same-test supporting chunk does not establish independent identity coverage.
+No live calls were made during final local closure. Historical six-case and benchmark modes remain
+evaluation tooling, separate from production and from the final planner mode.
+
+## Production And Evaluation Collections
+
+Production's injected repository still selects `mayoKnowledgeChunks`. Only explicit evaluation
+construction selects `VERIFIED_R2` / `mayoKnowledgeChunks_r2`, whose audited baseline is **42,664**
+chunks. This task does not switch production. Any later r2 production adoption needs a separately
+approved change. No migration or index rerun is required for this selector/planner closure.
+Both collections are backend-only, system-owned Mayo knowledge with no personal health data.
+Embeddings are internal and never returned through API/Flutter. See
+[FIREBASE_STRUCTURE.md](FIREBASE_STRUCTURE.md#mayoknowledgechunks) for storage metadata.
+
+## Shared Contracts And Merge Coordination
+
+Medical Reports owns biomarker identity, value, unit, comparator, report reference range and
+LOW/NORMAL/HIGH truth. AI/Mayo must never overwrite them. Medical Reports trusted reference fallback
+is a separate subsystem from Mayo AI selector coverage.
+
+AI context records and grounded rendering support `EQ`, `LT`, `LTE`, `GT`, `GTE`; missing comparator
+stays null and is never assumed EQ. Current branch compatibility constructors leave it null where
+processed upstream DTOs do not supply it. This is contract support, not complete upstream propagation.
+
+Integration review against the already-local `origin/main` (`8f2d1e6`; no fetch/merge):
+
+- Amir: preserve main's `BiomarkerResponse.valueComparator` and richer canonical/report contracts.
+  Reconcile `PersonalContextRetrievalService` mappings with `MedicalReportBiomarkerContext` and
+  `PersonalizedGroundingComposer`; the branch currently uses the compatibility constructor.
+- Amir: local main's `BiomarkerHighlightResponse` has no comparator. Coordinate Health Summary DTO,
+  persistence and AI-context propagation before claiming bounded values survive that path.
+  Do not overwrite Medical Reports, Health Summary, Trends or Alerts ownership/contract work.
+- Osama: review `AnthropicAiProvider`, `AnthropicProviderException` and provider tests. This branch
+  added bounded failure observability and `stop_reason=max_tokens` rejection in shared infrastructure.
+  Preserve the shared `AiProvider` interface and reconcile any newer provider work manually.
+- Shared documentation (`ARCHITECTURE.md`, `FIREBASE_STRUCTURE.md`, this document) should be reconciled
+  by subsystem section. AI-only selector/planner/tests can be integrated together after review; shared
+  DTO/context/provider changes need semantic review even if Git reports no textual conflict.
+- Keep intent OFF by default and production on `mayoKnowledgeChunks`. Preserve specimen, identity,
+  source-partial, ownership, privacy and fan-out regression tests. No migration/index rerun is needed.
+
+Phase 9 adds no external endpoint contract: `API_STRUCTURE.md` requires no endpoint/DTO change for
+this closure. Firestore paths, internal chunk structures, embeddings and raw provider output remain
+outside the public AI response contract. Final offline `mvnw.cmd -o test`: **1,319 tests, zero failures,
+errors or skips, BUILD SUCCESS** (2026-10-04). `git diff --check` passed. Final file classification,
+commit recommendations and merge coordination are recorded in
+[MAYO_RETRIEVAL_FINAL_CLOSURE.md](MAYO_RETRIEVAL_FINAL_CLOSURE.md#final-git-closure-2026-10-04).

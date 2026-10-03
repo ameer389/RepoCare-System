@@ -19,15 +19,35 @@ import org.springframework.stereotype.Repository;
 public class FirestoreMayoVectorKnowledgeRepository implements MayoVectorKnowledgeRepository {
 
     static final String COLLECTION_NAME = "mayoKnowledgeChunks";
+    static final String R2_COLLECTION_NAME = "mayoKnowledgeChunks_r2";
     static final int MAX_TOP_K = 1000;
+
+    public enum CollectionIdentity {
+        PRODUCTION(COLLECTION_NAME),
+        VERIFIED_R2(R2_COLLECTION_NAME);
+
+        private final String collectionName;
+
+        CollectionIdentity(String collectionName) {
+            this.collectionName = collectionName;
+        }
+    }
 
     private final Firestore firestore;
     private final MayoKnowledgeChunkDocumentMapper mapper;
     private final Clock clock;
+    private final CollectionIdentity collectionIdentity;
 
     @Autowired
     public FirestoreMayoVectorKnowledgeRepository(Firestore firestore) {
-        this(firestore, new MayoKnowledgeChunkDocumentMapper(), Clock.systemUTC());
+        this(firestore, CollectionIdentity.PRODUCTION);
+    }
+
+    public FirestoreMayoVectorKnowledgeRepository(
+            Firestore firestore,
+            CollectionIdentity collectionIdentity
+    ) {
+        this(firestore, new MayoKnowledgeChunkDocumentMapper(), Clock.systemUTC(), collectionIdentity);
     }
 
     FirestoreMayoVectorKnowledgeRepository(
@@ -35,9 +55,22 @@ public class FirestoreMayoVectorKnowledgeRepository implements MayoVectorKnowled
             MayoKnowledgeChunkDocumentMapper mapper,
             Clock clock
     ) {
+        this(firestore, mapper, clock, CollectionIdentity.PRODUCTION);
+    }
+
+    FirestoreMayoVectorKnowledgeRepository(
+            Firestore firestore,
+            MayoKnowledgeChunkDocumentMapper mapper,
+            Clock clock,
+            CollectionIdentity collectionIdentity
+    ) {
         this.firestore = firestore;
         this.mapper = mapper;
         this.clock = clock;
+        if (collectionIdentity == null) {
+            throw new IllegalArgumentException("Mayo knowledge collection identity is required.");
+        }
+        this.collectionIdentity = collectionIdentity;
     }
 
     @Override
@@ -145,7 +178,7 @@ public class FirestoreMayoVectorKnowledgeRepository implements MayoVectorKnowled
     }
 
     private CollectionReference collection() {
-        return firestore.collection(COLLECTION_NAME);
+        return firestore.collection(collectionIdentity.collectionName);
     }
 
     private void validateTopK(int topK) {

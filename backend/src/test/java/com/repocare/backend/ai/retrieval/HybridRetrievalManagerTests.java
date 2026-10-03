@@ -45,7 +45,9 @@ class HybridRetrievalManagerTests {
     private static final double[] VECTOR = new double[1536];
     private static final MayoKnowledgeSearchResult KNOWLEDGE = new MayoKnowledgeSearchResult(
             "chunk-1", "MAYO", MayoSourceDocument.INTERPRETIVE, "v1", "ALT", "ALT",
-            "INTERPRETATION", 1, 1, 1, "ALT", null, "Synthetic reference text.", "test-hash", 0.8);
+            "INTERPRETATION", 1, 1, 1, "ALT", null,
+            "ALT bilirubin glucose reference range. Patient preparation: fasting is not required.",
+            "test-hash", 0.8);
 
     private final PersonalContextRetrievalService personal = mock(PersonalContextRetrievalService.class);
     private final EmbeddingProvider embedding = mock(EmbeddingProvider.class);
@@ -77,9 +79,47 @@ class HybridRetrievalManagerTests {
 
         assertThat(result.mode()).isEqualTo(RetrievalMode.MAYO_ONLY);
         assertThat(result.personalContexts()).isEmpty();
-        assertThat(result.mayoKnowledge()).containsExactly(KNOWLEDGE);
+        assertSelectedEvidence("What is ALT?", result);
         verifyMayo("What is ALT?", "task: question answering | query: What is ALT?");
         verifyNoInteractions(personal);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "Do I need to fast before an ALT blood test?",
+            "How should I prepare for an ALT test?",
+            "What specimen is required for an ALT test?",
+            "Is fasting required for a glucose blood test?",
+            "Should I avoid food before an ALT test?",
+            "Does an ALT test require an empty stomach?",
+            "Is an ALT test performed on blood or urine?"
+    })
+    void generalLabTestRequirementQuestionsUseOnlyMayo(String question) {
+        stubMayo(List.of(KNOWLEDGE));
+
+        RetrievalResult result = manager.retrieve(request(question, null, null));
+
+        assertThat(result.mode()).isEqualTo(RetrievalMode.MAYO_ONLY);
+        assertThat(result.personalContexts()).isEmpty();
+        assertSelectedEvidence(question, result);
+        verifyMayo(question, "task: question answering | query: " + question);
+        verifyNoInteractions(personal);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "Do I need to fast for a marathon?",
+            "How should I prepare for my interview?",
+            "Is a passport required for this trip?",
+            "Should I avoid food before a morning workout?"
+    })
+    void nonMedicalRequirementQuestionsDoNotTriggerMayo(String question) {
+        RetrievalResult result = manager.retrieve(request(question, null, null));
+
+        assertThat(result.mode()).isEqualTo(RetrievalMode.NONE);
+        assertThat(result.personalContexts()).isEmpty();
+        assertThat(result.mayoKnowledge()).isEmpty();
+        verifyNoInteractions(personal, formatter, embedding, repository);
     }
 
     @ParameterizedTest
@@ -92,7 +132,7 @@ class HybridRetrievalManagerTests {
 
         assertThat(result.mode()).isEqualTo(RetrievalMode.MAYO_ONLY);
         assertThat(result.personalContexts()).isEmpty();
-        assertThat(result.mayoKnowledge()).containsExactly(KNOWLEDGE);
+        assertSelectedEvidence(question, result);
         verifyMayo(question, "task: question answering | query: " + question);
         verifyNoInteractions(personal);
     }
@@ -100,7 +140,8 @@ class HybridRetrievalManagerTests {
     @ParameterizedTest
     @ValueSource(strings = {"What was my ALT value?", "What was my latest report?",
             "What is my latest report?", "Show my dashboard", "What were my results?", "What are my values?",
-            "My bilirubin is high", "My bilirubin is low", "My bilirubin is elevated"})
+            "What are my latest ALT results?", "My bilirubin is high", "My bilirubin is low",
+            "My bilirubin is elevated"})
     void personalFactsWithoutExactHintUseHealthSummary(String question) {
         RetrievedPersonalContext context = stubPersonal("HEALTH_SUMMARY", null);
 
@@ -123,7 +164,27 @@ class HybridRetrievalManagerTests {
 
         assertThat(result.mode()).isEqualTo(RetrievalMode.HYBRID);
         assertThat(result.personalContexts()).containsExactly(context);
-        assertThat(result.mayoKnowledge()).containsExactly(KNOWLEDGE);
+        assertSelectedEvidence(question, result);
+        verify(personal).retrieveHealthSummary(PRINCIPAL);
+        verifyNoMoreInteractions(personal);
+        verifyMayo(question, "task: question answering | query: " + question);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "Do I need to fast before my ALT blood test?",
+            "How should I prepare for my glucose test?",
+            "What specimen is required for my ALT test?"
+    })
+    void personalLabTestRequirementQuestionsRemainHybrid(String question) {
+        RetrievedPersonalContext context = stubPersonal("HEALTH_SUMMARY", null);
+        stubMayo(List.of(KNOWLEDGE));
+
+        RetrievalResult result = manager.retrieve(request(question, null, null));
+
+        assertThat(result.mode()).isEqualTo(RetrievalMode.HYBRID);
+        assertThat(result.personalContexts()).containsExactly(context);
+        assertSelectedEvidence(question, result);
         verify(personal).retrieveHealthSummary(PRINCIPAL);
         verifyNoMoreInteractions(personal);
         verifyMayo(question, "task: question answering | query: " + question);
@@ -146,8 +207,18 @@ class HybridRetrievalManagerTests {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"What does this high ALT mean?", "What is ALT?"})
-    void exactReportHintStillAllowsMayoExplanation(String question) {
+    @ValueSource(strings = {
+            "What does this high ALT mean?",
+            "What is ALT?",
+            "What is this test?",
+            "What does this test mean?",
+            "Is fasting required?",
+            "How should I prepare for this test?",
+            "What specimen is required for this test?",
+            "Is this test performed on blood or urine?",
+            "What are the reference values?"
+    })
+    void exactReportHintStillAllowsMayoKnowledgeQuestions(String question) {
         RetrievedPersonalContext context = stubPersonal("MEDICAL_REPORT", "rep-123");
         stubMayo(List.of(KNOWLEDGE));
 
@@ -155,12 +226,13 @@ class HybridRetrievalManagerTests {
 
         assertThat(result.mode()).isEqualTo(RetrievalMode.HYBRID);
         assertThat(result.personalContexts()).containsExactly(context);
-        assertThat(result.mayoKnowledge()).containsExactly(KNOWLEDGE);
+        assertSelectedEvidence(question, result);
         InOrder order = inOrder(personal, formatter, embedding, repository);
         order.verify(personal).retrieveMedicalReport(PRINCIPAL, "rep-123");
-        order.verify(formatter).format(question);
-        order.verify(embedding).embed("task: question answering | query: " + question);
-        order.verify(repository).findNearest(VECTOR, 5);
+        String generic = MedicalQuestionProfile.analyze(question).genericEmbeddingQuery();
+        order.verify(formatter).format(generic);
+        order.verify(embedding).embed("task: question answering | query: " + generic);
+        order.verify(repository).findNearest(VECTOR, 12);
         verifyNoMoreInteractions(personal, formatter, embedding, repository);
     }
 
@@ -327,8 +399,9 @@ class HybridRetrievalManagerTests {
 
         assertThatThrownBy(() -> manager.retrieve(request(question, null, null))).isSameAs(failure);
 
-        verify(formatter).format(question);
-        verify(embedding).embed("task: question answering | query: " + question);
+        String generic = MedicalQuestionProfile.analyze(question).genericEmbeddingQuery();
+        verify(formatter).format(generic);
+        verify(embedding).embed("task: question answering | query: " + generic);
         verifyNoMoreInteractions(formatter, embedding);
         verifyNoInteractions(repository);
     }
@@ -405,12 +478,13 @@ class HybridRetrievalManagerTests {
         when(repository.findNearest(any(double[].class), anyInt())).thenReturn(results);
     }
 
-    private void verifyMayo(String question, String preparedQuestion) {
-        verify(formatter).format(question);
+    private void verifyMayo(String question, String ignoredLegacyExpectation) {
+        String generic = MedicalQuestionProfile.analyze(question).genericEmbeddingQuery();
+        verify(formatter).format(generic);
         ArgumentCaptor<String> input = ArgumentCaptor.forClass(String.class);
         verify(embedding).embed(input.capture());
-        assertThat(input.getValue()).isEqualTo(preparedQuestion);
-        verify(repository).findNearest(VECTOR, 5);
+        assertThat(input.getValue()).isEqualTo("task: question answering | query: " + generic);
+        verify(repository).findNearest(VECTOR, 12);
         verifyNoMoreInteractions(formatter, embedding, repository);
     }
 
@@ -419,6 +493,11 @@ class HybridRetrievalManagerTests {
         assertThat(result.personalContexts()).containsExactly(context);
         assertThat(result.mayoKnowledge()).isEmpty();
         verifyNoInteractions(formatter, embedding, repository);
+    }
+
+    private void assertSelectedEvidence(String question, RetrievalResult result) {
+        assertThat(result.mayoKnowledge()).isEqualTo(new MayoEvidenceSelector()
+                .select(MedicalQuestionProfile.analyze(question), List.of(KNOWLEDGE)));
     }
 
     private RetrievedPersonalContext stubPersonal(String type, String id) {

@@ -23,6 +23,74 @@ class PdfBoxMayoDocumentExtractorTests {
     private String originalUserHome;
     private String originalFontCache;
 
+    @Test
+    void preservesSamePositionIdentityAndFooterGlyphInActualPdf() throws IOException {
+        Path pdf = tempDir.resolve("shared-footer-glyph.pdf");
+        try (var document = new org.apache.pdfbox.pdmodel.PDDocument()) {
+            var first = new org.apache.pdfbox.pdmodel.PDPage();
+            var second = new org.apache.pdfbox.pdmodel.PDPage();
+            document.addPage(first); document.addPage(second);
+            var font = new org.apache.pdfbox.pdmodel.font.PDType1Font(org.apache.pdfbox.pdmodel.font.Standard14Fonts.FontName.HELVETICA);
+            try (var content = new org.apache.pdfbox.pdmodel.PDPageContentStream(document, first)) {
+                content.beginText(); content.setFont(font, 8); content.newLineAtOffset(150, 100);
+                content.showText("ASD"); content.newLineAtOffset(0, -15); content.showText("123456"); content.endText();
+                float footerX = 150 + font.getStringWidth("A") * 8 / 1000 - font.getStringWidth("Current as of ") * 8 / 1000;
+                content.beginText(); content.setFont(font, 8); content.newLineAtOffset(footerX, 100);
+                content.showText("Current as of September 4, 2026 800-533-1710 mayocliniclabs.com Page 1"); content.endText();
+            }
+            try (var content = new org.apache.pdfbox.pdmodel.PDPageContentStream(document, second)) {
+                content.beginText(); content.setFont(font, 12); content.newLineAtOffset(150, 700);
+                content.showText("Example Test, Serum"); content.newLineAtOffset(0, -18);
+                content.showText("Reference Values:"); content.endText();
+            }
+            document.save(pdf.toFile());
+        }
+        var cleaned = new MayoPageCleaner().cleanPages(extractor.extract(pdf));
+        var blocks = new MayoTestBoundaryDetector().detectTests(cleaned, MayoSourceDocument.INTERPRETIVE);
+        assertThat(blocks).extracting(MayoTestBlock::testId).containsExactly("ASD");
+        assertThat(blocks.get(0).testName()).isEqualTo("Example Test, Serum");
+    }
+
+    @Test
+    void separatesPreviousCatalogOverlappingNextIdentityWithoutGuessingCharacters() {
+        String positional = "MADON Microbiology Add-On\n6M22L52C3 PC Microdissection, Laser Capture (Bill Only)\n113370\nSpecimen Requirements:";
+        String raw = "MADON\n622523\nMicrobiology Add-On\nMLCPC\n113370\nMicrodissection, Laser Capture (Bill Only)\nSpecimen Requirements:";
+        assertThat(PdfBoxMayoDocumentExtractor.repairOverlappingHeaders(positional, raw))
+                .isEqualTo("MADON Microbiology Add-On\n622523\nMLCPC Microdissection, Laser Capture (Bill Only)\n113370\nSpecimen Requirements:");
+    }
+
+    @Test
+    void recoversOverlappingIdentityFromActualPdfContentOrder() throws IOException {
+        Path pdf = tempDir.resolve("overlapping-header.pdf");
+        try (var document = new org.apache.pdfbox.pdmodel.PDDocument()) {
+            var page = new org.apache.pdfbox.pdmodel.PDPage();
+            document.addPage(page);
+            try (var content = new org.apache.pdfbox.pdmodel.PDPageContentStream(document, page)) {
+                var font = new org.apache.pdfbox.pdmodel.font.PDType1Font(org.apache.pdfbox.pdmodel.font.Standard14Fonts.FontName.HELVETICA_BOLD);
+                content.beginText(); content.setFont(font, 18); content.newLineAtOffset(50, 700);
+                content.showText("LONGCODE9"); content.newLineAtOffset(0, -14); content.setFont(font, 12);
+                content.showText("123456"); content.endText();
+                content.beginText(); content.setFont(font, 18); content.newLineAtOffset(130, 700);
+                content.showText("Medical Stain"); content.newLineAtOffset(0, -30); content.setFont(font, 12);
+                content.showText("Specimen Requirements:"); content.endText();
+            }
+            document.save(pdf.toFile());
+        }
+        var pages = extractor.extract(pdf);
+        assertThat(pages.get(0).text()).contains("LONGCODE9 Medical Stain\n123456");
+        assertThat(new MayoTestBoundaryDetector().detectTests(pages, MayoSourceDocument.STANDARD))
+                .extracting(MayoTestBlock::testId).containsExactly("LONGCODE9");
+    }
+
+    @Test
+    void contentOrderCannotRewriteDifferentCharactersOrAmbiguousCatalogAnchors() {
+        String raw = "LONGCODE9\n123456\nMedical Stain\nSpecimen Requirements:";
+        String different = "Unrelated medical content\n123456\nSpecimen Requirements:";
+        assertThat(PdfBoxMayoDocumentExtractor.repairOverlappingHeaders(different, raw)).isEqualTo(different);
+        String duplicate = "LONGCODE9 Medical Stain\n123456\nSpecimen Requirements:\n123456";
+        assertThat(PdfBoxMayoDocumentExtractor.repairOverlappingHeaders(duplicate, raw)).isEqualTo(duplicate);
+    }
+
     @BeforeEach
     void configurePdfBoxCacheLocation() throws IOException {
         originalUserHome = System.getProperty("user.home");

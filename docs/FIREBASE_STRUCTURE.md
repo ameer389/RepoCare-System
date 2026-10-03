@@ -693,6 +693,15 @@ Rules:
 
 ## mayoKnowledgeChunks
 
+Phase 9 collection status: production injection remains `mayoKnowledgeChunks`. Explicit evaluation
+construction uses `VERIFIED_R2` / `mayoKnowledgeChunks_r2` with an audited **42,664-chunk** baseline;
+r2 is not the production default. Any production switch requires separate approval. Both are
+backend-managed, system-owned Mayo knowledge only, with no personal health data and no direct
+Flutter access. Current embeddings are `gemini-embedding-2`, **1536** dimensions, searched with
+`DOT_PRODUCT`; the embedding field is internal and is never returned through the API. Source/test/
+section/version/page metadata preserve provenance. For selector status and integration boundaries,
+see [AI Chat implementation](AI_CHAT_RAG_IMPLEMENTATION.md#phase-9-implemented-state-and-closure).
+
 Stores cleaned, structured, chunked Mayo Clinic Laboratories knowledge together with retrieval metadata and embeddings used by the backend RAG system.
 
 This is a system-owned shared knowledge collection.

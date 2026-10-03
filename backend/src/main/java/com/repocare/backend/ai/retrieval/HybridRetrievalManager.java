@@ -12,7 +12,6 @@ import static com.repocare.backend.ai.context.PersonalContextTypes.SENSOR_READIN
 import com.repocare.backend.ai.context.PersonalContextRetrievalService;
 import com.repocare.backend.ai.context.RetrievedPersonalContext;
 import com.repocare.backend.ai.embedding.EmbeddingProvider;
-import com.repocare.backend.ai.embedding.EmbeddingResult;
 import com.repocare.backend.ai.embedding.QueryEmbeddingInputFormatter;
 import com.repocare.backend.ai.knowledge.mayo.persistence.MayoKnowledgeSearchResult;
 import com.repocare.backend.ai.knowledge.mayo.persistence.MayoVectorKnowledgeRepository;
@@ -21,13 +20,13 @@ import java.util.Locale;
 import java.util.regex.Pattern;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Profile;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 
 @Service
 @Profile("!test")
 public class HybridRetrievalManager implements RetrievalManager {
 
-    private static final int MAYO_TOP_K = 5;
     private static final String GENERAL = "GENERAL";
     private static final Pattern HEALTH_TOPIC = words(
             "health|medical|labs?|biomarkers?|alt|ast|glucose|cholesterol|creatinine|hemoglobin|hba1c"
@@ -45,24 +44,47 @@ public class HybridRetrievalManager implements RetrievalManager {
             "explain|explanation|meaning|mean|means|interpret|interpretation|why|reference"
                     + "|tell me about|indicates?|concerned|dangerous|serious|should i|guidelines?");
     private static final Pattern DEFINITION = Pattern.compile("\\bwhat (?:is|are)\\b");
+    private static final Pattern LAB_TEST_CONTEXT = Pattern.compile(
+            "\\b(?:labs?|biomarkers?|alt|ast|glucose|cholesterol|creatinine|hemoglobin|hba1c)\\b"
+                    + "|\\b(?:blood|urine|medical|diagnostic|lab(?:oratory)?) tests?\\b");
+    private static final Pattern TEST_REQUIREMENTS = Pattern.compile(
+            "\\b(?:fast|fasting|prepare|preparation|specimens?|samples?|requirements?|required"
+                    + "|performed|collected|empty stomach)\\b"
+                    + "|\\b(?:avoid (?:food|eating)|reference (?:values?|ranges?)|normal (?:values?|ranges?))\\b");
     private static final Pattern MEAL = words("meals?");
     private static final Pattern SENSOR = words("sensors?|readings?");
     private static final Pattern DEVICES = words("devices?");
     private static final Pattern ALERTS = words("alerts?");
     private static final Pattern HEALTH_PROFILE = words("profile");
+    private static final Pattern CLEAR_NONMEDICAL = words(
+            "weather|java|programming|software|salary|rent|price|cost|budget|office|interview"
+                    + "|passport|travel|recipe|cooking|sports?|football|jokes?");
 
     private final PersonalContextRetrievalService personalRetrieval;
     private final EmbeddingProvider embeddingProvider;
     private final MayoVectorKnowledgeRepository mayoRepository;
     private final QueryEmbeddingInputFormatter queryFormatter;
+    private final MayoEvidenceSelector evidenceSelector;
+    private final SelectiveIntentUnderstandingService intentUnderstanding;
 
     @Autowired
     public HybridRetrievalManager(
             PersonalContextRetrievalService personalRetrieval,
             EmbeddingProvider embeddingProvider,
+            MayoVectorKnowledgeRepository mayoRepository,
+            ObjectProvider<SelectiveIntentUnderstandingService> intentUnderstanding
+    ) {
+        this(personalRetrieval, embeddingProvider, mayoRepository, new QueryEmbeddingInputFormatter(),
+                new MayoEvidenceSelector(), intentUnderstanding.getIfAvailable(SelectiveIntentUnderstandingService::disabled));
+    }
+
+    public HybridRetrievalManager(
+            PersonalContextRetrievalService personalRetrieval,
+            EmbeddingProvider embeddingProvider,
             MayoVectorKnowledgeRepository mayoRepository
     ) {
-        this(personalRetrieval, embeddingProvider, mayoRepository, new QueryEmbeddingInputFormatter());
+        this(personalRetrieval, embeddingProvider, mayoRepository, new QueryEmbeddingInputFormatter(),
+                new MayoEvidenceSelector(), SelectiveIntentUnderstandingService.disabled());
     }
 
     HybridRetrievalManager(
@@ -71,10 +93,35 @@ public class HybridRetrievalManager implements RetrievalManager {
             MayoVectorKnowledgeRepository mayoRepository,
             QueryEmbeddingInputFormatter queryFormatter
     ) {
+        this(personalRetrieval, embeddingProvider, mayoRepository, queryFormatter, new MayoEvidenceSelector(),
+                SelectiveIntentUnderstandingService.disabled());
+    }
+
+    HybridRetrievalManager(
+            PersonalContextRetrievalService personalRetrieval,
+            EmbeddingProvider embeddingProvider,
+            MayoVectorKnowledgeRepository mayoRepository,
+            QueryEmbeddingInputFormatter queryFormatter,
+            MayoEvidenceSelector evidenceSelector
+    ) {
+        this(personalRetrieval, embeddingProvider, mayoRepository, queryFormatter, evidenceSelector,
+                SelectiveIntentUnderstandingService.disabled());
+    }
+
+    HybridRetrievalManager(
+            PersonalContextRetrievalService personalRetrieval,
+            EmbeddingProvider embeddingProvider,
+            MayoVectorKnowledgeRepository mayoRepository,
+            QueryEmbeddingInputFormatter queryFormatter,
+            MayoEvidenceSelector evidenceSelector,
+            SelectiveIntentUnderstandingService intentUnderstanding
+    ) {
         this.personalRetrieval = personalRetrieval;
         this.embeddingProvider = embeddingProvider;
         this.mayoRepository = mayoRepository;
         this.queryFormatter = queryFormatter;
+        this.evidenceSelector = evidenceSelector;
+        this.intentUnderstanding = intentUnderstanding;
     }
 
     @Override
@@ -83,29 +130,62 @@ public class HybridRetrievalManager implements RetrievalManager {
             throw new IllegalArgumentException("Retrieval request is required.");
         }
         String question = request.question().toLowerCase(Locale.ROOT).replaceAll("\\s+", " ").strip();
+        MedicalQuestionProfile deterministicProfile = MedicalQuestionProfile.analyze(request.question());
         String personalHint = GENERAL.equals(request.contextType()) ? null : request.contextType();
-        boolean healthTopic = HEALTH_TOPIC.matcher(question).find()
-                || PERSONAL_MEASUREMENT.matcher(question).find();
-        boolean personalTopic = healthTopic || PERSONAL_SOURCE.matcher(question).find();
-        boolean personalQuestion = PERSONAL_WORDING.matcher(question).find()
-                || CURRENT_RESOURCE.matcher(question).find();
-        boolean personal = personalHint != null || (personalTopic && personalQuestion);
-        boolean clinicalHint = MEDICAL_REPORT.equals(personalHint) || REPORT_INSIGHT.equals(personalHint)
-                || HEALTH_SUMMARY.equals(personalHint) || HEALTH_ALERT.equals(personalHint)
-                || SENSOR_READING.equals(personalHint);
-        boolean mayo = (healthTopic || clinicalHint)
-                && (EXPLANATION.matcher(question).find()
-                        || (!personalQuestion && DEFINITION.matcher(question).find()));
+        DeterministicPlan deterministicPlan = deterministicPlan(question, deterministicProfile, personalHint);
+        var semantic = intentUnderstanding.understand(request.question(), deterministicProfile,
+                deterministicPlan.contextDependency(), deterministicPlan.mode());
+        if (semantic.requiresClarification()) throw new IntentClarificationRequiredException();
+        MedicalQuestionProfile profile = semantic.profile();
+        boolean personal = semantic.accepted() ? semantic.personalRequested() : deterministicPlan.personal();
+        boolean mayo = semantic.accepted() ? semantic.mayoRequested() : deterministicPlan.mayo();
 
         // Resolve owned personal resources first; failures must not trigger embedding or fallback.
         List<RetrievedPersonalContext> personalContexts = personal
                 ? List.of(retrievePersonal(request, personalHint != null ? personalHint : selectSource(question)))
                 : List.of();
-        List<MayoKnowledgeSearchResult> mayoKnowledge = mayo ? retrieveMayo(request.question()) : List.of();
-        RetrievalMode mode = personal
+        List<MayoKnowledgeSearchResult> mayoKnowledge = mayo ? retrieveMayo(profile) : List.of();
+        RetrievalMode mode = mode(personal, mayo);
+        return new RetrievalResult(mode, personalContexts, mayoKnowledge);
+    }
+
+    private DeterministicPlan deterministicPlan(String question, MedicalQuestionProfile profile,
+            String personalHint) {
+        boolean healthTopic = profile.medical() || HEALTH_TOPIC.matcher(question).find()
+                || PERSONAL_MEASUREMENT.matcher(question).find();
+        boolean personalTopic = healthTopic || PERSONAL_SOURCE.matcher(question).find();
+        boolean personalQuestion = profile.personal() || PERSONAL_WORDING.matcher(question).find()
+                || CURRENT_RESOURCE.matcher(question).find();
+        // An explicitly attached owned resource is a current-request dependency unless the question
+        // independently establishes a clearly unrelated nonmedical subject.
+        boolean contextDependency = personalHint != null && !CLEAR_NONMEDICAL.matcher(question).find();
+        boolean personal = contextDependency || (personalTopic && personalQuestion);
+        boolean clinicalHint = MEDICAL_REPORT.equals(personalHint) || REPORT_INSIGHT.equals(personalHint)
+                || HEALTH_SUMMARY.equals(personalHint) || HEALTH_ALERT.equals(personalHint)
+                || SENSOR_READING.equals(personalHint);
+        boolean testRequirements = (TEST_REQUIREMENTS.matcher(question).find()
+                || profile.intent() == MedicalQuestionProfile.Intent.PREPARATION
+                || profile.intent() == MedicalQuestionProfile.Intent.SPECIMEN
+                || profile.intent() == MedicalQuestionProfile.Intent.REFERENCE)
+                && (clinicalHint || LAB_TEST_CONTEXT.matcher(question).find());
+        if (profile.medical()) testRequirements = testRequirements || profile.intent() == MedicalQuestionProfile.Intent.PREPARATION
+                || profile.intent() == MedicalQuestionProfile.Intent.SPECIMEN
+                || profile.intent() == MedicalQuestionProfile.Intent.REFERENCE;
+        boolean arabicExplanation = question.contains("وش يعني") || question.contains("ماذا يعني")
+                || question.contains("ما معنى") || question.contains("يدل على");
+        boolean mayo = (healthTopic || clinicalHint)
+                && (EXPLANATION.matcher(question).find()
+                        || arabicExplanation
+                        || (!personalQuestion && DEFINITION.matcher(question).find())
+                        || (!personalQuestion && profile.intent() == MedicalQuestionProfile.Intent.DEFINITION)
+                        || testRequirements);
+        return new DeterministicPlan(personal, mayo, mode(personal, mayo), contextDependency);
+    }
+
+    private RetrievalMode mode(boolean personal, boolean mayo) {
+        return personal
                 ? (mayo ? RetrievalMode.HYBRID : RetrievalMode.PERSONAL_ONLY)
                 : (mayo ? RetrievalMode.MAYO_ONLY : RetrievalMode.NONE);
-        return new RetrievalResult(mode, personalContexts, mayoKnowledge);
     }
 
     // One minimized source per request. Exact report/insight IDs can only come from validated hints.
@@ -147,14 +227,16 @@ public class HybridRetrievalManager implements RetrievalManager {
         };
     }
 
-    private List<MayoKnowledgeSearchResult> retrieveMayo(String question) {
-        // The question may contain personal language. Never append RepoCare structured personal context.
-        String preparedQuestion = queryFormatter.format(question);
-        EmbeddingResult embedding = embeddingProvider.embed(preparedQuestion);
-        return mayoRepository.findNearest(embedding.values(), MAYO_TOP_K);
+    private List<MayoKnowledgeSearchResult> retrieveMayo(MedicalQuestionProfile profile) {
+        // Embed only a bounded generic topic: no identifiers, recorded values, flags, units, or report text.
+        var retrieval = MayoRetrievalPlanner.retrieve(profile, queryFormatter, embeddingProvider, mayoRepository);
+        return evidenceSelector.select(profile, retrieval.candidates());
     }
 
     private static Pattern words(String alternatives) {
         return Pattern.compile("\\b(?:" + alternatives + ")\\b");
     }
+
+    private record DeterministicPlan(boolean personal, boolean mayo, RetrievalMode mode,
+            boolean contextDependency) { }
 }

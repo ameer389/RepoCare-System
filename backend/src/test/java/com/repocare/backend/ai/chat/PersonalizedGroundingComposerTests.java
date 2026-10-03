@@ -6,6 +6,7 @@ import com.repocare.backend.ai.context.*;
 import java.util.*;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 class PersonalizedGroundingComposerTests {
@@ -137,6 +138,86 @@ class PersonalizedGroundingComposerTests {
         assertThat(result.deterministicFacts().length()).isLessThan(3100);
     }
 
+    @ParameterizedTest
+    @CsvSource({"EQ,14.2,14.2", "LT,5,< 5.0", "LTE,5,\u2264 5.0", "GT,60,> 60.0", "GTE,60,\u2265 60.0"})
+    void patientComparatorIsPreservedForReportsAndSummaryWithoutChangingOtherTruth(
+            String comparator, double value, String formatted) {
+        var marker = new MedicalReportBiomarkerContext("CREATININE", "Creatinine", value,
+                comparator, "mL/min/1.73m\u00b2", 10.0, 90.0, "NORMAL");
+        var highlight = new BiomarkerHighlightContext(marker.code(), marker.displayName(), value,
+                comparator, marker.unit(), marker.flag(), "source-report", null);
+        var reportFacts = compose("Creatinine", null, "MEDICAL_REPORT", report(List.of(marker))).deterministicFacts();
+        var summaryFacts = compose("Creatinine", null, "HEALTH_SUMMARY", summary(highlight)).deterministicFacts();
+        for (String facts : List.of(reportFacts, summaryFacts)) {
+            assertThat(facts).contains("RepoCare recorded Creatinine: " + formatted + " mL/min/1.73m\u00b2.",
+                    "The report flags this result as NORMAL.").doesNotContain("comparator is missing");
+            if (!comparator.equals("EQ")) {
+                assertThat(facts).doesNotContain("RepoCare recorded Creatinine: " + value + " mL/min/1.73m\u00b2.");
+            }
+        }
+        assertThat(reportFacts).contains("The stored reference range in this report is 10.0\u201390.0 mL/min/1.73m\u00b2.");
+        assertThat(summaryFacts).doesNotContain("reference range");
+        assertThat(marker.valueComparator()).isEqualTo(comparator);
+        assertThat(marker.value()).isEqualTo(value);
+        assertThat(marker.referenceMin()).isEqualTo(10.0);
+        assertThat(marker.referenceMax()).isEqualTo(90.0);
+        assertThat(highlight.valueComparator()).isEqualTo(comparator);
+        assertThat(highlight.sourceReportId()).isEqualTo("source-report");
+    }
+
+    @Test
+    void absentOrUnsupportedComparatorNeverClaimsAnExactValueOrInfersAnOperator() {
+        for (String comparator : Arrays.asList(null, "", "gt", ">", "UNKNOWN_SENTINEL")) {
+            var marker = new MedicalReportBiomarkerContext("CREATININE", "Creatinine", 60.0,
+                    comparator, "mL/min/1.73m\u00b2", 10.0, 90.0, "HIGH");
+            var highlight = new BiomarkerHighlightContext(marker.code(), marker.displayName(), marker.value(),
+                    comparator, marker.unit(), marker.flag(), null, null);
+            for (String facts : List.of(
+                    compose("Creatinine > 60", null, "MEDICAL_REPORT", report(List.of(marker))).deterministicFacts(),
+                    compose("Creatinine > 60", null, "HEALTH_SUMMARY", summary(highlight)).deterministicFacts())) {
+                assertThat(facts).contains("a numeric value is stored, but its comparator is missing or unsupported",
+                        "exact or bounded result meaning is unavailable", "Stored result unit: mL/min/1.73m\u00b2.",
+                        "The report flags this result as HIGH.")
+                        .doesNotContain("60", "UNKNOWN_SENTINEL", "<", ">", "\u2264", "\u2265");
+            }
+            assertThat(marker.value()).isEqualTo(60.0);
+            assertThat(highlight.value()).isEqualTo(60.0);
+            assertThat(compose("Creatinine", null, "MEDICAL_REPORT", report(List.of(marker))).deterministicFacts())
+                    .contains("10.0\u201390.0 mL/min/1.73m\u00b2");
+        }
+    }
+
+    @Test
+    void nullValuesRemainUnavailableForBothSourcesEvenIfComparatorIsPresent() {
+        for (String comparator : Arrays.asList(null, "EQ", "LT", "LTE", "GT", "GTE", "INVALID")) {
+            var marker = new MedicalReportBiomarkerContext("ALT", "ALT", null, comparator, "U/L", 1.0, 40.0, "HIGH");
+            var highlight = new BiomarkerHighlightContext("ALT", "ALT", null, comparator, "U/L", "HIGH", null, null);
+            for (String facts : List.of(
+                    compose("ALT", null, "MEDICAL_REPORT", report(List.of(marker))).deterministicFacts(),
+                    compose("ALT", null, "HEALTH_SUMMARY", summary(highlight)).deterministicFacts())) {
+                assertThat(facts).contains("ALT: no stored value available.")
+                        .doesNotContain("numeric value is stored", "HIGH", "40.0", "U/L", "<", ">", "\u2264", "\u2265");
+            }
+        }
+    }
+
+    @Test
+    void compatibilityConstructorsPreserveUnknownComparatorInsteadOfInventingEq() {
+        var marker = new MedicalReportBiomarkerContext("ALT", "ALT", 60.0, "U/L", null, null, "HIGH");
+        var highlight = new BiomarkerHighlightContext("ALT", "ALT", 60.0, "U/L", "HIGH", null, null);
+        assertThat(marker.valueComparator()).isNull();
+        assertThat(highlight.valueComparator()).isNull();
+        assertThat(compose("ALT", null, "MEDICAL_REPORT", report(List.of(marker))).deterministicFacts())
+                .contains("a numeric value is stored").doesNotContain("ALT: 60.0");
+        assertThat(compose("ALT", null, "HEALTH_SUMMARY", summary(highlight)).deterministicFacts())
+                .contains("a numeric value is stored").doesNotContain("ALT: 60.0");
+    }
+
+    private HealthSummaryContext summary(BiomarkerHighlightContext marker) {
+        return new HealthSummaryContext(null, null, null, null, null,
+                List.of(marker), List.of(), List.of(), null, null);
+    }
+
     private PersonalizedGroundingComposer.GroundingResult compose(String question, String topic, String type, Object payload) {
         return composer.compose(question, topic, List.of(context(type, payload)));
     }
@@ -147,6 +228,6 @@ class PersonalizedGroundingComposerTests {
         return new MedicalReportContext("private-id", "PRIVATE_REPORT", "LAB", "COMPLETED", null, biomarkers);
     }
     private MedicalReportBiomarkerContext biomarker(String code, String name, Double value) {
-        return new MedicalReportBiomarkerContext(code, name, value, "mg/dL", 0.2, 1.2, "NORMAL");
+        return new MedicalReportBiomarkerContext(code, name, value, value == null ? null : "EQ", "mg/dL", 0.2, 1.2, "NORMAL");
     }
 }

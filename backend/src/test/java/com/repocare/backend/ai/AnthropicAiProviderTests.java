@@ -73,6 +73,24 @@ class AnthropicAiProviderTests {
     }
 
     @Test
+    void rejectsOutputExplicitlyStoppedByTokenLimitAndStillRecordsUsage() {
+        server.expect(once(), requestTo("https://api.anthropic.test/v1/messages"))
+                .andRespond(withSuccess("""
+                        {"content":[{"type":"text","text":"{\\\"intent\\\":"}],
+                         "stop_reason":"max_tokens",
+                         "usage":{"input_tokens":20,"output_tokens":512}}
+                        """, MediaType.APPLICATION_JSON));
+
+        assertThatThrownBy(() -> provider.generateText("System", "User"))
+                .isInstanceOf(AiProviderException.class)
+                .extracting(exception -> ((AiProviderException) exception).reason())
+                .isEqualTo(AiProviderException.Reason.INVALID_RESPONSE);
+        assertThat(usageTracker.inputTokens()).isEqualTo(20);
+        assertThat(usageTracker.outputTokens()).isEqualTo(512);
+        server.verify();
+    }
+
+    @Test
     void rejectsMalformedJsonWithoutExposingProviderBody() {
         server.expect(once(), requestTo("https://api.anthropic.test/v1/messages"))
                 .andRespond(withSuccess("not-json", MediaType.APPLICATION_JSON));

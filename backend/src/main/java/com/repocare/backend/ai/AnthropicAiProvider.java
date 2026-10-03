@@ -2,7 +2,15 @@ package com.repocare.backend.ai;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.net.ConnectException;
+import java.net.http.HttpConnectTimeoutException;
+import java.net.http.HttpTimeoutException;
+import java.net.SocketTimeoutException;
 import java.util.List;
+import java.util.regex.Pattern;
+import javax.net.ssl.SSLException;
 import org.springframework.http.MediaType;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.web.client.ResourceAccessException;
@@ -15,6 +23,8 @@ final class AnthropicAiProvider implements AiProvider {
     static final String MODEL = "claude-haiku-4-5-20251001";
     static final int DEFAULT_MAX_TOKENS = 512;
     private static final int MAX_ATTEMPTS = 2;
+    private static final ObjectMapper ERROR_JSON = new ObjectMapper();
+    private static final Pattern SAFE_ERROR_TYPE = Pattern.compile("[a-z][a-z0-9_]{0,63}");
 
     private final RestClient restClient;
     private final AiTokenUsageTracker tokenUsageTracker;
@@ -36,15 +46,15 @@ final class AnthropicAiProvider implements AiProvider {
             try {
                 return extractText(send(request));
             } catch (RestClientResponseException exception) {
-                AiProviderException mappedException = mapHttpFailure(exception);
+                AiProviderException mappedException = mapHttpFailure(exception, attempt);
                 if (attempt == MAX_ATTEMPTS || !isTransient(exception.getStatusCode())) {
                     throw mappedException;
                 }
             } catch (ResourceAccessException exception) {
-                throw new AiProviderException(
+                throw new AnthropicProviderException(
                         AiProviderException.Reason.TEMPORARY_FAILURE,
                         "The AI provider is temporarily unavailable.",
-                        exception);
+                        null, null, transportFailureType(exception), attempt, exception);
             } catch (RestClientException exception) {
                 throw invalidResponse();
             }
@@ -69,6 +79,13 @@ final class AnthropicAiProvider implements AiProvider {
             throw invalidResponse();
         }
 
+        if (response.usage() != null) {
+            tokenUsageTracker.record(response.usage().inputTokens(), response.usage().outputTokens());
+        }
+        if ("max_tokens".equals(response.stopReason())) {
+            throw invalidResponse();
+        }
+
         String text = response.content().stream()
                 .filter(block -> "text".equals(block.type()))
                 .map(ContentBlock::text)
@@ -79,32 +96,50 @@ final class AnthropicAiProvider implements AiProvider {
             throw invalidResponse();
         }
 
-        if (response.usage() != null) {
-            tokenUsageTracker.record(response.usage().inputTokens(), response.usage().outputTokens());
-        }
         return text;
     }
 
-    private AiProviderException mapHttpFailure(RestClientResponseException exception) {
+    private AiProviderException mapHttpFailure(RestClientResponseException exception, int attempt) {
         int status = exception.getStatusCode().value();
+        String errorType = providerErrorType(exception);
         if (status == 401 || status == 403) {
-            return new AiProviderException(
+            return new AnthropicProviderException(
                     AiProviderException.Reason.AUTHENTICATION,
-                    "The AI provider rejected its credentials.");
+                    "The AI provider rejected its credentials.", status, errorType, null, attempt, null);
         }
         if (status == 429) {
-            return new AiProviderException(
+            return new AnthropicProviderException(
                     AiProviderException.Reason.RATE_LIMITED,
-                    "The AI provider rate limit was reached.");
+                    "The AI provider rate limit was reached.", status, errorType, null, attempt, null);
         }
         if (exception.getStatusCode().is5xxServerError()) {
-            return new AiProviderException(
+            return new AnthropicProviderException(
                     AiProviderException.Reason.TEMPORARY_FAILURE,
-                    "The AI provider is temporarily unavailable.");
+                    "The AI provider is temporarily unavailable.", status, errorType, null, attempt, null);
         }
-        return new AiProviderException(
+        return new AnthropicProviderException(
                 AiProviderException.Reason.INVALID_REQUEST,
-                "The AI provider rejected the request.");
+                "The AI provider rejected the request.", status, errorType, null, attempt, null);
+    }
+
+    private String providerErrorType(RestClientResponseException exception) {
+        try {
+            JsonNode error = ERROR_JSON.readTree(exception.getResponseBodyAsByteArray()).path("error").path("type");
+            String value = error.isTextual() ? error.textValue() : null;
+            return value != null && SAFE_ERROR_TYPE.matcher(value).matches() ? value : null;
+        } catch (Exception ignored) {
+            return null;
+        }
+    }
+
+    private String transportFailureType(ResourceAccessException exception) {
+        for (Throwable cause = exception; cause != null; cause = cause.getCause()) {
+            if (cause instanceof HttpConnectTimeoutException) return "CONNECT_TIMEOUT";
+            if (cause instanceof HttpTimeoutException || cause instanceof SocketTimeoutException) return "READ_TIMEOUT";
+            if (cause instanceof ConnectException) return "CONNECTION_FAILURE";
+            if (cause instanceof SSLException) return "TLS_FAILURE";
+        }
+        return "RESOURCE_ACCESS_FAILURE";
     }
 
     private boolean isTransient(HttpStatusCode status) {
@@ -128,7 +163,8 @@ final class AnthropicAiProvider implements AiProvider {
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    private record MessageResponse(List<ContentBlock> content, Usage usage) {
+    private record MessageResponse(List<ContentBlock> content, Usage usage,
+            @JsonProperty("stop_reason") String stopReason) {
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)
