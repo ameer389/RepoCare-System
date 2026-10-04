@@ -7,6 +7,7 @@ import com.google.cloud.firestore.Firestore;
 import com.repocare.backend.firebase.FirestorePersistenceException;
 import com.repocare.backend.firebase.document.HealthProfileDocument;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -139,12 +140,20 @@ public class FirestoreHealthProfileRepository implements HealthProfileRepository
         return null;
     }
 
-    @SuppressWarnings("unchecked")
     private List<String> toStringList(Object value) {
-        if (value instanceof List<?> values) {
-            return (List<String>) values;
+        if (value == null) {
+            return null;
         }
-
-        return null;
+        if (!(value instanceof List<?> values)) {
+            throw new FirestorePersistenceException("Invalid health profile list data.");
+        }
+        List<String> strings = new ArrayList<>(values.size());
+        for (Object element : values) {
+            if (!(element instanceof String string)) {
+                throw new FirestorePersistenceException("Invalid health profile list data.");
+            }
+            strings.add(string);
+        }
+        return List.copyOf(strings);
     }
 }

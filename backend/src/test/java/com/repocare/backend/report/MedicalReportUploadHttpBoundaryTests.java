@@ -12,6 +12,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.google.cloud.firestore.Firestore;
+import com.repocare.backend.ai.AiProvider;
+import com.repocare.backend.ai.retrieval.RetrievalManager;
 import com.repocare.backend.common.response.ApiError;
 import com.repocare.backend.report.dto.UploadMedicalReportResponse;
 import com.repocare.backend.security.AuthenticatedFirebasePrincipal;
@@ -34,6 +36,12 @@ class MedicalReportUploadHttpBoundaryTests {
 
     @Autowired
     private MockMvc mockMvc;
+
+    @MockitoBean
+    private AiProvider aiProvider;
+
+    @MockitoBean
+    private RetrievalManager retrievalManager;
 
     @MockitoBean
     private FirebaseTokenVerifier tokenVerifier;

@@ -99,6 +99,7 @@ gateways
 sensorReadings
 healthAlerts
 chatSessions
+mayoKnowledgeChunks
 healthSummary
 ```
 
@@ -109,6 +110,7 @@ Rules:
 - Do not use snake_case collection names.
 - Do not expose Firestore document structures through public APIs.
 - Every user-owned document must include the owner's Firebase UID.
+- System-owned shared knowledge collections are not user-owned documents and do not require a Firebase UID when their section explicitly says so.
 - Every document must contain timestamps where applicable.
 - Backend DTOs are the only objects exposed to Flutter.
 - Firestore is not the API contract.
@@ -725,6 +727,92 @@ Rules:
 
 ---
 
+## mayoKnowledgeChunks
+
+Phase 9 collection status: production injection remains `mayoKnowledgeChunks`. Explicit evaluation
+construction uses `VERIFIED_R2` / `mayoKnowledgeChunks_r2` with an audited **42,664-chunk** baseline;
+r2 is not the production default. Any production switch requires separate approval. Both are
+backend-managed, system-owned Mayo knowledge only, with no personal health data and no direct
+Flutter access. Current embeddings are `gemini-embedding-2`, **1536** dimensions, searched with
+`DOT_PRODUCT`; the embedding field is internal and is never returned through the API. Source/test/
+section/version/page metadata preserve provenance. For selector status and integration boundaries,
+see [AI Chat implementation](AI_CHAT_RAG_IMPLEMENTATION.md#phase-9-implemented-state-and-closure).
+
+Stores cleaned, structured, chunked Mayo Clinic Laboratories knowledge together with retrieval metadata and embeddings used by the backend RAG system.
+
+This is a system-owned shared knowledge collection.
+
+It is not user-owned health data and does not require a user `uid`.
+
+Expected fields:
+
+```text
+chunkId
+source
+sourceDocument
+sourceVersion
+testId
+testName
+section
+chunkPart
+pageStart
+pageEnd
+biomarkerCode
+panel
+text
+contentHash
+embeddingInputHash
+embeddingModel
+embeddingDimensions
+embedding
+createdAt
+updatedAt
+```
+
+Field notes:
+
+- `chunkId` is the stable identifier for one knowledge chunk.
+- `source` identifies the source family. Expected value: `MAYO_CLINIC_LABORATORIES`.
+- `sourceDocument` identifies the internal Mayo source document. Values are `STANDARD` and `INTERPRETIVE`.
+- `sourceVersion` identifies the source catalog version/date used during ingestion and must support future re-indexing or replacement.
+- `testId` is the Mayo laboratory test identifier when available.
+- `testName` is the canonical Mayo test name.
+- `section` is the logical source section, such as `USEFUL_FOR`, `CLINICAL_INFORMATION`, `INTERPRETATION`, `REFERENCE_VALUES`, `PATIENT_PREPARATION`, or `SPECIMEN_REQUIREMENTS`. This list is not exhaustive; ingestion may preserve additional recognized section names.
+- `chunkPart` preserves ordering when one logical section is divided.
+- `pageStart` and `pageEnd` provide traceability back to the source PDF when extraction can preserve reliable page information.
+- `biomarkerCode` is an optional RepoCare canonical biomarker mapping. It must be nullable and populated only when mapping is known and verified.
+- `panel` is an optional RepoCare supported panel mapping such as `CBC`, `LFT`, `KFT`, `LIPID_PROFILE`, or `BLOOD_GLUCOSE`. It must be nullable for Mayo tests outside RepoCare-supported report panels.
+- `text` is cleaned source chunk text. It must preserve source meaning and must not be an AI-generated paraphrase used as the source of truth.
+- `contentHash` is a deterministic fingerprint of the cleaned chunk content for duplicate detection, idempotent ingestion, change detection, and version/re-index support.
+- `embeddingInputHash` is a deterministic fingerprint of the exact prepared text sent to the embedding provider. It is distinct from `contentHash`.
+- `embeddingModel` records which embedding model generated the vector. Initial value: `gemini-embedding-2`.
+- `embeddingDimensions` records the configured vector dimension for re-indexing and evaluation. Initial value: `1536`.
+- `embedding` is a Firestore vector field generated from the prepared chunk input. It must not be stored as a JSON array, list, or string.
+- `createdAt` and `updatedAt` follow the timestamp conventions used by the rest of the Firebase design.
+
+Rules:
+
+- This collection is backend-managed only.
+- Flutter must never read it directly.
+- Flutter must never write it.
+- It is shared system knowledge, not user health data.
+- AI providers do not receive raw Firestore documents.
+- The backend retrieval layer reads required stored fields and builds controlled AI context.
+- Internal Firestore document structure must not become a public API contract.
+- Firestore document IDs or storage paths must not be exposed unnecessarily.
+- Embeddings must not be returned to Flutter.
+- Source text is not mixed with personal user health records.
+- Personal health data must not be inserted into this collection.
+- Updating the Mayo corpus must support safe re-ingestion and versioning.
+- Old knowledge versions must not silently coexist in active retrieval unless intentionally supported.
+- Ingestion should be idempotent where practical.
+- Secrets must never be stored in knowledge documents.
+- `mayoKnowledgeChunks` is not a replacement for the Medical Reports fallback-reference catalog.
+
+The internal values `STANDARD`, `INTERPRETIVE`, and Mayo section names are knowledge metadata only. They are not public API enums.
+
+---
+
 ## healthSummary
 
 Stores aggregated health information generated by backend services.
@@ -818,6 +906,37 @@ Rules:
 
 ---
 
+## Mayo Knowledge Corpus
+
+Original Mayo source PDFs used for the RAG knowledge base are stored using these system-owned paths:
+
+```text
+knowledge/mayo/{sourceVersion}/standard.pdf
+knowledge/mayo/{sourceVersion}/interpretive.pdf
+```
+
+Purpose:
+
+- Preserve the exact source PDFs used for one RAG knowledge version.
+- Allow reproducible ingestion.
+- Allow controlled rebuilding of the vector index.
+- Preserve source/version traceability.
+
+Rules:
+
+- Flutter must never upload to these paths.
+- Flutter must never access these paths directly.
+- Backend/admin ingestion tooling owns these objects.
+- These are shared system knowledge sources, not user uploads.
+- Storage paths must not be exposed through public APIs.
+- Source version must be recorded consistently between Firebase Storage and `mayoKnowledgeChunks`.
+- Replacing source PDFs must create or use an explicit source version rather than silently overwriting provenance.
+- Secrets are never stored with the files.
+
+No Storage upload implementation is created in Phase 0.
+
+---
+
 # General Firebase Rules
 
 - Never access Firestore directly from Flutter.
@@ -827,9 +946,12 @@ Rules:
 - Never expose gateway tokens, device secrets, API keys, or credentials.
 - Always communicate using backend DTOs.
 - Every user-owned document must include the owner's Firebase UID.
+- System-owned shared knowledge documents such as `mayoKnowledgeChunks` are not user-owned data and do not require a user UID.
 - Every document must contain timestamps where applicable.
 - Medical report biomarkers must be embedded inside the corresponding `medicalReports` document.
 - Firestore subcollections must not be used for biomarker storage.
 - Business validation must always be performed by the backend.
 - AI, OCR, biomarker extraction, health scoring, alert generation, sensor normalization, and insight generation must stay inside backend services.
+- Personal health data must not be stored in the Mayo vector knowledge index.
+- Mayo RAG does not replace deterministic Medical Reports reference or biomarker flag logic.
 - Firebase service account files must never be committed to GitHub.

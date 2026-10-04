@@ -8,6 +8,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.google.cloud.firestore.Firestore;
+import com.repocare.backend.ai.AiProvider;
+import com.repocare.backend.ai.retrieval.RetrievalManager;
 import com.repocare.backend.alert.dto.AlertResponse;
 import com.repocare.backend.common.exception.InvalidFilterException;
 import com.repocare.backend.common.exception.ResourceNotFoundException;
@@ -49,6 +51,12 @@ class HealthAlertHttpBoundaryTests {
 
     @Autowired
     private MockMvc mockMvc;
+
+    @MockitoBean
+    private AiProvider aiProvider;
+
+    @MockitoBean
+    private RetrievalManager retrievalManager;
 
     @MockitoBean
     private FirebaseTokenVerifier tokenVerifier;

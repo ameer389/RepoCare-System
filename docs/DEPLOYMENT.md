@@ -126,7 +126,7 @@ The existing Firebase Admin ADC mechanism uses `GOOGLE_APPLICATION_CREDENTIALS` 
 
 ## Environment Variables
 
-Required:
+Required for Firebase Admin:
 
 ```text
 GOOGLE_APPLICATION_CREDENTIALS=/etc/secrets/firebase-service-account.json
@@ -142,7 +142,10 @@ Optional:
 
 ```text
 SPRING_PROFILES_ACTIVE
+REPOCARE_AI_INTENT_ENABLED
 ```
+
+`REPOCARE_AI_INTENT_ENABLED` defaults to `false`. Leave it unset (or `false`) unless AI-assisted intent understanding is intentionally enabled.
 
 Medical Reports requires Firebase Storage and Google Document AI configuration in deployed environments that process uploads/OCR:
 
@@ -155,7 +158,26 @@ REPOCARE_MEDICAL_REPORT_GOOGLE_DOCUMENT_AI_PROCESSOR_ID
 REPOCARE_MEDICAL_REPORT_GOOGLE_DOCUMENT_AI_PROCESSOR_VERSION
 ```
 
-Document AI uses Google Application Default Credentials. Keep credential material in the deployment platform's secret mechanism and never commit it. AI-provider and optional gateway secrets are required only when those not-yet-main workflows are deployed; their provider-specific values remain team-owned.
+Document AI uses Google Application Default Credentials. Keep credential material in the deployment platform's secret mechanism and never commit it. Optional gateway secrets are required only when that not-yet-main workflow is deployed; their values remain team-owned.
+
+Required when the Anthropic-backed generation provider is enabled:
+
+```text
+ANTHROPIC_API_KEY
+```
+
+Required when the RAG embedding implementation is enabled:
+
+```text
+GEMINI_API_KEY
+```
+
+Rules:
+
+- Provider keys must be configured through Render secret/environment variable mechanisms.
+- Provider keys must never be committed, logged, returned by APIs, or sent to Flutter.
+- Gemini is documented only as the embedding provider for Mayo semantic retrieval, not as the AI Chat answer-generation provider.
+- Claude/generation remains behind the shared `AiProvider` abstraction.
 
 ## Health Check
 

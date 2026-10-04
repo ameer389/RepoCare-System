@@ -35,6 +35,9 @@ repocare:
       shutdown-wait-timeout: ${REPOCARE_MEDICAL_REPORT_SHUTDOWN_WAIT_TIMEOUT:30s}
   firebase:
     storage-bucket: ${FIREBASE_STORAGE_BUCKET:}
+  ai:
+    intent-understanding:
+      enabled: ${REPOCARE_AI_INTENT_ENABLED:false}
 
 server:
   port: ${PORT:8080}

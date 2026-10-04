@@ -11,6 +11,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.google.cloud.firestore.Firestore;
+import com.repocare.backend.ai.AiProvider;
+import com.repocare.backend.ai.retrieval.RetrievalManager;
 import com.repocare.backend.report.ReportFileStorage;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -35,6 +37,12 @@ class SecurityIntegrationTests {
 
     @Autowired
     private MockMvc mockMvc;
+
+    @MockitoBean
+    private AiProvider aiProvider;
+
+    @MockitoBean
+    private RetrievalManager retrievalManager;
 
     @MockitoBean
     private FirebaseTokenVerifier tokenVerifier;

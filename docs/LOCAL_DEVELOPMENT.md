@@ -43,6 +43,32 @@ $env:GOOGLE_APPLICATION_CREDENTIALS="C:\secure-path\repocare-dev-service-account
 
 Do not put real credential paths or secret values in documentation, commits, chats, issue trackers, or screenshots.
 
+## AI Provider And Embedding Secrets
+
+AI provider secrets are backend-only environment values.
+
+Current generation provider configuration uses:
+
+```text
+ANTHROPIC_API_KEY
+```
+
+Future Mayo RAG embedding support will require this variable when the RAG embedding implementation is enabled:
+
+```text
+GEMINI_API_KEY
+```
+
+Rules:
+
+- These values are secrets.
+- Never commit the values.
+- Never log the values.
+- Never put them in screenshots, chats, issue trackers, or documentation examples.
+- Local developers provide them through their shell, IDE, or other private environment configuration.
+- Flutter must never receive them.
+- Gemini is used only for embeddings and semantic retrieval, not AI Chat answer generation.
+
 ## Spring Profile
 
 The backend has a `dev` Spring profile for local development logging.

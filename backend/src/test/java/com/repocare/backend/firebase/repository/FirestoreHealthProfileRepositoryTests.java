@@ -1,6 +1,7 @@
 package com.repocare.backend.firebase.repository;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -14,12 +15,17 @@ import com.google.cloud.firestore.DocumentSnapshot;
 import com.google.cloud.firestore.Firestore;
 import com.google.cloud.firestore.WriteResult;
 import com.repocare.backend.firebase.document.HealthProfileDocument;
+import com.repocare.backend.firebase.FirestorePersistenceException;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 
 class FirestoreHealthProfileRepositoryTests {
@@ -115,6 +121,44 @@ class FirestoreHealthProfileRepositoryTests {
         assertThat(result.get().getChronicConditions()).containsExactly("Hypertension");
         assertThat(result.get().getHealthGoals()).containsExactly("Monitor Blood Pressure");
         assertThat(result.get().getUpdatedAt()).isEqualTo(updatedAt);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"chronicConditions", "healthGoals", "allergies", "medications"})
+    void malformedProfileElementsFailClosed(String field) {
+        Object hostile = new Object() {
+            @Override public String toString() { throw new AssertionError("Must not stringify"); }
+        };
+        for (Object invalid : Arrays.asList(Map.of("unexpectedSecret", "SENTINEL_SECRET",
+                "nested", Map.of("internal", "SENTINEL_NESTED")), List.of("SENTINEL_SECRET"),
+                123, true, hostile, null)) {
+            DocumentSnapshot snapshot = mock(DocumentSnapshot.class);
+            when(documentReference.get()).thenReturn(ApiFutures.immediateFuture(snapshot));
+            when(snapshot.exists()).thenReturn(true);
+            when(snapshot.getId()).thenReturn(UID);
+            when(snapshot.getData()).thenReturn(Map.of(field, Arrays.asList("Diabetes", invalid)));
+            assertThatThrownBy(() -> repository.findByUid(UID))
+                    .isInstanceOf(FirestorePersistenceException.class)
+                    .hasMessage("Invalid health profile list data.")
+                    .hasMessageNotContaining("SENTINEL_SECRET").hasMessageNotContaining("SENTINEL_NESTED");
+        }
+    }
+
+    @Test
+    void validProfileListsPreserveStringsOrderAndDoNotAliasStoredData() {
+        var values = new ArrayList<>(List.of("Diabetes", "Hypertension"));
+        DocumentSnapshot snapshot = mock(DocumentSnapshot.class);
+        when(documentReference.get()).thenReturn(ApiFutures.immediateFuture(snapshot));
+        when(snapshot.exists()).thenReturn(true);
+        when(snapshot.getId()).thenReturn(UID);
+        when(snapshot.getData()).thenReturn(Map.of("chronicConditions", values, "healthGoals", values,
+                "allergies", values, "medications", values));
+        var profile = repository.findByUid(UID).orElseThrow();
+        values.clear();
+        for (var actual : List.of(profile.getChronicConditions(), profile.getHealthGoals(),
+                profile.getAllergies(), profile.getMedications())) {
+            assertThat(actual).containsExactly("Diabetes", "Hypertension");
+        }
     }
 
     @Test

@@ -1,0 +1,307 @@
+package com.repocare.backend.ai.context;
+
+import com.repocare.backend.alert.HealthAlertService;
+import com.repocare.backend.alert.dto.AlertResponse;
+import com.repocare.backend.common.exception.ResourceNotFoundException;
+import com.repocare.backend.device.DeviceService;
+import com.repocare.backend.device.dto.DeviceResponse;
+import com.repocare.backend.healthsummary.HealthSummaryService;
+import com.repocare.backend.healthsummary.dto.GetHealthSummaryResponse;
+import com.repocare.backend.insight.ReportInsightService;
+import com.repocare.backend.insight.dto.ReportInsightResponse;
+import com.repocare.backend.profile.ProfileService;
+import com.repocare.backend.profile.dto.GetProfileResponse;
+import com.repocare.backend.report.MedicalReportService;
+import com.repocare.backend.report.dto.GetMedicalReportResponse;
+import com.repocare.backend.security.AuthenticatedFirebasePrincipal;
+import com.repocare.backend.sensor.SensorReadingService;
+import com.repocare.backend.sensor.dto.SensorReadingResponse;
+import java.util.List;
+import org.springframework.stereotype.Service;
+
+@Service
+public class PersonalContextRetrievalService {
+
+    private static final String HEALTH_SUMMARY_CONTEXT_ID = "healthSummary";
+    private static final String LATEST_SENSOR_CONTEXT_ID = "latestSensorReadings";
+    private static final String DEVICES_CONTEXT_ID = "devices";
+    private static final String PROFILE_CONTEXT_ID = "profile";
+    private static final String COMPLETED_REPORT_STATUS = "COMPLETED";
+    private static final String INVALID_READING_QUALITY = "INVALID";
+
+    private final HealthSummaryService healthSummaryService;
+    private final MedicalReportService medicalReportService;
+    private final ReportInsightService reportInsightService;
+    private final HealthAlertService healthAlertService;
+    private final SensorReadingService sensorReadingService;
+    private final DeviceService deviceService;
+    private final ProfileService profileService;
+
+    public PersonalContextRetrievalService(
+            HealthSummaryService healthSummaryService,
+            MedicalReportService medicalReportService,
+            ReportInsightService reportInsightService,
+            HealthAlertService healthAlertService,
+            SensorReadingService sensorReadingService,
+            DeviceService deviceService,
+            ProfileService profileService
+    ) {
+        this.healthSummaryService = healthSummaryService;
+        this.medicalReportService = medicalReportService;
+        this.reportInsightService = reportInsightService;
+        this.healthAlertService = healthAlertService;
+        this.sensorReadingService = sensorReadingService;
+        this.deviceService = deviceService;
+        this.profileService = profileService;
+    }
+
+    public RetrievedPersonalContext retrieveHealthSummary(AuthenticatedFirebasePrincipal principal) {
+        GetHealthSummaryResponse summary = healthSummaryService.getHealthSummary(principal);
+        return RetrievedPersonalContext.available(
+                PersonalContextTypes.HEALTH_SUMMARY,
+                HEALTH_SUMMARY_CONTEXT_ID,
+                "Current health summary",
+                new HealthSummaryContext(
+                        summary.healthScore(),
+                        summary.overallStatus(),
+                        summary.latestSummary(),
+                        summary.latestReportId(),
+                        summary.latestReportDate(),
+                        emptyIfNull(summary.latestBiomarkers()).stream()
+                                .map(biomarker -> new BiomarkerHighlightContext(
+                                        biomarker.code(),
+                                        biomarker.displayName(),
+                                        biomarker.value(),
+                                        biomarker.unit(),
+                                        biomarker.flag(),
+                                        biomarker.sourceReportId(),
+                                        biomarker.reportDate()))
+                                .toList(),
+                        emptyIfNull(summary.activeAlerts()).stream()
+                                .map(alert -> new HealthAlertContext(
+                                        alert.alertId(),
+                                        alert.title(),
+                                        alert.message(),
+                                        alert.severity(),
+                                        alert.sourceType(),
+                                        alert.sourceId(),
+                                        null,
+                                        null))
+                                .toList(),
+                        emptyIfNull(summary.connectedDevices()).stream()
+                                .map(device -> new DeviceSummaryContext(
+                                        device.deviceId(),
+                                        device.deviceName(),
+                                        device.lastSyncAt(),
+                                        device.status()))
+                                .toList(),
+                        summary.lastSensorSync(),
+                        summary.lastUpdated()));
+    }
+
+    public RetrievedPersonalContext retrieveMedicalReport(
+            AuthenticatedFirebasePrincipal principal,
+            String reportId
+    ) {
+        GetMedicalReportResponse report = medicalReportService.getReport(principal, reportId);
+        if (!COMPLETED_REPORT_STATUS.equals(report.status())) {
+            throw new ResourceNotFoundException("Medical report not found.");
+        }
+
+        return RetrievedPersonalContext.available(
+                PersonalContextTypes.MEDICAL_REPORT,
+                report.reportId(),
+                report.reportName(),
+                new MedicalReportContext(
+                        report.reportId(),
+                        report.reportName(),
+                        report.reportType(),
+                        report.status(),
+                        report.reportDate(),
+                        emptyIfNull(report.biomarkers()).stream()
+                                .map(biomarker -> new MedicalReportBiomarkerContext(
+                                        biomarker.code(),
+                                        biomarker.displayName(),
+                                        biomarker.value(),
+                                        biomarker.valueComparator(),
+                                        biomarker.unit(),
+                                        biomarker.referenceMin(),
+                                        biomarker.referenceMax(),
+                                        biomarker.flag()))
+                                .toList()));
+    }
+
+    public RetrievedPersonalContext retrieveReportInsight(
+            AuthenticatedFirebasePrincipal principal,
+            String reportId
+    ) {
+        ReportInsightResponse insight = reportInsightService.getInsight(principal, reportId);
+        return RetrievedPersonalContext.available(
+                PersonalContextTypes.REPORT_INSIGHT,
+                insight.reportId(),
+                "Report insight",
+                new ReportInsightContext(
+                        insight.reportId(),
+                        insight.summary(),
+                        emptyIfNull(insight.abnormalFindings()).stream()
+                                .map(finding -> new AbnormalFindingContext(
+                                        finding.biomarkerCode(),
+                                        finding.displayName(),
+                                        finding.flag(),
+                                        finding.message()))
+                                .toList(),
+                        insight.recommendedFollowUp(),
+                        insight.riskLevel()));
+    }
+
+    public RetrievedPersonalContext retrieveHealthAlerts(AuthenticatedFirebasePrincipal principal) {
+        List<HealthAlertContext> alerts = healthAlertService.getAlerts(principal, null, null, null).alerts().stream()
+                .map(this::toHealthAlertContext)
+                .toList();
+        return RetrievedPersonalContext.available(
+                PersonalContextTypes.HEALTH_ALERT,
+                "healthAlerts",
+                "Active health alerts",
+                alerts);
+    }
+
+    public RetrievedPersonalContext retrieveHealthAlert(
+            AuthenticatedFirebasePrincipal principal,
+            String alertId
+    ) {
+        HealthAlertContext alert = healthAlertService.getAlerts(principal, null, null, null).alerts().stream()
+                .filter(candidate -> alertId.equals(candidate.alertId()))
+                .findFirst()
+                .map(this::toHealthAlertContext)
+                .orElseThrow(() -> new ResourceNotFoundException("Health alert not found."));
+        return RetrievedPersonalContext.available(
+                PersonalContextTypes.HEALTH_ALERT,
+                alert.alertId(),
+                alert.title(),
+                alert);
+    }
+
+    public RetrievedPersonalContext retrieveLatestSensorReadings(AuthenticatedFirebasePrincipal principal) {
+        return retrieveLatestSensorReadings(principal, null, null);
+    }
+
+    public RetrievedPersonalContext retrieveLatestSensorReadings(
+            AuthenticatedFirebasePrincipal principal,
+            String deviceId,
+            String readingType
+    ) {
+        List<SensorReadingContext> readings = sensorReadingService
+                .getLatestReadings(principal, deviceId, readingType)
+                .latestReadings()
+                .stream()
+                .filter(this::isUsableReading)
+                .map(reading -> new SensorReadingContext(
+                        reading.readingType(),
+                        reading.value(),
+                        reading.unit(),
+                        reading.quality(),
+                        reading.deviceName(),
+                        reading.recordedAt()))
+                .toList();
+        return RetrievedPersonalContext.available(
+                PersonalContextTypes.SENSOR_READING,
+                sensorContextId(deviceId, readingType),
+                "Latest sensor readings",
+                new SensorReadingsContext(readings));
+    }
+
+    public RetrievedPersonalContext retrieveDevices(AuthenticatedFirebasePrincipal principal) {
+        List<DeviceContext> devices = deviceService.getDevices(principal).devices().stream()
+                .map(this::toDeviceContext)
+                .toList();
+        return RetrievedPersonalContext.available(
+                PersonalContextTypes.DEVICE,
+                DEVICES_CONTEXT_ID,
+                "Connected devices",
+                new DevicesContext(devices));
+    }
+
+    public RetrievedPersonalContext retrieveDevice(
+            AuthenticatedFirebasePrincipal principal,
+            String deviceId
+    ) {
+        DeviceResponse device = deviceService.getDevice(principal, deviceId);
+        return RetrievedPersonalContext.available(
+                PersonalContextTypes.DEVICE,
+                device.deviceId(),
+                device.deviceName(),
+                toDeviceContext(device));
+    }
+
+    public RetrievedPersonalContext retrieveHealthProfile(AuthenticatedFirebasePrincipal principal) {
+        GetProfileResponse profile = profileService.getProfile(principal);
+        return RetrievedPersonalContext.available(
+                PersonalContextTypes.PROFILE,
+                PROFILE_CONTEXT_ID,
+                "Health profile",
+                new HealthProfileContext(
+                        profile.age(),
+                        profile.gender(),
+                        profile.heightCm(),
+                        profile.weightKg(),
+                        emptyIfNull(profile.chronicConditions()),
+                        emptyIfNull(profile.healthGoals()),
+                        emptyIfNull(profile.allergies()),
+                        emptyIfNull(profile.medications())));
+    }
+
+    public RetrievedPersonalContext retrieveMealAnalysis(
+            AuthenticatedFirebasePrincipal principal,
+            String mealId
+    ) {
+        return RetrievedPersonalContext.unsupported(
+                PersonalContextTypes.MEAL_ANALYSIS,
+                mealId,
+                "Meal analysis",
+                "Meal Analysis backend retrieval is not implemented yet.");
+    }
+
+    private HealthAlertContext toHealthAlertContext(AlertResponse alert) {
+        return new HealthAlertContext(
+                alert.alertId(),
+                alert.title(),
+                alert.message(),
+                alert.severity(),
+                alert.sourceType(),
+                alert.sourceId(),
+                alert.status(),
+                alert.createdAt());
+    }
+
+    private DeviceContext toDeviceContext(DeviceResponse device) {
+        return new DeviceContext(
+                device.deviceId(),
+                device.deviceName(),
+                device.deviceType(),
+                device.connectionSource(),
+                device.status(),
+                device.batteryLevel(),
+                device.lastSyncAt());
+    }
+
+    private boolean isUsableReading(SensorReadingResponse reading) {
+        return !INVALID_READING_QUALITY.equals(reading.quality());
+    }
+
+    private String sensorContextId(String deviceId, String readingType) {
+        if (deviceId != null && !deviceId.isBlank() && readingType != null && !readingType.isBlank()) {
+            return deviceId + ":" + readingType;
+        }
+        if (deviceId != null && !deviceId.isBlank()) {
+            return deviceId;
+        }
+        if (readingType != null && !readingType.isBlank()) {
+            return readingType;
+        }
+        return LATEST_SENSOR_CONTEXT_ID;
+    }
+
+    private <T> List<T> emptyIfNull(List<T> values) {
+        return values == null ? List.of() : values;
+    }
+}

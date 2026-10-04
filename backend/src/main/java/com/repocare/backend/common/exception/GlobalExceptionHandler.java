@@ -1,5 +1,8 @@
 package com.repocare.backend.common.exception;
 
+import com.repocare.backend.ai.AiProviderException;
+import com.repocare.backend.ai.embedding.EmbeddingProviderException;
+import com.repocare.backend.aichat.AiChatValidationException;
 import com.repocare.backend.common.response.ApiError;
 import com.repocare.backend.common.response.ApiResponse;
 import com.repocare.backend.firebase.FirestorePersistenceException;
@@ -12,13 +15,25 @@ import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.FieldError;
-import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+
+    @ExceptionHandler(AiChatValidationException.class)
+    ResponseEntity<ApiResponse<Void>> handleAiChatValidation(AiChatValidationException exception) {
+        return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY)
+                .body(ApiResponse.failure("Validation failed.", exception.getErrors()));
+    }
+
+    @ExceptionHandler({AiProviderException.class, EmbeddingProviderException.class})
+    ResponseEntity<ApiResponse<Void>> handleAiGenerationFailure(RuntimeException exception) {
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body(ApiResponse.failure("Unable to generate a response. Please try again later.", null));
+    }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
     ResponseEntity<ApiResponse<Void>> handleMethodArgumentNotValid(MethodArgumentNotValidException exception) {

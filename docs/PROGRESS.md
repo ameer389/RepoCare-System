@@ -10,7 +10,7 @@ This is a status dashboard, not a contract. `shared/` remains the cross-team sou
 | --- | --- | --- |
 | Backend / Medical Reports | `IMPLEMENTED / LOCKED` on `main` | Preserve accepted v1 behavior. |
 | Flutter / Auth, Profile, Dashboard | Active implementation exists on `main` | Preserve current public Auth/Profile/Health Summary shapes; track model drift separately. |
-| AI Chat / RAG | Active work exists on `origin/feature/ai-provider-foundation` | AI-owned implementation requires coordinated integration; do not copy or redesign it from main. |
+| AI Chat / RAG | Integrated into `main` (Phase 9 closed) | AI-owned implementation; do not redesign closed Phase 9 work. Intent understanding stays OFF by default (`REPOCARE_AI_INTENT_ENABLED=false`); production Mayo collection remains `mayoKnowledgeChunks`. |
 | Hardware | Purchased RepoCare Band components and BLE path are documented; ingestion implementation is not present | BLE through Flutter is primary; gateway remains optional/future. |
 | Trends | `BIOMARKER V1 IMPLEMENTED / CLOSED` | Deterministic backend aggregation is implemented; SENSOR output awaits processed daily source data, and `healthScoreTrend` remains null until Health Summary score history exists. |
 | Health Alerts | Phase 1C-B backend delivery implemented | GET/status, Medical Report producer integration, authenticated registration persistence, and best-effort MEDIUM/HIGH FCM delivery are implemented. Flutter notification-client integration remains. |
@@ -29,7 +29,7 @@ This is a status dashboard, not a contract. `shared/` remains the cross-team sou
 | Devices | `READ API IMPLEMENTED`; registration/unlink incomplete | RepoCare Band over Flutter BLE is the primary prototype boundary. |
 | Sensor Readings | `READ API IMPLEMENTED`; submission/normalization/daily processing incomplete | Backend owns quality and processed downstream data. |
 | Hardware gateway ingestion | `FUTURE / OPTIONAL` | Contract retained as an alternative; it is not the primary prototype path. |
-| AI Chat / RAG | `ACTIVE FEATURE BRANCH / NOT ON MAIN` | Provider, retrieval, and session work is AI-team owned. Comparator propagation is a known coordination item. |
+| AI Chat / RAG | `BACKEND INTEGRATED INTO MAIN`; live end-to-end verification pending; Flutter AI Chat UI not built | Backend AI Chat + RAG (provider, hybrid retrieval, sessions) is merged into `main` and AI-team owned. Live end-to-end verification on the deployed backend has not been done yet, and the Flutter AI Chat UI has not been built. Health Summary `valueComparator` propagation into AI waits for the Health Summary implementation. |
 | Meal Analysis | `PROVISIONAL / NOT YET IMPLEMENTED` | Backend boundary is defined; provider/model/workflow details remain AI-team pending. |
 | Trends | `BIOMARKER V1 IMPLEMENTED / CLOSED` | Deterministic, non-AI, read-only backend aggregation; SENSOR output remains empty until its source producer exists, and `healthScoreTrend` remains null until Health Summary score history exists. No Trends collection. |
 
@@ -63,7 +63,7 @@ Medical Reports v1 is closed. Preserve:
 - Update Flutter Health Summary handling so `healthScore == null` is not treated as `INCOMPLETE` and `lastUpdated` stays nullable.
 - Preserve nullable Health Summary, Alert, Device, and Sensor fields in Flutter instead of flattening them to empty strings.
 - Update Flutter dashboard fixtures whose status, comparator, quality, or LocalDate examples drift from shared contracts.
-- Coordinate AI personal-context propagation of Medical Report and Health Summary `valueComparator`, and ensure AI does not treat `healthScore == null` as `INCOMPLETE` (during AI branch integration).
+- AI personal-context `valueComparator` propagation: the Medical Reports part is done (AI context now carries the real `BiomarkerResponse.valueComparator`; missing stays null, never EQ). The Health Summary part remains and lands with the Health Summary implementation, together with ensuring AI does not treat `healthScore == null` as `INCOMPLETE`.
 - Coordinate removal of Report Insight `riskLevel` across backend, Flutter, Firestore compatibility, and AI consumers.
 - Enforce Report Insight eligibility for `COMPLETED` reports and restrict `abnormalFindings` to accepted `LOW`/`HIGH` Medical Report flags; the current read service maps stored data without these checks.
 - Integrate the Flutter notification client, permission handling, and navigation before claiming end-to-end device notification UX.

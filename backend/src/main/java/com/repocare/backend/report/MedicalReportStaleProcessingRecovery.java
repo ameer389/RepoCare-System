@@ -10,11 +10,13 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
 @Component
 @Profile("!test")
+@ConditionalOnWebApplication
 class MedicalReportStaleProcessingRecovery implements ApplicationRunner {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(MedicalReportStaleProcessingRecovery.class);
