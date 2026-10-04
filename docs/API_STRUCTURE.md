@@ -395,7 +395,7 @@ DELETE /api/v1/ai-chat/sessions/{sessionId}
 
 ## Trends
 
-`CONTRACTED / NOT YET IMPLEMENTED`
+`BIOMARKER V1 IMPLEMENTED`; SENSOR trends await processed daily Sensor Readings, and `healthScoreTrend` awaits Health Summary score history.
 
 ```text
 GET /api/v1/trends

@@ -2,7 +2,9 @@
 
 ## Status
 
-`CONTRACTED / NOT YET IMPLEMENTED`
+- `GET /api/v1/trends`: `IMPLEMENTED` on `main` for BIOMARKER v1 (deterministic backend aggregation, no AI, no Trends collection).
+- `SENSOR` trends return `[]` until processed daily Sensor Readings exist.
+- `healthScoreTrend` returns `null` until Health Summary score history is implemented.
 
 Trends v1 is a downstream, read-only, computed, non-diagnostic feature. It consumes backend-processed source data and does not require AI or its own Firestore collection.
 
