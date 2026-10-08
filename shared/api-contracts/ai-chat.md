@@ -540,7 +540,10 @@ The backend validates:
 | 403 | Unauthorized access. |
 | 404 | Chat session not found. |
 | 422 | Validation failed or context cannot be used. |
+| 500 | Unable to generate a response. Please try again later. |
 | 500 | Unexpected server error. |
+
+The first 500 means the AI response could not be generated (temporary provider failure); the client may offer a retry. Any other unexpected failure returns the second message.
 
 ---
 

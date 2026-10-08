@@ -116,7 +116,7 @@ Every response outside `/actuator/**` carries an `X-Request-Id` header that iden
 | 413 | Payload too large |
 | 415 | Unsupported media type |
 | 422 | Validation failed |
-| 500 | Internal server error |
+| 500 | Unexpected server error. |
 
 ---
 

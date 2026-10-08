@@ -92,7 +92,7 @@ The backend invokes conditional cleanup only after FCM definitively returns `UNR
 | `422` | Required registration field or installation identifier failed validation. |
 | `401` | Authentication required. |
 | `403` | Unauthorized operation. |
-| `500` | Unexpected backend error. |
+| `500` | Unexpected server error. |
 
 ## Related contracts
 

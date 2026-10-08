@@ -837,7 +837,7 @@ Unexpected Error:
 | 403 Forbidden | User is not authorized to access the requested report. |
 | 404 Not Found | Requested report or file was not found. |
 | 413 Payload Too Large | Uploaded report exceeds the maximum allowed file size. |
-| 500 Internal Server Error | Unexpected backend error. |
+| 500 Internal Server Error | Unexpected server error. |
 
 ---
 

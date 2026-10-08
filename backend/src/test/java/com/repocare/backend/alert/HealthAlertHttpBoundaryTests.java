@@ -170,6 +170,6 @@ class HealthAlertHttpBoundaryTests {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"status\":\"READ\"}"))
                 .andExpect(status().isInternalServerError())
-                .andExpect(jsonPath("$.message").value("Internal server error."));
+                .andExpect(jsonPath("$.message").value("Unexpected server error."));
     }
 }

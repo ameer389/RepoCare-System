@@ -146,7 +146,7 @@ class RequestLoggingFilterIntegrationTests {
         String out = output.getOut();
         assertThat(out).containsPattern("ERROR .*\\[req-boom-1,uid-log-1\\] .*Unhandled exception for GET /test/logging/boom");
         assertThat(count(out, "Unhandled exception for GET /test/logging/boom")).isEqualTo(1);
-        assertThat(out).containsPattern("\\[req-boom-1,uid-log-1\\] .*GET /test/logging/boom -> UNHANDLED \\(\\d+ ms\\)");
+        assertThat(out).containsPattern("\\[req-boom-1,uid-log-1\\] .*GET /test/logging/boom -> 500 \\(\\d+ ms\\)");
     }
 
     @Test

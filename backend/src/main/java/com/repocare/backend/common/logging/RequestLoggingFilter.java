@@ -33,6 +33,7 @@ public class RequestLoggingFilter extends OncePerRequestFilter {
     private static final Logger LOGGER = LoggerFactory.getLogger(RequestLoggingFilter.class);
     private static final Pattern VALID_REQUEST_ID = Pattern.compile("[A-Za-z0-9-]{1,64}");
     private static final String ACTUATOR_PREFIX = "/actuator/";
+    private static final int UNHANDLED_EXCEPTION_STATUS = 500;
 
     @Override
     protected void doFilterInternal(
@@ -55,8 +56,9 @@ public class RequestLoggingFilter extends OncePerRequestFilter {
             doFilterLoggingUnhandled(request, response, filterChain);
             unhandled = false;
         } finally {
-            // After an unhandled exception the final status is decided later by the container's error dispatch.
-            Object status = unhandled ? "UNHANDLED" : response.getStatus();
+            // An unhandled exception becomes a 500 via the container's error dispatch, unless the response was
+            // already committed: then the client keeps the status that was already sent.
+            int status = unhandled && !response.isCommitted() ? UNHANDLED_EXCEPTION_STATUS : response.getStatus();
             long durationMs = (System.nanoTime() - startNanos) / 1_000_000;
             LOGGER.info("{} {} -> {} ({} ms)", request.getMethod(), request.getRequestURI(), status, durationMs);
             MDC.clear();

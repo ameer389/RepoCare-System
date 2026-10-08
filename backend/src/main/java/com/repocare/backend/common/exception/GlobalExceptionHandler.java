@@ -74,7 +74,7 @@ public class GlobalExceptionHandler {
         logServerError(HttpStatus.INTERNAL_SERVER_ERROR, exception);
         return ResponseEntity
                 .status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(ApiResponse.failure("Internal server error.", null));
+                .body(ApiResponse.failure("Unexpected server error.", null));
     }
 
     @ExceptionHandler(ResourceNotFoundException.class)
@@ -125,7 +125,7 @@ public class GlobalExceptionHandler {
         logServerError(HttpStatus.INTERNAL_SERVER_ERROR, exception);
         return ResponseEntity
                 .status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(ApiResponse.failure("Internal server error.", null));
+                .body(ApiResponse.failure("Unexpected server error.", null));
     }
 
     // Class name only: messages of validation exceptions can carry rejected user input.

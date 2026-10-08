@@ -48,6 +48,6 @@ class AiChatExceptionHandlerTests {
                 .getStatusCode().value()).isEqualTo(404);
         var response = handler.handleFirestorePersistence(new FirestorePersistenceException("private details"));
         assertThat(response.getStatusCode().value()).isEqualTo(500);
-        assertThat(response.getBody().message()).isEqualTo("Internal server error.");
+        assertThat(response.getBody().message()).isEqualTo("Unexpected server error.");
     }
 }

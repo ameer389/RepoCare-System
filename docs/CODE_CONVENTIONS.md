@@ -724,7 +724,7 @@ Use `{}` placeholders, never string concatenation.
 
 ## What each layer logs
 
-- **Request filter** (`RequestLoggingFilter`): one `INFO` line per request with method, path (no query string), status, and duration in ms. `/actuator/**` is not logged. An exception that escapes the request is logged once at `ERROR`, then rethrown unchanged; its request line shows `UNHANDLED` instead of a status. Tomcat's duplicate log for the same exception is switched off in `application.yml`.
+- **Request filter** (`RequestLoggingFilter`): one `INFO` line per request with method, path (no query string), status, and duration in ms. `/actuator/**` is not logged. An exception that escapes the request is logged once at `ERROR`, then rethrown unchanged; its request line shows `500` (the status the container's error dispatch sends), or the already-sent status if the response was committed before the exception. Tomcat's duplicate log for the same exception is switched off in `application.yml`.
 - **`GlobalExceptionHandler`**: 5xx handlers log `ERROR` with the stack trace; 4xx handlers log one `WARN` line with the exception class name only (not the message, which can carry rejected input values).
 - **AI providers** (`AnthropicAiProvider`, `GeminiEmbeddingProvider`): `WARN` on HTTP/transport failure (status, provider error type, attempt) and on rejected responses (stop reason, token counts).
 - **AI Chat safety** (`AiChatSafetyPolicy`): `WARN` with the reason category when a generated response is rejected.

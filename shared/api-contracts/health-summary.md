@@ -297,7 +297,7 @@ Error Response:
 | 200 OK | Request completed successfully. |
 | 401 Unauthorized | Authentication required. |
 | 403 Forbidden | User is not authorized to access the requested summary. |
-| 500 Internal Server Error | Unexpected backend error. |
+| 500 Internal Server Error | Unexpected server error. |
 
 ---
 
