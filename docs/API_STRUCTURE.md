@@ -96,6 +96,8 @@ Every error response should follow this structure:
 }
 ```
 
+Every response outside `/actuator/**` carries an `X-Request-Id` header that identifies the request in backend logs. Clients may send their own `X-Request-Id` (`[A-Za-z0-9-]{1,64}`); otherwise the backend generates one. See the Logging section in `docs/CODE_CONVENTIONS.md`.
+
 ---
 
 # HTTP Status Codes

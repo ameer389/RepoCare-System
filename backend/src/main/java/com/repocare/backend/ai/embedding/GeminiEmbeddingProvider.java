@@ -3,6 +3,8 @@ package com.repocare.backend.ai.embedding;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.util.List;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.MediaType;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
@@ -10,6 +12,9 @@ import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
 
 final class GeminiEmbeddingProvider implements EmbeddingProvider {
+
+    // Logs metadata only. Never pass exceptions to the logger: RestClient exception messages carry response bodies.
+    private static final Logger LOGGER = LoggerFactory.getLogger(GeminiEmbeddingProvider.class);
 
     static final String MODEL = "gemini-embedding-2";
     static final int DIMENSIONS = 1536;
@@ -31,15 +36,30 @@ final class GeminiEmbeddingProvider implements EmbeddingProvider {
                     new Content(List.of(new Part(preparedText))),
                     DIMENSIONS)));
         } catch (RestClientResponseException exception) {
-            throw mapHttpFailure(exception);
+            EmbeddingProviderException mapped = mapHttpFailure(exception);
+            LOGGER.warn("Gemini embedding request failed: status={} reason={}",
+                    exception.getStatusCode().value(), mapped.reason());
+            throw mapped;
         } catch (ResourceAccessException exception) {
+            LOGGER.warn("Gemini embedding transport failure: reason={} causeType={}",
+                    EmbeddingProviderException.Reason.NETWORK_ERROR, rootCauseType(exception));
             throw new EmbeddingProviderException(
                     EmbeddingProviderException.Reason.NETWORK_ERROR,
                     "The embedding provider could not be reached.",
                     exception);
         } catch (RestClientException exception) {
+            LOGGER.warn("Gemini embedding response rejected: reason=UNREADABLE_RESPONSE exceptionType={}",
+                    exception.getClass().getName());
             throw invalidResponse();
         }
+    }
+
+    private static String rootCauseType(Throwable exception) {
+        Throwable root = exception;
+        while (root.getCause() != null && root.getCause() != root) {
+            root = root.getCause();
+        }
+        return root.getClass().getName();
     }
 
     private EmbedContentResponse send(EmbedContentRequest request) {

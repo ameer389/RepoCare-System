@@ -1,6 +1,7 @@
 package com.repocare.backend.common.exception;
 
 import com.repocare.backend.ai.AiProviderException;
+import com.repocare.backend.ai.AnthropicProviderException;
 import com.repocare.backend.ai.embedding.EmbeddingProviderException;
 import com.repocare.backend.aichat.AiChatValidationException;
 import com.repocare.backend.common.response.ApiError;
@@ -12,6 +13,8 @@ import com.repocare.backend.report.MedicalReportValidationException;
 import com.repocare.backend.report.ReportFileStorageException;
 import jakarta.validation.ConstraintViolationException;
 import java.util.List;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.FieldError;
@@ -23,20 +26,25 @@ import org.springframework.web.multipart.MaxUploadSizeExceededException;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
+    private static final Logger LOGGER = LoggerFactory.getLogger(GlobalExceptionHandler.class);
+
     @ExceptionHandler(AiChatValidationException.class)
     ResponseEntity<ApiResponse<Void>> handleAiChatValidation(AiChatValidationException exception) {
+        logClientError(HttpStatus.UNPROCESSABLE_ENTITY, exception);
         return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY)
                 .body(ApiResponse.failure("Validation failed.", exception.getErrors()));
     }
 
     @ExceptionHandler({AiProviderException.class, EmbeddingProviderException.class})
     ResponseEntity<ApiResponse<Void>> handleAiGenerationFailure(RuntimeException exception) {
+        logAiFailure(exception);
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body(ApiResponse.failure("Unable to generate a response. Please try again later.", null));
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
     ResponseEntity<ApiResponse<Void>> handleMethodArgumentNotValid(MethodArgumentNotValidException exception) {
+        logClientError(HttpStatus.UNPROCESSABLE_ENTITY, exception);
         List<ApiError> errors = exception.getBindingResult()
                 .getFieldErrors()
                 .stream()
@@ -50,6 +58,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(ConstraintViolationException.class)
     ResponseEntity<ApiResponse<Void>> handleConstraintViolation(ConstraintViolationException exception) {
+        logClientError(HttpStatus.UNPROCESSABLE_ENTITY, exception);
         List<ApiError> errors = exception.getConstraintViolations()
                 .stream()
                 .map(violation -> new ApiError(violation.getPropertyPath().toString(), violation.getMessage()))
@@ -62,6 +71,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(FirestorePersistenceException.class)
     ResponseEntity<ApiResponse<Void>> handleFirestorePersistence(FirestorePersistenceException exception) {
+        logServerError(HttpStatus.INTERNAL_SERVER_ERROR, exception);
         return ResponseEntity
                 .status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body(ApiResponse.failure("Internal server error.", null));
@@ -69,6 +79,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(ResourceNotFoundException.class)
     ResponseEntity<ApiResponse<Void>> handleResourceNotFound(ResourceNotFoundException exception) {
+        logClientError(HttpStatus.NOT_FOUND, exception);
         return ResponseEntity
                 .status(HttpStatus.NOT_FOUND)
                 .body(ApiResponse.failure(exception.getMessage(), null));
@@ -76,6 +87,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(InvalidFilterException.class)
     ResponseEntity<ApiResponse<Void>> handleInvalidFilter(InvalidFilterException exception) {
+        logClientError(HttpStatus.UNPROCESSABLE_ENTITY, exception);
         return ResponseEntity
                 .status(HttpStatus.UNPROCESSABLE_ENTITY)
                 .body(ApiResponse.failure("Validation failed.", exception.getErrors()));
@@ -85,6 +97,7 @@ public class GlobalExceptionHandler {
     ResponseEntity<ApiResponse<Void>> handleNotificationRegistrationValidation(
             NotificationRegistrationValidationException exception
     ) {
+        logClientError(HttpStatus.UNPROCESSABLE_ENTITY, exception);
         return ResponseEntity
                 .status(HttpStatus.UNPROCESSABLE_ENTITY)
                 .body(ApiResponse.failure("Validation failed.",
@@ -93,6 +106,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(MedicalReportValidationException.class)
     ResponseEntity<ApiResponse<Void>> handleMedicalReportValidation(MedicalReportValidationException exception) {
+        logClientError(HttpStatus.BAD_REQUEST, exception);
         return ResponseEntity
                 .status(HttpStatus.BAD_REQUEST)
                 .body(ApiResponse.failure("Validation failed.", exception.getErrors()));
@@ -100,6 +114,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler({MedicalReportPayloadTooLargeException.class, MaxUploadSizeExceededException.class})
     ResponseEntity<ApiResponse<Void>> handlePayloadTooLarge(Exception exception) {
+        logClientError(HttpStatus.PAYLOAD_TOO_LARGE, exception);
         return ResponseEntity
                 .status(HttpStatus.PAYLOAD_TOO_LARGE)
                 .body(ApiResponse.failure("Uploaded file exceeds the maximum allowed size.", null));
@@ -107,9 +122,40 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(ReportFileStorageException.class)
     ResponseEntity<ApiResponse<Void>> handleReportFileStorage(ReportFileStorageException exception) {
+        logServerError(HttpStatus.INTERNAL_SERVER_ERROR, exception);
         return ResponseEntity
                 .status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body(ApiResponse.failure("Internal server error.", null));
+    }
+
+    // Class name only: messages of validation exceptions can carry rejected user input.
+    private void logClientError(HttpStatus status, Exception exception) {
+        LOGGER.warn("Request rejected with {}: {}", status.value(), exception.getClass().getName());
+    }
+
+    private void logServerError(HttpStatus status, Exception exception) {
+        LOGGER.error("Request failed with {}: {}", status.value(), exception.getClass().getName(), exception);
+    }
+
+    // No stack trace: AI exception causes (transport errors, prompt serialization) can carry text we do not control.
+    private void logAiFailure(RuntimeException exception) {
+        Throwable cause = exception.getCause();
+        String causeType = cause == null ? null : cause.getClass().getName();
+        if (exception instanceof AnthropicProviderException anthropic) {
+            LOGGER.error("Request failed with 500: {} reason={} httpStatus={} providerErrorType={} "
+                            + "transportFailure={} attempts={} cause={}",
+                    anthropic.getClass().getName(), anthropic.reason(), anthropic.httpStatus(),
+                    anthropic.providerErrorType(), anthropic.transportFailureType(), anthropic.attemptCount(),
+                    causeType);
+        } else if (exception instanceof AiProviderException aiProvider) {
+            LOGGER.error("Request failed with 500: {} reason={} cause={}",
+                    aiProvider.getClass().getName(), aiProvider.reason(), causeType);
+        } else if (exception instanceof EmbeddingProviderException embedding) {
+            LOGGER.error("Request failed with 500: {} reason={} cause={}",
+                    embedding.getClass().getName(), embedding.reason(), causeType);
+        } else {
+            LOGGER.error("Request failed with 500: {} cause={}", exception.getClass().getName(), causeType);
+        }
     }
 
     private ApiError toApiError(FieldError fieldError) {

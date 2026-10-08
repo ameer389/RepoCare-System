@@ -11,6 +11,8 @@ import java.net.SocketTimeoutException;
 import java.util.List;
 import java.util.regex.Pattern;
 import javax.net.ssl.SSLException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.MediaType;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.web.client.ResourceAccessException;
@@ -19,6 +21,9 @@ import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
 
 final class AnthropicAiProvider implements AiProvider {
+
+    // Logs metadata only. Never pass exceptions to the logger: RestClient exception messages carry response bodies.
+    private static final Logger LOGGER = LoggerFactory.getLogger(AnthropicAiProvider.class);
 
     static final String MODEL = "claude-haiku-4-5-20251001";
     static final int DEFAULT_MAX_TOKENS = 512;
@@ -47,15 +52,25 @@ final class AnthropicAiProvider implements AiProvider {
                 return extractText(send(request));
             } catch (RestClientResponseException exception) {
                 AiProviderException mappedException = mapHttpFailure(exception, attempt);
+                boolean willRetry = attempt < MAX_ATTEMPTS && isTransient(exception.getStatusCode());
+                LOGGER.warn("Anthropic request failed: status={} providerErrorType={} reason={} attempt={}/{} "
+                                + "willRetry={}", exception.getStatusCode().value(),
+                        ((AnthropicProviderException) mappedException).providerErrorType(),
+                        mappedException.reason(), attempt, MAX_ATTEMPTS, willRetry);
                 if (attempt == MAX_ATTEMPTS || !isTransient(exception.getStatusCode())) {
                     throw mappedException;
                 }
             } catch (ResourceAccessException exception) {
+                String transportFailure = transportFailureType(exception);
+                LOGGER.warn("Anthropic transport failure: transportFailure={} attempt={}/{}",
+                        transportFailure, attempt, MAX_ATTEMPTS);
                 throw new AnthropicProviderException(
                         AiProviderException.Reason.TEMPORARY_FAILURE,
                         "The AI provider is temporarily unavailable.",
-                        null, null, transportFailureType(exception), attempt, exception);
+                        null, null, transportFailure, attempt, exception);
             } catch (RestClientException exception) {
+                LOGGER.warn("Anthropic response rejected: reason=UNREADABLE_RESPONSE exceptionType={} attempt={}/{}",
+                        exception.getClass().getName(), attempt, MAX_ATTEMPTS);
                 throw invalidResponse();
             }
         }
@@ -76,6 +91,7 @@ final class AnthropicAiProvider implements AiProvider {
 
     private String extractText(MessageResponse response) {
         if (response == null || response.content() == null) {
+            LOGGER.warn("Anthropic response rejected: reason=MISSING_CONTENT");
             throw invalidResponse();
         }
 
@@ -83,6 +99,9 @@ final class AnthropicAiProvider implements AiProvider {
             tokenUsageTracker.record(response.usage().inputTokens(), response.usage().outputTokens());
         }
         if ("max_tokens".equals(response.stopReason())) {
+            LOGGER.warn("Anthropic response rejected: stopReason={} outputTokens={} maxTokens={}",
+                    response.stopReason(), response.usage() == null ? null : response.usage().outputTokens(),
+                    DEFAULT_MAX_TOKENS);
             throw invalidResponse();
         }
 
@@ -93,6 +112,8 @@ final class AnthropicAiProvider implements AiProvider {
                 .reduce("", String::concat);
 
         if (text.isBlank()) {
+            LOGGER.warn("Anthropic response rejected: reason=EMPTY_TEXT stopReason={}",
+                    safeToken(response.stopReason()));
             throw invalidResponse();
         }
 
@@ -140,6 +161,10 @@ final class AnthropicAiProvider implements AiProvider {
             if (cause instanceof SSLException) return "TLS_FAILURE";
         }
         return "RESOURCE_ACCESS_FAILURE";
+    }
+
+    private static String safeToken(String value) {
+        return value != null && SAFE_ERROR_TYPE.matcher(value).matches() ? value : null;
     }
 
     private boolean isTransient(HttpStatusCode status) {

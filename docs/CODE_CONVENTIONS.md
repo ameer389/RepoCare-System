@@ -701,6 +701,57 @@ Error response example:
 
 ---
 
+# Logging
+
+The backend logs through SLF4J (Logback, provided by Spring Boot). This section is the single reference for backend logging. Do not add logging dependencies.
+
+Declare a logger as:
+
+```java
+private static final Logger LOGGER = LoggerFactory.getLogger(MyClass.class);
+```
+
+Use `{}` placeholders, never string concatenation.
+
+## Levels
+
+| Level | Use for |
+|-------|---------|
+| `ERROR` | A request failed on our side (5xx) or an exception escaped unhandled. Include the stack trace. |
+| `WARN` | An expected failure that someone may need to look at: a 4xx from `GlobalExceptionHandler`, an AI/embedding provider failure, an AI response rejected by the backend. One line, no stack trace. |
+| `INFO` | One line per completed HTTP request, and important lifecycle events in existing feature logs. |
+| `DEBUG` | Local diagnosis only. Enabled for `com.repocare.backend` by the `dev` profile. |
+
+## What each layer logs
+
+- **Request filter** (`RequestLoggingFilter`): one `INFO` line per request with method, path (no query string), status, and duration in ms. `/actuator/**` is not logged. An exception that escapes the request is logged once at `ERROR`, then rethrown unchanged; its request line shows `UNHANDLED` instead of a status. Tomcat's duplicate log for the same exception is switched off in `application.yml`.
+- **`GlobalExceptionHandler`**: 5xx handlers log `ERROR` with the stack trace; 4xx handlers log one `WARN` line with the exception class name only (not the message, which can carry rejected input values).
+- **AI providers** (`AnthropicAiProvider`, `GeminiEmbeddingProvider`): `WARN` on HTTP/transport failure (status, provider error type, attempt) and on rejected responses (stop reason, token counts).
+- **AI Chat safety** (`AiChatSafetyPolicy`): `WARN` with the reason category when a generated response is rejected.
+- Controllers, repositories, and mappers do not log. Do not add a log line to every method.
+
+## Request ID
+
+- Every request gets a `requestId` in the MDC. The log pattern prints it on every line of that request, together with `uid` once authenticated.
+- An incoming `X-Request-Id` is reused only if it matches `[A-Za-z0-9-]{1,64}`; otherwise a UUID is generated.
+- The value is returned in the `X-Request-Id` response header. Quote it when reporting a backend error.
+- The MDC is cleared when the request ends. Background work (e.g. report processing) does not carry the `requestId`.
+
+## Privacy (mandatory)
+
+RepoCare handles health data. Never log:
+
+- `Authorization` header, Firebase ID tokens, gateway tokens, API keys, or any credential
+- User chat messages, AI responses, or prompts
+- Biomarker values, report contents, `rawExtractedText`, or uploaded file contents
+- Request or response bodies, and exception messages that may contain user input
+
+Allowed: `requestId`, `uid`, `reportId`, `sessionId`, `alertId`, statuses, reason/error codes, exception class names, durations, token counts.
+
+When unsure whether a value is safe, log its identifier or category, not the value.
+
+---
+
 # Firebase Rules
 
 Firebase is infrastructure only.

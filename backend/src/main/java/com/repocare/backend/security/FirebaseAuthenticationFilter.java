@@ -1,11 +1,13 @@
 package com.repocare.backend.security;
 
+import com.repocare.backend.common.logging.RequestLoggingFilter;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.List;
+import org.slf4j.MDC;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -46,6 +48,8 @@ public class FirebaseAuthenticationFilter extends OncePerRequestFilter {
         try {
             String idToken = extractBearerToken(authorization);
             AuthenticatedFirebasePrincipal principal = tokenVerifier.verify(idToken);
+            // Cleared by RequestLoggingFilter so the request summary line still carries the uid.
+            MDC.put(RequestLoggingFilter.UID_MDC_KEY, principal.uid());
             Authentication authentication = new FirebaseAuthenticationToken(principal, List.of());
             SecurityContext context = SecurityContextHolder.createEmptyContext();
             context.setAuthentication(authentication);

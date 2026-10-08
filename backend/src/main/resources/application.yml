@@ -42,6 +42,15 @@ repocare:
 server:
   port: ${PORT:8080}
 
+logging:
+  pattern:
+    # Prints [requestId,uid] on every line; both come from the MDC set by RequestLoggingFilter.
+    correlation: "[%X{requestId:-},%X{uid:-}] "
+  level:
+    # RequestLoggingFilter already logs unhandled exceptions once, with requestId. This Tomcat logger would
+    # repeat the same stack trace without it.
+    "[org.apache.catalina.core.ContainerBase.[Tomcat].[localhost].[/].[dispatcherServlet]]": OFF
+
 management:
   endpoints:
     web:

@@ -2,10 +2,15 @@ package com.repocare.backend.ai.chat;
 
 import com.repocare.backend.ai.AiProviderException;
 import java.util.regex.Pattern;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 @Component
 public class AiChatSafetyPolicy {
+
+    // Rejections are logged by reason category only, never with response content.
+    private static final Logger LOGGER = LoggerFactory.getLogger(AiChatSafetyPolicy.class);
 
     public static final String CLARIFICATION = "Which result or health topic are you referring to?";
     public static final String SOURCE_UNAVAILABLE = "That RepoCare data source is not available for AI Chat yet.";
@@ -101,12 +106,18 @@ public class AiChatSafetyPolicy {
 
     public ResponseDecision validateGeneratedResponse(String response) {
         if (response == null || response.isBlank()) {
+            LOGGER.warn("AI response rejected: reason=BLANK");
             throw invalidResponse();
         }
 
         String content = response.strip();
 
-        if (content.length() > 8000 || INTERNAL_LEAK.matcher(content).find()) {
+        if (content.length() > 8000) {
+            LOGGER.warn("AI response rejected: reason=TOO_LONG length={}", content.length());
+            throw invalidResponse();
+        }
+        if (INTERNAL_LEAK.matcher(content).find()) {
+            LOGGER.warn("AI response rejected: reason=INTERNAL_LEAK");
             throw invalidResponse();
         }
 
