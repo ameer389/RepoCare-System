@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/models/upload_medical_report_request.dart';
 import '../../data/models/upload_medical_report_response.dart';
+import '../../../dashboard/presentation/providers/dashboard_providers.dart';
 import '../providers/reports_providers.dart';
 
 enum UploadReportSubmissionStatus { idle, submitting, success, failure }
@@ -52,6 +53,7 @@ class UploadReportController extends Notifier<UploadReportSubmissionState> {
           .read(reportsRepositoryProvider)
           .uploadReport(request);
       ref.invalidate(reportsControllerProvider);
+      ref.invalidate(dashboardControllerProvider);
       state = UploadReportSubmissionState(
         status: UploadReportSubmissionStatus.success,
         response: response,

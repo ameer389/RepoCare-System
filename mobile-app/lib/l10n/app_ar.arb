@@ -312,5 +312,20 @@
   "noInsightsYet": "لا توجد رؤى بعد",
   "dashboardFallbackName": "بك",
   "reportActionSubtitle": "تقرير",
-  "analysisActionSubtitle": "تحليل"
+  "analysisActionSubtitle": "تحليل",
+  "alerts": "التنبيهات",
+  "noAlertsYet": "لا توجد تنبيهات بعد",
+  "youAreAllCaughtUp": "أنت مطّلع على كل شيء.",
+  "unableToLoadAlerts": "تعذّر تحميل التنبيهات",
+  "dismiss": "تجاهل",
+  "medium": "متوسط",
+  "unread": "غير مقروء",
+  "read": "مقروء",
+  "viewReport": "عرض التقرير",
+  "dismissed": "تم التجاهل",
+  "unknown": "غير معروف",
+  "alertActions": "إجراءات التنبيه",
+  "dismissAlertQuestion": "تجاهل التنبيه؟",
+  "dismissAlertConfirmation": "لن يظهر هذا التنبيه في قائمة التنبيهات بعد تجاهله.",
+  "unableToUpdateAlert": "تعذّر تحديث التنبيه. حاول مرة أخرى."
 }

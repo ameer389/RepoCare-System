@@ -1813,6 +1813,96 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'analysis'**
   String get analysisActionSubtitle;
+
+  /// No description provided for @alerts.
+  ///
+  /// In en, this message translates to:
+  /// **'Alerts'**
+  String get alerts;
+
+  /// No description provided for @noAlertsYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No alerts yet'**
+  String get noAlertsYet;
+
+  /// No description provided for @youAreAllCaughtUp.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re all caught up.'**
+  String get youAreAllCaughtUp;
+
+  /// No description provided for @unableToLoadAlerts.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to load alerts'**
+  String get unableToLoadAlerts;
+
+  /// No description provided for @dismiss.
+  ///
+  /// In en, this message translates to:
+  /// **'Dismiss'**
+  String get dismiss;
+
+  /// No description provided for @medium.
+  ///
+  /// In en, this message translates to:
+  /// **'Medium'**
+  String get medium;
+
+  /// No description provided for @unread.
+  ///
+  /// In en, this message translates to:
+  /// **'Unread'**
+  String get unread;
+
+  /// No description provided for @read.
+  ///
+  /// In en, this message translates to:
+  /// **'Read'**
+  String get read;
+
+  /// No description provided for @viewReport.
+  ///
+  /// In en, this message translates to:
+  /// **'View report'**
+  String get viewReport;
+
+  /// No description provided for @dismissed.
+  ///
+  /// In en, this message translates to:
+  /// **'Dismissed'**
+  String get dismissed;
+
+  /// No description provided for @unknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown'**
+  String get unknown;
+
+  /// No description provided for @alertActions.
+  ///
+  /// In en, this message translates to:
+  /// **'Alert actions'**
+  String get alertActions;
+
+  /// No description provided for @dismissAlertQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Dismiss alert?'**
+  String get dismissAlertQuestion;
+
+  /// No description provided for @dismissAlertConfirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'This alert will no longer appear in your alerts list.'**
+  String get dismissAlertConfirmation;
+
+  /// No description provided for @unableToUpdateAlert.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to update alert. Try again.'**
+  String get unableToUpdateAlert;
 }
 
 class _AppLocalizationsDelegate

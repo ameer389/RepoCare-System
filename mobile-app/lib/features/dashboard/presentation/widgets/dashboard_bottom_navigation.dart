@@ -20,7 +20,7 @@ class DashboardBottomNavigation extends ConsumerWidget {
     this.showProfileBadge,
   });
 
-  final DashboardBottomNavTab activeTab;
+  final DashboardBottomNavTab? activeTab;
   final bool? showProfileBadge;
 
   @override

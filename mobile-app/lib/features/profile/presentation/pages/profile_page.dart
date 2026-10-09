@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/routing/app_router.dart';
+import '../../../../core/lifecycle/route_lifecycle_listener.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_shadows.dart';
@@ -22,33 +25,45 @@ class ProfilePage extends ConsumerWidget {
     final showProfileBadge =
         profileState.asData?.value.hasMissingOptionalHealthDetails ?? false;
 
-    return Scaffold(
-      extendBody: true,
-      backgroundColor: AppColors.background,
-      body: Stack(
-        children: [
-          Positioned.fill(
-            child: SafeArea(
-              child: profileState.hasValue
-                  ? _ProfileContent(state: profileState.requireValue)
-                  : profileState.hasError
-                  ? _ProfileError(
-                      onRetry: () =>
-                          ref.read(profileControllerProvider.notifier).retry(),
-                    )
-                  : const _ProfileLoading(),
+    return RouteLifecycleListener(
+      onInitialVisible: profileState.hasValue
+          ? () => unawaited(
+              ref.read(profileControllerProvider.notifier).refresh(),
+            )
+          : null,
+      onVisibleAgain: () =>
+          unawaited(ref.read(profileControllerProvider.notifier).refresh()),
+      onResumed: () =>
+          unawaited(ref.read(profileControllerProvider.notifier).refresh()),
+      child: Scaffold(
+        extendBody: true,
+        backgroundColor: AppColors.background,
+        body: Stack(
+          children: [
+            Positioned.fill(
+              child: SafeArea(
+                child: profileState.hasValue
+                    ? _ProfileContent(state: profileState.requireValue)
+                    : profileState.hasError
+                    ? _ProfileError(
+                        onRetry: () => ref
+                            .read(profileControllerProvider.notifier)
+                            .retry(),
+                      )
+                    : const _ProfileLoading(),
+              ),
             ),
-          ),
-          PositionedDirectional(
-            start: AppSpacing.lg,
-            end: AppSpacing.lg,
-            bottom: MediaQuery.paddingOf(context).bottom + AppSpacing.md,
-            child: DashboardBottomNavigation(
-              activeTab: DashboardBottomNavTab.profile,
-              showProfileBadge: showProfileBadge,
+            PositionedDirectional(
+              start: AppSpacing.lg,
+              end: AppSpacing.lg,
+              bottom: MediaQuery.paddingOf(context).bottom + AppSpacing.md,
+              child: DashboardBottomNavigation(
+                activeTab: DashboardBottomNavTab.profile,
+                showProfileBadge: showProfileBadge,
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -64,7 +79,7 @@ class _ProfileContent extends ConsumerWidget {
     final profile = state.profile;
 
     return RefreshIndicator(
-      onRefresh: () => ref.read(profileControllerProvider.notifier).retry(),
+      onRefresh: () => ref.read(profileControllerProvider.notifier).refresh(),
       child: ListView(
         padding: const EdgeInsets.fromLTRB(
           AppSpacing.md,

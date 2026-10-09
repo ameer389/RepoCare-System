@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart' as intl;
 
+import '../../../../core/lifecycle/route_lifecycle_listener.dart';
 import '../../../../core/routing/app_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
@@ -26,35 +29,44 @@ class ReportDetailsPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final details = ref.watch(reportDetailsControllerProvider(reportId));
 
-    return Scaffold(
-      extendBody: true,
-      backgroundColor: AppColors.background,
-      body: Stack(
-        children: [
-          Positioned.fill(
-            child: SafeArea(
-              child: details.hasValue
-                  ? _ReportDetailsContent(state: details.requireValue)
-                  : details.hasError
-                  ? _ReportDetailsError(
-                      onRetry: () => ref
-                          .read(
-                            reportDetailsControllerProvider(reportId).notifier,
-                          )
-                          .retry(),
-                    )
-                  : const _ReportDetailsLoading(),
+    return RouteLifecycleListener(
+      onInitialVisible: details.hasValue
+          ? () => _refreshReportDetails(ref, reportId)
+          : null,
+      onVisibleAgain: () => _refreshReportDetails(ref, reportId),
+      onResumed: () => _refreshReportDetails(ref, reportId),
+      child: Scaffold(
+        extendBody: true,
+        backgroundColor: AppColors.background,
+        body: Stack(
+          children: [
+            Positioned.fill(
+              child: SafeArea(
+                child: details.hasValue
+                    ? _ReportDetailsContent(state: details.requireValue)
+                    : details.hasError
+                    ? _ReportDetailsError(
+                        onRetry: () => ref
+                            .read(
+                              reportDetailsControllerProvider(
+                                reportId,
+                              ).notifier,
+                            )
+                            .retry(),
+                      )
+                    : const _ReportDetailsLoading(),
+              ),
             ),
-          ),
-          PositionedDirectional(
-            start: AppSpacing.lg,
-            end: AppSpacing.lg,
-            bottom: MediaQuery.paddingOf(context).bottom + AppSpacing.md,
-            child: const DashboardBottomNavigation(
-              activeTab: DashboardBottomNavTab.reports,
+            PositionedDirectional(
+              start: AppSpacing.lg,
+              end: AppSpacing.lg,
+              bottom: MediaQuery.paddingOf(context).bottom + AppSpacing.md,
+              child: const DashboardBottomNavigation(
+                activeTab: DashboardBottomNavTab.reports,
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -74,45 +86,58 @@ class BiomarkerDetailsPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final details = ref.watch(reportDetailsControllerProvider(reportId));
 
-    return Scaffold(
-      extendBody: true,
-      backgroundColor: AppColors.background,
-      body: Stack(
-        children: [
-          Positioned.fill(
-            child: SafeArea(
-              child: details.hasValue
-                  ? _ResolvedBiomarkerDetails(
-                      state: details.requireValue,
-                      biomarkerCode: biomarkerCode,
-                    )
-                  : details.hasError
-                  ? _BiomarkerDetailsMessage(
-                      reportId: reportId,
-                      title: null,
-                      message: null,
-                      isLoading: false,
-                    )
-                  : _BiomarkerDetailsMessage(
-                      reportId: reportId,
-                      title: null,
-                      message: null,
-                      isLoading: true,
-                    ),
+    return RouteLifecycleListener(
+      onInitialVisible: details.hasValue
+          ? () => _refreshReportDetails(ref, reportId)
+          : null,
+      onVisibleAgain: () => _refreshReportDetails(ref, reportId),
+      onResumed: () => _refreshReportDetails(ref, reportId),
+      child: Scaffold(
+        extendBody: true,
+        backgroundColor: AppColors.background,
+        body: Stack(
+          children: [
+            Positioned.fill(
+              child: SafeArea(
+                child: details.hasValue
+                    ? _ResolvedBiomarkerDetails(
+                        state: details.requireValue,
+                        biomarkerCode: biomarkerCode,
+                      )
+                    : details.hasError
+                    ? _BiomarkerDetailsMessage(
+                        reportId: reportId,
+                        title: null,
+                        message: null,
+                        isLoading: false,
+                      )
+                    : _BiomarkerDetailsMessage(
+                        reportId: reportId,
+                        title: null,
+                        message: null,
+                        isLoading: true,
+                      ),
+              ),
             ),
-          ),
-          PositionedDirectional(
-            start: AppSpacing.lg,
-            end: AppSpacing.lg,
-            bottom: MediaQuery.paddingOf(context).bottom + AppSpacing.md,
-            child: const DashboardBottomNavigation(
-              activeTab: DashboardBottomNavTab.reports,
+            PositionedDirectional(
+              start: AppSpacing.lg,
+              end: AppSpacing.lg,
+              bottom: MediaQuery.paddingOf(context).bottom + AppSpacing.md,
+              child: const DashboardBottomNavigation(
+                activeTab: DashboardBottomNavTab.reports,
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
+}
+
+void _refreshReportDetails(WidgetRef ref, String reportId) {
+  unawaited(
+    ref.read(reportDetailsControllerProvider(reportId).notifier).refresh(),
+  );
 }
 
 class _ResolvedBiomarkerDetails extends StatelessWidget {

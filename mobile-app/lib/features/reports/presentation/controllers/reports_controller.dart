@@ -12,18 +12,42 @@ class ReportsState {
 }
 
 class ReportsController extends AsyncNotifier<ReportsState> {
+  bool _refreshInFlight = false;
+
   @override
-  Future<ReportsState> build() {
-    return _loadReports();
+  Future<ReportsState> build() async {
+    _refreshInFlight = true;
+    try {
+      return await _loadReports();
+    } finally {
+      _refreshInFlight = false;
+    }
   }
 
-  Future<void> retry() async {
-    state = const AsyncLoading();
-    state = await AsyncValue.guard(_loadReports);
-  }
+  Future<void> retry() => refresh(showLoading: !state.hasValue);
 
-  Future<void> refetch() {
-    return retry();
+  Future<void> refetch() => refresh();
+
+  Future<void> refresh({bool showLoading = false}) async {
+    if (_refreshInFlight) {
+      return;
+    }
+
+    final current = state.asData?.value;
+    if (showLoading || current == null) {
+      state = const AsyncLoading();
+    }
+
+    _refreshInFlight = true;
+    try {
+      state = AsyncData(await _loadReports());
+    } catch (error, stackTrace) {
+      if (current == null) {
+        state = AsyncError(error, stackTrace);
+      }
+    } finally {
+      _refreshInFlight = false;
+    }
   }
 
   Future<ReportsState> _loadReports() async {

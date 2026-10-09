@@ -904,4 +904,50 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get analysisActionSubtitle => 'analysis';
+
+  @override
+  String get alerts => 'Alerts';
+
+  @override
+  String get noAlertsYet => 'No alerts yet';
+
+  @override
+  String get youAreAllCaughtUp => 'You\'re all caught up.';
+
+  @override
+  String get unableToLoadAlerts => 'Unable to load alerts';
+
+  @override
+  String get dismiss => 'Dismiss';
+
+  @override
+  String get medium => 'Medium';
+
+  @override
+  String get unread => 'Unread';
+
+  @override
+  String get read => 'Read';
+
+  @override
+  String get viewReport => 'View report';
+
+  @override
+  String get dismissed => 'Dismissed';
+
+  @override
+  String get unknown => 'Unknown';
+
+  @override
+  String get alertActions => 'Alert actions';
+
+  @override
+  String get dismissAlertQuestion => 'Dismiss alert?';
+
+  @override
+  String get dismissAlertConfirmation =>
+      'This alert will no longer appear in your alerts list.';
+
+  @override
+  String get unableToUpdateAlert => 'Unable to update alert. Try again.';
 }

@@ -898,4 +898,50 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get analysisActionSubtitle => 'تحليل';
+
+  @override
+  String get alerts => 'التنبيهات';
+
+  @override
+  String get noAlertsYet => 'لا توجد تنبيهات بعد';
+
+  @override
+  String get youAreAllCaughtUp => 'أنت مطّلع على كل شيء.';
+
+  @override
+  String get unableToLoadAlerts => 'تعذّر تحميل التنبيهات';
+
+  @override
+  String get dismiss => 'تجاهل';
+
+  @override
+  String get medium => 'متوسط';
+
+  @override
+  String get unread => 'غير مقروء';
+
+  @override
+  String get read => 'مقروء';
+
+  @override
+  String get viewReport => 'عرض التقرير';
+
+  @override
+  String get dismissed => 'تم التجاهل';
+
+  @override
+  String get unknown => 'غير معروف';
+
+  @override
+  String get alertActions => 'إجراءات التنبيه';
+
+  @override
+  String get dismissAlertQuestion => 'تجاهل التنبيه؟';
+
+  @override
+  String get dismissAlertConfirmation =>
+      'لن يظهر هذا التنبيه في قائمة التنبيهات بعد تجاهله.';
+
+  @override
+  String get unableToUpdateAlert => 'تعذّر تحديث التنبيه. حاول مرة أخرى.';
 }

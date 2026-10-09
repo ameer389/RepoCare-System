@@ -312,5 +312,20 @@
   "noInsightsYet": "No insights yet",
   "dashboardFallbackName": "there",
   "reportActionSubtitle": "report",
-  "analysisActionSubtitle": "analysis"
+  "analysisActionSubtitle": "analysis",
+  "alerts": "Alerts",
+  "noAlertsYet": "No alerts yet",
+  "youAreAllCaughtUp": "You're all caught up.",
+  "unableToLoadAlerts": "Unable to load alerts",
+  "dismiss": "Dismiss",
+  "medium": "Medium",
+  "unread": "Unread",
+  "read": "Read",
+  "viewReport": "View report",
+  "dismissed": "Dismissed",
+  "unknown": "Unknown",
+  "alertActions": "Alert actions",
+  "dismissAlertQuestion": "Dismiss alert?",
+  "dismissAlertConfirmation": "This alert will no longer appear in your alerts list.",
+  "unableToUpdateAlert": "Unable to update alert. Try again."
 }

@@ -1,5 +1,7 @@
 import 'package:go_router/go_router.dart';
 
+import '../lifecycle/route_lifecycle_listener.dart';
+import '../../features/alerts/presentation/pages/alerts_page.dart';
 import '../../features/authentication/presentation/pages/consent_page.dart';
 import '../../features/authentication/presentation/pages/login_page.dart';
 import '../../features/authentication/presentation/pages/register_account_page.dart';
@@ -23,6 +25,7 @@ abstract final class AppRoutes {
   static const registerHealth = '/register/health';
   static const consent = '/consent';
   static const dashboard = '/dashboard';
+  static const alerts = '/alerts';
   static const reports = '/reports';
   static const reportsUpload = '/reports/upload';
   static const reportDetailsPath = '/reports/:reportId';
@@ -41,6 +44,7 @@ abstract final class AppRoutes {
 // Connects app routes to their Flutter pages.
 final GoRouter appRouter = GoRouter(
   initialLocation: AppRoutes.splash,
+  observers: [appRouteObserver],
   routes: [
     GoRoute(path: AppRoutes.splash, builder: (_, _) => const SplashPage()),
     GoRoute(path: AppRoutes.login, builder: (_, _) => const LoginPage()),
@@ -61,6 +65,7 @@ final GoRouter appRouter = GoRouter(
       path: AppRoutes.dashboard,
       builder: (_, _) => const DashboardPage(),
     ),
+    GoRoute(path: AppRoutes.alerts, builder: (_, _) => const AlertsPage()),
     GoRoute(path: AppRoutes.reports, builder: (_, _) => const ReportsPage()),
     GoRoute(
       path: AppRoutes.reportsUpload,

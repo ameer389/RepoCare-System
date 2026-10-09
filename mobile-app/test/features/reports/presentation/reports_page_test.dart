@@ -3,6 +3,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:mobile/core/lifecycle/route_lifecycle_listener.dart';
+import 'package:mobile/core/routing/app_router.dart';
 import 'package:mobile/features/profile/presentation/providers/profile_providers.dart';
 import 'package:mobile/features/reports/data/models/get_medical_report_response.dart';
 import 'package:mobile/features/reports/data/models/get_medical_reports_response.dart';
@@ -99,6 +102,46 @@ void main() {
     expect(find.text('Lipid panel'), findsOneWidget);
     expect(find.text('Unable to load reports.'), findsNothing);
   });
+
+  testWidgets('route return and app resume silently refresh reports', (
+    tester,
+  ) async {
+    await _setReportsSurface(tester);
+    final repository = _CountingReportsRepository(_reports());
+    final router = GoRouter(
+      initialLocation: AppRoutes.reports,
+      observers: [appRouteObserver],
+      routes: [
+        GoRoute(
+          path: AppRoutes.reports,
+          builder: (_, _) => const ReportsPage(),
+        ),
+        GoRoute(
+          path: '/covered',
+          builder: (_, _) => const Scaffold(body: Text('covered')),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+
+    await tester.pumpWidget(_reportsRouterApp(repository, router));
+    await tester.pumpAndSettle();
+    expect(repository.callCount, 1);
+
+    router.push('/covered');
+    await tester.pumpAndSettle();
+    expect(repository.callCount, 1);
+    router.pop();
+    await tester.pumpAndSettle();
+    expect(repository.callCount, 2);
+    expect(find.text('Lipid panel'), findsOneWidget);
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    await tester.pump();
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(repository.callCount, 3);
+  });
 }
 
 Future<void> _setReportsSurface(WidgetTester tester) async {
@@ -120,6 +163,22 @@ Widget _reportsApp(ReportsRepository reportsRepository) {
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       home: ReportsPage(),
+    ),
+  );
+}
+
+Widget _reportsRouterApp(ReportsRepository reportsRepository, GoRouter router) {
+  return ProviderScope(
+    overrides: [
+      reportsRepositoryProvider.overrideWith((ref) => reportsRepository),
+      profileOptionalDetailsBadgeProvider.overrideWith(
+        (ref) => const AsyncValue.data(false),
+      ),
+    ],
+    child: MaterialApp.router(
+      routerConfig: router,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
     ),
   );
 }
@@ -195,6 +254,51 @@ class _FakeReportsRepository implements ReportsRepository {
 
   @override
   Future<GetMedicalReportsResponse> getReports() async {
+    return GetMedicalReportsResponse(reports: reports);
+  }
+
+  @override
+  Future<GetMedicalReportResponse> getReport(String reportId) {
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<ReportInsightResponse> getReportInsight(String reportId) {
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<RetryMedicalReportResponse> retryReport(String reportId) {
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<void> deleteReport(String reportId) {
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<ReportFileResponse> getReportFile(String reportId) {
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<UploadMedicalReportResponse> uploadReport(
+    UploadMedicalReportRequest request,
+  ) {
+    throw UnimplementedError();
+  }
+}
+
+class _CountingReportsRepository implements ReportsRepository {
+  _CountingReportsRepository(this.reports);
+
+  final List<MedicalReportSummary> reports;
+  int callCount = 0;
+
+  @override
+  Future<GetMedicalReportsResponse> getReports() async {
+    callCount += 1;
     return GetMedicalReportsResponse(reports: reports);
   }
 

@@ -1,10 +1,15 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/lifecycle/route_lifecycle_listener.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../../alerts/presentation/providers/alerts_providers.dart';
 import '../../../authentication/presentation/providers/auth_providers.dart';
+import '../../../reports/presentation/providers/reports_providers.dart';
 import '../controllers/dashboard_controller.dart';
 import '../providers/dashboard_providers.dart';
 import '../widgets/dashboard_bottom_navigation.dart';
@@ -28,35 +33,42 @@ class DashboardPage extends ConsumerWidget {
         .getCurrentFirebaseSession();
     final displayName = firebaseSession?.displayName?.trim();
 
-    return Scaffold(
-      extendBody: true,
-      backgroundColor: AppColors.background,
-      body: Stack(
-        children: [
-          Positioned.fill(
-            child: SafeArea(
-              child: dashboardState.hasValue
-                  ? _DashboardContent(
-                      displayName: displayName,
-                      state: dashboardState.requireValue,
-                    )
-                  : dashboardState.hasError
-                  ? _DashboardError(
-                      message: l10n.unableToLoadDashboard,
-                      onRetry: () => ref
-                          .read(dashboardControllerProvider.notifier)
-                          .retry(),
-                    )
-                  : const _DashboardLoading(),
+    return RouteLifecycleListener(
+      onInitialVisible: dashboardState.hasValue
+          ? () => _refreshDashboard(ref)
+          : null,
+      onVisibleAgain: () => _refreshDashboard(ref),
+      onResumed: () => _refreshDashboard(ref),
+      child: Scaffold(
+        extendBody: true,
+        backgroundColor: AppColors.background,
+        body: Stack(
+          children: [
+            Positioned.fill(
+              child: SafeArea(
+                child: dashboardState.hasValue
+                    ? _DashboardContent(
+                        displayName: displayName,
+                        state: dashboardState.requireValue,
+                      )
+                    : dashboardState.hasError
+                    ? _DashboardError(
+                        message: l10n.unableToLoadDashboard,
+                        onRetry: () => ref
+                            .read(dashboardControllerProvider.notifier)
+                            .retry(),
+                      )
+                    : const _DashboardLoading(),
+              ),
             ),
-          ),
-          PositionedDirectional(
-            start: AppSpacing.lg,
-            end: AppSpacing.lg,
-            bottom: MediaQuery.paddingOf(context).bottom + AppSpacing.md,
-            child: const DashboardBottomNavigation(),
-          ),
-        ],
+            PositionedDirectional(
+              start: AppSpacing.lg,
+              end: AppSpacing.lg,
+              bottom: MediaQuery.paddingOf(context).bottom + AppSpacing.md,
+              child: const DashboardBottomNavigation(),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -71,7 +83,7 @@ class _DashboardContent extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return RefreshIndicator(
-      onRefresh: () => ref.read(dashboardControllerProvider.notifier).retry(),
+      onRefresh: () => _refreshDashboardData(ref),
       child: ListView(
         padding: const EdgeInsets.fromLTRB(
           AppSpacing.md,
@@ -102,6 +114,18 @@ class _DashboardContent extends ConsumerWidget {
       ),
     );
   }
+}
+
+void _refreshDashboard(WidgetRef ref) {
+  unawaited(_refreshDashboardData(ref));
+}
+
+Future<void> _refreshDashboardData(WidgetRef ref) async {
+  await Future.wait([
+    ref.read(dashboardControllerProvider.notifier).refresh(),
+    ref.read(reportsControllerProvider.notifier).refresh(),
+    ref.read(alertsControllerProvider.notifier).refresh(),
+  ]);
 }
 
 class _DashboardLoading extends StatelessWidget {

@@ -15,14 +15,40 @@ class ProfileState {
 
 // Coordinates profile loading and account actions for the Profile screen.
 class ProfileController extends AsyncNotifier<ProfileState> {
+  bool _refreshInFlight = false;
+
   @override
-  Future<ProfileState> build() {
-    return _loadProfile();
+  Future<ProfileState> build() async {
+    _refreshInFlight = true;
+    try {
+      return await _loadProfile();
+    } finally {
+      _refreshInFlight = false;
+    }
   }
 
-  Future<void> retry() async {
-    state = const AsyncLoading();
-    state = await AsyncValue.guard(_loadProfile);
+  Future<void> retry() => refresh(showLoading: !state.hasValue);
+
+  Future<void> refresh({bool showLoading = false}) async {
+    if (_refreshInFlight) {
+      return;
+    }
+
+    final current = state.asData?.value;
+    if (showLoading || current == null) {
+      state = const AsyncLoading();
+    }
+
+    _refreshInFlight = true;
+    try {
+      state = AsyncData(await _loadProfile());
+    } catch (error, stackTrace) {
+      if (current == null) {
+        state = AsyncError(error, stackTrace);
+      }
+    } finally {
+      _refreshInFlight = false;
+    }
   }
 
   Future<void> signOut() {

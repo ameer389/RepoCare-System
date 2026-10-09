@@ -1,20 +1,31 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../../core/routing/app_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_shadows.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../../alerts/data/models/alert_response.dart';
+import '../../../alerts/presentation/providers/alerts_providers.dart';
 
 // Uses the current auth session for greeting; no extra profile call here.
-class DashboardHeader extends StatelessWidget {
+class DashboardHeader extends ConsumerWidget {
   const DashboardHeader({required this.displayName, super.key});
 
   final String? displayName;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    final alertsState = ref.watch(alertsControllerProvider);
+    final hasUnreadAlerts =
+        alertsState.hasValue &&
+        alertsState.requireValue.alerts.any(
+          (alert) => alert.status == AlertStatus.unread,
+        );
     final name = displayName == null || displayName!.isEmpty
         ? l10n.dashboardFallbackName
         : displayName!;
@@ -70,7 +81,8 @@ class DashboardHeader extends StatelessWidget {
           ),
           _HeaderIconButton(
             icon: Icons.notifications_none_rounded,
-            onTap: () => _comingSoon(context),
+            onTap: () => context.push(AppRoutes.alerts),
+            showBadge: hasUnreadAlerts,
           ),
           const SizedBox(width: AppSpacing.sm),
           _HeaderIconButton(
@@ -108,7 +120,7 @@ class DashboardHeader extends StatelessWidget {
         .toUpperCase();
   }
 
-  // Top actions remain safe until notification/settings routes exist.
+  // Settings remains a safe placeholder until its route exists.
   static void _comingSoon(BuildContext context) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(AppLocalizations.of(context).comingSoon)),
@@ -117,10 +129,15 @@ class DashboardHeader extends StatelessWidget {
 }
 
 class _HeaderIconButton extends StatelessWidget {
-  const _HeaderIconButton({required this.icon, required this.onTap});
+  const _HeaderIconButton({
+    required this.icon,
+    required this.onTap,
+    this.showBadge = false,
+  });
 
   final IconData icon;
   final VoidCallback onTap;
+  final bool showBadge;
 
   @override
   Widget build(BuildContext context) {
@@ -132,7 +149,27 @@ class _HeaderIconButton extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppRadius.lg),
         child: SizedBox.square(
           dimension: 42,
-          child: Icon(icon, color: Colors.white, size: 22),
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Icon(icon, color: Colors.white, size: 22),
+              if (showBadge)
+                PositionedDirectional(
+                  top: 7,
+                  end: 7,
+                  child: Container(
+                    key: const ValueKey('dashboard-unread-alerts-badge'),
+                    width: 9,
+                    height: 9,
+                    decoration: BoxDecoration(
+                      color: AppColors.error,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: Colors.white, width: 1),
+                    ),
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );

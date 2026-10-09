@@ -21,23 +21,55 @@ class DashboardState {
 
 // Coordinates dashboard loading without owning medical calculations.
 class DashboardController extends AsyncNotifier<DashboardState> {
+  bool _refreshInFlight = false;
+  bool _latestReadingsInFlight = false;
+
   @override
-  Future<DashboardState> build() {
-    return _loadDashboard();
+  Future<DashboardState> build() async {
+    _refreshInFlight = true;
+    try {
+      return await _loadDashboard();
+    } finally {
+      _refreshInFlight = false;
+    }
   }
 
-  Future<void> retry() async {
-    state = const AsyncLoading();
-    state = await AsyncValue.guard(_loadDashboard);
+  Future<void> retry() => refresh(showLoading: !state.hasValue);
+
+  Future<void> refresh({bool showLoading = false}) async {
+    if (_refreshInFlight || _latestReadingsInFlight) {
+      return;
+    }
+
+    final current = state.asData?.value;
+    if (showLoading || current == null) {
+      state = const AsyncLoading();
+    }
+
+    _refreshInFlight = true;
+    try {
+      state = AsyncData(await _loadDashboard());
+    } catch (error, stackTrace) {
+      if (current == null) {
+        state = AsyncError(error, stackTrace);
+      }
+    } finally {
+      _refreshInFlight = false;
+    }
   }
 
   Future<void> retryLatestReadings() async {
+    if (_refreshInFlight || _latestReadingsInFlight) {
+      return;
+    }
+
     final current = state.asData?.value;
     if (current == null) {
       await retry();
       return;
     }
 
+    _latestReadingsInFlight = true;
     try {
       final readings = await ref
           .read(dashboardRepositoryProvider)
@@ -57,6 +89,8 @@ class DashboardController extends AsyncNotifier<DashboardState> {
           latestReadingsFailed: true,
         ),
       );
+    } finally {
+      _latestReadingsInFlight = false;
     }
   }
 

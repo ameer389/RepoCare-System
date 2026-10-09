@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../alerts/presentation/providers/alerts_providers.dart';
+import '../../../dashboard/presentation/providers/dashboard_providers.dart';
 import '../../data/datasources/reports_remote_datasource.dart';
 import '../../data/models/get_medical_report_response.dart';
 import '../../data/models/report_insight_response.dart';
@@ -57,6 +59,7 @@ class ReportDetailsController extends AsyncNotifier<ReportDetailsState> {
   bool _insightRequestInFlight = false;
   bool _retryRequestInFlight = false;
   bool _deleteRequestInFlight = false;
+  bool _terminalFreshnessInvalidated = false;
   bool _disposed = false;
 
   @override
@@ -70,6 +73,7 @@ class ReportDetailsController extends AsyncNotifier<ReportDetailsState> {
         .read(reportsRepositoryProvider)
         .getReport(_reportId);
     _syncPolling(report);
+    _invalidateForTerminalReport(report);
 
     final details = ReportDetailsState(
       report: report,
@@ -86,6 +90,7 @@ class ReportDetailsController extends AsyncNotifier<ReportDetailsState> {
           .read(reportsRepositoryProvider)
           .getReport(_reportId);
       _syncPolling(report);
+      _invalidateForTerminalReport(report);
       return ReportDetailsState(
         report: report,
         insightStatus: ReportInsightStatus.loading,
@@ -144,7 +149,10 @@ class ReportDetailsController extends AsyncNotifier<ReportDetailsState> {
         );
         _syncPolling(processingReport);
       }
+      _terminalFreshnessInvalidated = false;
       ref.invalidate(reportsControllerProvider);
+      ref.invalidate(alertsControllerProvider);
+      ref.invalidate(dashboardControllerProvider);
       unawaited(_loadReport());
       return ReportActionResult.success;
     } catch (_) {
@@ -172,12 +180,12 @@ class ReportDetailsController extends AsyncNotifier<ReportDetailsState> {
     try {
       await ref.read(reportsRepositoryProvider).deleteReport(_reportId);
       _stopPolling();
-      ref.invalidate(reportsControllerProvider);
+      _invalidateReportDependents();
       return ReportActionResult.success;
     } on DioException catch (error) {
       if (error.response?.statusCode == 404) {
         _stopPolling();
-        ref.invalidate(reportsControllerProvider);
+        _invalidateReportDependents();
         return ReportActionResult.success;
       }
       _restoreDeleteState();
@@ -212,6 +220,7 @@ class ReportDetailsController extends AsyncNotifier<ReportDetailsState> {
         state = AsyncData(current.copyWith(report: report));
       }
       _syncPolling(report);
+      _invalidateForTerminalReport(report);
 
       if (report.status.toUpperCase() != 'PROCESSING') {
         unawaited(_loadInsight());
@@ -308,6 +317,26 @@ class ReportDetailsController extends AsyncNotifier<ReportDetailsState> {
     _pollingHandle = ref
         .read(reportPollingSchedulerProvider)
         .start(ref.read(reportPollingIntervalProvider), _loadReport);
+  }
+
+  void _invalidateForTerminalReport(GetMedicalReportResponse report) {
+    final status = report.status.toUpperCase();
+    final isTerminal =
+        status == 'COMPLETED' || status == 'FAILED' || status == 'UNSUPPORTED';
+    if (!isTerminal || _terminalFreshnessInvalidated) {
+      return;
+    }
+
+    _terminalFreshnessInvalidated = true;
+    ref.invalidate(reportsControllerProvider);
+    ref.invalidate(alertsControllerProvider);
+    ref.invalidate(dashboardControllerProvider);
+  }
+
+  void _invalidateReportDependents() {
+    ref.invalidate(reportsControllerProvider);
+    ref.invalidate(alertsControllerProvider);
+    ref.invalidate(dashboardControllerProvider);
   }
 
   void _stopPolling() {

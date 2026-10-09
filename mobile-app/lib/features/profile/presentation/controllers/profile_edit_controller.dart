@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../l10n/app_localizations.dart';
+import '../../../dashboard/presentation/providers/dashboard_providers.dart';
 import '../../data/models/profile_model.dart';
 import '../../data/models/update_profile_request_model.dart';
 import '../providers/profile_providers.dart';
@@ -364,7 +365,8 @@ class ProfileEditController extends Notifier<ProfileEditState> {
     try {
       // Profile updates go through the backend API only.
       await ref.read(profileRepositoryProvider).updateProfile(request);
-      await ref.read(profileControllerProvider.notifier).retry();
+      await ref.read(profileControllerProvider.notifier).refresh();
+      ref.invalidate(dashboardControllerProvider);
       state = state.copyWith(isSubmitting: false, didSubmitSuccessfully: true);
       return true;
     } on Object {

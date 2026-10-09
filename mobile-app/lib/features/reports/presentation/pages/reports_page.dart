@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart' as intl;
 
 import '../../../../core/routing/app_router.dart';
+import '../../../../core/lifecycle/route_lifecycle_listener.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_shadows.dart';
@@ -21,32 +24,44 @@ class ReportsPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final reportsState = ref.watch(reportsControllerProvider);
 
-    return Scaffold(
-      extendBody: true,
-      backgroundColor: AppColors.background,
-      body: Stack(
-        children: [
-          Positioned.fill(
-            child: SafeArea(
-              child: reportsState.hasValue
-                  ? _ReportsContent(state: reportsState.requireValue)
-                  : reportsState.hasError
-                  ? _ReportsError(
-                      onRetry: () =>
-                          ref.read(reportsControllerProvider.notifier).retry(),
-                    )
-                  : const _ReportsLoading(),
+    return RouteLifecycleListener(
+      onInitialVisible: reportsState.hasValue
+          ? () => unawaited(
+              ref.read(reportsControllerProvider.notifier).refresh(),
+            )
+          : null,
+      onVisibleAgain: () =>
+          unawaited(ref.read(reportsControllerProvider.notifier).refresh()),
+      onResumed: () =>
+          unawaited(ref.read(reportsControllerProvider.notifier).refresh()),
+      child: Scaffold(
+        extendBody: true,
+        backgroundColor: AppColors.background,
+        body: Stack(
+          children: [
+            Positioned.fill(
+              child: SafeArea(
+                child: reportsState.hasValue
+                    ? _ReportsContent(state: reportsState.requireValue)
+                    : reportsState.hasError
+                    ? _ReportsError(
+                        onRetry: () => ref
+                            .read(reportsControllerProvider.notifier)
+                            .retry(),
+                      )
+                    : const _ReportsLoading(),
+              ),
             ),
-          ),
-          PositionedDirectional(
-            start: AppSpacing.lg,
-            end: AppSpacing.lg,
-            bottom: MediaQuery.paddingOf(context).bottom + AppSpacing.md,
-            child: const DashboardBottomNavigation(
-              activeTab: DashboardBottomNavTab.reports,
+            PositionedDirectional(
+              start: AppSpacing.lg,
+              end: AppSpacing.lg,
+              bottom: MediaQuery.paddingOf(context).bottom + AppSpacing.md,
+              child: const DashboardBottomNavigation(
+                activeTab: DashboardBottomNavTab.reports,
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
