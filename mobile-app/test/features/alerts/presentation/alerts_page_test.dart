@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mobile/core/lifecycle/route_lifecycle_listener.dart';
 import 'package:mobile/core/routing/app_router.dart';
+import 'package:mobile/core/theme/app_colors.dart';
 import 'package:mobile/features/alerts/data/models/alert_response.dart';
 import 'package:mobile/features/alerts/data/models/get_alerts_response.dart';
 import 'package:mobile/features/alerts/data/models/update_alert_status_request.dart';
@@ -235,6 +236,50 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.text('Alerts'), findsOneWidget);
     expect(repository.updateCallCount, 0);
+  });
+
+  testWidgets('push alert ID highlights only a matching backend alert', (
+    tester,
+  ) async {
+    await _setSurface(tester);
+    final repository = _FakeAlertsRepository(
+      alerts: [
+        _alert(alertId: 'target'),
+        _alert(alertId: 'other'),
+      ],
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          alertsRepositoryProvider.overrideWith((ref) => repository),
+          profileOptionalDetailsBadgeProvider.overrideWith(
+            (ref) => const AsyncValue.data(false),
+          ),
+        ],
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const AlertsPage(highlightAlertId: 'target'),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final target = tester.widget<Container>(
+      find.byKey(const ValueKey('alert-card-target')),
+    );
+    final other = tester.widget<Container>(
+      find.byKey(const ValueKey('alert-card-other')),
+    );
+    expect(
+      (target.decoration! as BoxDecoration).border!.top.color,
+      AppColors.blue,
+    );
+    expect(
+      (other.decoration! as BoxDecoration).border!.top.color,
+      isNot(AppColors.blue),
+    );
   });
 
   testWidgets('Arabic locale uses RTL without layout errors', (tester) async {

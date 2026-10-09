@@ -19,7 +19,9 @@ import '../providers/alerts_providers.dart';
 import '../services/alerts_polling_scheduler.dart';
 
 class AlertsPage extends ConsumerStatefulWidget {
-  const AlertsPage({super.key});
+  const AlertsPage({this.highlightAlertId, super.key});
+
+  final String? highlightAlertId;
 
   @override
   ConsumerState<AlertsPage> createState() => _AlertsPageState();
@@ -46,7 +48,10 @@ class _AlertsPageState extends ConsumerState<AlertsPage> {
             Positioned.fill(
               child: SafeArea(
                 child: alertsState.hasValue
-                    ? _AlertsContent(state: alertsState.requireValue)
+                    ? _AlertsContent(
+                        state: alertsState.requireValue,
+                        highlightAlertId: widget.highlightAlertId,
+                      )
                     : alertsState.hasError
                     ? _AlertsError(
                         onRetry: () =>
@@ -97,9 +102,10 @@ class _AlertsPageState extends ConsumerState<AlertsPage> {
 }
 
 class _AlertsContent extends ConsumerWidget {
-  const _AlertsContent({required this.state});
+  const _AlertsContent({required this.state, this.highlightAlertId});
 
   final AlertsState state;
+  final String? highlightAlertId;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -123,6 +129,7 @@ class _AlertsContent extends ConsumerWidget {
               _AlertCard(
                 alert: alert,
                 isMutating: state.isMutating(alert.alertId),
+                isHighlighted: alert.alertId == highlightAlertId,
               ),
               const SizedBox(height: AppSpacing.md),
             ],
@@ -322,10 +329,15 @@ class _AlertsEmptyState extends StatelessWidget {
 enum _AlertMenuAction { dismiss }
 
 class _AlertCard extends ConsumerWidget {
-  const _AlertCard({required this.alert, required this.isMutating});
+  const _AlertCard({
+    required this.alert,
+    required this.isMutating,
+    required this.isHighlighted,
+  });
 
   final AlertResponse alert;
   final bool isMutating;
+  final bool isHighlighted;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -338,10 +350,16 @@ class _AlertCard extends ConsumerWidget {
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(
-          color: isUnread
+          color: isHighlighted
+              ? AppColors.blue
+              : isUnread
               ? AppColors.sky.withValues(alpha: 0.55)
               : const Color(0xFFE6EDF5),
-          width: isUnread ? 1.5 : 1,
+          width: isHighlighted
+              ? 2
+              : isUnread
+              ? 1.5
+              : 1,
         ),
         boxShadow: AppShadows.card,
       ),

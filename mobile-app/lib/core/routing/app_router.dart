@@ -65,7 +65,11 @@ final GoRouter appRouter = GoRouter(
       path: AppRoutes.dashboard,
       builder: (_, _) => const DashboardPage(),
     ),
-    GoRoute(path: AppRoutes.alerts, builder: (_, _) => const AlertsPage()),
+    GoRoute(
+      path: AppRoutes.alerts,
+      builder: (_, state) =>
+          AlertsPage(highlightAlertId: state.uri.queryParameters['alertId']),
+    ),
     GoRoute(path: AppRoutes.reports, builder: (_, _) => const ReportsPage()),
     GoRoute(
       path: AppRoutes.reportsUpload,

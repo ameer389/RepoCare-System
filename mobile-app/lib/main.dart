@@ -1,10 +1,15 @@
+import 'dart:async';
+
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/routing/app_router.dart';
 import 'core/theme/app_theme.dart';
+import 'features/alerts/presentation/providers/health_push_providers.dart';
+import 'features/alerts/presentation/services/push_messaging_client.dart';
 import 'l10n/app_localizations.dart';
 
 Future<void> main() async {
@@ -12,6 +17,10 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   await _initializeFirebaseSafely();
+
+  if (androidPushAvailable) {
+    FirebaseMessaging.onBackgroundMessage(healthPushBackgroundHandler);
+  }
 
   // ProviderScope makes Riverpod providers available to the whole app.
   runApp(const ProviderScope(child: RepoCareApp()));
@@ -37,8 +46,47 @@ Future<void> _initializeFirebaseSafely() async {
   }
 }
 
-class RepoCareApp extends StatelessWidget {
+class RepoCareApp extends ConsumerStatefulWidget {
   const RepoCareApp({super.key});
+
+  @override
+  ConsumerState<RepoCareApp> createState() => _RepoCareAppState();
+}
+
+class _RepoCareAppState extends ConsumerState<RepoCareApp>
+    with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    appRouter.routerDelegate.addListener(_onRouteChanged);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final coordinator = ref.read(healthPushCoordinatorProvider);
+      if (coordinator != null) {
+        unawaited(coordinator.start().catchError((Object _) {}));
+      }
+    });
+  }
+
+  void _onRouteChanged() {
+    ref.read(healthPushCoordinatorProvider)?.onRouteChanged();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      final coordinator = ref.read(healthPushCoordinatorProvider);
+      if (coordinator != null) unawaited(coordinator.reconcile());
+    }
+  }
+
+  @override
+  void dispose() {
+    appRouter.routerDelegate.removeListener(_onRouteChanged);
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {

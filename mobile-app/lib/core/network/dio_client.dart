@@ -23,7 +23,12 @@ class DioClient {
     if (kDebugMode) {
       // Logs network traffic during development only.
       dio.interceptors.add(
-        PrettyDioLogger(requestHeader: true, requestBody: true),
+        PrettyDioLogger(
+          requestHeader: false,
+          requestBody: false,
+          responseHeader: false,
+          responseBody: false,
+        ),
       );
     }
   }

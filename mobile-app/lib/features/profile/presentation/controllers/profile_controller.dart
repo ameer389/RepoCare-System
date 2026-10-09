@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../alerts/presentation/providers/alerts_providers.dart';
+import '../../../alerts/presentation/providers/health_push_providers.dart';
 import '../../data/models/profile_model.dart';
 import '../providers/profile_providers.dart';
 
@@ -51,8 +53,16 @@ class ProfileController extends AsyncNotifier<ProfileState> {
     }
   }
 
-  Future<void> signOut() {
-    return ref.read(profileAuthRepositoryProvider).signOut();
+  Future<void> signOut() async {
+    final push = ref.read(healthPushCoordinatorProvider);
+    try {
+      await push?.prepareForSignOut();
+      await ref.read(profileAuthRepositoryProvider).signOut();
+      ref.invalidate(alertsControllerProvider);
+    } on Object {
+      push?.resumeAfterFailedSignOut();
+      rethrow;
+    }
   }
 
   Future<ProfileState> _loadProfile() async {
