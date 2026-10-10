@@ -2,6 +2,7 @@ package com.repocare.backend.report;
 
 import com.repocare.backend.common.exception.ResourceNotFoundException;
 import com.repocare.backend.common.response.ApiError;
+import com.repocare.backend.common.time.RepoCareTime;
 import com.repocare.backend.firebase.document.BiomarkerDocument;
 import com.repocare.backend.firebase.document.DetectedReportType;
 import com.repocare.backend.firebase.document.MedicalReportDocument;
@@ -352,7 +353,7 @@ public class MedicalReportService {
         }
         try {
             LocalDate parsed = LocalDate.parse(reportDate);
-            if (parsed.isAfter(LocalDate.now(clock))) {
+            if (parsed.isAfter(RepoCareTime.today(clock))) {
                 errors.add(new ApiError("reportDate", "Report date must not be in the future."));
             }
             return parsed;

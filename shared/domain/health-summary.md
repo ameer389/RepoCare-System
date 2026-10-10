@@ -1040,7 +1040,6 @@ AI responses must remain non-diagnostic.
 - **Free-text diabetes detection.** Known diabetes is matched from free-text chronic conditions. Entries such as "gestational diabetes" also match; unusual spellings may be missed.
 - **Latest report is not windowed.** `latestBiomarkers` may show flags from a report older than 24 months, while that report does not count toward the status, score, or attention items.
 - **Partial Life's Essential 8.** Blood pressure, diet, physical activity, nicotine exposure, and sleep are not scored. The Heart Health Score is not an official Life's Essential 8 score. No lipid-treatment decrement is applied.
-- **Report date validation zone.** Medical Reports upload validation compares `reportDate` with the UTC calendar date, not the Asia/Riyadh date. This is tracked as a separate Medical Reports fix and is not changed here.
 - **Writes on read.** Every successful read, including reads made for AI context, writes the snapshot. This is acceptable for V1 traffic.
 
 ---

@@ -117,7 +117,7 @@ Rules:
 
 - Required.
 - Must be a valid date.
-- Future dates are not allowed.
+- Future dates are not allowed (Asia/Riyadh calendar date).
 
 Format:
 

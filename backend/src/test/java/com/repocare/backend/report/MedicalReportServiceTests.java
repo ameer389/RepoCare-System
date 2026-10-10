@@ -229,6 +229,52 @@ class MedicalReportServiceTests {
     }
 
     @Test
+    void uploadAcceptsRiyadhTodayReportDateWhenUtcDateIsStillYesterday() {
+        MedicalReportService riyadhService = serviceWithClock(fixedClock("2026-10-10T21:30:00Z"));
+        stubSuccessfulUpload();
+
+        UploadMedicalReportResponse response = riyadhService.uploadReport(PRINCIPAL,
+                List.of(file("cbc.pdf", "application/pdf", "pdf".getBytes())), "CBC", "Report", "2026-10-11");
+
+        assertThat(response.reportId()).isEqualTo("rep-123");
+        verify(writeRepository).create(any());
+    }
+
+    @Test
+    void uploadRejectsReportDateAfterRiyadhTodayWhenUtcDateIsStillYesterday() {
+        MedicalReportService riyadhService = serviceWithClock(fixedClock("2026-10-10T21:30:00Z"));
+
+        assertThatThrownBy(() -> riyadhService.uploadReport(PRINCIPAL,
+                List.of(file("cbc.pdf", "application/pdf", "pdf".getBytes())), "CBC", "Report", "2026-10-12"))
+                .isInstanceOf(MedicalReportValidationException.class);
+
+        verifyNoInteractions(writeRepository, reportFileStorage);
+    }
+
+    @Test
+    void uploadAcceptsRiyadhTodayReportDateWhenUtcAndRiyadhDatesMatch() {
+        MedicalReportService riyadhService = serviceWithClock(fixedClock("2026-10-10T12:00:00Z"));
+        stubSuccessfulUpload();
+
+        UploadMedicalReportResponse response = riyadhService.uploadReport(PRINCIPAL,
+                List.of(file("cbc.pdf", "application/pdf", "pdf".getBytes())), "CBC", "Report", "2026-10-10");
+
+        assertThat(response.reportId()).isEqualTo("rep-123");
+        verify(writeRepository).create(any());
+    }
+
+    @Test
+    void uploadRejectsReportDateAfterRiyadhTodayWhenUtcAndRiyadhDatesMatch() {
+        MedicalReportService riyadhService = serviceWithClock(fixedClock("2026-10-10T12:00:00Z"));
+
+        assertThatThrownBy(() -> riyadhService.uploadReport(PRINCIPAL,
+                List.of(file("cbc.pdf", "application/pdf", "pdf".getBytes())), "CBC", "Report", "2026-10-11"))
+                .isInstanceOf(MedicalReportValidationException.class);
+
+        verifyNoInteractions(writeRepository, reportFileStorage);
+    }
+
+    @Test
     void uploadRejectsBlankOptionalReportNameBeforeCreatingReportOrStoringFile() {
         assertThatThrownBy(() -> service.uploadReport(PRINCIPAL,
                 List.of(file("cbc.pdf", "application/pdf", "pdf".getBytes())), "CBC", "   ", "2026-06-20"))
@@ -503,6 +549,33 @@ class MedicalReportServiceTests {
         assertThatThrownBy(() -> service.getReport(PRINCIPAL, "other-report"))
                 .isInstanceOf(ResourceNotFoundException.class)
                 .hasMessage("Medical report not found.");
+    }
+
+    private Clock fixedClock(String instant) {
+        return Clock.fixed(Instant.parse(instant), ZoneOffset.UTC);
+    }
+
+    private MedicalReportService serviceWithClock(Clock clock) {
+        return new MedicalReportService(
+                readRepository,
+                writeRepository,
+                insightCleanupRepository,
+                reportFileStorage,
+                reportIdGenerator,
+                uploadProperties,
+                processingLifecycleService,
+                processingJob,
+                alertIntegrationService,
+                clock);
+    }
+
+    private void stubSuccessfulUpload() {
+        when(reportIdGenerator.generate()).thenReturn("rep-123");
+        when(reportFileStorage.storeOriginal(any())).thenReturn(new StoredReportFile(
+                "users/uid-123/reports/rep-123/original",
+                "cbc.pdf",
+                "application/pdf",
+                "pdf".getBytes()));
     }
 
     private MockMultipartFile file(String fileName, String contentType) {

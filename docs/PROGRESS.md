@@ -69,7 +69,6 @@ Medical Reports v1 is closed. Preserve:
 - Integrate the Flutter notification client, permission handling, and navigation before claiming end-to-end device notification UX.
 - Implement Sensor Reading submission/validation/normalization and processed daily points.
 - Implement bounded, versioned (`scoreVersion`) Health Score daily history inside the existing Health Summary model/document, written on days when the summary is computed.
-- Medical Reports: validate reportDate against the Asia/Riyadh calendar date (currently UTC); introduce a shared Asia/Riyadh zone constant reused by Health Summary.
 
 ## Deferred implementation details
 
