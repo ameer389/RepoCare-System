@@ -486,6 +486,7 @@ Skip to an older candidate **only** when the newer candidate has no usable value
 
 - the value is `null` (including schema-completed biomarkers that were not in the report);
 - the unit is unsupported or incompatible;
+- the value has no comparator (a missing comparator is never treated as `EQ`);
 - derived non-HDL is not computable (parts in different reports, a non-`EQ` comparator, or a missing part).
 
 If the newest measured evidence exists but cannot be scored, **stop**: the component is unavailable. Never fall back to older evidence in that case. Cases that stop:
