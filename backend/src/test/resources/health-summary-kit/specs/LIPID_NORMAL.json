@@ -1,0 +1,18 @@
+{
+  "id": "LIPID_NORMAL",
+  "uploadReportType": "LIPID_PROFILE",
+  "heading": "LIPID PROFILE",
+  "rows": [
+    { "name": "Total Cholesterol", "value": "180", "unit": "mg/dL", "reference": "<200" },
+    { "name": "HDL Cholesterol", "value": "55", "unit": "mg/dL", "reference": "40-60" },
+    { "name": "LDL Cholesterol", "value": "100", "unit": "mg/dL", "reference": "<130" },
+    { "name": "Triglycerides", "value": "120", "unit": "mg/dL", "reference": "<150" }
+  ],
+  "expectedPanels": ["LIPID_PROFILE"],
+  "expected": [
+    { "code": "TOTAL_CHOLESTEROL", "value": 180, "comparator": "EQ", "flag": "NORMAL" },
+    { "code": "HDL_C", "value": 55, "comparator": "EQ", "flag": "NORMAL" },
+    { "code": "LDL_C", "value": 100, "comparator": "EQ", "flag": "NORMAL" },
+    { "code": "TRIGLYCERIDES", "value": 120, "comparator": "EQ", "flag": "NORMAL" }
+  ]
+}

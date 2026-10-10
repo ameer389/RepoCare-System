@@ -1,0 +1,12 @@
+{
+  "id": "GLUCOSE_PREDIABETES",
+  "uploadReportType": "BLOOD_GLUCOSE",
+  "heading": "BLOOD GLUCOSE",
+  "rows": [
+    { "name": "HbA1c", "value": "6.0", "unit": "%", "reference": "4.0-5.6" }
+  ],
+  "expectedPanels": ["BLOOD_GLUCOSE"],
+  "expected": [
+    { "code": "HBA1C", "value": 6.0, "comparator": "EQ", "flag": "HIGH" }
+  ]
+}

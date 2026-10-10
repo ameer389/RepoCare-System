@@ -26,3 +26,7 @@ firebase-debug.log
 # Reviewed public Mayo regression fixtures (no credentials or personal data)
 !backend/src/test/resources/ai/mayo-retrieval-closure-source.json
 !backend/src/test/resources/ai/mayo-glucose-closure-source.json
+
+# Synthetic Health Summary PDF kit: committed specs, local-only generated output
+!backend/src/test/resources/health-summary-kit/specs/*.json
+local-test-data/

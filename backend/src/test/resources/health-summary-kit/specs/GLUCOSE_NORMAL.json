@@ -1,0 +1,12 @@
+{
+  "id": "GLUCOSE_NORMAL",
+  "uploadReportType": "BLOOD_GLUCOSE",
+  "heading": "BLOOD GLUCOSE",
+  "rows": [
+    { "name": "HbA1c", "value": "5.4", "unit": "%", "reference": "4.0-5.6" }
+  ],
+  "expectedPanels": ["BLOOD_GLUCOSE"],
+  "expected": [
+    { "code": "HBA1C", "value": 5.4, "comparator": "EQ", "flag": "NORMAL" }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "id": "FASTING_ONLY",
+  "uploadReportType": "BLOOD_GLUCOSE",
+  "heading": "BLOOD GLUCOSE",
+  "rows": [
+    { "name": "Fasting Blood Glucose", "value": "95", "unit": "mg/dL", "reference": "70-99" }
+  ],
+  "expectedPanels": ["BLOOD_GLUCOSE"],
+  "expected": [
+    { "code": "GLUCOSE_FASTING", "value": 95, "comparator": "EQ", "flag": "NORMAL" }
+  ]
+}

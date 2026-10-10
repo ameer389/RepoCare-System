@@ -1,0 +1,40 @@
+{
+  "id": "CBC_3_FLAGS",
+  "uploadReportType": "CBC",
+  "heading": "COMPLETE BLOOD COUNT",
+  "rows": [
+    { "name": "Hemoglobin", "value": "11.0", "unit": "g/dL", "reference": "13.0-17.0" },
+    { "name": "RBC Count", "value": "5.0", "unit": "10^6/uL", "reference": "4.5-5.5" },
+    { "name": "Hematocrit", "value": "41", "unit": "%", "reference": "40-50" },
+    { "name": "MCV", "value": "88", "unit": "fL", "reference": "83-101" },
+    { "name": "MCH", "value": "29", "unit": "pg", "reference": "27-32" },
+    { "name": "MCHC", "value": "33", "unit": "g/dL", "reference": "31.5-34.5" },
+    { "name": "RDW-CV", "value": "13", "unit": "%", "reference": "11.6-14.0" },
+    { "name": "WBC Count", "value": "13.5", "unit": "10^3/uL", "reference": "4.0-10.0" },
+    { "name": "Neutrophils", "value": "60", "unit": "%", "reference": "40-80" },
+    { "name": "Lymphocytes", "value": "30", "unit": "%", "reference": "20-40" },
+    { "name": "Monocytes", "value": "6", "unit": "%", "reference": "2-10" },
+    { "name": "Eosinophils", "value": "3", "unit": "%", "reference": "1-6" },
+    { "name": "Basophils", "value": "1", "unit": "%", "reference": "0-2" },
+    { "name": "Platelet Count", "value": "480", "unit": "10^3/uL", "reference": "150-410" },
+    { "name": "MPV", "value": "9.5", "unit": "fL", "reference": "7.5-11.5" }
+  ],
+  "expectedPanels": ["CBC"],
+  "expected": [
+    { "code": "HGB", "value": 11.0, "comparator": "EQ", "flag": "LOW" },
+    { "code": "RBC", "value": 5.0, "comparator": "EQ", "flag": "NORMAL" },
+    { "code": "HCT", "value": 41, "comparator": "EQ", "flag": "NORMAL" },
+    { "code": "MCV", "value": 88, "comparator": "EQ", "flag": "NORMAL" },
+    { "code": "MCH", "value": 29, "comparator": "EQ", "flag": "NORMAL" },
+    { "code": "MCHC", "value": 33, "comparator": "EQ", "flag": "NORMAL" },
+    { "code": "RDW_CV", "value": 13, "comparator": "EQ", "flag": "NORMAL" },
+    { "code": "WBC", "value": 13.5, "comparator": "EQ", "flag": "HIGH" },
+    { "code": "NEUT_PCT", "value": 60, "comparator": "EQ", "flag": "NORMAL" },
+    { "code": "LYMPH_PCT", "value": 30, "comparator": "EQ", "flag": "NORMAL" },
+    { "code": "MONO_PCT", "value": 6, "comparator": "EQ", "flag": "NORMAL" },
+    { "code": "EOS_PCT", "value": 3, "comparator": "EQ", "flag": "NORMAL" },
+    { "code": "BASO_PCT", "value": 1, "comparator": "EQ", "flag": "NORMAL" },
+    { "code": "PLT", "value": 480, "comparator": "EQ", "flag": "HIGH" },
+    { "code": "MPV", "value": 9.5, "comparator": "EQ", "flag": "NORMAL" }
+  ]
+}

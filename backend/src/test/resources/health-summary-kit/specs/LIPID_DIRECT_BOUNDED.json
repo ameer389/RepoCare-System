@@ -1,0 +1,16 @@
+{
+  "id": "LIPID_DIRECT_BOUNDED",
+  "uploadReportType": "LIPID_PROFILE",
+  "heading": "LIPID PROFILE",
+  "rows": [
+    { "name": "Total Cholesterol", "value": "190", "unit": "mg/dL", "reference": "<200" },
+    { "name": "HDL Cholesterol", "value": "50", "unit": "mg/dL", "reference": "40-60" },
+    { "name": "Non-HDL Cholesterol", "value": "<160", "unit": "mg/dL", "reference": "<130" }
+  ],
+  "expectedPanels": ["LIPID_PROFILE"],
+  "expected": [
+    { "code": "TOTAL_CHOLESTEROL", "value": 190, "comparator": "EQ", "flag": "NORMAL" },
+    { "code": "HDL_C", "value": 50, "comparator": "EQ", "flag": "NORMAL" },
+    { "code": "NON_HDL_C", "value": 160, "comparator": "LT", "flag": null }
+  ]
+}
