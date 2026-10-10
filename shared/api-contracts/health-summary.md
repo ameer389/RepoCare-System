@@ -2,7 +2,7 @@
 
 ## Implementation status
 
-`GET /api/v1/health-summary` is implemented as a read endpoint. Compute-on-read generation, Heart Health Score V1, `scoreBasis`, Overall Status rules, `attentionItems`, comparator propagation, the non-synthetic empty state, and versioned daily Health Score history are specified in `shared/domain/health-summary.md` and remain implementation work.
+`GET /api/v1/health-summary` is implemented as a read endpoint that returns the stored snapshot or the empty state below. The response shape (`scoreBasis`, `attentionItems`, `valueComparator` on highlights) and the non-synthetic empty state are implemented. Compute-on-read generation, Heart Health Score V1, the values of `scoreBasis` and `attentionItems`, Overall Status rules, and versioned daily Health Score history are specified in `shared/domain/health-summary.md` and remain implementation work.
 
 ## Overview
 

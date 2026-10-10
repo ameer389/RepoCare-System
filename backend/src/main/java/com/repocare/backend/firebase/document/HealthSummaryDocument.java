@@ -8,7 +8,9 @@ public record HealthSummaryDocument(
         String firestoreDocumentId,
         String uid,
         Integer healthScore,
+        List<ScoreBasisItemDocument> scoreBasis,
         String overallStatus,
+        List<AttentionItemDocument> attentionItems,
         String latestSummary,
         String latestReportId,
         LocalDate latestReportDate,
@@ -16,6 +18,7 @@ public record HealthSummaryDocument(
         List<HealthAlertSummaryDocument> activeAlerts,
         List<ConnectedDeviceSummaryDocument> connectedDevices,
         Instant lastSensorSync,
+        List<ScoreHistoryItemDocument> scoreHistory,
         Instant lastUpdated
 ) {
 }

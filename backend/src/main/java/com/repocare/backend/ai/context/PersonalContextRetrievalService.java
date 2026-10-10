@@ -72,6 +72,7 @@ public class PersonalContextRetrievalService {
                                         biomarker.code(),
                                         biomarker.displayName(),
                                         biomarker.value(),
+                                        biomarker.valueComparator(),
                                         biomarker.unit(),
                                         biomarker.flag(),
                                         biomarker.sourceReportId(),

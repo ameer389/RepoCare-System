@@ -6,7 +6,9 @@ import java.util.List;
 
 public record GetHealthSummaryResponse(
         Integer healthScore,
+        List<ScoreBasisItemResponse> scoreBasis,
         String overallStatus,
+        List<AttentionItemResponse> attentionItems,
         String latestSummary,
         String latestReportId,
         LocalDate latestReportDate,

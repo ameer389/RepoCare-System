@@ -823,6 +823,8 @@ This collection provides fast access for dashboards and AI context building with
 
 The backend computes this document on read: each `GET /api/v1/health-summary` recomputes the summary from current source truth (Profile, `COMPLETED` reports, active alerts), writes the snapshot and today's history item, and returns it. Source features do not call Health Summary. No event bus or queue is required. A failed computation or write keeps the previous complete document unchanged; a partial document is never written.
 
+Document ID: the owner's Firebase UID.
+
 Example fields:
 
 ```text

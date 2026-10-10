@@ -65,12 +65,22 @@ class PersonalContextRetrievalServiceTests {
     void retrieveHealthSummaryDelegatesWithAuthenticatedPrincipalAndMapsSafeContext() {
         when(healthSummaryService.getHealthSummary(PRINCIPAL)).thenReturn(new GetHealthSummaryResponse(
                 82,
+                List.of(),
                 "STABLE",
+                List.of(),
                 "Your recent health data looks stable.",
                 "rep-1",
                 LocalDate.parse("2026-07-01"),
-                List.of(new BiomarkerHighlightResponse(
-                        "GLUCOSE", "Glucose", 104.0, "mg/dL", "HIGH", "rep-1", LocalDate.parse("2026-07-01"))),
+                List.of(
+                        new BiomarkerHighlightResponse(
+                                "GLUCOSE", "Glucose", 104.0, "EQ", "mg/dL", "HIGH", "rep-1",
+                                LocalDate.parse("2026-07-01")),
+                        new BiomarkerHighlightResponse(
+                                "EGFR", "eGFR", 60.0, "GT", "mL/min/1.73m2", "NORMAL", "rep-1",
+                                LocalDate.parse("2026-07-01")),
+                        new BiomarkerHighlightResponse(
+                                "HDL_C", "HDL Cholesterol", null, null, "mg/dL", null, "rep-1",
+                                LocalDate.parse("2026-07-01"))),
                 List.of(new HealthAlertSummaryResponse(
                         "alert-1", "Glucose needs attention", "Review this marker.", "MEDIUM", "MEDICAL_REPORT", "rep-1")),
                 List.of(new ConnectedDeviceSummaryResponse(
@@ -84,10 +94,11 @@ class PersonalContextRetrievalServiceTests {
         assertThat(context.contextId()).isEqualTo("healthSummary");
         assertThat(context.status()).isEqualTo(PersonalContextStatus.AVAILABLE);
         HealthSummaryContext payload = (HealthSummaryContext) context.payload();
-        assertThat(payload.latestBiomarkers()).extracting("code").containsExactly("GLUCOSE");
-        // Current production DTO lacks comparator; integration must supply it later, not infer EQ.
+        assertThat(payload.latestBiomarkers()).extracting("code").containsExactly("GLUCOSE", "EGFR", "HDL_C");
         assertThat(payload.latestBiomarkers().get(0).value()).isEqualTo(104.0);
-        assertThat(payload.latestBiomarkers().get(0).valueComparator()).isNull();
+        // Real Health Summary comparators are propagated as-is; null stays null and is never inferred as EQ.
+        assertThat(payload.latestBiomarkers()).extracting(BiomarkerHighlightContext::valueComparator)
+                .containsExactly("EQ", "GT", null);
         assertThat(payload.activeAlerts()).extracting("alertId").containsExactly("alert-1");
         assertThat(payload.connectedDevices()).extracting("deviceId").containsExactly("dev-1");
         verify(healthSummaryService).getHealthSummary(PRINCIPAL);

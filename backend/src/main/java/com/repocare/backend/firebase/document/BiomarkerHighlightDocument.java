@@ -6,6 +6,7 @@ public record BiomarkerHighlightDocument(
         String code,
         String displayName,
         Double value,
+        ValueComparator valueComparator,
         String unit,
         String flag,
         String sourceReportId,

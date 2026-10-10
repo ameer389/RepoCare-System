@@ -57,13 +57,11 @@ Medical Reports v1 is closed. Preserve:
 
 ## Confirmed implementation backlog
 
-- Add `valueComparator` to backend Health Summary persistence/response mapping.
-- Remove the synthetic `alert_incomplete_profile` empty-state alert and return `lastUpdated = null` when no snapshot exists.
 - Implement compute-on-read `HealthSummaryGenerationService.rebuild(uid)`, called by `GET /api/v1/health-summary` and the AI context path, with Heart Health Score V1, `scoreBasis`, the 24-month evidence window, Overall Status rules, `attentionItems`, deterministic `latestSummary`, and failure isolation (return the last persisted snapshot).
 - Update Flutter Health Summary handling so `healthScore == null` is not treated as `INCOMPLETE` and `lastUpdated` stays nullable.
 - Preserve nullable Health Summary, Alert, Device, and Sensor fields in Flutter instead of flattening them to empty strings.
 - Update Flutter dashboard fixtures whose status, comparator, quality, or LocalDate examples drift from shared contracts.
-- AI personal-context `valueComparator` propagation: the Medical Reports part is done (AI context now carries the real `BiomarkerResponse.valueComparator`; missing stays null, never EQ). The Health Summary part remains and lands with the Health Summary implementation, together with ensuring AI does not treat `healthScore == null` as `INCOMPLETE`.
+- AI Health Summary context: ensure AI does not treat `healthScore == null` as `INCOMPLETE`, and add `scoreBasis` and `attentionItems` to the AI Health Summary context (comparator propagation is done for Medical Reports and Health Summary; missing stays null, never EQ).
 - Coordinate removal of Report Insight `riskLevel` across backend, Flutter, Firestore compatibility, and AI consumers.
 - Enforce Report Insight eligibility for `COMPLETED` reports and restrict `abnormalFindings` to accepted `LOW`/`HIGH` Medical Report flags; the current read service maps stored data without these checks.
 - Integrate the Flutter notification client, permission handling, and navigation before claiming end-to-end device notification UX.

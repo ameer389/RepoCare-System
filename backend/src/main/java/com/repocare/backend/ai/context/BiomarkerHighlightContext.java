@@ -12,7 +12,7 @@ public record BiomarkerHighlightContext(
         String sourceReportId,
         LocalDate reportDate
 ) {
-    /** Awaiting processed Health Summary comparator propagation; never infer EQ. */
+    /** Convenience for callers without a comparator; never infer EQ. */
     public BiomarkerHighlightContext(String code, String displayName, Double value, String unit,
             String flag, String sourceReportId, LocalDate reportDate) {
         this(code, displayName, value, null, unit, flag, sourceReportId, reportDate);

@@ -10,10 +10,14 @@ import static com.repocare.backend.firebase.repository.FirestoreDocumentMapper.t
 import com.google.cloud.firestore.DocumentSnapshot;
 import com.google.cloud.firestore.Firestore;
 import com.repocare.backend.firebase.FirestorePersistenceException;
+import com.repocare.backend.firebase.document.AttentionItemDocument;
 import com.repocare.backend.firebase.document.BiomarkerHighlightDocument;
 import com.repocare.backend.firebase.document.ConnectedDeviceSummaryDocument;
 import com.repocare.backend.firebase.document.HealthAlertSummaryDocument;
 import com.repocare.backend.firebase.document.HealthSummaryDocument;
+import com.repocare.backend.firebase.document.ScoreBasisItemDocument;
+import com.repocare.backend.firebase.document.ScoreHistoryItemDocument;
+import com.repocare.backend.firebase.document.ValueComparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -34,15 +38,14 @@ public class FirestoreHealthSummaryReadRepository implements HealthSummaryReadRe
     @Override
     public Optional<HealthSummaryDocument> findByUid(String uid) {
         try {
-            return firestore.collection(COLLECTION_NAME)
-                    .whereEqualTo("uid", uid)
-                    .limit(1)
+            DocumentSnapshot snapshot = firestore.collection(COLLECTION_NAME)
+                    .document(uid)
                     .get()
-                    .get()
-                    .getDocuments()
-                    .stream()
-                    .map(this::toDocument)
-                    .findFirst();
+                    .get();
+            if (snapshot == null || !snapshot.exists()) {
+                return Optional.empty();
+            }
+            return Optional.of(toDocument(snapshot));
         } catch (InterruptedException exception) {
             Thread.currentThread().interrupt();
             throw new FirestorePersistenceException("Interrupted while reading health summary.", exception);
@@ -60,7 +63,9 @@ public class FirestoreHealthSummaryReadRepository implements HealthSummaryReadRe
                 snapshot.getId(),
                 toStringValue(data.get("uid")),
                 toInteger(data.get("healthScore")),
+                toScoreBasis(data.get("scoreBasis")),
                 toStringValue(data.get("overallStatus")),
+                toAttentionItems(data.get("attentionItems")),
                 toStringValue(data.get("latestSummary")),
                 toStringValue(data.get("latestReportId")),
                 toLocalDate(data.get("latestReportDate")),
@@ -68,7 +73,32 @@ public class FirestoreHealthSummaryReadRepository implements HealthSummaryReadRe
                 toAlertSummaries(data.get("activeAlerts")),
                 toConnectedDeviceSummaries(data.get("connectedDevices")),
                 toInstant(data.get("lastSensorSync")),
+                toScoreHistory(data.get("scoreHistory")),
                 toInstant(data.get("lastUpdated")));
+    }
+
+    private List<ScoreBasisItemDocument> toScoreBasis(Object value) {
+        return toMapList(value).stream()
+                .map(data -> new ScoreBasisItemDocument(
+                        toStringValue(data.get("component")),
+                        toStringValue(data.get("status")),
+                        toInteger(data.get("points")),
+                        toStringValue(data.get("reason")),
+                        toStringValue(data.get("sourceType")),
+                        toStringValue(data.get("sourceReportId")),
+                        toLocalDate(data.get("reportDate"))))
+                .toList();
+    }
+
+    private List<AttentionItemDocument> toAttentionItems(Object value) {
+        return toMapList(value).stream()
+                .map(data -> new AttentionItemDocument(
+                        toStringValue(data.get("type")),
+                        toStringValue(data.get("panel")),
+                        toInteger(data.get("count")),
+                        toStringValue(data.get("sourceReportId")),
+                        toLocalDate(data.get("reportDate"))))
+                .toList();
     }
 
     private List<BiomarkerHighlightDocument> toBiomarkerHighlights(Object value) {
@@ -77,6 +107,7 @@ public class FirestoreHealthSummaryReadRepository implements HealthSummaryReadRe
                         toStringValue(data.get("code")),
                         toStringValue(data.get("displayName")),
                         toDouble(data.get("value")),
+                        ValueComparator.fromFirestoreValue(data.get("valueComparator")).orElse(null),
                         toStringValue(data.get("unit")),
                         toStringValue(data.get("flag")),
                         toStringValue(data.get("sourceReportId")),
@@ -103,6 +134,15 @@ public class FirestoreHealthSummaryReadRepository implements HealthSummaryReadRe
                         toStringValue(data.get("deviceName")),
                         toInstant(data.get("lastSyncAt")),
                         toStringValue(data.get("status"))))
+                .toList();
+    }
+
+    private List<ScoreHistoryItemDocument> toScoreHistory(Object value) {
+        return toMapList(value).stream()
+                .map(data -> new ScoreHistoryItemDocument(
+                        toLocalDate(data.get("date")),
+                        toInteger(data.get("score")),
+                        toStringValue(data.get("scoreVersion"))))
                 .toList();
     }
 }
