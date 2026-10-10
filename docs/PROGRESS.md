@@ -10,7 +10,7 @@ This is a status dashboard, not a contract. `shared/` remains the cross-team sou
 | --- | --- | --- |
 | Backend / Medical Reports | `IMPLEMENTED / LOCKED` on `main` | Preserve accepted v1 behavior. |
 | Flutter / Auth, Profile, Dashboard | Active implementation exists on `main` | Preserve current public Auth/Profile/Health Summary shapes; track model drift separately. |
-| AI Chat / RAG | Integrated into `main` (Phase 9 closed) | AI-owned implementation; do not redesign closed Phase 9 work. Intent understanding stays OFF by default (`REPOCARE_AI_INTENT_ENABLED=false`); production Mayo collection remains `mayoKnowledgeChunks`. |
+| AI Chat / RAG | Integrated into `main` (Phase 9 closed) | AI-owned implementation; do not redesign closed Phase 9 work. Intent understanding stays OFF by default (`REPOCARE_AI_INTENT_ENABLED=false`); production Mayo collection is selected by `REPOCARE_MAYO_COLLECTION`; default `mayoKnowledgeChunks`; r2 cutover pending live verification. |
 | Hardware | Purchased RepoCare Band components and BLE path are documented; ingestion implementation is not present | BLE through Flutter is primary; gateway remains optional/future. |
 | Trends | `BIOMARKER V1 IMPLEMENTED / CLOSED` | Deterministic backend aggregation is implemented; SENSOR output awaits processed daily source data, and `healthScoreTrend` remains null until Health Summary score history exists. |
 | Health Alerts | Phase 1C-B backend delivery implemented | GET/status, Medical Report producer integration, authenticated registration persistence, and best-effort MEDIUM/HIGH FCM delivery are implemented. Flutter notification-client integration remains. |

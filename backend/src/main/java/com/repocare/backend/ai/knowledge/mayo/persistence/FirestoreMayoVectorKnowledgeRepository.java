@@ -12,10 +12,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.ExecutionException;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Repository;
-
-@Repository
+/** Spring-managed through {@link MayoKnowledgeRepositoryConfiguration}; explicit constructors pin a collection. */
 public class FirestoreMayoVectorKnowledgeRepository implements MayoVectorKnowledgeRepository {
 
     static final String COLLECTION_NAME = "mayoKnowledgeChunks";
@@ -31,6 +28,10 @@ public class FirestoreMayoVectorKnowledgeRepository implements MayoVectorKnowled
         CollectionIdentity(String collectionName) {
             this.collectionName = collectionName;
         }
+
+        String collectionName() {
+            return collectionName;
+        }
     }
 
     private final Firestore firestore;
@@ -38,7 +39,6 @@ public class FirestoreMayoVectorKnowledgeRepository implements MayoVectorKnowled
     private final Clock clock;
     private final CollectionIdentity collectionIdentity;
 
-    @Autowired
     public FirestoreMayoVectorKnowledgeRepository(Firestore firestore) {
         this(firestore, CollectionIdentity.PRODUCTION);
     }

@@ -729,9 +729,10 @@ Rules:
 
 ## mayoKnowledgeChunks
 
-Phase 9 collection status: production injection remains `mayoKnowledgeChunks`. Explicit evaluation
-construction uses `VERIFIED_R2` / `mayoKnowledgeChunks_r2` with an audited **42,664-chunk** baseline;
-r2 is not the production default. Any production switch requires separate approval. Both are
+Collection status: the production collection is selected by `REPOCARE_MAYO_COLLECTION`; default
+`mayoKnowledgeChunks`; r2 cutover pending live verification (see [DEPLOYMENT.md](DEPLOYMENT.md#environment-variables)).
+Explicit evaluation construction always uses `VERIFIED_R2` / `mayoKnowledgeChunks_r2` with an audited
+**42,664-chunk** baseline. Both are
 backend-managed, system-owned Mayo knowledge only, with no personal health data and no direct
 Flutter access. Current embeddings are `gemini-embedding-2`, **1536** dimensions, searched with
 `DOT_PRODUCT`; the embedding field is internal and is never returned through the API. Source/test/
