@@ -40,7 +40,7 @@ repocare:
       enabled: ${REPOCARE_AI_INTENT_ENABLED:false}
     mayo:
       # CollectionIdentity name: PRODUCTION (mayoKnowledgeChunks) or VERIFIED_R2 (mayoKnowledgeChunks_r2).
-      collection: ${REPOCARE_MAYO_COLLECTION:PRODUCTION}
+      collection: ${REPOCARE_MAYO_COLLECTION:VERIFIED_R2}
 
 server:
   port: ${PORT:8080}

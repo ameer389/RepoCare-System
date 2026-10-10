@@ -152,14 +152,14 @@ REPOCARE_MAYO_COLLECTION
 
 | Value | Collection |
 |-------|------------|
-| `PRODUCTION` (default when unset) | `mayoKnowledgeChunks` |
-| `VERIFIED_R2` | `mayoKnowledgeChunks_r2` (parser v2 corpus; cutover pending live verification) |
+| `VERIFIED_R2` (default when unset) | `mayoKnowledgeChunks_r2` (parser v2 corpus; production default since 2026-10-10) |
+| `PRODUCTION` | `mayoKnowledgeChunks` (previous corpus; kept as rollback) |
 
 - Any other value fails application startup; the error names `repocare.ai.mayo.collection` and lists the valid values. There is no silent fallback.
 - At startup the backend logs the active collection once at `INFO`: `Mayo knowledge collection: <name>`.
 - Both collections already exist with an enabled vector index on `embedding`, so switching needs no indexing or migration.
-- To switch: set `REPOCARE_MAYO_COLLECTION=VERIFIED_R2` on Render, redeploy, and check the startup log line.
-- To roll back: remove the variable (or set it to `PRODUCTION`), redeploy, and check the startup log line again.
+- Normal deployment: leave the variable unset (or set it to `VERIFIED_R2`). The startup log line shows `mayoKnowledgeChunks_r2`.
+- To roll back: set `REPOCARE_MAYO_COLLECTION=PRODUCTION` on Render, redeploy, and check that the startup log line shows `mayoKnowledgeChunks`. To return to r2, remove the variable (or set it to `VERIFIED_R2`) and redeploy.
 - The Mayo bulk indexer (`MayoBulkIndexer`) writes to the active collection selected by `REPOCARE_MAYO_COLLECTION`. Check the `Mayo knowledge collection:` startup log line before any indexing run. Indexing is an operator action and is not part of normal deployment.
 
 Medical Reports requires Firebase Storage and Google Document AI configuration in deployed environments that process uploads/OCR:
@@ -229,4 +229,4 @@ Auto Deploy should only be enabled after the first manually triggered deployment
 
 If a deployment fails or causes a regression, use the previous successful Render deployment while the team fixes the issue locally and verifies tests before merging again.
 
-If a regression follows a Mayo collection switch, roll back by removing `REPOCARE_MAYO_COLLECTION` (or setting it to `PRODUCTION`) and redeploying; see [Environment Variables](#environment-variables).
+If a regression is traced to the Mayo r2 corpus, roll back to the previous collection by setting `REPOCARE_MAYO_COLLECTION=PRODUCTION` and redeploying; see [Environment Variables](#environment-variables).

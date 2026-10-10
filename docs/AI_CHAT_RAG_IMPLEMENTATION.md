@@ -725,8 +725,9 @@ evaluation tooling, separate from production and from the final planner mode.
 
 ## Production And Evaluation Collections
 
-The production collection is selected by `REPOCARE_MAYO_COLLECTION`; default `mayoKnowledgeChunks`;
-r2 cutover pending live verification (see [DEPLOYMENT.md](DEPLOYMENT.md#environment-variables)).
+The production collection is selected by `REPOCARE_MAYO_COLLECTION`. Production uses `mayoKnowledgeChunks_r2`
+(parser v2) by default since 2026-10-10; `mayoKnowledgeChunks` remains as rollback
+(`REPOCARE_MAYO_COLLECTION=PRODUCTION`). See [DEPLOYMENT.md](DEPLOYMENT.md#environment-variables).
 Explicit evaluation construction always selects `VERIFIED_R2` / `mayoKnowledgeChunks_r2`, whose audited
 baseline is **42,664** chunks. No migration or index rerun is required for this selector/planner closure.
 Both collections are backend-only, system-owned Mayo knowledge with no personal health data.
@@ -757,8 +758,8 @@ Integration review against the already-local `origin/main` (`8f2d1e6`; no fetch/
 - Shared documentation (`ARCHITECTURE.md`, `FIREBASE_STRUCTURE.md`, this document) should be reconciled
   by subsystem section. AI-only selector/planner/tests can be integrated together after review; shared
   DTO/context/provider changes need semantic review even if Git reports no textual conflict.
-- Keep intent OFF by default. The production collection is selected by `REPOCARE_MAYO_COLLECTION`;
-  default `mayoKnowledgeChunks`; r2 cutover pending live verification. Preserve specimen, identity,
+- Keep intent OFF by default. Production uses `mayoKnowledgeChunks_r2` (parser v2) by default since
+  2026-10-10; `mayoKnowledgeChunks` remains as rollback (`REPOCARE_MAYO_COLLECTION=PRODUCTION`). Preserve specimen, identity,
   source-partial, ownership, privacy and fan-out regression tests. No migration/index rerun is needed.
 
 Phase 9 adds no external endpoint contract: `API_STRUCTURE.md` requires no endpoint/DTO change for

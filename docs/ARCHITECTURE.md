@@ -314,8 +314,9 @@ Flutter -> Spring Boot -> backend authentication / ownership / safety
 Selective semantic intent assistance remains OFF by default; backend reconciliation and authorization
 remain authoritative. Medical Reports truth is independent from Mayo explanatory evidence: identity,
 value, unit, comparator, report reference range and LOW/NORMAL/HIGH flags are not rewritten by AI.
-The production Mayo collection is selected by `REPOCARE_MAYO_COLLECTION`; default `mayoKnowledgeChunks`;
-r2 cutover pending live verification. See
+The production Mayo collection is selected by `REPOCARE_MAYO_COLLECTION`: production uses
+`mayoKnowledgeChunks_r2` (parser v2) by default since 2026-10-10; `mayoKnowledgeChunks` remains as rollback
+(`REPOCARE_MAYO_COLLECTION=PRODUCTION`). See
 [AI Chat implementation](AI_CHAT_RAG_IMPLEMENTATION.md#phase-9-implemented-state-and-closure) for
 retrieval bounds, source limitations and Amir/Osama shared-contract coordination.
 

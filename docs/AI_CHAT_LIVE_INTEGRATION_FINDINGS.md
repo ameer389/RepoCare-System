@@ -139,6 +139,7 @@ Original finding:
 - **Observed:** a hemoglobin question about a CBC result included methemoglobin, sulfhemoglobin, and bone-marrow
   immunostain text. A creatinine question included urine-specimen normalisation text.
 - **Effect:** long answers with material from other tests/specimens.
+- **Status (2026-10-10):** largely resolved by the r2 cutover. See section 7.
 
 ### F7 — Wording shown to the user
 
@@ -179,3 +180,38 @@ Original finding:
 - The send-message endpoint can return `500` intermittently (F1). Handle it with a retry option.
 - Only the `500` with `"Unable to generate a response. Please try again later."` is the retryable AI failure;
   `"Unexpected server error."` is a general server error (see "Error responses" in section 5).
+
+---
+
+## 7. Mayo r2 cutover (2026-10-10)
+
+### Root cause
+
+The Phase 9 blue-green migration built `mayoKnowledgeChunks_r2` (parser v2) and intentionally left out the
+cutover, and the cutover was never done afterwards. Production therefore kept reading the old
+`mayoKnowledgeChunks` collection, while Phase 9 selector validation ran on r2. This explains F6.
+
+### What changed
+
+- Production on Render runs with `REPOCARE_MAYO_COLLECTION=VERIFIED_R2`, confirmed by the startup log line
+  `Mayo knowledge collection: mayoKnowledgeChunks_r2`. `VERIFIED_R2` is now also the default in `application.yml`.
+- `mayoKnowledgeChunks` remains as rollback (`REPOCARE_MAYO_COLLECTION=PRODUCTION`). See `docs/DEPLOYMENT.md`.
+- Live tests, locally and on Render: general hemoglobin and creatinine questions, and a report question with
+  `contextType=MEDICAL_REPORT`, all returned 200 in 6–13 s, with no `WARN`/`ERROR` lines.
+
+### F6 — largely resolved by the cutover
+
+- The hemoglobin answer no longer includes methemoglobin, sulfhemoglobin, or bone-marrow immunostain text.
+- The creatinine answer is no longer dominated by urine-specimen normalisation text.
+
+### F8 — Specimen requirements in explanation answers
+
+- **Observed:** the selector can still include the same test's `SPECIMEN_REQUIREMENTS` content in explanation
+  answers (CPT code, EDTA tube, refrigeration).
+- **Effect:** this content is useful for laboratories, not for users asking what a result means.
+
+### F9 — Personal answers end with a disclaimer that contradicts them
+
+- **Observed:** personal answers end with "does not apply to any individual's specific health status or test
+  results", while the same reply contains the user's own stored facts.
+- **Effect:** the reply contradicts itself. Related to F7 (wording shown to the user).

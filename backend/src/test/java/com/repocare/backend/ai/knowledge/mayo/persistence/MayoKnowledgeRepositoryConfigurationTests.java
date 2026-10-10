@@ -21,6 +21,7 @@ import org.junit.jupiter.api.Test;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.context.properties.ConfigurationPropertiesBindException;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.boot.test.context.ConfigDataApplicationContextInitializer;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.annotation.Configuration;
 
@@ -52,15 +53,32 @@ class MayoKnowledgeRepositoryConfigurationTests {
     }
 
     @Test
-    void defaultCollectionIsProduction() {
+    void applicationYmlDefaultIsVerifiedR2() {
+        stubMissingChunk("mayoKnowledgeChunks_r2");
+
+        // Loads application.yml so the REPOCARE_MAYO_COLLECTION placeholder default is what gets tested.
+        contextRunner.withInitializer(new ConfigDataApplicationContextInitializer()).run(context -> {
+            assertThat(context).hasNotFailed();
+            context.getBean(MayoVectorKnowledgeRepository.class).findByChunkId("missing");
+        });
+
+        verify(firestore).collection("mayoKnowledgeChunks_r2");
+        verify(firestore, never()).collection("mayoKnowledgeChunks");
+        assertThat(logEvents.list).extracting(ILoggingEvent::getFormattedMessage)
+                .containsExactly("Mayo knowledge collection: mayoKnowledgeChunks_r2");
+    }
+
+    @Test
+    void productionRollbackSelectsOnlyLegacyCollection() {
         stubMissingChunk("mayoKnowledgeChunks");
 
-        contextRunner.run(context -> {
+        contextRunner.withPropertyValues("repocare.ai.mayo.collection=PRODUCTION").run(context -> {
             assertThat(context).hasNotFailed();
             context.getBean(MayoVectorKnowledgeRepository.class).findByChunkId("missing");
         });
 
         verify(firestore).collection("mayoKnowledgeChunks");
+        verify(firestore, never()).collection("mayoKnowledgeChunks_r2");
         assertThat(logEvents.list).extracting(ILoggingEvent::getFormattedMessage)
                 .containsExactly("Mayo knowledge collection: mayoKnowledgeChunks");
     }

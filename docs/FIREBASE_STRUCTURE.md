@@ -729,8 +729,9 @@ Rules:
 
 ## mayoKnowledgeChunks
 
-Collection status: the production collection is selected by `REPOCARE_MAYO_COLLECTION`; default
-`mayoKnowledgeChunks`; r2 cutover pending live verification (see [DEPLOYMENT.md](DEPLOYMENT.md#environment-variables)).
+Collection status: the production collection is selected by `REPOCARE_MAYO_COLLECTION`. Production uses
+`mayoKnowledgeChunks_r2` (parser v2) by default since 2026-10-10; `mayoKnowledgeChunks` remains as rollback
+(`REPOCARE_MAYO_COLLECTION=PRODUCTION`). See [DEPLOYMENT.md](DEPLOYMENT.md#environment-variables).
 Explicit evaluation construction always uses `VERIFIED_R2` / `mayoKnowledgeChunks_r2` with an audited
 **42,664-chunk** baseline. Both are
 backend-managed, system-owned Mayo knowledge only, with no personal health data and no direct
