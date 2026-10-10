@@ -84,8 +84,17 @@ intent understanding ON, and any Flutter client.
 - **Effect:** the whole reply is lost, including the deterministic facts that were already composed.
 - **Suggested direction:** raise the limit and/or instruct a shorter output; and when generation fails on the
   personal path, return the deterministic facts alone rather than a 500.
+- **Status:** open. Since `04cfe4b` (see F2) the provider failure reason, including `stop_reason`, is logged, so
+  the cause can now be confirmed from Render logs the next time it happens.
 
-### F2 — No error logging on the AI path
+### F2 — No error logging on the AI path — RESOLVED in `04cfe4b`
+
+- **Resolution:** every request gets a `requestId` (returned in the `X-Request-Id` header, and in the MDC together
+  with `uid`). 5xx responses are logged at `ERROR` with the stack trace. AI provider failures are logged at `WARN`
+  with the reason / stop reason only — no prompts, keys, or health data. Verified on Render.
+  See the Logging section in `docs/CODE_CONVENTIONS.md`.
+
+Original finding:
 
 - **Observed:** the failed request produced no log line at all.
 - **Where:** `GlobalExceptionHandler.handleAiGenerationFailure` returns the 500 without logging; the provider and
@@ -141,7 +150,7 @@ intent understanding ON, and any Flutter client.
 
 ## 5. Backend follow-ups (for Ameer)
 
-1. Add error logging across the backend, starting with the AI path (see F2).
+1. ~~Add error logging across the backend, starting with the AI path (see F2).~~ Done in `04cfe4b`.
 2. Implement Health Summary generation. It unblocks general personal questions in chat (F5) and carries
    `valueComparator` into Health Summary highlights for AI.
 3. `GET /api/v1/trends` returned 322 KB for the demo account (57 trends, 733 points). Add a default point limit.
@@ -149,6 +158,13 @@ intent understanding ON, and any Flutter client.
    trend direction is `UNKNOWN`.
 5. Render free tier: startup took 106 s (15 s locally) and the service sleeps when idle. First request after
    sleep can take close to two minutes.
+
+### Error responses (commit `c848ccb`)
+
+- Unhandled exceptions now return `500`. Previously they returned `401`, because security blocked the error dispatch.
+- An unknown path with a valid token returns `404 "Resource not found."`; a wrong HTTP method returns `405`.
+- Every `500` message is `"Unexpected server error."`, except an AI generation failure on send-message, which returns
+  `"Unable to generate a response. Please try again later."` (documented in `shared/api-contracts/ai-chat.md`).
 
 ---
 
@@ -161,3 +177,5 @@ intent understanding ON, and any Flutter client.
   message. Without them the assistant does not see the report.
 - A reply takes roughly 10–15 seconds. Show a loading state.
 - The send-message endpoint can return `500` intermittently (F1). Handle it with a retry option.
+- Only the `500` with `"Unable to generate a response. Please try again later."` is the retryable AI failure;
+  `"Unexpected server error."` is a general server error (see "Error responses" in section 5).
