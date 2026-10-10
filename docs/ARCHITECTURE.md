@@ -267,7 +267,7 @@ Backend stores structured report data in Firestore
     ↓
 Backend marks MedicalReport COMPLETED
     ↓
-Downstream Report Insight, Health Summary, and Health Alerts may run
+Downstream Report Insight and Health Alerts may run; Health Summary reads the completed report on its next computation (computed on read)
     ↓
 Backend makes processed context available for AI Chat
 ```
@@ -406,7 +406,7 @@ Optional Internal Interpretation Category
 Final Structured Report Validation
 Persist MedicalReport
 COMPLETED
-Downstream Report Insight / Health Alerts / Health Summary / AI context
+Downstream Report Insight / Health Alerts; Health Summary and AI context read on demand
 ```
 
 Document extraction must be source-agnostic after the common extracted-document boundary. Parsers must not depend directly on PDFBox, Google Vision, Document AI, or another provider SDK.
@@ -555,18 +555,20 @@ Target sources that stay empty/null until their features own validated processed
 Flow:
 
 ```text
-Source feature commits its truth (e.g. report COMPLETED, alerts reconciled)
+Flutter (or AI context) requests GET /api/v1/health-summary
     ↓
 HealthSummaryGenerationService.rebuild(uid)
     ↓
-Read current committed source truth
+Read current committed source truth (Profile, COMPLETED reports, active alerts)
     ↓
-Calculate Health Score, Overall Status, latest report projection, deterministic summary
+Calculate Heart Health Score + scoreBasis, Overall Status + attentionItems, latest report projection, deterministic summary
     ↓
-Persist one complete snapshot (or keep the previous one on failure)
+Persist one complete snapshot + today's history item (on failure, return the last persisted snapshot)
     ↓
-Flutter reads Health Summary through backend API
+Return the snapshot
 ```
+
+Source features do not call Health Summary; their committed data is picked up on the next read.
 
 Rules:
 
@@ -574,12 +576,13 @@ Rules:
 - Flutter must not update Health Summary directly.
 - Health Summary is informational and non-diagnostic.
 - Health Summary should store lightweight dashboard-ready data only.
-- Health Score V1 (`REPOCARE_HS_V1`) averages BMI, non-HDL cholesterol, and glucose component scores; it is `null` for users under 20 or when any component is unavailable. Methodology: `shared/domain/health-summary.md`.
+- The Heart Health Score (`healthScore`, `REPOCARE_HS_V1`) averages BMI, non-HDL cholesterol, and glucose component scores (3 of the 4 Life's Essential 8 health factors); it is `null` for users under 20, with missing age, or when any component is unavailable. `scoreBasis` shows each component. Only `COMPLETED` reports from the last 24 months count as evidence. Methodology: `shared/domain/health-summary.md`.
 - Overall Status (`ATTENTION > INCOMPLETE > GOOD`) is independent from the Health Score and is never calculated from alert status or severity.
 - `latestSummary` is deterministic backend wording; AI is not involved in score, status, or summary generation.
-- Health Summary refresh is downstream and best-effort: a failure never changes source-feature truth, never writes a partial document, and keeps the previous snapshot.
+- Health Summary is computed on read: a failure never changes source-feature truth, never writes a partial document, and returns the last persisted snapshot.
+- AI context uses the same computation path as the GET endpoint.
 - The empty state has no synthetic alert and `lastUpdated = null`.
-- The existing Health Summary model/document embeds approximately 90 daily `{date, score, scoreVersion}` points using Asia/Riyadh calendar days; same-day refresh replaces the existing point.
+- The existing Health Summary model/document embeds approximately 90 daily `{date, score, scoreVersion}` points using Asia/Riyadh calendar days, written only on days when the summary is computed; same-day refresh replaces the existing point.
 - No event bus, queue, or separate history collection is required for v1.
 
 ---

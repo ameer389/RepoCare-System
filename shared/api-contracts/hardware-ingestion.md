@@ -88,7 +88,7 @@ The following rules apply to hardware ingestion:
 - Backend normalizes readings where needed.
 - Backend may reject invalid readings.
 - Backend may mark suspicious readings as `SUSPECT`.
-- Backend may update Health Summary after valid readings are accepted.
+- Accepted readings are picked up by Health Summary on its next computation (computed on read); ingestion does not call Health Summary.
 - Future Device/Sensor integrations may invoke only approved Health Alert rules from processed facts; this optional gateway contract does not define alert triggers.
 - Sensor readings are informational and non-clinical.
 
@@ -427,8 +427,7 @@ After accepting readings, the backend may:
 - Store readings in `sensorReadings`.
 - Update related device `lastSyncAt`.
 - Update related device status.
-- Update `healthSummary.lastSensorSync`.
-- Update `healthSummary.connectedDevices`.
+- Make sync time and device data available to Health Summary, which derives `lastSensorSync` and `connectedDevices` on its next computation.
 - Make approved processed facts available to future Device/Sensor alert integrations without generating unapproved rules here.
 - Make normalized sensor summaries available for AI RAG context.
 

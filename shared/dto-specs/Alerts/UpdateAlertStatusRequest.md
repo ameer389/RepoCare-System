@@ -120,4 +120,4 @@ Example:
 - Flutter must not edit source type or source ID.
 - Backend sets `readAt` or `dismissedAt` only on the first real transition into that state.
 - Backend updates `updatedAt` only on a real state change.
-- Later Health Summary generation work may synchronize its lightweight `activeAlerts` cache after a real status change; Health Alerts does not depend on that integration.
+- Health Summary reads `activeAlerts` from `healthAlerts` each time it is computed on read, so a status change appears on the next read; Health Alerts does not call Health Summary.

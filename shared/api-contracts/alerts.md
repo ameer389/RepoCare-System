@@ -243,7 +243,7 @@ Core alert creation should remain callable by later source owners, without inven
 
 ## Health Summary relationship
 
-`healthAlerts` is the alert source of truth. `healthSummary.activeAlerts` is only a lightweight dashboard copy/cache. Alerts v1 does not depend on Health Summary completion; synchronization belongs to later Health Summary generation work.
+`healthAlerts` is the alert source of truth. `healthSummary.activeAlerts` is only a lightweight dashboard copy, read from `healthAlerts` each time Health Summary is computed on read. Alerts does not call Health Summary, and no cache synchronization is needed. Alerts v1 does not depend on Health Summary completion.
 
 ## Related contracts
 

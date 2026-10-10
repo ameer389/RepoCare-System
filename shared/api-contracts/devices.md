@@ -60,7 +60,7 @@ The following rules apply to every Devices endpoint:
 - Flutter must never be the final source of truth for device ownership.
 - Backend validates device registration.
 - Backend validates device status and sync information.
-- Backend may update Health Summary after device registration, sync, disconnection, or unlinking.
+- Health Summary reads device data on its next computation (computed on read); device workflows do not call Health Summary.
 - Device data is informational and non-clinical.
 
 ---
@@ -529,7 +529,7 @@ After device registration, sync, disconnection, or unlinking, the backend may:
 
 - Update the device status.
 - Update `lastSyncAt`.
-- Update Health Summary connected device data.
+- Make connected-device data available to Health Summary, which reads it on its next computation.
 - After the future Device alert integration is implemented, invoke the catalog-ready `DEVICE_LOW_BATTERY` or `DEVICE_DISCONNECTED` rule from approved lifecycle facts.
 - Make device status available for AI RAG context.
 

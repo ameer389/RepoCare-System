@@ -203,7 +203,7 @@ AI Chat may use processed context from:
 
 | Source | Allowed Usage |
 |--------|---------------|
-| `healthSummary` | Overall status, health score, latest summary, active alerts, connected devices, latest biomarkers. |
+| `healthSummary` | Overall status, attention items, Heart Health Score (`healthScore`), score basis, latest summary, active alerts, connected devices, latest biomarkers. |
 | `medicalReports` | Structured biomarkers, report type, report date, status, normalized values. |
 | `reportInsights` | Non-diagnostic report summaries and abnormal finding explanations. |
 | `mealAnalyses` | Detected foods, estimated calories, nutrition summary, risk level. |
@@ -402,8 +402,8 @@ AI Chat may use Health Summary as a high-level context source.
 
 Allowed:
 
-- Overall status
-- Health score explanation
+- Overall status and attention items
+- Heart Health Score explanation, including the score basis
 - Latest summary
 - Active alerts
 - Connected device summary
@@ -411,9 +411,11 @@ Allowed:
 
 Health Summary is often the safest first context source for general dashboard questions.
 
+AI context must come from the same computation path as `GET /api/v1/health-summary` (the Health Summary service, which computes the summary on read), not from a stale stored copy.
+
 When consuming Health Summary, AI Chat must:
 
-- treat `healthScore` as an estimated informational score based only on the supported V1 factors (BMI, non-HDL cholesterol, glucose), not as overall clinical health;
+- treat `healthScore` as the Heart Health Score: an estimated informational score based only on the supported V1 factors (BMI, non-HDL cholesterol, glucose), not as overall clinical health;
 - not assume `healthScore == null` means `overallStatus == INCOMPLETE`; score and status are independent;
 - accept `activeAlerts = []` as a normal state;
 - preserve `valueComparator` on biomarker highlights and ground bounded values as bounded;

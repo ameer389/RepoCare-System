@@ -2,7 +2,7 @@
 
 ## Implementation status
 
-`GET /api/v1/health-summary` is implemented as a read endpoint. Generation (full rebuild), Health Score V1, Overall Status rules, comparator propagation, the non-synthetic empty state, and versioned daily Health Score history are specified in `shared/domain/health-summary.md` and remain implementation work.
+`GET /api/v1/health-summary` is implemented as a read endpoint. Compute-on-read generation, Heart Health Score V1, `scoreBasis`, Overall Status rules, `attentionItems`, comparator propagation, the non-synthetic empty state, and versioned daily Health Score history are specified in `shared/domain/health-summary.md` and remain implementation work.
 
 ## Overview
 
@@ -66,6 +66,10 @@ The following rules apply to the Health Summary feature:
 - If Health Summary exposes a Medical Reports biomarker value, it must preserve `valueComparator` and must not flatten bounded values into exact values.
 - Health Summary never fabricates alerts; `activeAlerts` contains only real persisted Health Alerts.
 - `healthScore` and `overallStatus` are independent; `healthScore = null` does not imply `overallStatus = INCOMPLETE`.
+- `scoreBasis` always has 3 items (`BMI`, `LIPIDS`, `GLUCOSE`); `healthScore` is non-null if and only if all 3 are `USED`.
+- `attentionItems` is non-empty if and only if `overallStatus = ATTENTION`.
+- `scoreBasis`, `attentionItems`, and `latestSummary` never contain biomarker values.
+- Only `COMPLETED` reports from the last 24 months (Asia/Riyadh) count as score, status, and attention evidence. The latest report fields are not limited to that window.
 - Health Summary results are informational and non-diagnostic.
 
 ---
@@ -76,9 +80,9 @@ Allowed values:
 
 | Status | Description |
 |--------|-------------|
-| GOOD | Available processed health evidence does not currently show an informational concern requiring attention. It does not mean the user is medically healthy in every way. |
-| ATTENTION | Current processed health evidence contains at least one item that may need attention. |
-| INCOMPLETE | No current attention evidence exists, and there is not enough usable health evidence for a meaningful summary. |
+| GOOD | Recent processed health evidence does not currently show an informational concern requiring attention. It does not mean the user is medically healthy in every way. |
+| ATTENTION | Recent processed health evidence contains at least one item that may need attention. `attentionItems` lists it. |
+| INCOMPLETE | No attention evidence exists, and no completed report from the last 24 months has a measured biomarker with a flag. Profile data alone never yields `GOOD`. |
 
 Priority: `ATTENTION > INCOMPLETE > GOOD`. Status is not derived from `healthScore` and is not calculated from alert status or severity. Rules are defined in `shared/domain/health-summary.md`.
 
@@ -86,7 +90,7 @@ Priority: `ATTENTION > INCOMPLETE > GOOD`. Status is not derived from `healthSco
 
 # Health Score
 
-`healthScore` is an estimated, informational score (integer 0–100) based only on the supported V1 factors: BMI, non-HDL cholesterol, and glucose (`REPOCARE_HS_V1`). It is `null` when the user is under 20 or any component is unavailable. It is not a diagnosis or a complete measure of overall health. The methodology is defined in `shared/domain/health-summary.md`.
+`healthScore` is shown to users as the **Heart Health Score**: an estimated, informational cardiometabolic score (integer 0–100) based on 3 of the 4 Life's Essential 8 health factors — BMI, non-HDL cholesterol, and blood glucose (`REPOCARE_HS_V1`). Blood pressure is excluded because no source exists. It is `null` when the user is under 20, age is missing, or any component is unavailable; `scoreBasis` says which and why. It is not a diagnosis, not an official Life's Essential 8 score, and not a complete measure of overall health. The methodology is defined in `shared/domain/health-summary.md`.
 
 Valid combinations include:
 
@@ -160,8 +164,46 @@ Response:
   "message": "Health summary retrieved successfully.",
   "data": {
     "healthScore": 87,
+    "scoreBasis": [
+      {
+        "component": "BMI",
+        "status": "USED",
+        "points": 100,
+        "reason": null,
+        "sourceType": "PROFILE",
+        "sourceReportId": null,
+        "reportDate": null
+      },
+      {
+        "component": "LIPIDS",
+        "status": "USED",
+        "points": 100,
+        "reason": null,
+        "sourceType": "MEDICAL_REPORT",
+        "sourceReportId": "rep_120001",
+        "reportDate": "2026-05-15"
+      },
+      {
+        "component": "GLUCOSE",
+        "status": "USED",
+        "points": 60,
+        "reason": null,
+        "sourceType": "MEDICAL_REPORT",
+        "sourceReportId": "rep_123456",
+        "reportDate": "2026-06-20"
+      }
+    ],
     "overallStatus": "ATTENTION",
-    "latestSummary": "Your estimated Health Score is 87/100 based on the currently available score factors. Some of your available health data may need attention.",
+    "attentionItems": [
+      {
+        "type": "MEDICAL_REPORT",
+        "panel": "BLOOD_GLUCOSE",
+        "count": 1,
+        "sourceReportId": "rep_123456",
+        "reportDate": "2026-06-20"
+      }
+    ],
+    "latestSummary": "Your estimated Heart Health Score is 87/100. 1 result in your blood glucose tests may need attention.",
     "latestReportId": "rep_123456",
     "latestReportDate": "2026-06-20",
     "latestBiomarkers": [
@@ -205,7 +247,11 @@ Response:
 }
 ```
 
-In this example the score is available (BMI, lipid, and glucose components all scored) while the status is `ATTENTION` because of the current `HIGH` fasting glucose flag. The `EGFR` highlight shows a bounded value (`>60`) preserved as `value = 60`, `valueComparator = GT`.
+In this example:
+
+- The score is available: BMI 100 (Profile), lipids 100 (`rep_120001`), glucose 60 from fasting glucose 104 mg/dL with no same-day HbA1c (`rep_123456`). `round((100 + 100 + 60) / 3) = 87`.
+- The status is `ATTENTION` because of the current `HIGH` fasting glucose flag. `attentionItems` has one matching group (`BLOOD_GLUCOSE` in `rep_123456`). All other in-window biomarkers are `NORMAL`.
+- The `EGFR` highlight shows a bounded value (`>60`) preserved as `value = 60`, `valueComparator = GT`.
 
 DTO Reference:
 
@@ -217,7 +263,7 @@ shared/dto-specs/health-summary/GetHealthSummaryResponse.md
 
 ### Empty State Response
 
-If no persisted Health Summary snapshot exists, the backend returns the deterministic empty state. No synthetic alert is included and `lastUpdated` is `null`.
+The empty state is what the computation produces for a user with no profile data and no `COMPLETED` reports. The same shape is returned with `lastUpdated = null` when computation fails and no persisted snapshot exists. All 3 `scoreBasis` items are `UNAVAILABLE` with `MISSING_PROFILE_DATA`, `attentionItems` is empty, and no synthetic alert is included.
 
 Status Code:
 
@@ -233,8 +279,38 @@ Response:
   "message": "Health summary retrieved successfully.",
   "data": {
     "healthScore": null,
+    "scoreBasis": [
+      {
+        "component": "BMI",
+        "status": "UNAVAILABLE",
+        "points": null,
+        "reason": "MISSING_PROFILE_DATA",
+        "sourceType": null,
+        "sourceReportId": null,
+        "reportDate": null
+      },
+      {
+        "component": "LIPIDS",
+        "status": "UNAVAILABLE",
+        "points": null,
+        "reason": "MISSING_PROFILE_DATA",
+        "sourceType": null,
+        "sourceReportId": null,
+        "reportDate": null
+      },
+      {
+        "component": "GLUCOSE",
+        "status": "UNAVAILABLE",
+        "points": null,
+        "reason": "MISSING_PROFILE_DATA",
+        "sourceType": null,
+        "sourceReportId": null,
+        "reportDate": null
+      }
+    ],
     "overallStatus": "INCOMPLETE",
-    "latestSummary": "Not enough health data is available yet to generate a complete health summary.",
+    "attentionItems": [],
+    "latestSummary": "Not enough recent health data is available yet to generate a complete health summary. Add your age, height, and weight to your profile to calculate your Heart Health Score.",
     "latestReportId": null,
     "latestReportDate": null,
     "latestBiomarkers": [],
@@ -317,29 +393,23 @@ The backend enforces the following rules:
 
 # Update Behavior
 
-Health Summary is regenerated by a backend full rebuild (`HealthSummaryGenerationService.rebuild(uid)`) after important source data changes are committed.
+Health Summary is computed on read. Each `GET /api/v1/health-summary` calls `HealthSummaryGenerationService.rebuild(uid)`, which reads current source truth (Profile, `COMPLETED` reports, active alerts), computes the snapshot, persists it together with today's history item, and returns it.
 
-Triggers:
-
-- Profile is created or updated.
-- Medical report processing completes, fails, or is unsupported.
-- Medical report is deleted.
-- Health alert is created, read, dismissed, or removed/reconciled.
-- Future: processed sensor summary changes, relevant device state changes, meal analysis completion (when those become active sources).
-
-Rebuild runs downstream of the source workflow (for example: persist `COMPLETED` report → reconcile report alerts → rebuild Health Summary).
+- Source features do not call Health Summary; their committed data is picked up on the next read.
+- AI context uses the same computation path, not a stale stored copy.
+- Concurrent reads on the same day: last write wins; the same-day history item is replaced (idempotent).
 
 Failure isolation:
 
-- A rebuild failure never changes source-feature truth (a `COMPLETED` report stays `COMPLETED`).
-- If a previous snapshot exists, it is kept unchanged (possibly stale); a partial document is never persisted, and `lastUpdated` is not updated.
-- If no snapshot exists, `GET` returns the deterministic empty state.
+- A computation failure never changes source-feature truth (a `COMPLETED` report stays `COMPLETED`).
+- If computation or persistence fails, the last persisted snapshot is returned unchanged and `lastUpdated` is not updated. A partial document is never persisted.
+- If no snapshot exists, `GET` returns the deterministic empty state with `lastUpdated = null`.
 
 No public Flutter endpoint is required to manually rebuild the Health Summary in the current prototype. No event bus, queue, or retry orchestration is required.
 
-`latestSummary` uses deterministic backend wording; no AI is involved.
+`latestSummary` uses deterministic backend wording that names unavailable score components and attention panels; no AI is involved and no biomarker values are included.
 
-For Trends, the existing Health Summary model/document embeds approximately the latest 90 `{date, score, scoreVersion}` history items using Asia/Riyadh calendar days. Same-day recalculation replaces that day's item; if today's score becomes `null`, today's item is removed. This internal history does not add a field to the public response. No separate collection is required.
+For Trends, the existing Health Summary model/document embeds approximately the latest 90 `{date, score, scoreVersion}` history items using Asia/Riyadh calendar days. History items are written only on days when the summary is computed. Same-day recalculation replaces that day's item; if today's score becomes `null`, today's item is removed. This internal history does not add a field to the public response. No separate collection is required.
 
 ---
 

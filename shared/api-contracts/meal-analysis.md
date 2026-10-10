@@ -516,7 +516,7 @@ The backend enforces the following rules:
 After a meal analysis is completed, the backend may:
 
 - Store the result in `mealAnalyses`.
-- Update `healthSummary`.
+- Make the stored result available to Health Summary, which reads approved sources on its next computation (Health Summary is computed on read; Meal Analysis does not call it).
 - After the future Meal Analysis alert integration is approved and implemented, invoke the catalog-ready `MEAL_HIGH_RISK` rule defined by Health Alerts. The current provisional workflow does not lock its trigger/model details.
 - Make the structured result available for AI RAG context.
 

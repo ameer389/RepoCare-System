@@ -319,7 +319,7 @@ GET /api/v1/reports/{reportId}/insight
 
 ## Health Summary
 
-`READ ENDPOINT IMPLEMENTED`; full-rebuild generation, Health Score V1, Overall Status rules, comparator propagation, non-synthetic empty state, and versioned score history are specified in `shared/domain/health-summary.md` and remain implementation work.
+`READ ENDPOINT IMPLEMENTED`; compute-on-read generation (each GET recomputes and persists), Heart Health Score V1 with `scoreBasis`, Overall Status rules with `attentionItems`, comparator propagation, non-synthetic empty state, and versioned score history are specified in `shared/domain/health-summary.md` and remain implementation work.
 
 ```text
 GET /api/v1/health-summary
@@ -327,7 +327,7 @@ GET /api/v1/health-summary
 
 ## Health Alerts
 
-`GET`, `PATCH` status lifecycle, generic persisted creation/deduplication, Medical Report generation/reconciliation, and MEDIUM/HIGH best-effort backend FCM delivery are `IMPLEMENTED`. LOW remains in-app only. Only definitive FCM `UNREGISTERED` triggers conditional invalid-token cleanup; ambiguous failures retain registrations. Future source triggers, Health Summary cache synchronization, Flutter notification-client integration, and Flutter Alerts UI remain later work.
+`GET`, `PATCH` status lifecycle, generic persisted creation/deduplication, Medical Report generation/reconciliation, and MEDIUM/HIGH best-effort backend FCM delivery are `IMPLEMENTED`. LOW remains in-app only. Only definitive FCM `UNREGISTERED` triggers conditional invalid-token cleanup; ambiguous failures retain registrations. Future source triggers, Flutter notification-client integration, and Flutter Alerts UI remain later work. Health Summary reads active alerts on each computation, so no cache synchronization is needed.
 
 ```text
 GET /api/v1/alerts

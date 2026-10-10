@@ -865,7 +865,7 @@ Medical Reports serves as one of the primary health data sources within RepoCare
 | Cloud Firestore | Stores report metadata, internal raw extraction data, and structured biomarkers. |
 | Native PDF Extractor | Extracts usable embedded text from PDFs before OCR fallback. |
 | OCR Provider | Extracts text/layout from images and PDFs whose native text is unusable. |
-| Health Summary | Consumes completed structured biomarkers to update dashboard summaries. |
+| Health Summary | Reads completed structured biomarkers when the dashboard summary is computed on read; Medical Reports does not call Health Summary. |
 | Report Insights | Uses completed biomarkers to generate non-diagnostic report summaries downstream. |
 | AI Module | Retrieves processed report context through RAG retrieval. |
 | Flutter App | Uploads reports and displays DTOs returned by backend APIs. |
