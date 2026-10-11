@@ -45,6 +45,14 @@ public class MedicalReportService {
             "jpeg", "image/jpeg",
             "png", "image/png");
 
+    /**
+     * Report detail order: panel (DetectedReportType declaration order: CBC, LFT, KFT, LIPID_PROFILE, BLOOD_GLUCOSE;
+     * unknown last), then {@code order} inside the panel, which restarts at 1 in every panel. Ties keep stored order.
+     */
+    private static final Comparator<BiomarkerDocument> BIOMARKER_DISPLAY_ORDER = Comparator
+            .comparing(BiomarkerDocument::panelType, Comparator.nullsLast(Comparator.<DetectedReportType>naturalOrder()))
+            .thenComparing(BiomarkerDocument::order, Comparator.nullsLast(Comparator.<Integer>naturalOrder()));
+
     private final MedicalReportReadRepository medicalReportReadRepository;
     private final MedicalReportWriteRepository medicalReportWriteRepository;
     private final ReportInsightCleanupRepository reportInsightCleanupRepository;
@@ -249,7 +257,7 @@ public class MedicalReportService {
                 report.uploadedAt(),
                 report.processedAt(),
                 report.biomarkers() == null ? List.of() : report.biomarkers().stream()
-                        .sorted(Comparator.comparing(BiomarkerDocument::order, Comparator.nullsLast(Integer::compareTo)))
+                        .sorted(BIOMARKER_DISPLAY_ORDER)
                         .map(this::toBiomarkerResponse)
                         .toList());
     }

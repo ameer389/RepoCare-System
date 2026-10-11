@@ -288,7 +288,7 @@ The following remain internal in v1 unless another locked contract explicitly re
 - The system must not diagnose diseases based on biomarker flags.
 - Missing biomarkers should not be removed from the response if they belong to a backend-detected panel schema.
 - The user-selected `reportType` must not cause null-filled biomarkers for an undetected panel.
-- Backend returns biomarkers in the correct display order.
+- Backend returns biomarkers in display order: biomarkers are ordered by panel (`CBC`, `LFT`, `KFT`, `LIPID_PROFILE`, `BLOOD_GLUCOSE`; unknown panel last), then by `order` inside the panel, because `order` restarts in each panel.
 - Flutter should not recalculate biomarker flags.
 - Flutter should not apply medical interpretation rules.
 - Flutter should use `value` plus `valueComparator` to distinguish exact and bounded results such as `60`, `>60`, `>=60`, `<60`, and `<=60`.

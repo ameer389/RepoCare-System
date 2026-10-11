@@ -120,6 +120,41 @@ class MedicalReportServiceTests {
     }
 
     @Test
+    void getReportOrdersBiomarkersByPanelThenOrderInsidePanel() {
+        GetMedicalReportResponse response = getReportWithBiomarkers(
+                displayed("CREATININE", DetectedReportType.KFT, 1),
+                displayed("RBC", DetectedReportType.CBC, 2),
+                displayed("UREA", DetectedReportType.KFT, 2),
+                displayed("HGB", DetectedReportType.CBC, 1),
+                displayed("HCT", DetectedReportType.CBC, 3));
+
+        assertThat(response.biomarkers()).extracting("code")
+                .containsExactly("HGB", "RBC", "HCT", "CREATININE", "UREA");
+    }
+
+    @Test
+    void getReportSinglePanelStillOrdersByOrder() {
+        GetMedicalReportResponse response = getReportWithBiomarkers(
+                displayed("HCT", DetectedReportType.CBC, 3),
+                displayed("HGB", DetectedReportType.CBC, 1),
+                displayed("RBC", DetectedReportType.CBC, 2));
+
+        assertThat(response.biomarkers()).extracting("code").containsExactly("HGB", "RBC", "HCT");
+    }
+
+    @Test
+    void getReportPutsNullOrderLastInsideItsPanelAndNullPanelLast() {
+        GetMedicalReportResponse response = getReportWithBiomarkers(
+                displayed("UNKNOWN", null, 1),
+                displayed("CREATININE", DetectedReportType.KFT, 1),
+                displayed("NO_ORDER", DetectedReportType.CBC, null),
+                displayed("HGB", DetectedReportType.CBC, 1));
+
+        assertThat(response.biomarkers()).extracting("code")
+                .containsExactly("HGB", "NO_ORDER", "CREATININE", "UNKNOWN");
+    }
+
+    @Test
     void uploadRejectsMissingFileBeforeCreatingReportOrStoringFile() {
         assertThatThrownBy(() -> service.uploadReport(PRINCIPAL, null, "CBC", "Report", "2026-06-20"))
                 .isInstanceOf(MedicalReportValidationException.class);
@@ -584,6 +619,18 @@ class MedicalReportServiceTests {
 
     private MockMultipartFile file(String fileName, String contentType, byte[] content) {
         return new MockMultipartFile("file", fileName, contentType, content);
+    }
+
+    private GetMedicalReportResponse getReportWithBiomarkers(BiomarkerDocument... biomarkers) {
+        when(readRepository.findByUidAndReportId("uid-123", "rep-1")).thenReturn(Optional.of(report("rep-1",
+                ReportExpectationType.MIXED, "COMPLETED", List.of(DetectedReportType.CBC, DetectedReportType.KFT),
+                List.of(biomarkers))));
+        return service.getReport(PRINCIPAL, "rep-1");
+    }
+
+    private static BiomarkerDocument displayed(String code, DetectedReportType panelType, Integer order) {
+        return new BiomarkerDocument(code, code, panelType, 1.0, ValueComparator.EQ, "u", null, null, null, null,
+                null, "NORMAL", order);
     }
 
     private MedicalReportDocument report(

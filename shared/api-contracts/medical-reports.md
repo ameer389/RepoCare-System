@@ -488,6 +488,8 @@ The response never exposes:
 
 Only client-facing DTO fields are returned.
 
+`biomarkers` are ordered by panel (`CBC`, `LFT`, `KFT`, `LIPID_PROFILE`, `BLOOD_GLUCOSE`; unknown panel last), then by `order` inside the panel, because `order` restarts in each panel.
+
 Public processed biomarker output includes `valueComparator` so Flutter can distinguish exact values from bounded patient results such as `>60`, `>=60`, `<60`, and `<=60`. Do not add a redundant `displayValue` field.
 
 `valueComparator` is separate from `referenceRule`:
