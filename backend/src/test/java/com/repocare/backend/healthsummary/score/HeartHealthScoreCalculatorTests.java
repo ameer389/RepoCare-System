@@ -282,15 +282,15 @@ class HeartHealthScoreCalculatorTests {
     }
 
     private static EvidenceBiomarker lipid(String code, double value) {
-        return new EvidenceBiomarker(code, value, ValueComparator.EQ, "mg/dL", "NORMAL", "LIPID_PROFILE");
+        return new EvidenceBiomarker(code, null, value, ValueComparator.EQ, "mg/dL", "NORMAL", "LIPID_PROFILE", null);
     }
 
     private static EvidenceBiomarker hba1c(double value) {
-        return new EvidenceBiomarker("HBA1C", value, ValueComparator.EQ, "%", "NORMAL", "BLOOD_GLUCOSE");
+        return new EvidenceBiomarker("HBA1C", null, value, ValueComparator.EQ, "%", "NORMAL", "BLOOD_GLUCOSE", null);
     }
 
     private static EvidenceBiomarker fasting(double value) {
-        return new EvidenceBiomarker("GLUCOSE_FASTING", value, ValueComparator.EQ, "mg/dL", "NORMAL",
-                "BLOOD_GLUCOSE");
+        return new EvidenceBiomarker("GLUCOSE_FASTING", null, value, ValueComparator.EQ, "mg/dL", "NORMAL",
+                "BLOOD_GLUCOSE", null);
     }
 }

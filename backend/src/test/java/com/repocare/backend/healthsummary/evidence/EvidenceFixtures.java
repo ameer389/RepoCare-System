@@ -18,7 +18,7 @@ final class EvidenceFixtures {
     }
 
     static EvidenceBiomarker lipid(String code, Double value, ValueComparator comparator) {
-        return new EvidenceBiomarker(code, value, comparator, "mg/dL", "NORMAL", "LIPID_PROFILE");
+        return new EvidenceBiomarker(code, null, value, comparator, "mg/dL", "NORMAL", "LIPID_PROFILE", null);
     }
 
     static EvidenceBiomarker lipid(String code, double value) {
@@ -26,7 +26,7 @@ final class EvidenceFixtures {
     }
 
     static EvidenceBiomarker hba1c(Double value, ValueComparator comparator) {
-        return new EvidenceBiomarker("HBA1C", value, comparator, "%", "NORMAL", "BLOOD_GLUCOSE");
+        return new EvidenceBiomarker("HBA1C", null, value, comparator, "%", "NORMAL", "BLOOD_GLUCOSE", null);
     }
 
     static EvidenceBiomarker hba1c(double value) {
@@ -34,7 +34,8 @@ final class EvidenceFixtures {
     }
 
     static EvidenceBiomarker fasting(double value) {
-        return new EvidenceBiomarker("GLUCOSE_FASTING", value, ValueComparator.EQ, "mg/dL", "NORMAL", "BLOOD_GLUCOSE");
+        return new EvidenceBiomarker("GLUCOSE_FASTING", null, value, ValueComparator.EQ, "mg/dL", "NORMAL",
+                "BLOOD_GLUCOSE", null);
     }
 
     static ComponentEvidence.Selected selected(ComponentEvidence evidence) {

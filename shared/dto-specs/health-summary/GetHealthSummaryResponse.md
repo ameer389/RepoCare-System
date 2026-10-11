@@ -114,7 +114,7 @@ Possible values:
 |--------|---------|
 | GOOD | Recent processed health evidence does not currently show an informational concern requiring attention. It does not mean the user is medically healthy in every way. |
 | ATTENTION | Recent processed health evidence contains at least one item that may need attention. `attentionItems` lists it. |
-| INCOMPLETE | No attention evidence exists, and no completed report from the last 24 months has a measured biomarker with a flag. Profile data alone never yields `GOOD`. |
+| INCOMPLETE | No attention evidence exists, and no biomarker's newest measured result (completed reports from the last 24 months) has a flag. Profile data alone never yields `GOOD`. |
 
 Priority: `ATTENTION > INCOMPLETE > GOOD`.
 

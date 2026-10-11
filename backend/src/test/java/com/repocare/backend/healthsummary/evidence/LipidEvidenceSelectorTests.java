@@ -85,8 +85,8 @@ class LipidEvidenceSelectorTests {
 
     @Test
     void unsupportedUnitIsSkipped() {
-        EvidenceBiomarker mmol = new EvidenceBiomarker("NON_HDL_C", 3.2, ValueComparator.EQ, "mmol/L", "NORMAL",
-                "LIPID_PROFILE");
+        EvidenceBiomarker mmol = new EvidenceBiomarker("NON_HDL_C", null, 3.2, ValueComparator.EQ, "mmol/L", "NORMAL",
+                "LIPID_PROFILE", null);
 
         ComponentEvidence.Selected evidence = selected(select(
                 completed("rep-mmol", "2026-09-01", mmol),
@@ -97,8 +97,8 @@ class LipidEvidenceSelectorTests {
 
     @Test
     void directValueWithUnsupportedUnitFallsBackToDerivedInSameReport() {
-        EvidenceBiomarker mmol = new EvidenceBiomarker("NON_HDL_C", 3.2, ValueComparator.EQ, "mmol/L", "NORMAL",
-                "LIPID_PROFILE");
+        EvidenceBiomarker mmol = new EvidenceBiomarker("NON_HDL_C", null, 3.2, ValueComparator.EQ, "mmol/L", "NORMAL",
+                "LIPID_PROFILE", null);
 
         ComponentEvidence.Selected evidence = selected(select(
                 completed("rep-1", "2026-09-01", mmol, lipid("TOTAL_CHOLESTEROL", 200), lipid("HDL_C", 50))));

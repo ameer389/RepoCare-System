@@ -246,7 +246,7 @@ Selection preference:
 
 1. Measured values with flag `LOW` or `HIGH`.
 2. Remaining measured values.
-3. Preserve original report order as much as possible within each group.
+3. Preserve original report order as much as possible within each group. Report order is panel order (`CBC`, `LFT`, `KFT`, `LIPID_PROFILE`, `BLOOD_GLUCOSE`), then the biomarker `order` inside its panel.
 
 A measured biomarker may still be included when its flag is `null`.
 
@@ -583,7 +583,7 @@ INCOMPLETE
 |--------|---------|
 | GOOD | Recent processed health evidence does not currently show an informational concern requiring attention. It does not mean the user is medically healthy in every way. |
 | ATTENTION | Recent processed health evidence contains at least one item that may need attention. |
-| INCOMPLETE | No attention evidence exists, and no recent completed report has a measured biomarker with a flag. |
+| INCOMPLETE | No attention evidence exists, and no biomarker's newest measured result (completed reports from the last 24 months) has a flag. |
 
 ## Priority
 
@@ -594,8 +594,8 @@ ATTENTION > INCOMPLETE > GOOD
 ```text
 if attention evidence exists:
     ATTENTION
-else if no COMPLETED report inside the evidence window has
-        at least one measured biomarker with a non-null flag:
+else if no biomarker's newest measured result
+        (COMPLETED reports inside the evidence window) has a non-null flag:
     INCOMPLETE
 else:
     GOOD
@@ -624,8 +624,8 @@ Overall Status uses broad recent medical evidence, not only the latest report.
 For each canonical biomarker code:
 
 - use only `COMPLETED` reports inside the evidence window;
-- find the newest valid measured evidence using the report ordering above;
-- the newest valid state replaces older state for that biomarker.
+- find the newest measured result using the report ordering above; measured = value present (a comparator is not required here, because flags come from Medical Reports);
+- the newest measured result replaces older ones for that biomarker, even when its flag is `null`.
 
 ```text
 old HGB = LOW, new HGB = NORMAL  ->  current HGB evidence = NORMAL
@@ -633,9 +633,14 @@ old HGB = LOW, new HGB = NORMAL  ->  current HGB evidence = NORMAL
 
 The older `LOW` result must not keep the status in `ATTENTION`.
 
-Attention evidence: the latest valid flag is `LOW` or `HIGH`.
+Attention evidence: the newest measured result's flag is `LOW` or `HIGH`.
 
-A `null` flag is not attention evidence.
+A `null` or `NORMAL` flag is not attention evidence.
+
+```text
+old HGB = LOW, new HGB measured with flag null  ->  not attention evidence
+old HGB = LOW, new HGB with no value            ->  the old LOW still decides
+```
 
 ## BMI evidence
 
@@ -773,18 +778,18 @@ Sentences, in this order:
 1. **Score** (when `healthScore` is non-null): "Your estimated Heart Health Score is {score}/100."
 2. **Status**:
    - `GOOD`: "Your recent results are within their provided reference ranges."
-   - `ATTENTION`: one sentence per attention item, for the first 2 items in `attentionItems` order; if more remain: "Results in {n} more panel(s) may need attention."
-     - `MEDICAL_REPORT`: "{count} result(s) in your {panel label} may need attention." When `panel` is `null`: "in a recent report".
+   - `ATTENTION`: one sentence per attention item, for the first 2 items in `attentionItems` order; if more remain: "Results in {n} more panel may need attention." when n = 1, otherwise "Results in {n} more panels may need attention." n is the number of remaining attention items.
+     - `MEDICAL_REPORT`: "{count} result in your {panel label} may need attention." when count = 1, otherwise "{count} results in your {panel label} may need attention." When `panel` is `null`: "in a recent report" instead of "in your {panel label}".
      - `PROFILE_BMI`: "Your BMI may need attention."
    - `INCOMPLETE`: "Not enough recent health data is available yet to generate a complete health summary."
 3. **Missing score components** (when `healthScore` is null), from `scoreBasis` in order:
    - Age missing (all items `MISSING_PROFILE_DATA`): "Add your age, height, and weight to your profile to calculate your Heart Health Score."
    - `AGE_NOT_ELIGIBLE`: "The Heart Health Score is available for adults aged 20 and over."
-   - Otherwise, one combined sentence "Add {items} to calculate your Heart Health Score." built from:
+   - Otherwise, one combined sentence "Add {items} to calculate your Heart Health Score." built in `scoreBasis` order and joined as "A", "A and B", or "A, B, and C", from:
      - BMI `MISSING_PROFILE_DATA`: "your height and weight to your profile"
      - LIPIDS `NO_RECENT_RESULT`: "a recent lipid profile"
      - GLUCOSE `NO_RECENT_RESULT`: "a recent HbA1c or fasting glucose result" (known diabetes: "a recent HbA1c result")
-   - Plus, per item:
+   - Then, after the "Add" sentence, one sentence per item in `scoreBasis` order:
      - BMI `BMI_NOT_SCORED`: "The Heart Health Score does not use your current BMI range."
      - LIPIDS `RESULT_NOT_SCORABLE`: "Your latest lipid result can't be used for the Heart Health Score."
      - GLUCOSE `RESULT_NOT_SCORABLE`: "Your latest glucose result can't be used for the Heart Health Score."
@@ -1091,7 +1096,7 @@ Review of 2026-10-10. The score tables were verified against published Life's Es
 | D2 | 24-month evidence window by effective date (Asia/Riyadh, inclusive); latest report display not windowed. | ADA: retest at least every 3 years after normal results; 2018 AHA/ACC: lipid reassessment every 4–6 years. 24 months is stricter than both. |
 | D3 | BMI is status attention evidence only when < 18.5 or >= 30. | About 60% of Saudi adults have BMI >= 25 (WHO EMHJ 2023); 25–29.9 is already reflected as 70 score points. |
 | D4 | Biomarker flags in Overall Status unchanged; limitation documented. | Keeps status consistent with Health Alerts, which alert on any `LOW`/`HIGH` flag. |
-| D5 | INCOMPLETE = no attention evidence and no in-window completed report with a measured, flagged biomarker. Profile alone never yields GOOD. | Removes the undefined "meaningful evidence" test. |
+| D5 | INCOMPLETE = no attention evidence and no biomarker whose newest measured result per biomarker (in-window completed reports) has a non-null flag; superseded results never count. Profile alone never yields GOOD. | Removes the undefined "meaningful evidence" test. |
 | D6 | Compute on read: GET rebuilds, persists, returns; failure returns the last snapshot; source features do not call Health Summary; AI uses the same path. | Removes trigger wiring across features and guarantees fresh data. |
 | D7 | `latestSummary` names unavailable components and attention panels; no biomarker values. | Tells the user what to do next. |
 | D8 | Known diabetes matched from chronic conditions with English/Arabic terms and prediabetes/insipidus exclusions; static age documented. | Profile data is free text; prevents prediabetes and diabetes insipidus from being treated as diabetes. |
