@@ -6,9 +6,18 @@ import java.util.Optional;
 
 /**
  * Heart Health Score band tables from {@code shared/domain/health-summary.md} (REPOCARE_HS_V1).
- * The single place for lipid and glucose band boundaries and their points. Each table covers all values.
+ * The single place for BMI, lipid and glucose band boundaries and their points. Each table covers all values.
  */
 public final class ScoreBands {
+
+    /** BMI, kg/m². Below 18.5 is not scored (no underweight penalty in V1). */
+    public static final List<ScoreBand> BMI = List.of(
+            new ScoreBand(null, 18.5, null),
+            new ScoreBand(18.5, 25.0, 100),
+            new ScoreBand(25.0, 30.0, 70),
+            new ScoreBand(30.0, 35.0, 30),
+            new ScoreBand(35.0, 40.0, 15),
+            new ScoreBand(40.0, null, 0));
 
     /** Non-HDL cholesterol, mg/dL. */
     public static final List<ScoreBand> NON_HDL_C = List.of(

@@ -551,7 +551,7 @@ Reason codes (neutral; no diagnostic wording):
 
 | Reason | When |
 |--------|------|
-| `MISSING_PROFILE_DATA` | Age is missing (all 3 items), or height/weight is missing (BMI). |
+| `MISSING_PROFILE_DATA` | Age is missing or invalid (all 3 items), or height/weight is missing or invalid (BMI). |
 | `AGE_NOT_ELIGIBLE` | Age is under 20 (all 3 items). |
 | `BMI_NOT_SCORED` | BMI < 18.5. `sourceType = PROFILE`. |
 | `NO_RECENT_RESULT` | No candidate with a usable value inside the evidence window. |

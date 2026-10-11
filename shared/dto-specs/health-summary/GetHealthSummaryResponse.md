@@ -65,7 +65,7 @@ Represents one Heart Health Score component. No biomarker values are included.
 | Reason | Meaning |
 |--------|---------|
 | AGE_NOT_ELIGIBLE | Age is under 20 (all 3 items). |
-| MISSING_PROFILE_DATA | Age is missing (all 3 items), or height/weight is missing (BMI). |
+| MISSING_PROFILE_DATA | Age is missing or invalid (all 3 items), or height/weight is missing or invalid (BMI). |
 | BMI_NOT_SCORED | BMI is below the range the score uses (`sourceType = PROFILE`). |
 | NO_RECENT_RESULT | No usable result for this component in the last 24 months. |
 | RESULT_NOT_SCORABLE | The newest result for this component cannot be used for the score (`sourceType = MEDICAL_REPORT`, with the report). |
