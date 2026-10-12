@@ -2,6 +2,7 @@ package com.repocare.backend.ai.context;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -16,10 +17,12 @@ import com.repocare.backend.device.DeviceService;
 import com.repocare.backend.device.dto.DeviceResponse;
 import com.repocare.backend.device.dto.GetDevicesResponse;
 import com.repocare.backend.healthsummary.HealthSummaryService;
+import com.repocare.backend.healthsummary.dto.AttentionItemResponse;
 import com.repocare.backend.healthsummary.dto.BiomarkerHighlightResponse;
 import com.repocare.backend.healthsummary.dto.ConnectedDeviceSummaryResponse;
 import com.repocare.backend.healthsummary.dto.GetHealthSummaryResponse;
 import com.repocare.backend.healthsummary.dto.HealthAlertSummaryResponse;
+import com.repocare.backend.healthsummary.dto.ScoreBasisItemResponse;
 import com.repocare.backend.insight.ReportInsightService;
 import com.repocare.backend.insight.dto.AbnormalFindingResponse;
 import com.repocare.backend.insight.dto.ReportInsightResponse;
@@ -102,6 +105,79 @@ class PersonalContextRetrievalServiceTests {
         assertThat(payload.activeAlerts()).extracting("alertId").containsExactly("alert-1");
         assertThat(payload.connectedDevices()).extracting("deviceId").containsExactly("dev-1");
         verify(healthSummaryService).getHealthSummary(PRINCIPAL);
+    }
+
+    @Test
+    void retrieveHealthSummaryCarriesScoreBasisAndAttentionItems() {
+        LocalDate reportDate = LocalDate.parse("2026-06-20");
+        when(healthSummaryService.getHealthSummary(PRINCIPAL)).thenReturn(new GetHealthSummaryResponse(
+                null,
+                List.of(
+                        new ScoreBasisItemResponse("BMI", "USED", 100, null, "PROFILE", null, null),
+                        new ScoreBasisItemResponse("LIPIDS", "UNAVAILABLE", null, "NO_RECENT_RESULT", null, null, null),
+                        new ScoreBasisItemResponse("GLUCOSE", "UNAVAILABLE", null, "RESULT_NOT_SCORABLE",
+                                "MEDICAL_REPORT", "rep-1", reportDate)),
+                "ATTENTION",
+                List.of(
+                        new AttentionItemResponse("PROFILE_BMI", null, 1, null, null),
+                        new AttentionItemResponse("MEDICAL_REPORT", "BLOOD_GLUCOSE", 1, "rep-1", reportDate)),
+                "Summary.",
+                "rep-1",
+                reportDate,
+                List.of(),
+                List.of(),
+                List.of(),
+                null,
+                Instant.parse("2026-10-12T09:00:00Z")));
+
+        HealthSummaryContext payload = (HealthSummaryContext) service.retrieveHealthSummary(PRINCIPAL).payload();
+
+        assertThat(payload.healthScore()).isNull();
+        assertThat(payload.overallStatus()).isEqualTo("ATTENTION");
+        assertThat(payload.scoreBasis()).containsExactly(
+                new ScoreBasisItemContext("BMI", "USED", 100, null, "PROFILE", null, null),
+                new ScoreBasisItemContext("LIPIDS", "UNAVAILABLE", null, "NO_RECENT_RESULT", null, null, null),
+                new ScoreBasisItemContext("GLUCOSE", "UNAVAILABLE", null, "RESULT_NOT_SCORABLE",
+                        "MEDICAL_REPORT", "rep-1", reportDate));
+        assertThat(payload.attentionItems()).containsExactly(
+                new AttentionItemContext("PROFILE_BMI", null, 1, null, null),
+                new AttentionItemContext("MEDICAL_REPORT", "BLOOD_GLUCOSE", 1, "rep-1", reportDate));
+    }
+
+    @Test
+    void healthSummaryContextConvenienceConstructorLeavesNewListsEmpty() {
+        HealthSummaryContext context = new HealthSummaryContext(80, "GOOD", "Summary", "rep-1", null,
+                List.of(), List.of(), List.of(), null, null);
+
+        assertThat(context.scoreBasis()).isEmpty();
+        assertThat(context.attentionItems()).isEmpty();
+    }
+
+    @Test
+    void retrieveMedicalReportCarriesPanelTypeAndReferenceRule() {
+        when(medicalReportService.getReport(PRINCIPAL, "rep-1")).thenReturn(completedReport());
+
+        MedicalReportContext payload = (MedicalReportContext) service.retrieveMedicalReport(PRINCIPAL, "rep-1")
+                .payload();
+
+        assertThat(payload.biomarkers()).extracting(
+                        MedicalReportBiomarkerContext::panelType, MedicalReportBiomarkerContext::referenceRule)
+                .containsExactly(tuple("BLOOD_GLUCOSE", "RANGE"));
+    }
+
+    @Test
+    void medicalReportBiomarkerConvenienceConstructorsNeverDefaultComparatorToEq() {
+        MedicalReportBiomarkerContext withoutComparator =
+                new MedicalReportBiomarkerContext("ALT", "ALT", 42.0, "U/L", 1.0, 40.0, "HIGH");
+        MedicalReportBiomarkerContext withComparator =
+                new MedicalReportBiomarkerContext("ALT", "ALT", 42.0, "GT", "U/L", 1.0, 40.0, "HIGH");
+
+        assertThat(withoutComparator.valueComparator()).isNull();
+        assertThat(withoutComparator.panelType()).isNull();
+        assertThat(withoutComparator.referenceRule()).isNull();
+        assertThat(withComparator.valueComparator()).isEqualTo("GT");
+        assertThat(withComparator.panelType()).isNull();
+        assertThat(withComparator.referenceRule()).isNull();
     }
 
     @Test

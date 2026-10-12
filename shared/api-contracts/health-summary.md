@@ -2,7 +2,7 @@
 
 ## Implementation status
 
-`GET /api/v1/health-summary` is implemented as a read endpoint that returns the stored snapshot or the empty state below. The response shape (`scoreBasis`, `attentionItems`, `valueComparator` on highlights) and the non-synthetic empty state are implemented. Compute-on-read generation, Heart Health Score V1, the values of `scoreBasis` and `attentionItems`, Overall Status rules, and versioned daily Health Score history are specified in `shared/domain/health-summary.md` and remain implementation work.
+`GET /api/v1/health-summary` is `IMPLEMENTED` with compute on read: each request calls `HealthSummaryGenerationService.rebuild(uid)`, which computes Heart Health Score V1 with `scoreBasis`, Overall Status with `attentionItems`, the latest report highlights, deterministic `latestSummary`, and active alerts from current source truth, persists the whole snapshot with today's versioned history item in one write, and returns it. Computation or persistence failure returns the last persisted snapshot unchanged, or the empty state below when none exists. Rules are defined in `shared/domain/health-summary.md`.
 
 ## Overview
 

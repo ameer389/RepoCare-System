@@ -4,7 +4,7 @@
 
 - `GET /api/v1/trends`: `IMPLEMENTED` on `main` for BIOMARKER v1 (deterministic backend aggregation, no AI, no Trends collection).
 - `SENSOR` trends return `[]` until processed daily Sensor Readings exist.
-- `healthScoreTrend` returns `null` until Health Summary score history is implemented.
+- `healthScoreTrend` returns `null` until Trends reads the Health Summary score history.
 
 ## Overview
 

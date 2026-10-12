@@ -858,7 +858,7 @@ Rules:
 - `latestBiomarkers` holds up to 5 highlights from the latest `COMPLETED` report only.
 - `activeAlerts` holds only real persisted Health Alerts; no synthetic alerts are stored.
 - `lastUpdated` is the time of the last successful snapshot generation.
-- `scoreHistory` is a bounded list of approximately the latest 90 `{date, score, scoreVersion}` items using Asia/Riyadh calendar days, written only on days when the summary is computed. Same-day recalculation replaces the existing item; if today's score becomes `null`, today's item is removed. Points from different `scoreVersion` values are never compared.
+- `scoreHistory` is a bounded list of approximately the latest 90 `{date, score, scoreVersion}` items using Asia/Riyadh calendar days, written only on days when the summary is computed. Same-day recalculation replaces the existing item; if today's score becomes `null`, today's item is removed. Points from different `scoreVersion` values are never compared: only the current version's item for today is replaced or removed, items of another version are kept unchanged (one date may hold one item per version), the list is ordered by date and keeps the latest 90 items across versions so older-version items age out, and consumers filter by `scoreVersion`. Stored items without a date, score, or version are dropped.
 - `scoreBasis` (3 items: BMI, LIPIDS, GLUCOSE) and `attentionItems` are stored with the snapshot and returned in the public response. They never contain biomarker values. `scoreHistory` and `scoreVersion` stay internal.
 - Do not create a separate Health Score history collection unless a later active implementation proves embedding unsafe.
 

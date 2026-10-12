@@ -319,7 +319,7 @@ GET /api/v1/reports/{reportId}/insight
 
 ## Health Summary
 
-`READ ENDPOINT IMPLEMENTED`; compute-on-read generation (each GET recomputes and persists), Heart Health Score V1 with `scoreBasis`, Overall Status rules with `attentionItems`, comparator propagation, non-synthetic empty state, and versioned score history are specified in `shared/domain/health-summary.md` and remain implementation work.
+`IMPLEMENTED` with compute on read: each GET recomputes the summary (Heart Health Score V1 with `scoreBasis`, Overall Status with `attentionItems`, comparator-preserving highlights, active alerts, non-synthetic empty state, versioned score history), persists it, and returns it; on failure it returns the last persisted snapshot or the empty state. Rules: `shared/domain/health-summary.md`.
 
 ```text
 GET /api/v1/health-summary
@@ -399,7 +399,7 @@ DELETE /api/v1/ai-chat/sessions/{sessionId}
 
 ## Trends
 
-`BIOMARKER V1 IMPLEMENTED`; SENSOR trends await processed daily Sensor Readings, and `healthScoreTrend` awaits Health Summary score history.
+`BIOMARKER V1 IMPLEMENTED`; SENSOR trends await processed daily Sensor Readings, and `healthScoreTrend` is null until Trends reads the Health Summary score history.
 
 ```text
 GET /api/v1/trends

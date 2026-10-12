@@ -63,7 +63,25 @@ public class PersonalContextRetrievalService {
                 "Current health summary",
                 new HealthSummaryContext(
                         summary.healthScore(),
+                        emptyIfNull(summary.scoreBasis()).stream()
+                                .map(item -> new ScoreBasisItemContext(
+                                        item.component(),
+                                        item.status(),
+                                        item.points(),
+                                        item.reason(),
+                                        item.sourceType(),
+                                        item.sourceReportId(),
+                                        item.reportDate()))
+                                .toList(),
                         summary.overallStatus(),
+                        emptyIfNull(summary.attentionItems()).stream()
+                                .map(item -> new AttentionItemContext(
+                                        item.type(),
+                                        item.panel(),
+                                        item.count(),
+                                        item.sourceReportId(),
+                                        item.reportDate()))
+                                .toList(),
                         summary.latestSummary(),
                         summary.latestReportId(),
                         summary.latestReportDate(),
@@ -123,11 +141,13 @@ public class PersonalContextRetrievalService {
                                 .map(biomarker -> new MedicalReportBiomarkerContext(
                                         biomarker.code(),
                                         biomarker.displayName(),
+                                        biomarker.panelType(),
                                         biomarker.value(),
                                         biomarker.valueComparator(),
                                         biomarker.unit(),
                                         biomarker.referenceMin(),
                                         biomarker.referenceMax(),
+                                        biomarker.referenceRule(),
                                         biomarker.flag()))
                                 .toList()));
     }
