@@ -162,7 +162,10 @@ Backward compatible for Flutter, plus new fields:
    - "null → shared text" means the direction is `null` in JSON.
    - "Same texts as X" / "Same as X low" copy X's texts, applying the stated word replacement.
    - Differential `_PCT` / `_ABS`: the `about` text gets the PCT or ABS ending shown; low/high texts are shared;
-     `_PCT` meanings (low and high) get the extra percentage sentence appended.
+     `_PCT` meanings (low and high) get the extra percentage sentence inserted right before the closing doctor sentence
+     ("Your doctor can tell you what it means for you." / «طبيبك يستطيع أن يوضح لك ما تعنيه هذه النتيجة.»), joined with
+     single spaces, so every text still ends with the doctor line. A `_PCT` text without that closing sentence is a
+     conversion error.
    - Notes (lines starting with `>`, e.g. `> ✅ Verified`) are never copied into JSON.
 5. Exceptions to R8 (verified): high potassium ends with "contact your doctor soon"; reassuring texts (low RDW, AST, GGT, bilirubin, uric acid) have no doctor line; low blood glucose texts end with a symptom line ("seek medical help")
    instead of the standard closing.

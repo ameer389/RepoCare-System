@@ -152,11 +152,11 @@ It is reviewed in git like code. The backend loads it once at startup; a missing
 
 ## Content source
 
-`docs/REPORT_INSIGHTS_CONTENT.md` is the reviewed source of every text. The JSON is generated from it exactly, with no rewording. Conversion conventions:
+`docs/REPORT_INSIGHTS_CONTENT.md` is the reviewed source of every text. The JSON is generated from it exactly, with no rewording. The generator, the verifier, and the regeneration steps are in `backend/tools/report-insights/`. Conversion conventions:
 
 - "null → shared text" means the direction is `null` in JSON.
 - "Same texts as X" / "Same as X low" copy X's texts, applying the stated word replacement. For BUN and BUN_CREATININE_RATIO, "urea" becomes "BUN" in English and «اليوريا» becomes «BUN» in Arabic.
-- Differential `_PCT` / `_ABS`: the `about` text gets the PCT or ABS ending shown for Neutrophils; low/high texts are shared; `_PCT` low and high texts get the percentage sentence appended. A `null` direction stays `null`.
+- Differential `_PCT` / `_ABS`: the `about` text gets the PCT or ABS ending shown for Neutrophils; low/high texts are shared; in `_PCT` low and high texts the percentage sentence is inserted right before the closing doctor sentence ("Your doctor can tell you what it means for you." / «طبيبك يستطيع أن يوضح لك ما تعنيه هذه النتيجة.»), joined with single spaces, so every text still ends with the doctor line; a `_PCT` text without that closing sentence fails the conversion. A `null` direction stays `null`.
 - Notes (lines starting with `>`) are never copied into JSON.
 
 ## Source and attribution

@@ -27,6 +27,9 @@ firebase-debug.log
 !backend/src/test/resources/ai/mayo-retrieval-closure-source.json
 !backend/src/test/resources/ai/mayo-glucose-closure-source.json
 
+# Report Insights knowledge base (reviewed public texts generated from docs/REPORT_INSIGHTS_CONTENT.md; no credentials or personal data)
+!backend/src/main/resources/insights/biomarker-insights.json
+
 # Synthetic Health Summary PDF kit: committed specs, local-only generated output
 !backend/src/test/resources/health-summary-kit/specs/*.json
 local-test-data/

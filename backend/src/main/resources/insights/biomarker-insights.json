@@ -1,0 +1,1043 @@
+{
+  "version": "RC_INSIGHTS_V1",
+  "source": "MedlinePlus, National Library of Medicine",
+  "shared": {
+    "normal": {
+      "en": "This result is within the reference range printed on your report.",
+      "ar": "هذه النتيجة ضمن النطاق المرجعي المذكور في تقريرك."
+    },
+    "noFlag": {
+      "en": "This result has no reference range it can be compared with, so it is shown without a comparison.",
+      "ar": "لا يوجد نطاق مرجعي يمكن مقارنة هذه النتيجة به، لذلك تُعرض دون مقارنة."
+    },
+    "noDirectionText": {
+      "en": "This result is outside the reference range on your report. Its meaning depends on your other results and your health history.",
+      "ar": "هذه النتيجة خارج النطاق المرجعي في تقريرك، ويعتمد معناها على بقية نتائجك وتاريخك الصحي."
+    },
+    "fallbackNote": {
+      "en": "Your report does not include a reference range for this result, so it was compared with a standard reference range.",
+      "ar": "لا يحتوي تقريرك على نطاق مرجعي لهذه النتيجة، لذلك قورنت بنطاق مرجعي قياسي."
+    },
+    "fallbackNormal": {
+      "en": "It is within that range.",
+      "ar": "وهي ضمن هذا النطاق."
+    },
+    "fallbackOutside": {
+      "en": "It is outside that range. Its meaning depends on your other results and your health history.",
+      "ar": "وهي خارج هذا النطاق، ويعتمد معناها على بقية نتائجك وتاريخك الصحي."
+    },
+    "followUp": {
+      "en": "Some results are outside their reference ranges. A single result outside the range does not always mean a health problem. Consider discussing these results with your doctor.",
+      "ar": "بعض النتائج خارج النطاق المرجعي. النتيجة الواحدة خارج النطاق لا تعني دائماً وجود مشكلة صحية. يُنصح بمناقشة هذه النتائج مع طبيبك."
+    },
+    "sourceAttribution": {
+      "en": "Source: MedlinePlus, National Library of Medicine.",
+      "ar": "المصدر: MedlinePlus، المكتبة الوطنية الطبية الأمريكية."
+    }
+  },
+  "biomarkers": {
+    "HGB": {
+      "about": {
+        "en": "Hemoglobin is a protein in red blood cells that carries oxygen from your lungs to the rest of your body.",
+        "ar": "الهيموجلوبين بروتين داخل خلايا الدم الحمراء، ينقل الأكسجين من الرئتين إلى باقي أجزاء الجسم."
+      },
+      "low": {
+        "en": "A low hemoglobin can be related to anemia, which has many possible causes, such as low iron or vitamin B12, blood loss, or some long-term conditions. Your doctor can tell you what it means for you.",
+        "ar": "انخفاض الهيموجلوبين قد يرتبط بفقر الدم (الأنيميا)، وله أسباب كثيرة مثل نقص الحديد أو فيتامين B12، أو فقدان الدم، أو بعض الحالات المزمنة. طبيبك يستطيع أن يوضح لك ما تعنيه هذه النتيجة."
+      },
+      "high": {
+        "en": "A high hemoglobin can be related to dehydration, smoking, or living at high altitude. It can also be related to some lung, heart, or bone marrow conditions. Your doctor can tell you what it means for you.",
+        "ar": "ارتفاع الهيموجلوبين قد يرتبط بالجفاف أو التدخين أو العيش في المرتفعات، وقد يرتبط أيضاً ببعض حالات الرئة أو القلب أو نخاع العظم. طبيبك يستطيع أن يوضح لك ما تعنيه هذه النتيجة."
+      },
+      "sourcePages": [
+        "lab-tests/hemoglobin-test"
+      ],
+      "review": "REVIEWED"
+    },
+    "RBC": {
+      "about": {
+        "en": "This test counts the red blood cells in your blood. Red blood cells carry oxygen around your body.",
+        "ar": "يقيس هذا الفحص عدد خلايا الدم الحمراء في الدم، وهي الخلايا التي تنقل الأكسجين في الجسم."
+      },
+      "low": {
+        "en": "A low red blood cell count can be related to anemia, blood loss, low nutrition, pregnancy, or some long-term conditions such as kidney disease. Your doctor can tell you what it means for you.",
+        "ar": "انخفاض عدد خلايا الدم الحمراء قد يرتبط بفقر الدم، أو فقدان الدم، أو سوء التغذية، أو الحمل، أو بعض الحالات المزمنة مثل أمراض الكلى. طبيبك يستطيع أن يوضح لك ما تعنيه هذه النتيجة."
+      },
+      "high": {
+        "en": "A high red blood cell count can be related to dehydration, smoking, high altitude, or sleep apnea. It can also be related to some heart or lung conditions. Your doctor can tell you what it means for you.",
+        "ar": "ارتفاع عدد خلايا الدم الحمراء قد يرتبط بالجفاف أو التدخين أو العيش في المرتفعات أو انقطاع النفس أثناء النوم، وقد يرتبط أيضاً ببعض حالات القلب أو الرئة. طبيبك يستطيع أن يوضح لك ما تعنيه هذه النتيجة."
+      },
+      "sourcePages": [
+        "lab-tests/red-blood-cell-rbc-count"
+      ],
+      "review": "REVIEWED"
+    },
+    "HCT": {
+      "about": {
+        "en": "Hematocrit is the percentage of your blood that is made up of red blood cells.",
+        "ar": "الهيماتوكريت هو نسبة خلايا الدم الحمراء من حجم الدم الكلي."
+      },
+      "low": {
+        "en": "A low hematocrit can be related to anemia, blood loss, or pregnancy. Your doctor can tell you what it means for you.",
+        "ar": "انخفاض الهيماتوكريت قد يرتبط بفقر الدم أو فقدان الدم أو الحمل. طبيبك يستطيع أن يوضح لك ما تعنيه هذه النتيجة."
+      },
+      "high": {
+        "en": "A high hematocrit is most often related to dehydration. It can also be related to high altitude or some heart or lung conditions. Your doctor can tell you what it means for you.",
+        "ar": "ارتفاع الهيماتوكريت يرتبط غالباً بالجفاف، وقد يرتبط أيضاً بالعيش في المرتفعات أو ببعض حالات القلب أو الرئة. طبيبك يستطيع أن يوضح لك ما تعنيه هذه النتيجة."
+      },
+      "sourcePages": [
+        "lab-tests/hematocrit-test"
+      ],
+      "review": "REVIEWED"
+    },
+    "MCV": {
+      "about": {
+        "en": "MCV is the average size of your red blood cells.",
+        "ar": "يقيس MCV متوسط حجم خلايا الدم الحمراء."
+      },
+      "low": {
+        "en": "Smaller red blood cells can be related to low iron or to some inherited blood conditions such as thalassemia trait, which is common in the region and usually harmless. Your doctor can tell you what it means for you.",
+        "ar": "صِغَر حجم خلايا الدم الحمراء قد يرتبط بنقص الحديد أو ببعض حالات الدم الوراثية مثل حمل صفة الثلاسيميا، وهي شائعة في المنطقة وغالباً غير ضارة. طبيبك يستطيع أن يوضح لك ما تعنيه هذه النتيجة."
+      },
+      "high": {
+        "en": "Larger red blood cells can be related to low vitamin B12 or folate, liver conditions, or alcohol use. Your doctor can tell you what it means for you.",
+        "ar": "كِبَر حجم خلايا الدم الحمراء قد يرتبط بنقص فيتامين B12 أو حمض الفوليك، أو ببعض حالات الكبد، أو بتناول الكحول. طبيبك يستطيع أن يوضح لك ما تعنيه هذه النتيجة."
+      },
+      "sourcePages": [
+        "lab-tests/red-blood-cell-rbc-indices"
+      ],
+      "review": "REVIEWED"
+    },
+    "MCH": {
+      "about": {
+        "en": "MCH is the average amount of hemoglobin inside each red blood cell.",
+        "ar": "يقيس MCH متوسط كمية الهيموجلوبين داخل كل خلية دم حمراء."
+      },
+      "low": {
+        "en": "A low MCH can be related to low iron or to some inherited blood conditions. Your doctor can tell you what it means for you.",
+        "ar": "انخفاض MCH قد يرتبط بنقص الحديد أو ببعض حالات الدم الوراثية. طبيبك يستطيع أن يوضح لك ما تعنيه هذه النتيجة."
+      },
+      "high": {
+        "en": "A high MCH can be related to low vitamin B12 or folate. Your doctor can tell you what it means for you.",
+        "ar": "ارتفاع MCH قد يرتبط بنقص فيتامين B12 أو حمض الفوليك. طبيبك يستطيع أن يوضح لك ما تعنيه هذه النتيجة."
+      },
+      "sourcePages": [
+        "lab-tests/red-blood-cell-rbc-indices"
+      ],
+      "review": "REVIEWED"
+    },
+    "MCHC": {
+      "about": {
+        "en": "MCHC shows how concentrated the hemoglobin is inside your red blood cells.",
+        "ar": "يوضح MCHC مدى تركيز الهيموجلوبين داخل خلايا الدم الحمراء."
+      },
+      "low": {
+        "en": "A low MCHC can be related to low iron or to some inherited blood conditions. Your doctor can tell you what it means for you.",
+        "ar": "انخفاض MCHC قد يرتبط بنقص الحديد أو ببعض حالات الدم الوراثية. طبيبك يستطيع أن يوضح لك ما تعنيه هذه النتيجة."
+      },
+      "high": {
+        "en": "A high MCHC is less common. It can be related to some conditions that affect the shape or breakdown of red blood cells. Sometimes it reflects a measurement issue in the blood sample, and the lab may recheck it. Your doctor can tell you what it means for you.",
+        "ar": "ارتفاع MCHC أقل شيوعاً، وقد يرتبط ببعض الحالات التي تؤثر على شكل خلايا الدم الحمراء أو تكسّرها، وأحياناً يكون سببه خللاً في قياس العينة وقد يعيد المختبر الفحص. طبيبك يستطيع أن يوضح لك ما تعنيه هذه النتيجة."
+      },
+      "sourcePages": [
+        "lab-tests/red-blood-cell-rbc-indices"
+      ],
+      "review": "REVIEWED"
+    },
+    "RDW_CV": {
+      "about": {
+        "en": "RDW shows how much your red blood cells vary in size. This value is given as a percentage.",
+        "ar": "يوضح RDW مدى اختلاف أحجام خلايا الدم الحمراء عن بعضها، ويُعطى هنا كنسبة مئوية."
+      },
+      "low": {
+        "en": "A low RDW means your red blood cells are very similar in size. It is not linked to any known health problem.",
+        "ar": "انخفاض RDW يعني أن أحجام خلايا الدم الحمراء متقاربة جداً، ولا يرتبط بأي مشكلة صحية معروفة."
+      },
+      "high": {
+        "en": "A high RDW means your red blood cells vary more in size than usual. This can be related to low iron, vitamin B12, or folate, and is usually read together with your other blood results. Your doctor can tell you what it means for you.",
+        "ar": "ارتفاع RDW يعني أن أحجام خلايا الدم الحمراء متفاوتة أكثر من المعتاد، وقد يرتبط بنقص الحديد أو فيتامين B12 أو حمض الفوليك، ويُقرأ عادةً مع بقية نتائج الدم. طبيبك يستطيع أن يوضح لك ما تعنيه هذه النتيجة."
+      },
+      "sourcePages": [
+        "lab-tests/rdw-red-cell-distribution-width"
+      ],
+      "review": "REVIEWED"
+    },
+    "RDW_SD": {
+      "about": {
+        "en": "RDW-SD also shows how much your red blood cells vary in size, measured in a different way (in femtoliters).",
+        "ar": "يوضح RDW-SD أيضاً مدى اختلاف أحجام خلايا الدم الحمراء، لكنه يُقاس بطريقة مختلفة (بوحدة الفيمتولتر)."
+      },
+      "low": {
+        "en": "A low RDW means your red blood cells are very similar in size. It is not linked to any known health problem.",
+        "ar": "انخفاض RDW يعني أن أحجام خلايا الدم الحمراء متقاربة جداً، ولا يرتبط بأي مشكلة صحية معروفة."
+      },
+      "high": {
+        "en": "A high RDW means your red blood cells vary more in size than usual. This can be related to low iron, vitamin B12, or folate, and is usually read together with your other blood results. Your doctor can tell you what it means for you.",
+        "ar": "ارتفاع RDW يعني أن أحجام خلايا الدم الحمراء متفاوتة أكثر من المعتاد، وقد يرتبط بنقص الحديد أو فيتامين B12 أو حمض الفوليك، ويُقرأ عادةً مع بقية نتائج الدم. طبيبك يستطيع أن يوضح لك ما تعنيه هذه النتيجة."
+      },
+      "sourcePages": [
+        "lab-tests/rdw-red-cell-distribution-width"
+      ],
+      "review": "REVIEWED"
+    },
+    "WBC": {
+      "about": {
+        "en": "White blood cells are part of your immune system. They help your body fight infections.",
+        "ar": "خلايا الدم البيضاء جزء من جهاز المناعة، وتساعد الجسم على مقاومة العدوى."
+      },
+      "low": {
+        "en": "A low white blood cell count can be related to some viral infections, some medicines, autoimmune conditions, or conditions that affect the bone marrow. Your doctor can tell you what it means for you.",
+        "ar": "انخفاض عدد خلايا الدم البيضاء قد يرتبط ببعض العدوى الفيروسية، أو ببعض الأدوية، أو بأمراض المناعة الذاتية، أو بحالات تؤثر على نخاع العظم. طبيبك يستطيع أن يوضح لك ما تعنيه هذه النتيجة."
+      },
+      "high": {
+        "en": "A high white blood cell count is often related to an infection or inflammation. It can also be related to stress, smoking, allergies, pregnancy, some medicines, or, less often, bone marrow conditions. Your doctor can tell you what it means for you.",
+        "ar": "ارتفاع عدد خلايا الدم البيضاء يرتبط غالباً بالعدوى أو الالتهاب، وقد يرتبط أيضاً بالإجهاد أو التدخين أو الحساسية أو الحمل أو بعض الأدوية، وبشكل أقل بحالات تؤثر على نخاع العظم. طبيبك يستطيع أن يوضح لك ما تعنيه هذه النتيجة."
+      },
+      "sourcePages": [
+        "lab-tests/white-blood-count-wbc"
+      ],
+      "review": "REVIEWED"
+    },
+    "NEUT_PCT": {
+      "about": {
+        "en": "Neutrophils are the most common type of white blood cell and are an early defense against infections. This result is their share of all white blood cells.",
+        "ar": "العدلات (Neutrophils) هي أكثر أنواع خلايا الدم البيضاء، وتعد خط الدفاع المبكر ضد العدوى. تمثل هذه النتيجة نسبتها من مجموع خلايا الدم البيضاء."
+      },
+      "low": {
+        "en": "Low neutrophils can be related to some viral infections, some medicines, or conditions that affect the bone marrow. Some healthy people naturally have lower levels. A percentage only shows this cell type's share of all white cells and can change when other types go up or down. The absolute count shows the actual number, so it is usually more useful. Your doctor can tell you what it means for you.",
+        "ar": "انخفاض العدلات قد يرتبط ببعض العدوى الفيروسية، أو ببعض الأدوية، أو بحالات تؤثر على نخاع العظم. وبعض الأشخاص الأصحاء تكون مستوياتهم أقل بشكل طبيعي. النسبة المئوية توضح حصة هذا النوع من مجموع خلايا الدم البيضاء فقط، وقد تتغير عندما ترتفع أو تنخفض الأنواع الأخرى. أما العدد المطلق فيوضح العدد الفعلي، لذلك يكون عادةً أكثر فائدة. طبيبك يستطيع أن يوضح لك ما تعنيه هذه النتيجة."
+      },
+      "high": {
+        "en": "High neutrophils are often related to a bacterial infection, inflammation, physical stress, or some medicines. A percentage only shows this cell type's share of all white cells and can change when other types go up or down. The absolute count shows the actual number, so it is usually more useful. Your doctor can tell you what it means for you.",
+        "ar": "ارتفاع العدلات يرتبط غالباً بعدوى بكتيرية، أو التهاب، أو إجهاد بدني، أو بعض الأدوية. النسبة المئوية توضح حصة هذا النوع من مجموع خلايا الدم البيضاء فقط، وقد تتغير عندما ترتفع أو تنخفض الأنواع الأخرى. أما العدد المطلق فيوضح العدد الفعلي، لذلك يكون عادةً أكثر فائدة. طبيبك يستطيع أن يوضح لك ما تعنيه هذه النتيجة."
+      },
+      "sourcePages": [
+        "lab-tests/blood-differential"
+      ],
+      "review": "REVIEWED"
+    },
+    "NEUT_ABS": {
+      "about": {
+        "en": "Neutrophils are the most common type of white blood cell and are an early defense against infections. This result is their number in your blood.",
+        "ar": "العدلات (Neutrophils) هي أكثر أنواع خلايا الدم البيضاء، وتعد خط الدفاع المبكر ضد العدوى. تمثل هذه النتيجة عددها في الدم."
+      },
+      "low": {
+        "en": "Low neutrophils can be related to some viral infections, some medicines, or conditions that affect the bone marrow. Some healthy people naturally have lower levels. Your doctor can tell you what it means for you.",
+        "ar": "انخفاض العدلات قد يرتبط ببعض العدوى الفيروسية، أو ببعض الأدوية، أو بحالات تؤثر على نخاع العظم. وبعض الأشخاص الأصحاء تكون مستوياتهم أقل بشكل طبيعي. طبيبك يستطيع أن يوضح لك ما تعنيه هذه النتيجة."
+      },
+      "high": {
+        "en": "High neutrophils are often related to a bacterial infection, inflammation, physical stress, or some medicines. Your doctor can tell you what it means for you.",
+        "ar": "ارتفاع العدلات يرتبط غالباً بعدوى بكتيرية، أو التهاب، أو إجهاد بدني، أو بعض الأدوية. طبيبك يستطيع أن يوضح لك ما تعنيه هذه النتيجة."
+      },
+      "sourcePages": [
+        "lab-tests/blood-differential"
+      ],
+      "review": "REVIEWED"
+    },
+    "LYMPH_PCT": {
+      "about": {
+        "en": "Lymphocytes are white blood cells that help your body recognize and fight germs, including viruses. This result is their share of all white blood cells.",
+        "ar": "الخلايا اللمفاوية (Lymphocytes) خلايا دم بيضاء تساعد الجسم على التعرّف على الجراثيم ومقاومتها، ومنها الفيروسات. تمثل هذه النتيجة نسبتها من مجموع خلايا الدم البيضاء."
+      },
+      "low": {
+        "en": "Low lymphocytes can be related to a recent illness, stress, some medicines, or conditions that affect the immune system. A percentage only shows this cell type's share of all white cells and can change when other types go up or down. The absolute count shows the actual number, so it is usually more useful. Your doctor can tell you what it means for you.",
+        "ar": "انخفاض الخلايا اللمفاوية قد يرتبط بمرض حديث، أو إجهاد، أو بعض الأدوية، أو بحالات تؤثر على جهاز المناعة. النسبة المئوية توضح حصة هذا النوع من مجموع خلايا الدم البيضاء فقط، وقد تتغير عندما ترتفع أو تنخفض الأنواع الأخرى. أما العدد المطلق فيوضح العدد الفعلي، لذلك يكون عادةً أكثر فائدة. طبيبك يستطيع أن يوضح لك ما تعنيه هذه النتيجة."
+      },
+      "high": {
+        "en": "High lymphocytes are often related to a viral infection. Less often, they can be related to other conditions. A percentage only shows this cell type's share of all white cells and can change when other types go up or down. The absolute count shows the actual number, so it is usually more useful. Your doctor can tell you what it means for you.",
+        "ar": "ارتفاع الخلايا اللمفاوية يرتبط غالباً بعدوى فيروسية، وبشكل أقل بحالات أخرى. النسبة المئوية توضح حصة هذا النوع من مجموع خلايا الدم البيضاء فقط، وقد تتغير عندما ترتفع أو تنخفض الأنواع الأخرى. أما العدد المطلق فيوضح العدد الفعلي، لذلك يكون عادةً أكثر فائدة. طبيبك يستطيع أن يوضح لك ما تعنيه هذه النتيجة."
+      },
+      "sourcePages": [
+        "lab-tests/blood-differential"
+      ],
+      "review": "REVIEWED"
+    },
+    "LYMPH_ABS": {
+      "about": {
+        "en": "Lymphocytes are white blood cells that help your body recognize and fight germs, including viruses. This result is their number in your blood.",
+        "ar": "الخلايا اللمفاوية (Lymphocytes) خلايا دم بيضاء تساعد الجسم على التعرّف على الجراثيم ومقاومتها، ومنها الفيروسات. تمثل هذه النتيجة عددها في الدم."
+      },
+      "low": {
+        "en": "Low lymphocytes can be related to a recent illness, stress, some medicines, or conditions that affect the immune system. Your doctor can tell you what it means for you.",
+        "ar": "انخفاض الخلايا اللمفاوية قد يرتبط بمرض حديث، أو إجهاد، أو بعض الأدوية، أو بحالات تؤثر على جهاز المناعة. طبيبك يستطيع أن يوضح لك ما تعنيه هذه النتيجة."
+      },
+      "high": {
+        "en": "High lymphocytes are often related to a viral infection. Less often, they can be related to other conditions. Your doctor can tell you what it means for you.",
+        "ar": "ارتفاع الخلايا اللمفاوية يرتبط غالباً بعدوى فيروسية، وبشكل أقل بحالات أخرى. طبيبك يستطيع أن يوضح لك ما تعنيه هذه النتيجة."
+      },
+      "sourcePages": [
+        "lab-tests/blood-differential"
+      ],
+      "review": "REVIEWED"
+    },
+    "MONO_PCT": {
+      "about": {
+        "en": "Monocytes are white blood cells that help destroy germs and clear away dead cells. This result is their share of all white blood cells.",
+        "ar": "الخلايا الوحيدة (Monocytes) خلايا دم بيضاء تساعد على القضاء على الجراثيم وإزالة الخلايا الميتة. تمثل هذه النتيجة نسبتها من مجموع خلايا الدم البيضاء."
+      },
+      "low": null,
+      "high": {
+        "en": "High monocytes can be related to an infection that is getting better, a long-lasting infection, or inflammation. A percentage only shows this cell type's share of all white cells and can change when other types go up or down. The absolute count shows the actual number, so it is usually more useful. Your doctor can tell you what it means for you.",
+        "ar": "ارتفاع الخلايا الوحيدة قد يرتبط بعدوى في مرحلة التعافي، أو عدوى طويلة الأمد، أو التهاب. النسبة المئوية توضح حصة هذا النوع من مجموع خلايا الدم البيضاء فقط، وقد تتغير عندما ترتفع أو تنخفض الأنواع الأخرى. أما العدد المطلق فيوضح العدد الفعلي، لذلك يكون عادةً أكثر فائدة. طبيبك يستطيع أن يوضح لك ما تعنيه هذه النتيجة."
+      },
+      "sourcePages": [
+        "lab-tests/blood-differential"
+      ],
+      "review": "REVIEWED"
+    },
+    "MONO_ABS": {
+      "about": {
+        "en": "Monocytes are white blood cells that help destroy germs and clear away dead cells. This result is their number in your blood.",
+        "ar": "الخلايا الوحيدة (Monocytes) خلايا دم بيضاء تساعد على القضاء على الجراثيم وإزالة الخلايا الميتة. تمثل هذه النتيجة عددها في الدم."
+      },
+      "low": null,
+      "high": {
+        "en": "High monocytes can be related to an infection that is getting better, a long-lasting infection, or inflammation. Your doctor can tell you what it means for you.",
+        "ar": "ارتفاع الخلايا الوحيدة قد يرتبط بعدوى في مرحلة التعافي، أو عدوى طويلة الأمد، أو التهاب. طبيبك يستطيع أن يوضح لك ما تعنيه هذه النتيجة."
+      },
+      "sourcePages": [
+        "lab-tests/blood-differential"
+      ],
+      "review": "REVIEWED"
+    },
+    "EOS_PCT": {
+      "about": {
+        "en": "Eosinophils are white blood cells involved in allergic reactions and in fighting parasites. This result is their share of all white blood cells.",
+        "ar": "الحمضات (Eosinophils) خلايا دم بيضاء تشارك في تفاعلات الحساسية وفي مقاومة الطفيليات. تمثل هذه النتيجة نسبتها من مجموع خلايا الدم البيضاء."
+      },
+      "low": null,
+      "high": {
+        "en": "High eosinophils are often related to allergies, asthma, eczema, or a parasite infection. A percentage only shows this cell type's share of all white cells and can change when other types go up or down. The absolute count shows the actual number, so it is usually more useful. Your doctor can tell you what it means for you.",
+        "ar": "ارتفاع الحمضات يرتبط غالباً بالحساسية أو الربو أو الإكزيما أو العدوى الطفيلية. النسبة المئوية توضح حصة هذا النوع من مجموع خلايا الدم البيضاء فقط، وقد تتغير عندما ترتفع أو تنخفض الأنواع الأخرى. أما العدد المطلق فيوضح العدد الفعلي، لذلك يكون عادةً أكثر فائدة. طبيبك يستطيع أن يوضح لك ما تعنيه هذه النتيجة."
+      },
+      "sourcePages": [
+        "lab-tests/blood-differential"
+      ],
+      "review": "REVIEWED"
+    },
+    "EOS_ABS": {
+      "about": {
+        "en": "Eosinophils are white blood cells involved in allergic reactions and in fighting parasites. This result is their number in your blood.",
+        "ar": "الحمضات (Eosinophils) خلايا دم بيضاء تشارك في تفاعلات الحساسية وفي مقاومة الطفيليات. تمثل هذه النتيجة عددها في الدم."
+      },
+      "low": null,
+      "high": {
+        "en": "High eosinophils are often related to allergies, asthma, eczema, or a parasite infection. Your doctor can tell you what it means for you.",
+        "ar": "ارتفاع الحمضات يرتبط غالباً بالحساسية أو الربو أو الإكزيما أو العدوى الطفيلية. طبيبك يستطيع أن يوضح لك ما تعنيه هذه النتيجة."
+      },
+      "sourcePages": [
+        "lab-tests/blood-differential"
+      ],
+      "review": "REVIEWED"
+    },
+    "BASO_PCT": {
+      "about": {
+        "en": "Basophils are the least common white blood cells. They take part in allergic reactions. This result is their share of all white blood cells.",
+        "ar": "القاعديات (Basophils) هي أقل أنواع خلايا الدم البيضاء، وتشارك في تفاعلات الحساسية. تمثل هذه النتيجة نسبتها من مجموع خلايا الدم البيضاء."
+      },
+      "low": null,
+      "high": {
+        "en": "High basophils are uncommon. They can be related to allergies or inflammation, and less often to other conditions. A percentage only shows this cell type's share of all white cells and can change when other types go up or down. The absolute count shows the actual number, so it is usually more useful. Your doctor can tell you what it means for you.",
+        "ar": "ارتفاع القاعديات غير شائع، وقد يرتبط بالحساسية أو الالتهاب، وبشكل أقل بحالات أخرى. النسبة المئوية توضح حصة هذا النوع من مجموع خلايا الدم البيضاء فقط، وقد تتغير عندما ترتفع أو تنخفض الأنواع الأخرى. أما العدد المطلق فيوضح العدد الفعلي، لذلك يكون عادةً أكثر فائدة. طبيبك يستطيع أن يوضح لك ما تعنيه هذه النتيجة."
+      },
+      "sourcePages": [
+        "lab-tests/blood-differential"
+      ],
+      "review": "REVIEWED"
+    },
+    "BASO_ABS": {
+      "about": {
+        "en": "Basophils are the least common white blood cells. They take part in allergic reactions. This result is their number in your blood.",
+        "ar": "القاعديات (Basophils) هي أقل أنواع خلايا الدم البيضاء، وتشارك في تفاعلات الحساسية. تمثل هذه النتيجة عددها في الدم."
+      },
+      "low": null,
+      "high": {
+        "en": "High basophils are uncommon. They can be related to allergies or inflammation, and less often to other conditions. Your doctor can tell you what it means for you.",
+        "ar": "ارتفاع القاعديات غير شائع، وقد يرتبط بالحساسية أو الالتهاب، وبشكل أقل بحالات أخرى. طبيبك يستطيع أن يوضح لك ما تعنيه هذه النتيجة."
+      },
+      "sourcePages": [
+        "lab-tests/blood-differential"
+      ],
+      "review": "REVIEWED"
+    },
+    "PLT": {
+      "about": {
+        "en": "Platelets are small cell pieces that help your blood clot and stop bleeding.",
+        "ar": "الصفائح الدموية أجزاء خلوية صغيرة تساعد الدم على التجلط وإيقاف النزيف."
+      },
+      "low": {
+        "en": "A low platelet count can be related to a viral infection, some medicines, low vitamin B12 or folate, pregnancy, autoimmune conditions, or liver or bone marrow conditions. Sometimes platelets clump together in the tube, which makes the count look lower than it really is. Your doctor can tell you what it means for you.",
+        "ar": "انخفاض عدد الصفائح الدموية قد يرتبط بعدوى فيروسية، أو ببعض الأدوية، أو بنقص فيتامين B12 أو حمض الفوليك، أو بالحمل، أو بأمراض المناعة الذاتية، أو بحالات في الكبد أو نخاع العظم. وأحياناً تتكتل الصفائح داخل أنبوب العينة فيظهر العدد أقل من حقيقته. طبيبك يستطيع أن يوضح لك ما تعنيه هذه النتيجة."
+      },
+      "high": {
+        "en": "A high platelet count is often related to an infection, inflammation, low iron, or recent blood loss. Less often, it can be related to other conditions. Your doctor can tell you what it means for you.",
+        "ar": "ارتفاع عدد الصفائح الدموية يرتبط غالباً بعدوى أو التهاب أو نقص الحديد أو فقدان دم حديث، وبشكل أقل بحالات أخرى. طبيبك يستطيع أن يوضح لك ما تعنيه هذه النتيجة."
+      },
+      "sourcePages": [
+        "lab-tests/platelet-tests"
+      ],
+      "review": "REVIEWED"
+    },
+    "MPV": {
+      "about": {
+        "en": "MPV is the average size of your platelets. It is usually read together with your platelet count.",
+        "ar": "يقيس MPV متوسط حجم الصفائح الدموية، ويُقرأ عادةً مع عدد الصفائح."
+      },
+      "low": {
+        "en": "A low MPV can mean that fewer new platelets are being made. On its own it does not point to a specific condition. Your doctor can tell you what it means for you.",
+        "ar": "انخفاض MPV قد يعني أن الجسم ينتج عدداً أقل من الصفائح الجديدة، ولا يشير وحده إلى حالة محددة. طبيبك يستطيع أن يوضح لك ما تعنيه هذه النتيجة."
+      },
+      "high": {
+        "en": "A high MPV can mean that your body is making new platelets, which are larger. On its own it does not point to a specific condition. Your doctor can tell you what it means for you.",
+        "ar": "ارتفاع MPV قد يعني أن الجسم ينتج صفائح جديدة، وهي عادةً أكبر حجماً، ولا يشير وحده إلى حالة محددة. طبيبك يستطيع أن يوضح لك ما تعنيه هذه النتيجة."
+      },
+      "sourcePages": [
+        "lab-tests/mpv-blood-test"
+      ],
+      "review": "REVIEWED"
+    },
+    "PDW_CV": {
+      "about": {
+        "en": "PDW shows how much your platelets vary in size. It is usually read together with your other platelet results, and results can differ between laboratories.",
+        "ar": "يوضح PDW مدى اختلاف أحجام الصفائح الدموية عن بعضها، ويُقرأ عادةً مع بقية نتائج الصفائح، وقد تختلف نتائجه من مختبر لآخر."
+      },
+      "low": null,
+      "high": null,
+      "sourcePages": [],
+      "review": "REVIEWED"
+    },
+    "PCT": {
+      "about": {
+        "en": "Plateletcrit is the percentage of your blood volume made up of platelets. It is usually read together with your platelet count.",
+        "ar": "البلاتليتكريت (Plateletcrit) هو نسبة الصفائح الدموية من حجم الدم، ويُقرأ عادةً مع عدد الصفائح."
+      },
+      "low": null,
+      "high": null,
+      "sourcePages": [],
+      "review": "REVIEWED"
+    },
+    "ALT": {
+      "about": {
+        "en": "ALT is an enzyme found mainly in the liver. When liver cells are irritated or damaged, more ALT is released into the blood.",
+        "ar": "ALT إنزيم يوجد بشكل رئيسي في الكبد، وعندما تتهيّج خلايا الكبد أو تتضرر يزيد خروجه إلى الدم."
+      },
+      "low": {
+        "en": "A low ALT is uncommon and is usually read together with your other results. Your doctor can tell you what it means for you.",
+        "ar": "انخفاض ALT غير شائع، ويُقرأ عادةً مع بقية نتائجك. طبيبك يستطيع أن يوضح لك ما تعنيه هذه النتيجة."
+      },
+      "high": {
+        "en": "A high ALT is often related to fat build-up in the liver (fatty liver), which is common and linked to excess weight and diabetes. It can also be related to some medicines or supplements, a viral infection, intense exercise, alcohol, or other liver conditions. Your doctor can tell you what it means for you.",
+        "ar": "ارتفاع ALT يرتبط غالباً بتراكم الدهون في الكبد (الكبد الدهني)، وهي حالة شائعة ترتبط بالوزن الزائد والسكري. وقد يرتبط أيضاً ببعض الأدوية أو المكملات، أو بعدوى فيروسية، أو بالتمارين الشاقة، أو بالكحول، أو بحالات أخرى في الكبد. طبيبك يستطيع أن يوضح لك ما تعنيه هذه النتيجة."
+      },
+      "sourcePages": [
+        "lab-tests/alt-blood-test"
+      ],
+      "review": "REVIEWED"
+    },
+    "AST": {
+      "about": {
+        "en": "AST is an enzyme found mainly in the liver, and also in the heart and muscles.",
+        "ar": "AST إنزيم يوجد بشكل رئيسي في الكبد، ويوجد أيضاً في القلب والعضلات."
+      },
+      "low": {
+        "en": "A low AST is usually considered normal.",
+        "ar": "انخفاض AST يُعتبر عادةً أمراً طبيعياً."
+      },
+      "high": {
+        "en": "A high AST can be related to the liver being under strain, for example from fatty liver, some medicines, a viral infection, or alcohol. Because AST is also found in muscles and the heart, intense exercise, a muscle injury, or heart problems can raise it too. Your doctor can tell you what it means for you.",
+        "ar": "ارتفاع AST قد يرتبط بإجهاد الكبد، مثلاً بسبب الكبد الدهني أو بعض الأدوية أو عدوى فيروسية أو الكحول. وبما أن AST يوجد أيضاً في العضلات والقلب، فقد ترفعه التمارين الشاقة أو إصابة العضلات أو مشاكل القلب. طبيبك يستطيع أن يوضح لك ما تعنيه هذه النتيجة."
+      },
+      "sourcePages": [
+        "lab-tests/ast-test"
+      ],
+      "review": "REVIEWED"
+    },
+    "ALP": {
+      "about": {
+        "en": "ALP is an enzyme found mostly in the liver, the bile ducts, and the bones.",
+        "ar": "ALP إنزيم يوجد غالباً في الكبد والقنوات الصفراوية والعظام."
+      },
+      "low": {
+        "en": "A low ALP is less common. It can be related to low zinc or protein, low nutrition, thyroid conditions, or some medicines such as birth control pills. Your doctor can tell you what it means for you.",
+        "ar": "انخفاض ALP أقل شيوعاً، وقد يرتبط بنقص الزنك أو البروتين، أو سوء التغذية، أو حالات الغدة الدرقية، أو بعض الأدوية مثل حبوب منع الحمل. طبيبك يستطيع أن يوضح لك ما تعنيه هذه النتيجة."
+      },
+      "high": {
+        "en": "A high ALP is normal in growing children and teenagers and during pregnancy. It can also be related to the liver or bile ducts, bone conditions, some medicines, or a fatty meal before the test. Your doctor can tell you what it means for you.",
+        "ar": "ارتفاع ALP يكون طبيعياً عند الأطفال والمراهقين في مرحلة النمو وأثناء الحمل، وقد يرتبط أيضاً بالكبد أو القنوات الصفراوية، أو بحالات في العظام، أو ببعض الأدوية، أو بتناول وجبة دسمة قبل الفحص. طبيبك يستطيع أن يوضح لك ما تعنيه هذه النتيجة."
+      },
+      "sourcePages": [
+        "lab-tests/alkaline-phosphatase"
+      ],
+      "review": "REVIEWED"
+    },
+    "GGT": {
+      "about": {
+        "en": "GGT is an enzyme found mainly in the liver. Its level can rise when the liver or bile ducts are irritated.",
+        "ar": "GGT إنزيم يوجد بشكل رئيسي في الكبد، وقد يرتفع مستواه عندما يتهيّج الكبد أو القنوات الصفراوية."
+      },
+      "low": {
+        "en": "A low GGT is usually not a cause for concern.",
+        "ar": "انخفاض GGT لا يدعو للقلق عادةً."
+      },
+      "high": {
+        "en": "A high GGT can be related to fatty liver, some medicines, alcohol, smoking, diabetes, or liver or bile duct conditions. Your doctor can tell you what it means for you.",
+        "ar": "ارتفاع GGT قد يرتبط بالكبد الدهني، أو ببعض الأدوية، أو بالكحول، أو بالتدخين، أو بالسكري، أو بحالات في الكبد أو القنوات الصفراوية. طبيبك يستطيع أن يوضح لك ما تعنيه هذه النتيجة."
+      },
+      "sourcePages": [
+        "lab-tests/gamma-glutamyl-transferase-ggt-test"
+      ],
+      "review": "REVIEWED"
+    },
+    "BILIRUBIN_TOTAL": {
+      "about": {
+        "en": "Bilirubin is a yellow substance made when old red blood cells break down. The liver removes it from the body through bile. Very high levels can make the skin and eyes look yellow.",
+        "ar": "البيليروبين مادة صفراء تتكوّن عند تكسّر خلايا الدم الحمراء القديمة، ويتخلص منها الكبد عن طريق العصارة الصفراوية. المستويات المرتفعة جداً قد تسبب اصفرار الجلد والعينين."
+      },
+      "low": {
+        "en": "A low bilirubin is usually not a cause for concern. Some medicines can lower it.",
+        "ar": "انخفاض البيليروبين لا يدعو للقلق عادةً، وقد تخفضه بعض الأدوية."
+      },
+      "high": {
+        "en": "A high bilirubin can be related to red blood cells breaking down faster than usual, the liver, or a blockage in the bile ducts. Strenuous exercise, some medicines, and some foods can also raise it. A mild increase is sometimes caused by a common, harmless inherited condition called Gilbert syndrome. Your doctor can tell you what it means for you.",
+        "ar": "ارتفاع البيليروبين قد يرتبط بتكسّر خلايا الدم الحمراء أسرع من المعتاد، أو بالكبد، أو بانسداد في القنوات الصفراوية. وقد ترفعه أيضاً التمارين الشاقة وبعض الأدوية وبعض الأطعمة. وأحياناً يكون الارتفاع البسيط بسبب حالة وراثية شائعة وغير ضارة تُسمّى متلازمة جيلبرت. طبيبك يستطيع أن يوضح لك ما تعنيه هذه النتيجة."
+      },
+      "sourcePages": [
+        "lab-tests/bilirubin-blood-test"
+      ],
+      "review": "REVIEWED"
+    },
+    "BILIRUBIN_DIRECT": {
+      "about": {
+        "en": "Direct bilirubin is the part of bilirubin that the liver has already processed so it can be removed in bile.",
+        "ar": "البيليروبين المباشر هو الجزء الذي عالجه الكبد ليتم التخلص منه عبر العصارة الصفراوية."
+      },
+      "low": null,
+      "high": {
+        "en": "A high direct bilirubin can be related to the liver or to the flow of bile, for example a blockage in the bile ducts. Your doctor can tell you what it means for you.",
+        "ar": "ارتفاع البيليروبين المباشر قد يرتبط بالكبد أو بتدفق العصارة الصفراوية، مثل وجود انسداد في القنوات الصفراوية. طبيبك يستطيع أن يوضح لك ما تعنيه هذه النتيجة."
+      },
+      "sourcePages": [],
+      "review": "REVIEWED"
+    },
+    "BILIRUBIN_INDIRECT": {
+      "about": {
+        "en": "Indirect bilirubin is the part of bilirubin that has not yet been processed by the liver.",
+        "ar": "البيليروبين غير المباشر هو الجزء الذي لم يعالجه الكبد بعد."
+      },
+      "low": null,
+      "high": {
+        "en": "A high indirect bilirubin can be related to red blood cells breaking down faster than usual. A mild increase is often caused by a common, harmless inherited condition called Gilbert syndrome, and can show up more after fasting (including Ramadan fasting) or illness. Your doctor can tell you what it means for you.",
+        "ar": "ارتفاع البيليروبين غير المباشر قد يرتبط بتكسّر خلايا الدم الحمراء أسرع من المعتاد. والارتفاع البسيط يكون غالباً بسبب حالة وراثية شائعة وغير ضارة تُسمّى متلازمة جيلبرت، وقد يظهر أكثر بعد الصيام (ومنه صيام رمضان) أو المرض. طبيبك يستطيع أن يوضح لك ما تعنيه هذه النتيجة."
+      },
+      "sourcePages": [],
+      "review": "REVIEWED"
+    },
+    "TOTAL_PROTEIN": {
+      "about": {
+        "en": "This test measures all the protein in your blood, mainly albumin and globulins. Proteins help build and repair the body and support the immune system.",
+        "ar": "يقيس هذا الفحص كمية البروتين الكلية في الدم، وأهمها الألبومين والجلوبيولين. تساعد البروتينات على بناء الجسم وإصلاحه ودعم جهاز المناعة."
+      },
+      "low": {
+        "en": "A low total protein can be related to low nutrition, problems absorbing food, or liver or kidney conditions. Your doctor can tell you what it means for you.",
+        "ar": "انخفاض البروتين الكلي قد يرتبط بسوء التغذية، أو بمشاكل في امتصاص الطعام، أو بحالات في الكبد أو الكلى. طبيبك يستطيع أن يوضح لك ما تعنيه هذه النتيجة."
+      },
+      "high": {
+        "en": "A high total protein can be related to dehydration, a long-lasting infection or inflammation, or, less often, other conditions. Your doctor can tell you what it means for you.",
+        "ar": "ارتفاع البروتين الكلي قد يرتبط بالجفاف، أو بعدوى أو التهاب طويل الأمد، وبشكل أقل بحالات أخرى. طبيبك يستطيع أن يوضح لك ما تعنيه هذه النتيجة."
+      },
+      "sourcePages": [
+        "lab-tests/total-protein-and-albumin-globulin-a-g-ratio"
+      ],
+      "review": "REVIEWED"
+    },
+    "ALBUMIN": {
+      "about": {
+        "en": "Albumin is the main protein in your blood and is made by the liver. It helps keep fluid inside your blood vessels and carries hormones, vitamins, and medicines.",
+        "ar": "الألبومين هو البروتين الرئيسي في الدم، ويصنعه الكبد. يساعد على إبقاء السوائل داخل الأوعية الدموية، وينقل الهرمونات والفيتامينات والأدوية."
+      },
+      "low": {
+        "en": "A low albumin can be related to low protein intake, not eating for a day or two, an infection, pregnancy, some medicines, or liver, kidney, digestive, or thyroid conditions. Your doctor can tell you what it means for you.",
+        "ar": "انخفاض الألبومين قد يرتبط بقلة تناول البروتين، أو عدم الأكل ليوم أو يومين، أو بعدوى، أو بالحمل، أو ببعض الأدوية، أو بحالات في الكبد أو الكلى أو الجهاز الهضمي أو الغدة الدرقية. طبيبك يستطيع أن يوضح لك ما تعنيه هذه النتيجة."
+      },
+      "high": {
+        "en": "A high albumin is most often related to dehydration. Some medicines can also raise it. Your doctor can tell you what it means for you.",
+        "ar": "ارتفاع الألبومين يرتبط غالباً بالجفاف، وقد ترفعه أيضاً بعض الأدوية. طبيبك يستطيع أن يوضح لك ما تعنيه هذه النتيجة."
+      },
+      "sourcePages": [
+        "lab-tests/albumin-blood-test"
+      ],
+      "review": "REVIEWED"
+    },
+    "GLOBULIN": {
+      "about": {
+        "en": "Globulins are a group of blood proteins. Some help fight infections, and others carry nutrients.",
+        "ar": "الجلوبيولينات مجموعة من بروتينات الدم، بعضها يساعد على مقاومة العدوى وبعضها ينقل العناصر الغذائية."
+      },
+      "low": {
+        "en": "A low globulin can be related to liver or kidney conditions. Your doctor can tell you what it means for you.",
+        "ar": "انخفاض الجلوبيولين قد يرتبط بحالات في الكبد أو الكلى. طبيبك يستطيع أن يوضح لك ما تعنيه هذه النتيجة."
+      },
+      "high": {
+        "en": "A high globulin can be related to dehydration, a long-lasting infection, autoimmune conditions, or other conditions that affect the immune system. Your doctor can tell you what it means for you.",
+        "ar": "ارتفاع الجلوبيولين قد يرتبط بالجفاف، أو بعدوى طويلة الأمد، أو بأمراض المناعة الذاتية، أو بحالات أخرى تؤثر على جهاز المناعة. طبيبك يستطيع أن يوضح لك ما تعنيه هذه النتيجة."
+      },
+      "sourcePages": [
+        "lab-tests/total-protein-and-albumin-globulin-a-g-ratio"
+      ],
+      "review": "REVIEWED"
+    },
+    "AG_RATIO": {
+      "about": {
+        "en": "The A/G ratio compares the amount of albumin to the amount of globulin in your blood.",
+        "ar": "نسبة A/G تقارن كمية الألبومين بكمية الجلوبيولين في الدم."
+      },
+      "low": {
+        "en": "A low A/G ratio can be related to liver, kidney, or autoimmune conditions. Your doctor can tell you what it means for you.",
+        "ar": "انخفاض نسبة A/G قد يرتبط بحالات في الكبد أو الكلى أو بأمراض المناعة الذاتية. طبيبك يستطيع أن يوضح لك ما تعنيه هذه النتيجة."
+      },
+      "high": null,
+      "sourcePages": [
+        "lab-tests/total-protein-and-albumin-globulin-a-g-ratio"
+      ],
+      "review": "REVIEWED"
+    },
+    "AST_ALT_RATIO": {
+      "about": {
+        "en": "This ratio compares AST to ALT. Doctors sometimes use it together with other results to understand changes in liver enzymes.",
+        "ar": "هذه النسبة تقارن AST بـ ALT، ويستخدمها الأطباء أحياناً مع نتائج أخرى لفهم التغيرات في إنزيمات الكبد."
+      },
+      "low": null,
+      "high": null,
+      "sourcePages": [],
+      "review": "REVIEWED"
+    },
+    "CREATININE": {
+      "about": {
+        "en": "Creatinine is a waste product made by your muscles during normal use. Your kidneys filter it out of the blood. Its level also depends on muscle mass, diet, age, and activity, so it is usually read together with eGFR.",
+        "ar": "الكرياتينين فضلات تنتجها العضلات أثناء عملها الطبيعي، وتقوم الكلى بتصفيتها من الدم. يعتمد مستواه أيضاً على الكتلة العضلية والغذاء والعمر والنشاط، لذلك يُقرأ عادةً مع eGFR."
+      },
+      "low": {
+        "en": "A low creatinine is uncommon. It can be related to lower muscle mass, low nutrition, or a long illness. Your doctor can tell you what it means for you.",
+        "ar": "انخفاض الكرياتينين غير شائع، وقد يرتبط بقلة الكتلة العضلية أو سوء التغذية أو المرض لفترة طويلة. طبيبك يستطيع أن يوضح لك ما تعنيه هذه النتيجة."
+      },
+      "high": {
+        "en": "A high creatinine can be related to dehydration, intense exercise, eating a lot of meat before the test, creatine supplements, or some medicines. It can also mean your kidneys are filtering less than expected. Your doctor can tell you what it means for you.",
+        "ar": "ارتفاع الكرياتينين قد يرتبط بالجفاف، أو التمارين الشاقة، أو تناول كمية كبيرة من اللحوم قبل الفحص، أو مكملات الكرياتين، أو ببعض الأدوية. وقد يعني أيضاً أن الكلى تصفّي الدم بأقل من المتوقع. طبيبك يستطيع أن يوضح لك ما تعنيه هذه النتيجة."
+      },
+      "sourcePages": [
+        "lab-tests/creatinine-test"
+      ],
+      "review": "REVIEWED"
+    },
+    "EGFR": {
+      "about": {
+        "en": "eGFR estimates how well your kidneys filter your blood. It is calculated from your creatinine level together with your age and sex.",
+        "ar": "يقدّر eGFR مدى كفاءة الكلى في تصفية الدم، ويُحسب من مستوى الكرياتينين مع العمر والجنس."
+      },
+      "low": {
+        "en": "A low eGFR can mean your kidneys are filtering less than expected. One result does not confirm a kidney problem, because muscle mass, diet, creatine supplements, and some medicines can affect the estimate. Your doctor may repeat the test or order others. Your doctor can tell you what it means for you.",
+        "ar": "انخفاض eGFR قد يعني أن الكلى تصفّي الدم بأقل من المتوقع. والنتيجة الواحدة لا تؤكد وجود مشكلة في الكلى، لأن الكتلة العضلية والغذاء ومكملات الكرياتين وبعض الأدوية قد تؤثر على التقدير، وقد يعيد طبيبك الفحص أو يطلب فحوصات أخرى. طبيبك يستطيع أن يوضح لك ما تعنيه هذه النتيجة."
+      },
+      "high": null,
+      "sourcePages": [
+        "lab-tests/glomerular-filtration-rate-gfr-test"
+      ],
+      "review": "REVIEWED"
+    },
+    "UREA": {
+      "about": {
+        "en": "Urea is a waste product made when your body breaks down protein. Your kidneys remove it in urine.",
+        "ar": "اليوريا فضلات تتكوّن عندما يكسّر الجسم البروتين، وتتخلص منها الكلى عن طريق البول."
+      },
+      "low": {
+        "en": "A low urea can be related to eating little protein, low nutrition, or some liver conditions. Your doctor can tell you what it means for you.",
+        "ar": "انخفاض اليوريا قد يرتبط بقلة تناول البروتين، أو سوء التغذية، أو ببعض حالات الكبد. طبيبك يستطيع أن يوضح لك ما تعنيه هذه النتيجة."
+      },
+      "high": {
+        "en": "A high urea can be related to dehydration, a high-protein diet, some medicines, or your kidneys filtering less than expected. Levels also tend to rise with age. Your doctor can tell you what it means for you.",
+        "ar": "ارتفاع اليوريا قد يرتبط بالجفاف، أو بنظام غذائي غني بالبروتين، أو ببعض الأدوية، أو بأن الكلى تصفّي الدم بأقل من المتوقع. كما تميل المستويات إلى الارتفاع مع التقدم في العمر. طبيبك يستطيع أن يوضح لك ما تعنيه هذه النتيجة."
+      },
+      "sourcePages": [
+        "lab-tests/bun-blood-urea-nitrogen"
+      ],
+      "review": "REVIEWED"
+    },
+    "BUN": {
+      "about": {
+        "en": "BUN measures the nitrogen part of urea, a waste product made when your body breaks down protein. Your kidneys remove it in urine.",
+        "ar": "يقيس BUN جزء النيتروجين في اليوريا، وهي فضلات تتكوّن عندما يكسّر الجسم البروتين، وتتخلص منها الكلى عن طريق البول."
+      },
+      "low": {
+        "en": "A low BUN can be related to eating little protein, low nutrition, or some liver conditions. Your doctor can tell you what it means for you.",
+        "ar": "انخفاض BUN قد يرتبط بقلة تناول البروتين، أو سوء التغذية، أو ببعض حالات الكبد. طبيبك يستطيع أن يوضح لك ما تعنيه هذه النتيجة."
+      },
+      "high": {
+        "en": "A high BUN can be related to dehydration, a high-protein diet, some medicines, or your kidneys filtering less than expected. Levels also tend to rise with age. Your doctor can tell you what it means for you.",
+        "ar": "ارتفاع BUN قد يرتبط بالجفاف، أو بنظام غذائي غني بالبروتين، أو ببعض الأدوية، أو بأن الكلى تصفّي الدم بأقل من المتوقع. كما تميل المستويات إلى الارتفاع مع التقدم في العمر. طبيبك يستطيع أن يوضح لك ما تعنيه هذه النتيجة."
+      },
+      "sourcePages": [
+        "lab-tests/bun-blood-urea-nitrogen"
+      ],
+      "review": "REVIEWED"
+    },
+    "URIC_ACID": {
+      "about": {
+        "en": "Uric acid is a waste product made when your body breaks down purines, which come from your own cells and from some foods and drinks. Your kidneys remove most of it in urine.",
+        "ar": "حمض اليوريك فضلات تتكوّن عندما يكسّر الجسم مواد تسمى البيورينات، وتأتي من خلايا الجسم ومن بعض الأطعمة والمشروبات. وتتخلص الكلى من معظمه عن طريق البول."
+      },
+      "low": {
+        "en": "A low uric acid is uncommon and usually does not cause health problems.",
+        "ar": "انخفاض حمض اليوريك غير شائع، ولا يسبب مشاكل صحية عادةً."
+      },
+      "high": {
+        "en": "A high uric acid can be related to eating a lot of red meat, organ meats, or some seafood, sugary drinks, alcohol, excess weight, some medicines, or the kidneys removing less of it. It is linked to gout and kidney stones, but many people with high levels have no problems. Your doctor can tell you what it means for you.",
+        "ar": "ارتفاع حمض اليوريك قد يرتبط بكثرة تناول اللحوم الحمراء أو الأعضاء الداخلية (مثل الكبدة) أو بعض المأكولات البحرية، أو المشروبات السكرية، أو الكحول، أو الوزن الزائد، أو ببعض الأدوية، أو بأن الكلى تتخلص منه بكمية أقل. ويرتبط بمرض النقرس وحصى الكلى، لكن كثيراً من الأشخاص ذوي المستويات المرتفعة لا يعانون من أي مشاكل. طبيبك يستطيع أن يوضح لك ما تعنيه هذه النتيجة."
+      },
+      "sourcePages": [
+        "lab-tests/uric-acid-test"
+      ],
+      "review": "REVIEWED"
+    },
+    "SODIUM": {
+      "about": {
+        "en": "Sodium is an electrolyte that helps control the amount of fluid in your body and helps your nerves and muscles work.",
+        "ar": "الصوديوم من الأملاح المعدنية (الإلكتروليتات)، ويساعد على تنظيم كمية السوائل في الجسم وعلى عمل الأعصاب والعضلات."
+      },
+      "low": {
+        "en": "A low sodium can be related to vomiting or diarrhea, drinking a lot of fluid, some medicines (including some pain relievers), or conditions that make the body hold extra fluid, such as heart, liver, or kidney conditions. Your doctor can tell you what it means for you.",
+        "ar": "انخفاض الصوديوم قد يرتبط بالقيء أو الإسهال، أو شرب كميات كبيرة من السوائل، أو ببعض الأدوية (ومنها بعض مسكنات الألم)، أو بحالات تجعل الجسم يحتفظ بسوائل زائدة مثل حالات القلب أو الكبد أو الكلى. طبيبك يستطيع أن يوضح لك ما تعنيه هذه النتيجة."
+      },
+      "high": {
+        "en": "A high sodium is most often related to dehydration, for example from not drinking enough, diarrhea, or some medicines. Less often, it can be related to kidney or hormone conditions. Your doctor can tell you what it means for you.",
+        "ar": "ارتفاع الصوديوم يرتبط غالباً بالجفاف، مثلاً بسبب قلة شرب الماء أو الإسهال أو بعض الأدوية، وبشكل أقل بحالات في الكلى أو الهرمونات. طبيبك يستطيع أن يوضح لك ما تعنيه هذه النتيجة."
+      },
+      "sourcePages": [
+        "lab-tests/sodium-blood-test"
+      ],
+      "review": "REVIEWED"
+    },
+    "POTASSIUM": {
+      "about": {
+        "en": "Potassium is an electrolyte that your heart, muscles, and nerves need to work properly.",
+        "ar": "البوتاسيوم من الأملاح المعدنية (الإلكتروليتات)، ويحتاجه القلب والعضلات والأعصاب لتعمل بشكل سليم."
+      },
+      "low": {
+        "en": "A low potassium can be related to vomiting, diarrhea, heavy sweating, some medicines such as water pills, using a lot of laxatives, or some hormone conditions. Your doctor can tell you what it means for you.",
+        "ar": "انخفاض البوتاسيوم قد يرتبط بالقيء أو الإسهال أو التعرّق الشديد، أو ببعض الأدوية مثل مدرّات البول، أو بكثرة استخدام الملينات، أو ببعض حالات الهرمونات. طبيبك يستطيع أن يوضح لك ما تعنيه هذه النتيجة."
+      },
+      "high": {
+        "en": "A high potassium can be related to some medicines or supplements, kidney conditions, or injury. Sometimes the result is falsely raised by how the blood sample was taken or handled. Because a high potassium can affect the heart, contact your doctor soon about this result.",
+        "ar": "ارتفاع البوتاسيوم قد يرتبط ببعض الأدوية أو المكملات، أو بحالات في الكلى، أو بإصابة. وأحياناً تكون النتيجة مرتفعة بشكل غير حقيقي بسبب طريقة سحب العينة أو التعامل معها. وبما أن ارتفاع البوتاسيوم قد يؤثر على القلب، تواصل مع طبيبك قريباً بخصوص هذه النتيجة."
+      },
+      "sourcePages": [
+        "lab-tests/potassium-blood-test"
+      ],
+      "review": "REVIEWED"
+    },
+    "CHLORIDE": {
+      "about": {
+        "en": "Chloride is an electrolyte that comes mainly from salt. It helps control body fluids, blood pressure, and the body's acid-base balance.",
+        "ar": "الكلوريد من الأملاح المعدنية (الإلكتروليتات)، ويأتي غالباً من ملح الطعام. يساعد على تنظيم سوائل الجسم وضغط الدم وتوازن الحمض والقاعدة في الجسم."
+      },
+      "low": {
+        "en": "A low chloride can be related to vomiting, drinking a lot of fluid, some medicines such as antacids, or some heart, lung, or hormone conditions. Your doctor can tell you what it means for you.",
+        "ar": "انخفاض الكلوريد قد يرتبط بالقيء، أو شرب كميات كبيرة من السوائل، أو ببعض الأدوية مثل مضادات الحموضة، أو ببعض حالات القلب أو الرئة أو الهرمونات. طبيبك يستطيع أن يوضح لك ما تعنيه هذه النتيجة."
+      },
+      "high": {
+        "en": "A high chloride can be related to dehydration, diarrhea, kidney conditions, or changes in the body's acid-base balance. Your doctor can tell you what it means for you.",
+        "ar": "ارتفاع الكلوريد قد يرتبط بالجفاف، أو الإسهال، أو بحالات في الكلى، أو بتغيّر في توازن الحمض والقاعدة في الجسم. طبيبك يستطيع أن يوضح لك ما تعنيه هذه النتيجة."
+      },
+      "sourcePages": [
+        "lab-tests/chloride-blood-test"
+      ],
+      "review": "REVIEWED"
+    },
+    "BICARBONATE": {
+      "about": {
+        "en": "Bicarbonate helps keep the right balance of acids and bases in your body. Some reports call it CO2.",
+        "ar": "البيكربونات تساعد على الحفاظ على التوازن الصحيح بين الأحماض والقواعد في الجسم، وتُسمّى في بعض التقارير CO2."
+      },
+      "low": {
+        "en": "A low bicarbonate can be related to long-lasting diarrhea, fast breathing, kidney or liver conditions, or poorly controlled diabetes. Your doctor can tell you what it means for you.",
+        "ar": "انخفاض البيكربونات قد يرتبط بالإسهال المستمر، أو التنفس السريع، أو بحالات في الكلى أو الكبد، أو بسكري غير منضبط. طبيبك يستطيع أن يوضح لك ما تعنيه هذه النتيجة."
+      },
+      "high": {
+        "en": "A high bicarbonate can be related to vomiting, dehydration, some medicines, or some lung or hormone conditions. Your doctor can tell you what it means for you.",
+        "ar": "ارتفاع البيكربونات قد يرتبط بالقيء، أو الجفاف، أو ببعض الأدوية، أو ببعض حالات الرئة أو الهرمونات. طبيبك يستطيع أن يوضح لك ما تعنيه هذه النتيجة."
+      },
+      "sourcePages": [
+        "lab-tests/carbon-dioxide-co2-in-blood"
+      ],
+      "review": "REVIEWED"
+    },
+    "CALCIUM": {
+      "about": {
+        "en": "Calcium is a mineral stored mostly in your bones and teeth. The small amount in your blood helps your nerves, muscles, and heart work. Part of it is carried by albumin, so a low albumin can lower the calcium result.",
+        "ar": "الكالسيوم معدن يُخزَّن غالباً في العظام والأسنان، والكمية القليلة الموجودة في الدم تساعد على عمل الأعصاب والعضلات والقلب. يُنقل جزء منه مع الألبومين، لذلك قد يؤدي انخفاض الألبومين إلى انخفاض نتيجة الكالسيوم."
+      },
+      "low": {
+        "en": "A low calcium can be related to a low albumin, low vitamin D or magnesium, not getting enough calcium from food, or some kidney or hormone conditions. Your doctor can tell you what it means for you.",
+        "ar": "انخفاض الكالسيوم قد يرتبط بانخفاض الألبومين، أو نقص فيتامين D أو المغنيسيوم، أو قلة الكالسيوم في الغذاء، أو ببعض حالات الكلى أو الهرمونات. طبيبك يستطيع أن يوضح لك ما تعنيه هذه النتيجة."
+      },
+      "high": {
+        "en": "A high calcium can be related to taking too much vitamin D, overactive parathyroid glands, or some bone or other conditions. Your doctor can tell you what it means for you.",
+        "ar": "ارتفاع الكالسيوم قد يرتبط بالإفراط في تناول فيتامين D، أو بفرط نشاط الغدد جارات الدرقية، أو ببعض حالات العظام أو حالات أخرى. طبيبك يستطيع أن يوضح لك ما تعنيه هذه النتيجة."
+      },
+      "sourcePages": [
+        "lab-tests/calcium-blood-test"
+      ],
+      "review": "REVIEWED"
+    },
+    "PHOSPHORUS": {
+      "about": {
+        "en": "Phosphorus is a mineral that works with calcium to build strong bones and teeth. It also helps your body make energy and helps your nerves and muscles work. Children normally have higher levels.",
+        "ar": "الفوسفور معدن يعمل مع الكالسيوم لبناء عظام وأسنان قوية، ويساعد الجسم على إنتاج الطاقة وعلى عمل الأعصاب والعضلات. ويكون مستواه أعلى عند الأطفال بشكل طبيعي."
+      },
+      "low": {
+        "en": "A mildly low phosphorus is often not a health problem. It can be related to low vitamin D, low nutrition, alcohol, some antacids or water pills, or hormone conditions. Your doctor can tell you what it means for you.",
+        "ar": "الانخفاض البسيط في الفوسفور لا يمثل مشكلة صحية في الغالب، وقد يرتبط بنقص فيتامين D، أو سوء التغذية، أو الكحول، أو ببعض مضادات الحموضة أو مدرّات البول، أو بحالات الهرمونات. طبيبك يستطيع أن يوضح لك ما تعنيه هذه النتيجة."
+      },
+      "high": {
+        "en": "A high phosphorus can be related to your kidneys removing less of it, some medicines, laxatives, or enemas, or hormone conditions. Your doctor can tell you what it means for you.",
+        "ar": "ارتفاع الفوسفور قد يرتبط بأن الكلى تتخلص منه بكمية أقل، أو ببعض الأدوية أو الملينات أو الحقن الشرجية، أو بحالات الهرمونات. طبيبك يستطيع أن يوضح لك ما تعنيه هذه النتيجة."
+      },
+      "sourcePages": [
+        "lab-tests/phosphate-in-blood"
+      ],
+      "review": "REVIEWED"
+    },
+    "UREA_CREATININE_RATIO": {
+      "about": {
+        "en": "This ratio compares urea to creatinine. Doctors use it with other results to understand possible reasons for changes in kidney tests.",
+        "ar": "هذه النسبة تقارن اليوريا بالكرياتينين، ويستخدمها الأطباء مع نتائج أخرى لفهم الأسباب المحتملة للتغيرات في فحوصات الكلى."
+      },
+      "low": null,
+      "high": {
+        "en": "A high ratio can be related to dehydration or a high-protein diet. Less often, it can be related to bleeding in the stomach or intestines. Your doctor can tell you what it means for you.",
+        "ar": "ارتفاع هذه النسبة قد يرتبط بالجفاف أو بنظام غذائي غني بالبروتين، وبشكل أقل بنزيف في المعدة أو الأمعاء. طبيبك يستطيع أن يوضح لك ما تعنيه هذه النتيجة."
+      },
+      "sourcePages": [],
+      "review": "REVIEWED"
+    },
+    "BUN_CREATININE_RATIO": {
+      "about": {
+        "en": "This ratio compares BUN to creatinine. Doctors use it with other results to understand possible reasons for changes in kidney tests.",
+        "ar": "هذه النسبة تقارن BUN بالكرياتينين، ويستخدمها الأطباء مع نتائج أخرى لفهم الأسباب المحتملة للتغيرات في فحوصات الكلى."
+      },
+      "low": null,
+      "high": {
+        "en": "A high ratio can be related to dehydration or a high-protein diet. Less often, it can be related to bleeding in the stomach or intestines. Your doctor can tell you what it means for you.",
+        "ar": "ارتفاع هذه النسبة قد يرتبط بالجفاف أو بنظام غذائي غني بالبروتين، وبشكل أقل بنزيف في المعدة أو الأمعاء. طبيبك يستطيع أن يوضح لك ما تعنيه هذه النتيجة."
+      },
+      "sourcePages": [],
+      "review": "REVIEWED"
+    },
+    "TOTAL_CHOLESTEROL": {
+      "about": {
+        "en": "Total cholesterol is the amount of all the cholesterol in your blood, including LDL and HDL. Your body needs some cholesterol, but too much can build up in blood vessels.",
+        "ar": "الكوليسترول الكلي هو مجموع الكوليسترول في الدم، ويشمل LDL و HDL. يحتاج الجسم إلى قدر من الكوليسترول، لكن زيادته قد تؤدي إلى تراكمه في الأوعية الدموية."
+      },
+      "low": null,
+      "high": {
+        "en": "A high total cholesterol can be related to a diet high in saturated fat, excess weight, low physical activity, smoking, or family history. Over time, high cholesterol can raise the risk of heart disease. Your doctor can tell you what it means for you.",
+        "ar": "ارتفاع الكوليسترول الكلي قد يرتبط بنظام غذائي غني بالدهون المشبعة، أو الوزن الزائد، أو قلة النشاط البدني، أو التدخين، أو التاريخ العائلي. ومع الوقت قد يزيد ارتفاع الكوليسترول من خطر الإصابة بأمراض القلب. طبيبك يستطيع أن يوضح لك ما تعنيه هذه النتيجة."
+      },
+      "sourcePages": [
+        "lab-tests/cholesterol-levels"
+      ],
+      "review": "REVIEWED"
+    },
+    "TRIGLYCERIDES": {
+      "about": {
+        "en": "Triglycerides are the most common type of fat in your body. They come from food and from extra calories your body stores for energy. Eating before the test can raise the result.",
+        "ar": "الدهون الثلاثية هي أكثر أنواع الدهون في الجسم، وتأتي من الطعام ومن السعرات الزائدة التي يخزّنها الجسم للطاقة. تناول الطعام قبل الفحص قد يرفع النتيجة."
+      },
+      "low": null,
+      "high": {
+        "en": "High triglycerides can be related to eating more calories than you burn (especially sugar), alcohol, excess weight, smoking, poorly controlled diabetes, some medicines, or thyroid, kidney, or liver conditions. Your doctor can tell you what it means for you.",
+        "ar": "ارتفاع الدهون الثلاثية قد يرتبط بتناول سعرات أكثر مما يحرقه الجسم (خاصة السكريات)، أو الكحول، أو الوزن الزائد، أو التدخين، أو سكري غير منضبط، أو ببعض الأدوية، أو بحالات في الغدة الدرقية أو الكلى أو الكبد. طبيبك يستطيع أن يوضح لك ما تعنيه هذه النتيجة."
+      },
+      "sourcePages": [
+        "triglycerides.html",
+        "lab-tests/cholesterol-levels"
+      ],
+      "review": "REVIEWED"
+    },
+    "HDL_C": {
+      "about": {
+        "en": "HDL is often called \"good\" cholesterol because it helps carry extra cholesterol away from your blood vessels. A higher HDL is generally better.",
+        "ar": "يُسمّى HDL غالباً بالكوليسترول \"الجيد\" لأنه يساعد على نقل الكوليسترول الزائد بعيداً عن الأوعية الدموية، وارتفاعه يُعتبر أفضل بشكل عام."
+      },
+      "low": {
+        "en": "A low HDL can be related to smoking, low physical activity, or excess weight. A low HDL can raise the risk of heart disease over time. Your doctor can tell you what it means for you.",
+        "ar": "انخفاض HDL قد يرتبط بالتدخين أو قلة النشاط البدني أو الوزن الزائد، وقد يزيد مع الوقت من خطر الإصابة بأمراض القلب. طبيبك يستطيع أن يوضح لك ما تعنيه هذه النتيجة."
+      },
+      "high": {
+        "en": "A higher HDL is usually considered good for heart health. Very high levels are not always more protective, so your doctor can tell you what your result means.",
+        "ar": "ارتفاع HDL يُعتبر جيداً لصحة القلب بشكل عام، لكن المستويات المرتفعة جداً ليست دائماً أكثر حماية، لذلك يستطيع طبيبك أن يوضح لك ما تعنيه نتيجتك."
+      },
+      "sourcePages": [
+        "lab-tests/cholesterol-levels"
+      ],
+      "review": "REVIEWED"
+    },
+    "LDL_C": {
+      "about": {
+        "en": "LDL is often called \"bad\" cholesterol because too much of it can build up as plaque in your blood vessels. A lower LDL is generally better. Some labs calculate it from other results instead of measuring it directly.",
+        "ar": "يُسمّى LDL غالباً بالكوليسترول \"الضار\" لأن زيادته قد تتراكم على شكل ترسبات في الأوعية الدموية، وانخفاضه يُعتبر أفضل بشكل عام. بعض المختبرات تحسبه من نتائج أخرى بدلاً من قياسه مباشرة."
+      },
+      "low": null,
+      "high": {
+        "en": "A high LDL can be related to a diet high in saturated fat, excess weight, smoking, low physical activity, stress, or family history. Over time, it can raise the risk of heart attack and stroke. Your doctor can tell you what it means for you.",
+        "ar": "ارتفاع LDL قد يرتبط بنظام غذائي غني بالدهون المشبعة، أو الوزن الزائد، أو التدخين، أو قلة النشاط البدني، أو التوتر، أو التاريخ العائلي. ومع الوقت قد يزيد من خطر النوبات القلبية والسكتات الدماغية. طبيبك يستطيع أن يوضح لك ما تعنيه هذه النتيجة."
+      },
+      "sourcePages": [
+        "lab-tests/cholesterol-levels"
+      ],
+      "review": "REVIEWED"
+    },
+    "VLDL_C": {
+      "about": {
+        "en": "VLDL mainly carries triglycerides in your blood. It is usually estimated from your triglyceride level rather than measured directly.",
+        "ar": "ينقل VLDL الدهون الثلاثية في الدم بشكل رئيسي، وعادةً يُقدَّر من مستوى الدهون الثلاثية بدلاً من قياسه مباشرة."
+      },
+      "low": null,
+      "high": {
+        "en": "A high VLDL usually goes along with high triglycerides and can be related to the same factors, such as diet, alcohol, excess weight, or poorly controlled diabetes. Your doctor can tell you what it means for you.",
+        "ar": "ارتفاع VLDL يصاحب عادةً ارتفاع الدهون الثلاثية، وقد يرتبط بالعوامل نفسها مثل الغذاء أو الكحول أو الوزن الزائد أو السكري غير المنضبط. طبيبك يستطيع أن يوضح لك ما تعنيه هذه النتيجة."
+      },
+      "sourcePages": [
+        "lab-tests/cholesterol-levels"
+      ],
+      "review": "REVIEWED"
+    },
+    "NON_HDL_C": {
+      "about": {
+        "en": "Non-HDL cholesterol is your total cholesterol minus HDL. It includes all the types of cholesterol that can build up in blood vessels.",
+        "ar": "الكوليسترول غير HDL هو الكوليسترول الكلي بعد طرح HDL، ويشمل كل أنواع الكوليسترول التي قد تتراكم في الأوعية الدموية."
+      },
+      "low": null,
+      "high": {
+        "en": "A high non-HDL cholesterol can be related to the same factors as a high LDL, such as diet, excess weight, smoking, and low physical activity. Your doctor can tell you what it means for you.",
+        "ar": "ارتفاع الكوليسترول غير HDL قد يرتبط بالعوامل نفسها التي ترفع LDL، مثل الغذاء والوزن الزائد والتدخين وقلة النشاط البدني. طبيبك يستطيع أن يوضح لك ما تعنيه هذه النتيجة."
+      },
+      "sourcePages": [
+        "lab-tests/cholesterol-levels"
+      ],
+      "review": "REVIEWED"
+    },
+    "CHOL_HDL_RATIO": {
+      "about": {
+        "en": "This ratio divides your total cholesterol by your HDL. A lower ratio is generally better.",
+        "ar": "هذه النسبة هي الكوليسترول الكلي مقسوماً على HDL، وانخفاضها يُعتبر أفضل بشكل عام."
+      },
+      "low": null,
+      "high": {
+        "en": "A high ratio means your total cholesterol is high compared with your HDL. This can be related to the same factors that raise cholesterol or lower HDL. Your doctor can tell you what it means for you.",
+        "ar": "ارتفاع هذه النسبة يعني أن الكوليسترول الكلي مرتفع مقارنة بـ HDL، وقد يرتبط بالعوامل نفسها التي ترفع الكوليسترول أو تخفض HDL. طبيبك يستطيع أن يوضح لك ما تعنيه هذه النتيجة."
+      },
+      "sourcePages": [],
+      "review": "REVIEWED"
+    },
+    "LDL_HDL_RATIO": {
+      "about": {
+        "en": "This ratio divides your LDL by your HDL. A lower ratio is generally better.",
+        "ar": "هذه النسبة هي LDL مقسوماً على HDL، وانخفاضها يُعتبر أفضل بشكل عام."
+      },
+      "low": null,
+      "high": {
+        "en": "A high ratio means your LDL is high compared with your HDL. This can be related to the same factors that raise LDL or lower HDL. Your doctor can tell you what it means for you.",
+        "ar": "ارتفاع هذه النسبة يعني أن LDL مرتفع مقارنة بـ HDL، وقد يرتبط بالعوامل نفسها التي ترفع LDL أو تخفض HDL. طبيبك يستطيع أن يوضح لك ما تعنيه هذه النتيجة."
+      },
+      "sourcePages": [],
+      "review": "REVIEWED"
+    },
+    "GLUCOSE_FASTING": {
+      "about": {
+        "en": "This test measures the sugar (glucose) in your blood after not eating for at least 8 hours. Glucose is your body's main source of energy.",
+        "ar": "يقيس هذا الفحص مستوى السكر (الجلوكوز) في الدم بعد الامتناع عن الأكل لمدة 8 ساعات على الأقل. والجلوكوز هو مصدر الطاقة الرئيسي للجسم."
+      },
+      "low": {
+        "en": "A low blood sugar can be related to not eating for a long time, intense exercise, some medicines (including diabetes medicines), or, less often, other conditions. If you have symptoms such as shaking, sweating, or confusion, seek medical help.",
+        "ar": "انخفاض السكر في الدم قد يرتبط بعدم الأكل لفترة طويلة، أو التمارين الشاقة، أو ببعض الأدوية (ومنها أدوية السكري)، وبشكل أقل بحالات أخرى. إذا شعرت بأعراض مثل الرجفة أو التعرّق أو التشوش، فاطلب المساعدة الطبية."
+      },
+      "high": {
+        "en": "A high fasting blood sugar can be related to prediabetes or diabetes. It can also be related to physical stress from illness or surgery, some medicines, or some hormone conditions. Doctors usually confirm with more tests. Your doctor can tell you what it means for you.",
+        "ar": "ارتفاع سكر الصائم قد يرتبط بمرحلة ما قبل السكري أو بالسكري، وقد يرتبط أيضاً بالإجهاد البدني الناتج عن المرض أو العمليات الجراحية، أو ببعض الأدوية، أو ببعض حالات الهرمونات. وعادةً يتأكد الأطباء من ذلك بفحوصات إضافية. طبيبك يستطيع أن يوضح لك ما تعنيه هذه النتيجة."
+      },
+      "sourcePages": [
+        "lab-tests/blood-glucose-test"
+      ],
+      "review": "REVIEWED"
+    },
+    "GLUCOSE_RANDOM": {
+      "about": {
+        "en": "This test measures the sugar in your blood at any time of day, without fasting. The result can change depending on what and when you last ate.",
+        "ar": "يقيس هذا الفحص مستوى السكر في الدم في أي وقت من اليوم دون صيام، وقد تتغير النتيجة حسب نوع آخر وجبة وتوقيتها."
+      },
+      "low": {
+        "en": "A low blood sugar can be related to not eating for a long time, intense exercise, some medicines (including diabetes medicines), or, less often, other conditions. If you have symptoms such as shaking, sweating, or confusion, seek medical help.",
+        "ar": "انخفاض السكر في الدم قد يرتبط بعدم الأكل لفترة طويلة، أو التمارين الشاقة، أو ببعض الأدوية (ومنها أدوية السكري)، وبشكل أقل بحالات أخرى. إذا شعرت بأعراض مثل الرجفة أو التعرّق أو التشوش، فاطلب المساعدة الطبية."
+      },
+      "high": {
+        "en": "A high random blood sugar can be related to a recent meal, physical stress, some medicines, or prediabetes or diabetes. Doctors usually confirm with a fasting test or HbA1c. Your doctor can tell you what it means for you.",
+        "ar": "ارتفاع السكر العشوائي قد يرتبط بوجبة حديثة، أو بإجهاد بدني، أو ببعض الأدوية، أو بمرحلة ما قبل السكري أو السكري. وعادةً يتأكد الأطباء بفحص سكر صائم أو فحص HbA1c. طبيبك يستطيع أن يوضح لك ما تعنيه هذه النتيجة."
+      },
+      "sourcePages": [
+        "lab-tests/blood-glucose-test"
+      ],
+      "review": "REVIEWED"
+    },
+    "GLUCOSE_UNSPECIFIED": {
+      "about": {
+        "en": "This test measures the sugar in your blood. Your report does not say whether it was taken after fasting, so it is harder to interpret on its own.",
+        "ar": "يقيس هذا الفحص مستوى السكر في الدم. لا يوضح تقريرك ما إذا كان الفحص بعد صيام أم لا، لذلك يصعب تفسير النتيجة وحدها."
+      },
+      "low": {
+        "en": "A low blood sugar can be related to not eating for a long time, intense exercise, some medicines (including diabetes medicines), or, less often, other conditions. If you have symptoms such as shaking, sweating, or confusion, seek medical help.",
+        "ar": "انخفاض السكر في الدم قد يرتبط بعدم الأكل لفترة طويلة، أو التمارين الشاقة، أو ببعض الأدوية (ومنها أدوية السكري)، وبشكل أقل بحالات أخرى. إذا شعرت بأعراض مثل الرجفة أو التعرّق أو التشوش، فاطلب المساعدة الطبية."
+      },
+      "high": {
+        "en": "A high random blood sugar can be related to a recent meal, physical stress, some medicines, or prediabetes or diabetes. Doctors usually confirm with a fasting test or HbA1c. Your doctor can tell you what it means for you.",
+        "ar": "ارتفاع السكر العشوائي قد يرتبط بوجبة حديثة، أو بإجهاد بدني، أو ببعض الأدوية، أو بمرحلة ما قبل السكري أو السكري. وعادةً يتأكد الأطباء بفحص سكر صائم أو فحص HbA1c. طبيبك يستطيع أن يوضح لك ما تعنيه هذه النتيجة."
+      },
+      "sourcePages": [
+        "lab-tests/blood-glucose-test"
+      ],
+      "review": "REVIEWED"
+    },
+    "GLUCOSE_POSTPRANDIAL_2H": {
+      "about": {
+        "en": "This test measures the sugar in your blood about 2 hours after a meal or a sugary drink. It shows how well your body handles sugar after eating.",
+        "ar": "يقيس هذا الفحص مستوى السكر في الدم بعد نحو ساعتين من وجبة أو مشروب سكري، ويوضح مدى قدرة الجسم على التعامل مع السكر بعد الأكل."
+      },
+      "low": {
+        "en": "A low blood sugar a few hours after eating can happen in some people. It can also be related to some medicines (including diabetes medicines) or intense exercise. If you have symptoms such as shaking, sweating, or confusion, seek medical help.",
+        "ar": "قد ينخفض السكر في الدم لدى بعض الأشخاص بعد ساعات قليلة من الأكل، وقد يرتبط ذلك أيضاً ببعض الأدوية (ومنها أدوية السكري) أو بالتمارين الشاقة. إذا شعرت بأعراض مثل الرجفة أو التعرّق أو التشوش، فاطلب المساعدة الطبية."
+      },
+      "high": {
+        "en": "A high 2-hour blood sugar can be related to prediabetes or diabetes, as well as physical stress or some medicines. Doctors usually confirm with more tests. Your doctor can tell you what it means for you.",
+        "ar": "ارتفاع السكر بعد ساعتين من الأكل قد يرتبط بمرحلة ما قبل السكري أو بالسكري، وكذلك بالإجهاد البدني أو ببعض الأدوية. وعادةً يتأكد الأطباء بفحوصات إضافية. طبيبك يستطيع أن يوضح لك ما تعنيه هذه النتيجة."
+      },
+      "sourcePages": [
+        "lab-tests/blood-glucose-test"
+      ],
+      "review": "REVIEWED"
+    },
+    "HBA1C": {
+      "about": {
+        "en": "HbA1c shows your average blood sugar over the past 2 to 3 months by measuring how much sugar is attached to hemoglobin in your red blood cells. You do not need to fast for this test.",
+        "ar": "يوضح HbA1c متوسط السكر في الدم خلال الشهرين إلى الثلاثة أشهر الماضية، من خلال قياس كمية السكر المرتبطة بالهيموجلوبين في خلايا الدم الحمراء. ولا يحتاج هذا الفحص إلى صيام."
+      },
+      "low": null,
+      "high": {
+        "en": "A high HbA1c means your average blood sugar has been higher than expected over recent months. It is used to check for prediabetes and diabetes, and doctors usually confirm with another test. Anemia, inherited hemoglobin conditions (such as sickle cell or thalassemia trait), kidney or liver conditions, and pregnancy can affect the result. Your doctor can tell you what it means for you.",
+        "ar": "ارتفاع HbA1c يعني أن متوسط السكر في الدم كان أعلى من المتوقع خلال الأشهر الماضية. ويُستخدم للكشف عن مرحلة ما قبل السكري والسكري، وعادةً يتأكد الأطباء بفحص آخر. وقد تؤثر على النتيجة الأنيميا، وحالات الهيموجلوبين الوراثية (مثل حمل صفة الخلايا المنجلية أو الثلاسيميا)، وحالات الكلى أو الكبد، والحمل. طبيبك يستطيع أن يوضح لك ما تعنيه هذه النتيجة."
+      },
+      "sourcePages": [
+        "lab-tests/hemoglobin-a1c-hba1c-test"
+      ],
+      "review": "REVIEWED"
+    }
+  }
+}

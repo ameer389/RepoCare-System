@@ -2,7 +2,7 @@
 
 **Status:** Verified against published sources on 2026-10-16 (all 31 open questions resolved; see the ✅ notes). The medical student was not available. A clinician review is still welcome before release, but is no longer blocking.
 **Regional focus:** Saudi Arabia and the Gulf (thalassemia and sickle cell trait, benign neutropenia, fatty liver, familial hypercholesterolemia, Ramadan fasting).
-**Panels:** CBC (23), LFT (12), KFT (13), Lipid Profile (8), Blood Glucose (5) = 61 biomarkers, in the same order the app shows them.
+**Panels:** CBC (23), LFT (12), KFT (13), Lipid Profile (8), Blood Glucose (5) = 61 biomarkers, grouped by panel (the app shows them in catalog order).
 **Source:** MedlinePlus Medical Tests (public domain). Paraphrased, not copied. Attribution is shown once in the app:
 "Source: MedlinePlus, National Library of Medicine."
 
@@ -42,6 +42,7 @@ Entries marked **✅ Verified** record what was checked, what changed, and the s
 | fallbackNormal (report had no range; standard range used) | It is within that range. | وهي ضمن هذا النطاق. |
 | fallbackOutside (report had no range; standard range used) | It is outside that range. Its meaning depends on your other results and your health history. | وهي خارج هذا النطاق، ويعتمد معناها على بقية نتائجك وتاريخك الصحي. |
 | Follow-up (once per report) | Some results are outside their reference ranges. A single result outside the range does not always mean a health problem. Consider discussing these results with your doctor. | بعض النتائج خارج النطاق المرجعي. النتيجة الواحدة خارج النطاق لا تعني دائماً وجود مشكلة صحية. يُنصح بمناقشة هذه النتائج مع طبيبك. |
+| Source attribution (`sourceAttribution`, once per insight) | Source: MedlinePlus, National Library of Medicine. | المصدر: MedlinePlus، المكتبة الوطنية الطبية الأمريكية. |
 
 ---
 
