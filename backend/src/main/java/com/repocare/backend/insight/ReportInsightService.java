@@ -65,7 +65,11 @@ public class ReportInsightService {
     ) {
         MedicalReportDocument report = medicalReportReadRepository.findByUidAndReportId(principal.uid(), reportId)
                 .orElseThrow(() -> new ResourceNotFoundException("Medical report not found."));
-        if (!COMPLETED.equals(report.status())) {
+        List<BiomarkerDocument> measuredBiomarkers = report.biomarkers().stream()
+                .filter(biomarker -> biomarker.value() != null)
+                .sorted(BiomarkerDisplayOrder.COMPARATOR)
+                .toList();
+        if (!COMPLETED.equals(report.status()) || measuredBiomarkers.isEmpty()) {
             throw new ResourceNotFoundException("Report insight is not available for this report.");
         }
 
@@ -76,10 +80,6 @@ public class ReportInsightService {
         int measured = 0;
         int normal = 0;
         int noComparison = 0;
-        List<BiomarkerDocument> measuredBiomarkers = report.biomarkers().stream()
-                .filter(biomarker -> biomarker.value() != null)
-                .sorted(BiomarkerDisplayOrder.COMPARATOR)
-                .toList();
         for (BiomarkerDocument biomarker : measuredBiomarkers) {
             measured++;
             String flag = publicFlag(biomarker.flag());

@@ -77,6 +77,17 @@ class ReportInsightServiceTests {
     }
 
     @Test
+    void completedReportWithoutMeasuredValuesIsNotAvailable() {
+        stubReport(
+                biomarker("HGB", DetectedReportType.CBC, 1, null, null, ReferenceSource.NONE),
+                biomarker("RBC", DetectedReportType.CBC, 2, null, null, ReferenceSource.NONE));
+
+        assertThatThrownBy(() -> service.getInsight(PRINCIPAL, "rep-1", InsightLanguage.ENGLISH))
+                .isInstanceOf(ResourceNotFoundException.class)
+                .hasMessage("Report insight is not available for this report.");
+    }
+
+    @Test
     void getInsightBuildsFromOwnedCompletedReportWithoutWriting() {
         stubReport(
                 biomarker("HGB", "LOW", ReferenceSource.REPORT),

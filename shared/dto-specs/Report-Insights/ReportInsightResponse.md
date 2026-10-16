@@ -42,7 +42,7 @@ GET /api/v1/reports/{reportId}/insight
 | generatedAt | Instant | No | Computation time (compute on read). |
 | updatedAt | Instant | No | Equals `generatedAt`. Kept for compatibility. |
 
-`riskLevel` is not part of this DTO. Attention priority belongs to Health Alerts. The current backend still returns the legacy `riskLevel` until the V1 implementation ships (Phase 3); Flutter (Abdulmalik) removes the risk badge in the same release.
+`riskLevel` is not part of this DTO; it was removed from the backend response on 2026-10-17 (Report Insights V1). Flutter (Abdulmalik) removes the risk badge and the field. Attention priority belongs to Health Alerts.
 
 ---
 

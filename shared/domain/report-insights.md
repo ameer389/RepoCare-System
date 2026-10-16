@@ -96,7 +96,7 @@ An insight is built only for a Medical Report that:
 
 From that report it uses, per biomarker: `code`, `displayName`, `panelType`, `order`, `value` (present or not), `flag`, and the internal `referenceSource`.
 
-Medical Reports marks a report `COMPLETED` only when it has at least one usable value, so a completed report always has at least one measured biomarker.
+Medical Reports marks a report `COMPLETED` only when it has at least one usable value, so a completed report normally has at least one measured biomarker. A `COMPLETED` report with no measured values returns the same 404 as a report that is not `COMPLETED` (see Not available).
 
 Raw extracted text, Firebase Storage paths, and the original file are never used or exposed.
 
@@ -239,7 +239,7 @@ When the report had no range and Medical Reports flagged the value against a sta
 
 ## Null flag
 
-A `null` flag always uses `noFlag`, whatever the reference source. It covers both a result with no reference range and a bounded value that overlaps the range (for example `>60` against `60-120`), where Medical Reports cannot decide `LOW`, `NORMAL`, or `HIGH`.
+A `null` flag always uses `noFlag`, whatever the reference source. A stored flag other than `LOW`, `NORMAL`, or `HIGH` is treated as `null` (returned as `flag: null` and counted as N). It covers both a result with no reference range and a bounded value that overlaps the range (for example `>60` against `60-120`), where Medical Reports cannot decide `LOW`, `NORMAL`, or `HIGH`.
 
 ---
 
@@ -307,7 +307,7 @@ Examples:
 
 The language is chosen from the `Accept-Language` request header:
 
-- The header is parsed as a weighted language list, and the entry with the highest priority is used.
+- The header is parsed as a weighted language list, and the entry with the highest priority is used. Entries with `q=0` are ignored.
 - If its primary language is `ar` (for example `ar`, `ar-SA`), the insight is in Arabic.
 - Anything else, `*`, a missing header, or an invalid header gives English.
 
@@ -341,6 +341,7 @@ return it
 |------|--------|
 | Unknown report or another user's report | 404 "Medical report not found." |
 | Report status is not `COMPLETED` (`PROCESSING`, `UNSUPPORTED`, `FAILED`) | 404 "Report insight is not available for this report." |
+| `COMPLETED` report with no measured values | 404 "Report insight is not available for this report." |
 
 ---
 
@@ -352,8 +353,8 @@ The `reportInsights` collection is legacy. V1 does not write or read it. Deletin
 
 # Relationship With AI Chat
 
-- AI Chat retrieves a report insight through the same backend service, so it sees the same computed texts as Flutter, without `riskLevel`.
-- AI Chat may use `about` and `meaning` texts as reviewed grounding for "what does my result mean" questions. It does not generate or rewrite insights.
+- AI Chat retrieves a report insight through the same backend service, in English, without `riskLevel`. Its context carries the `summary`, the `abnormalFindings`, and `recommendedFollowUp`; `biomarkerExplanations` are not mapped into AI context in V1.
+- After AI plan Stage B, chat may use `about` and `meaning` texts as reviewed grounding for "what does my result mean" questions. AI does not generate or rewrite insights.
 
 ---
 

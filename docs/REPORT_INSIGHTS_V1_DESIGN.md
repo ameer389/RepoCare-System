@@ -2,8 +2,8 @@
 
 **Date:** 2026-10-15
 **Owner:** Ameer (backend and content). The AI team does not generate insights; it may use the texts as chat context. AI owner (Faisal) informed.
-**Status:** approved by Ameer; content verified against sources (2026-10-16). After the content check, the coding agent applies it to `shared/` and `docs/`, then
-implements it in phases (same approach as Health Summary).
+**Status:** approved by Ameer; content verified against sources (2026-10-16); implemented on 2026-10-17 in four phases
+(contracts, knowledge base, compute-on-read endpoint, final check). Current rules: `shared/domain/report-insights.md`.
 
 ---
 

@@ -311,7 +311,7 @@ DELETE /api/v1/reports/{reportId}
 
 ## Report Insights
 
-V1 contract approved (2026-10-17): deterministic compute on read from the `COMPLETED` report and the backend knowledge base, bilingual via `Accept-Language`, no `riskLevel`, nothing stored. The read endpoint exists; the V1 behavior is being implemented. Rules: `shared/domain/report-insights.md`.
+`V1 IMPLEMENTED` (2026-10-17): deterministic compute on read from the `COMPLETED` report and the backend knowledge base, bilingual via `Accept-Language`, no `riskLevel`, nothing stored. Rules: `shared/domain/report-insights.md`.
 
 ```text
 GET /api/v1/reports/{reportId}/insight

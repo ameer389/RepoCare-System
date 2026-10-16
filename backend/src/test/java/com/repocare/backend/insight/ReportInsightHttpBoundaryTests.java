@@ -159,6 +159,18 @@ class ReportInsightHttpBoundaryTests {
         verifyNoInteractions(firestore);
     }
 
+    @Test
+    void completedReportWithoutMeasuredValuesReturnsTheNotAvailable404() throws Exception {
+        stubReport("COMPLETED", new BiomarkerDocument("HGB", "HGB name", DetectedReportType.CBC, null, null, "unit",
+                null, null, ReferenceRule.NONE, ReferenceSource.NONE, null, null, 1));
+
+        mockMvc.perform(insight("rep-1"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.message").value("Report insight is not available for this report."));
+        verifyNoInteractions(firestore);
+    }
+
     private MockHttpServletRequestBuilder insight(String reportId) {
         return get("/api/v1/reports/{reportId}/insight", reportId).header("Authorization", "Bearer valid-token");
     }

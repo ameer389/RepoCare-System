@@ -2,7 +2,7 @@
 
 ## Implementation status
 
-Report Insights V1 contract approved on 2026-10-17. The read endpoint exists; the V1 compute-on-read behavior described here is being implemented in the backend. Until it ships, the endpoint still returns the legacy shape (see Transitional riskLevel note).
+Report Insights V1 is `IMPLEMENTED` (2026-10-17): the endpoint computes the insight on read as described in this contract.
 
 ## Overview
 
@@ -79,7 +79,7 @@ The response language is chosen from the `Accept-Language` request header:
 | Header | Language |
 |--------|----------|
 | Highest-priority entry has primary language `ar` (e.g. `ar`, `ar-SA`, `ar;q=0.9, en;q=0.8`) | Arabic (`ar`) |
-| Anything else, `*`, missing, or invalid | English (`en`) |
+| Anything else, `*`, missing, or invalid (entries with `q=0` are ignored) | English (`en`) |
 
 The chosen language is returned in `language`. All user-facing texts in one response use that language. `displayName` stays the English catalog name in V1.
 
@@ -267,7 +267,7 @@ shared/dto-specs/Report-Insights/AbnormalFindingResponse.md
 
 ### Not Available Case
 
-If the report exists and belongs to the user but its status is not `COMPLETED` (`PROCESSING`, `UNSUPPORTED`, or `FAILED`), the backend returns:
+If the report exists and belongs to the user but its status is not `COMPLETED` (`PROCESSING`, `UNSUPPORTED`, or `FAILED`), or it is `COMPLETED` but has no measured values, the backend returns:
 
 Status Code:
 
@@ -325,9 +325,9 @@ Response:
 
 ---
 
-# Transitional riskLevel note
+# riskLevel removed
 
-`riskLevel` is not part of the V1 response. Until the V1 implementation ships, the current backend still returns the legacy stored shape, which includes `riskLevel`. The backend removes it in the Report Insights V1 implementation (Phase 3), and Flutter (Abdulmalik) removes the risk badge in the same release. Attention priority belongs to Health Alerts.
+`riskLevel` was removed from the backend response on 2026-10-17 (Report Insights V1). Flutter (Abdulmalik) removes the risk badge and the field. Attention priority belongs to Health Alerts.
 
 ---
 
