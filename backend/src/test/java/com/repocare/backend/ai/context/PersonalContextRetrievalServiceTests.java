@@ -23,6 +23,7 @@ import com.repocare.backend.healthsummary.dto.ConnectedDeviceSummaryResponse;
 import com.repocare.backend.healthsummary.dto.GetHealthSummaryResponse;
 import com.repocare.backend.healthsummary.dto.HealthAlertSummaryResponse;
 import com.repocare.backend.healthsummary.dto.ScoreBasisItemResponse;
+import com.repocare.backend.insight.InsightLanguage;
 import com.repocare.backend.insight.ReportInsightService;
 import com.repocare.backend.insight.dto.AbnormalFindingResponse;
 import com.repocare.backend.insight.dto.ReportInsightResponse;
@@ -268,23 +269,26 @@ class PersonalContextRetrievalServiceTests {
 
     @Test
     void retrieveReportInsightPreservesOwnershipThroughExistingServiceAndMapsProcessedFields() {
-        when(reportInsightService.getInsight(PRINCIPAL, "rep-1")).thenReturn(new ReportInsightResponse(
-                "insight-1",
+        when(reportInsightService.getInsight(PRINCIPAL, "rep-1", InsightLanguage.ENGLISH)).thenReturn(new ReportInsightResponse(
+                "insight_rep-1",
                 "rep-1",
+                "en",
                 "One biomarker is above reference range.",
+                List.of(),
                 List.of(new AbnormalFindingResponse("GLUCOSE", "Glucose", "HIGH", "Glucose is elevated.")),
                 "Review with your clinician.",
-                "MEDIUM",
+                "Source: MedlinePlus, National Library of Medicine.",
+                "RC_INSIGHTS_V1",
                 Instant.parse("2026-07-04T12:00:00Z"),
-                Instant.parse("2026-07-04T12:05:00Z")));
+                Instant.parse("2026-07-04T12:00:00Z")));
 
         RetrievedPersonalContext context = service.retrieveReportInsight(PRINCIPAL, "rep-1");
 
         ReportInsightContext payload = (ReportInsightContext) context.payload();
         assertThat(payload.reportId()).isEqualTo("rep-1");
         assertThat(payload.abnormalFindings()).extracting("biomarkerCode").containsExactly("GLUCOSE");
-        assertThat(recordFields(payload.getClass())).doesNotContain("generatedAt", "updatedAt", "providerResponse");
-        verify(reportInsightService).getInsight(PRINCIPAL, "rep-1");
+        assertThat(recordFields(payload.getClass())).doesNotContain("generatedAt", "updatedAt", "providerResponse", "riskLevel");
+        verify(reportInsightService).getInsight(PRINCIPAL, "rep-1", InsightLanguage.ENGLISH);
     }
 
     @Test

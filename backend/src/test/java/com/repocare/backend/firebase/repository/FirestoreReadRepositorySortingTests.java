@@ -307,30 +307,6 @@ class FirestoreReadRepositorySortingTests {
     }
 
     @Test
-    void reportInsightQueriesByUidOnlyThenFiltersReportIdInJava() {
-        Firestore firestore = mock(Firestore.class);
-        CollectionReference collection = mock(CollectionReference.class);
-        Query uidQuery = mock(Query.class);
-        QuerySnapshot querySnapshot = mock(QuerySnapshot.class);
-        FirestoreReportInsightReadRepository repository = new FirestoreReportInsightReadRepository(firestore);
-
-        when(firestore.collection("reportInsights")).thenReturn(collection);
-        when(collection.whereEqualTo("uid", UID)).thenReturn(uidQuery);
-        when(uidQuery.get()).thenReturn(ApiFutures.immediateFuture(querySnapshot));
-        List<QueryDocumentSnapshot> documents = List.of(
-                snapshot("other", insightData("other", "rep-2")),
-                snapshot("wanted", insightData("wanted", "rep-1")));
-        when(querySnapshot.getDocuments()).thenReturn(documents);
-
-        var insight = repository.findByUidAndReportId(UID, "rep-1");
-
-        assertThat(insight).isPresent();
-        assertThat(insight.get().insightId()).isEqualTo("wanted");
-        verify(collection).whereEqualTo("uid", UID);
-        verify(uidQuery, never()).whereEqualTo(eq("reportId"), any());
-    }
-
-    @Test
     void reportInsightCleanupDeletesOwnedInsightsForReportIdOnly() {
         Firestore firestore = mock(Firestore.class);
         CollectionReference collection = mock(CollectionReference.class);
@@ -338,7 +314,7 @@ class FirestoreReadRepositorySortingTests {
         QuerySnapshot querySnapshot = mock(QuerySnapshot.class);
         DocumentReference wantedReference = mock(DocumentReference.class);
         DocumentReference otherReference = mock(DocumentReference.class);
-        FirestoreReportInsightReadRepository repository = new FirestoreReportInsightReadRepository(firestore);
+        FirestoreReportInsightCleanupRepository repository = new FirestoreReportInsightCleanupRepository(firestore);
 
         when(firestore.collection("reportInsights")).thenReturn(collection);
         when(collection.whereEqualTo("uid", UID)).thenReturn(uidQuery);

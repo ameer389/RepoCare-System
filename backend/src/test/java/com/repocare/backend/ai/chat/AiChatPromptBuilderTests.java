@@ -40,7 +40,7 @@ class AiChatPromptBuilderTests {
                 List.of(new MedicalReportBiomarkerContext("ALT", "ALT name", 42.0, "U/L", 1.0, 40.0, "HIGH")));
         var insight = new ReportInsightContext("secret-insight-id", "Processed summary",
                 List.of(new AbnormalFindingContext("ALT", "ALT name", "HIGH", "Review result")),
-                "Discuss with clinician", "MODERATE");
+                "Discuss with clinician");
         var profile = new HealthProfileContext(35, "FEMALE", 170.0, 65.0, List.of("User reported condition"),
                 List.of("Fitness"), List.of("Pollen"), List.of("User reported medication"));
         List<RetrievedPersonalContext> contexts = List.of(context("HEALTH_SUMMARY", summary),

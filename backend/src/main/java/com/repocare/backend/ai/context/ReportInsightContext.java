@@ -6,7 +6,6 @@ public record ReportInsightContext(
         String reportId,
         String summary,
         List<AbnormalFindingContext> abnormalFindings,
-        String recommendedFollowUp,
-        String riskLevel
+        String recommendedFollowUp
 ) {
 }

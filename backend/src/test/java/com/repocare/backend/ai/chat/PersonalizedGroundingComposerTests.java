@@ -88,7 +88,7 @@ class PersonalizedGroundingComposerTests {
                 .isEqualTo(PersonalizedGroundingComposer.SafeTopic.TOTAL_BILIRUBIN);
         assertThat(compose("Explain", null, "HEALTH_SUMMARY", summary).deterministicFacts()).contains("80", "SENTINEL_SUMMARY");
         var insight = new ReportInsightContext("id", "SENTINEL_INSIGHT",
-                List.of(new AbnormalFindingContext("ALT", "ALT", "HIGH", "SENTINEL_FINDING")), null, null);
+                List.of(new AbnormalFindingContext("ALT", "ALT", "HIGH", "SENTINEL_FINDING")), null);
         assertThat(compose("Explain", null, "REPORT_INSIGHT", insight).deterministicFacts())
                 .contains("Stored/processed report insight; not a primary measurement.", "SENTINEL_INSIGHT", "SENTINEL_FINDING");
         for (Object payload : List.of(alert, List.of(alert))) {

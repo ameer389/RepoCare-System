@@ -20,7 +20,6 @@ import com.repocare.backend.report.dto.UploadMedicalReportResponse;
 import com.repocare.backend.security.AuthenticatedFirebasePrincipal;
 import java.io.IOException;
 import java.time.Clock;
-import java.util.Comparator;
 import java.util.List;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -44,14 +43,6 @@ public class MedicalReportService {
             "jpg", "image/jpeg",
             "jpeg", "image/jpeg",
             "png", "image/png");
-
-    /**
-     * Report detail order: panel (DetectedReportType declaration order: CBC, LFT, KFT, LIPID_PROFILE, BLOOD_GLUCOSE;
-     * unknown last), then {@code order} inside the panel, which restarts at 1 in every panel. Ties keep stored order.
-     */
-    private static final Comparator<BiomarkerDocument> BIOMARKER_DISPLAY_ORDER = Comparator
-            .comparing(BiomarkerDocument::panelType, Comparator.nullsLast(Comparator.<DetectedReportType>naturalOrder()))
-            .thenComparing(BiomarkerDocument::order, Comparator.nullsLast(Comparator.<Integer>naturalOrder()));
 
     private final MedicalReportReadRepository medicalReportReadRepository;
     private final MedicalReportWriteRepository medicalReportWriteRepository;
@@ -257,7 +248,7 @@ public class MedicalReportService {
                 report.uploadedAt(),
                 report.processedAt(),
                 report.biomarkers() == null ? List.of() : report.biomarkers().stream()
-                        .sorted(BIOMARKER_DISPLAY_ORDER)
+                        .sorted(BiomarkerDisplayOrder.COMPARATOR)
                         .map(this::toBiomarkerResponse)
                         .toList());
     }

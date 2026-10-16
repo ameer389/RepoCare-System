@@ -484,7 +484,7 @@ class AiChatMessageServiceTests {
             case "HEALTH_SUMMARY" -> new HealthSummaryContext(35, "SENTINEL_STATUS", "SENTINEL_SUMMARY", "SENTINEL_REPORT",
                     null, List.of(), List.of(), List.of(), null, null);
             case "REPORT_INSIGHT" -> new ReportInsightContext("SENTINEL_REPORT", "SENTINEL_INSIGHT", List.of(),
-                    "SENTINEL_FOLLOWUP", "SENTINEL_RISK");
+                    "SENTINEL_FOLLOWUP");
             case "HEALTH_ALERT" -> List.of(new HealthAlertContext("SENTINEL_ID", "SENTINEL_ALERT", "SENTINEL_MESSAGE",
                     "SENTINEL_SEVERITY", "SENTINEL_SOURCE", "SENTINEL_SOURCE_ID", "SENTINEL_STATUS", Instant.EPOCH));
             case "DEVICE" -> new DevicesContext(List.of(new DeviceContext("SENTINEL_ID", "SENTINEL_DEVICE",

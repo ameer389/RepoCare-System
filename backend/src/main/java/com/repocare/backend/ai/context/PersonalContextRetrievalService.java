@@ -7,6 +7,7 @@ import com.repocare.backend.device.DeviceService;
 import com.repocare.backend.device.dto.DeviceResponse;
 import com.repocare.backend.healthsummary.HealthSummaryService;
 import com.repocare.backend.healthsummary.dto.GetHealthSummaryResponse;
+import com.repocare.backend.insight.InsightLanguage;
 import com.repocare.backend.insight.ReportInsightService;
 import com.repocare.backend.insight.dto.ReportInsightResponse;
 import com.repocare.backend.profile.ProfileService;
@@ -156,7 +157,7 @@ public class PersonalContextRetrievalService {
             AuthenticatedFirebasePrincipal principal,
             String reportId
     ) {
-        ReportInsightResponse insight = reportInsightService.getInsight(principal, reportId);
+        ReportInsightResponse insight = reportInsightService.getInsight(principal, reportId, InsightLanguage.ENGLISH);
         return RetrievedPersonalContext.available(
                 PersonalContextTypes.REPORT_INSIGHT,
                 insight.reportId(),
@@ -171,8 +172,7 @@ public class PersonalContextRetrievalService {
                                         finding.flag(),
                                         finding.message()))
                                 .toList(),
-                        insight.recommendedFollowUp(),
-                        insight.riskLevel()));
+                        insight.recommendedFollowUp()));
     }
 
     public RetrievedPersonalContext retrieveHealthAlerts(AuthenticatedFirebasePrincipal principal) {

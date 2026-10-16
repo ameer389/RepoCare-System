@@ -202,7 +202,7 @@ For a `COMPLETED` report owned by the caller:
 A test keeps every catalog code covered, so this should not happen. If it does:
 
 - The biomarker is left out of `biomarkerExplanations` only.
-- It is still counted in the summary and still listed in `abnormalFindings`; its `meaning` uses the shared texts as if both directions were `null`.
+- It is still counted in the summary and still listed in `abnormalFindings`; its `meaning` uses the shared texts as if both directions were `null`, following the reference source: report range → `noDirectionText`; `TRUSTED_FALLBACK` → `fallbackNote` + " " + `fallbackOutside` (`NORMAL` → `fallbackNote` + " " + `fallbackNormal`); `null` flag → `noFlag`.
 - The backend logs a WARN with the biomarker code only.
 
 ## Bounded values
