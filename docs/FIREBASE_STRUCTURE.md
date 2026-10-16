@@ -92,7 +92,7 @@ Official collections:
 users
 healthProfiles
 medicalReports
-reportInsights
+reportInsights   (legacy: not written or read by Report Insights V1)
 mealAnalyses
 devices
 gateways
@@ -351,15 +351,11 @@ Rules:
 
 ---
 
-## reportInsights
+## reportInsights (legacy / deprecated)
 
-Stores backend-generated insights related to processed medical reports.
+Report Insights V1 does not write or read this collection. Each insight is computed on read from the `COMPLETED` medical report and the backend knowledge base resource (`backend/src/main/resources/insights/biomarker-insights.json`); nothing is stored. See `shared/domain/report-insights.md`.
 
-This collection contains derived, non-diagnostic explanations and report-level summaries generated from structured biomarkers.
-
-It does not store raw AI provider responses as the main source of truth.
-
-Example fields:
+The development data contains no `reportInsights` documents. The legacy shape was:
 
 ```text
 uid
@@ -372,16 +368,11 @@ generatedAt
 updatedAt
 ```
 
-`riskLevel` is a transitional compatibility field currently consumed by main and the active AI branch. The approved target Report Insight shape removes it, but deletion requires a coordinated implementation and data migration pass.
-
 Rules:
 
-- This collection is generated and updated by backend services only.
-- Flutter must never write directly to this collection.
-- Insights must remain non-diagnostic.
-- Each insight must reference the related medical report.
-- Insights must be based on structured biomarkers, not raw Firestore documents.
-- AI provider details must not be hardcoded into the collection design.
+- Do not add new writers or readers for this collection.
+- Deleting a medical report still removes any legacy `reportInsights` documents for that report.
+- Flutter must never read or write this collection.
 
 ---
 

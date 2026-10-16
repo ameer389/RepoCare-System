@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Represents one abnormal or attention-needed biomarker finding inside a report insight.
+Represents one measured biomarker flagged outside its reference range inside a report insight.
 
 This DTO is returned as part of `ReportInsightResponse`.
 
@@ -23,9 +23,9 @@ ReportInsightResponse
 | Field | Type | Nullable | Description |
 |-------|------|----------|-------------|
 | biomarkerCode | String | No | Standard biomarker code. |
-| displayName | String | No | User-facing biomarker name. |
-| flag | String | No | Biomarker flag. |
-| message | String | No | User-facing explanation of the finding. |
+| displayName | String | No | User-facing biomarker name (English catalog name in V1). |
+| flag | String | No | Medical Report flag: `LOW` or `HIGH`. |
+| message | String | No | The same text as the biomarker's `meaning` in `biomarkerExplanations`, in the response language. |
 
 ---
 
@@ -44,10 +44,10 @@ Possible values:
 
 ```json
 {
-  "biomarkerCode": "GLUCOSE",
-  "displayName": "Glucose",
-  "flag": "HIGH",
-  "message": "Glucose is above the reference range in this report."
+  "biomarkerCode": "HGB",
+  "displayName": "Hemoglobin",
+  "flag": "LOW",
+  "message": "A low hemoglobin can be related to anemia, which has many possible causes, such as low iron or vitamin B12, blood loss, or some long-term conditions. Your doctor can tell you what it means for you."
 }
 ```
 
@@ -55,6 +55,7 @@ Possible values:
 
 # Notes
 
+- Findings appear in report display order (panel order, then `order`).
 - This DTO must not diagnose the user.
 - This DTO must not prescribe treatment.
 - This DTO explains report findings in simple informational language.

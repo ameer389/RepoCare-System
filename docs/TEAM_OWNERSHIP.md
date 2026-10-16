@@ -189,7 +189,7 @@ Backend owns the implementation for:
 - Medical report upload workflow
 - OCR provider orchestration
 - Biomarker extraction workflow
-- Report insight workflow integration
+- Report Insights V1 (deterministic compute on read and knowledge-base content; owner: Ameer)
 - Health Summary generation
 - Health Alert generation
 - Meal Analysis workflow
@@ -268,7 +268,7 @@ This includes:
 The AI Team also owns AI-specific intelligence used by features:
 
 - AI Chat intelligence
-- AI-generated report explanations / report insight intelligence
+- Use of computed Report Insight texts as AI Chat context (Report Insights V1 is backend-owned and deterministic; the AI Team does not generate insights)
 - Meal AI
 
 Trends v1 is not AI-owned. Backend Trends generates deterministic `TrendSummary` output.
@@ -550,7 +550,7 @@ QA should verify that:
 | Authentication | UI + Firebase Auth client | Token verification + user sync | No | No | Yes |
 | Profile | UI + API calls | Validation + persistence | Optional context only | No | Yes |
 | Medical Reports | Upload UI + display | Upload, OCR orchestration, storage, parsing, biomarkers | Report explanation intelligence from approved structured outputs | No | Yes |
-| Report Insights | Display only | Feature workflow + integration | Insight intelligence / explanation generation | No | Yes |
+| Report Insights | Display only | Owner (Ameer): deterministic compute on read + knowledge-base content | Uses computed texts as chat context only; no generation | No | Yes |
 | Health Summary | Display only | Generate + update + return | Optional explanation context | No | Yes |
 | Health Alerts | Read/read-status/dismiss UI | Generate + status updates | Optional explanation context | No | Yes |
 | Meal Analysis | Image submit UI + display | Workflow + storage boundary | Meal AI intelligence | No | Yes |

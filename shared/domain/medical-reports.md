@@ -633,10 +633,10 @@ Upload Request
 -> Final Structured Report Validation
 -> Persist MedicalReport
 -> COMPLETED
--> downstream Report Insight / Health Alerts / Health Summary / AI context
+-> downstream Health Alerts; Health Summary, Report Insights, and AI context read on demand
 ```
 
-Report Insight / AI generation is downstream. If Report Insight generation fails later, the `MedicalReport` must not be changed from `COMPLETED` to `FAILED` solely because of that downstream failure.
+Report Insights and AI context read the completed report on demand (Report Insights is computed on read, with no generation step). A failure in Report Insights or AI must never change the `MedicalReport` from `COMPLETED` to `FAILED`.
 
 AI/RAG must consume processed validated structured data, not raw extracted text by default.
 
@@ -844,7 +844,7 @@ Deleting a report permanently removes:
 - Report metadata
 - Extracted biomarkers
 - Internal raw extraction data
-- Related report insights
+- Any legacy `reportInsights` documents for the report (Report Insights V1 stores none)
 
 Deleted reports cannot be restored.
 
@@ -866,7 +866,7 @@ Medical Reports serves as one of the primary health data sources within RepoCare
 | Native PDF Extractor | Extracts usable embedded text from PDFs before OCR fallback. |
 | OCR Provider | Extracts text/layout from images and PDFs whose native text is unusable. |
 | Health Summary | Reads completed structured biomarkers when the dashboard summary is computed on read; Medical Reports does not call Health Summary. |
-| Report Insights | Uses completed biomarkers to generate non-diagnostic report summaries downstream. |
+| Report Insights | Reads completed biomarkers on each insight read (compute on read) and explains them from its knowledge base; Medical Reports does not call Report Insights. |
 | AI Module | Retrieves processed report context through RAG retrieval. |
 | Flutter App | Uploads reports and displays DTOs returned by backend APIs. |
 | Trends Module | Uses historical biomarkers to show changes over time. |
@@ -919,5 +919,4 @@ Potential future extensions include:
 - Advanced historical comparison
 - Physician-ready report exports
 - Better confidence scoring
-- Report-level insight generation
 - OpenAPI-generated contracts

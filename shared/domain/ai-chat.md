@@ -205,7 +205,7 @@ AI Chat may use processed context from:
 |--------|---------------|
 | `healthSummary` | Overall status, attention items, Heart Health Score (`healthScore`), score basis, latest summary, active alerts, connected devices, latest biomarkers. |
 | `medicalReports` | Structured biomarkers, report type, report date, status, normalized values. |
-| `reportInsights` | Non-diagnostic report summaries and abnormal finding explanations. |
+| Report Insights (computed on read; no `reportInsights` collection) | Non-diagnostic report summaries, per-biomarker `about` / `meaning` texts, and abnormal finding explanations. Used as context only; AI does not generate insights. |
 | `mealAnalyses` | Detected foods, estimated calories, nutrition summary, risk level. |
 | `sensorReadings` | Latest readings, recent summaries, normalized values, quality status. |
 | `healthAlerts` | Active informational alerts and alert source references. |

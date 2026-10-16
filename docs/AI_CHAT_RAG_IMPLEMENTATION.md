@@ -48,7 +48,7 @@ The existing `chatSessions` collection remains the AI conversation persistence c
 
 Faisal owns the AI Chat backend feature, chat sessions and messages, RAG, `RetrievalManager`, context selection, bounded conversation history, context references, and AI Chat trend integration as already agreed.
 
-Osama owns the shared `AiProvider`, provider infrastructure, Report Insights, Meal Analysis, and shared safety/provider behavior already documented.
+Osama owns the shared `AiProvider`, provider infrastructure, Meal Analysis, and shared safety/provider behavior already documented. Report Insights V1 is backend-owned (Ameer) and deterministic; the AI team does not generate insights and may only use the computed texts as chat context.
 
 Backend Core / Amir owns authentication, authorization, persistence boundaries, Firebase structure review, and cross-feature integration boundaries.
 
@@ -100,7 +100,7 @@ Examples:
 
 - `healthSummary`
 - `medicalReports`
-- `reportInsights`
+- Report Insights (computed on read from `medicalReports`; the legacy `reportInsights` collection is not read)
 - `healthAlerts`
 - `mealAnalyses`
 - `sensorReadings`

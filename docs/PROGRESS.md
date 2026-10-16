@@ -1,6 +1,6 @@
 # RepoCare Current Project State
 
-Last updated: 2026-09-29
+Last updated: 2026-10-17
 
 This is a status dashboard, not a contract. `shared/` remains the cross-team source of truth.
 
@@ -22,7 +22,7 @@ This is a status dashboard, not a contract. `shared/` remains the cross-team sou
 | Authentication | `IMPLEMENTED` | Firebase Auth token flow plus backend `/auth/me` and `/complete-registration`. |
 | Profile | `IMPLEMENTED` | `GET` and `PUT /api/v1/profile`; `/profile/summary` is future/not implemented. |
 | Medical Reports | `IMPLEMENTED / LOCKED` | PDF/image upload, PDFBox native extraction first, Google Document AI fallback, accepted panels/lifecycle/comparator semantics. |
-| Report Insights | `READ API IMPLEMENTED`; generation incomplete | Existing read shape is retained; target removal of `riskLevel` needs coordinated code migration. |
+| Report Insights | `V1 DESIGNED / CONTRACTS UPDATED`; implementation in progress | V1 is deterministic and computed on read from the `COMPLETED` report and a reviewed bilingual knowledge base (no AI, nothing stored, no `riskLevel`). Backend-owned (Ameer). Current code still returns the legacy stored shape until Phase 3. |
 | Health Summary | `IMPLEMENTED` (compute on read) | `GET /api/v1/health-summary` calls `HealthSummaryGenerationService.rebuild(uid)`: Heart Health Score V1 with `scoreBasis`, Overall Status with `attentionItems`, the 24-month evidence window, deterministic `latestSummary`, active alerts (`UNREAD`/`READ`), and versioned daily score history, persisted in one write. Failure returns the last persisted snapshot or the empty state. Sensor/Device fields stay empty/null until their sources exist. |
 | Health Alerts | `READ + STATUS + MEDICAL REPORT PRODUCER + BACKEND FCM IMPLEMENTED` | Generic persisted create-if-absent, Medical Report lifecycle integration, and best-effort MEDIUM/HIGH FCM delivery are implemented; LOW remains in-app only. Future source triggers and Flutter notification UI remain. Health Summary reads active alerts on each computation, so no cache synchronization is needed. |
 | Notification Registration | `IMPLEMENTED` | Authenticated PUT/DELETE manages a bounded embedded list in `users/{uid}`; definitive FCM `UNREGISTERED` triggers conditional cleanup. Ambiguous failures retain registrations; no new collection. |
@@ -61,8 +61,7 @@ Medical Reports v1 is closed. Preserve:
 - Preserve nullable Health Summary, Alert, Device, and Sensor fields in Flutter instead of flattening them to empty strings.
 - Update Flutter dashboard fixtures whose status, comparator, quality, or LocalDate examples drift from shared contracts.
 - AI Health Summary context rendering (AI team): `scoreBasis` and `attentionItems` (Health Summary) and `panelType` and `referenceRule` (Medical Reports) are carried in the AI context records but not yet rendered; render them, and ensure AI does not treat `healthScore == null` as `INCOMPLETE` (comparator propagation is done for Medical Reports and Health Summary; missing stays null, never EQ).
-- Coordinate removal of Report Insight `riskLevel` across backend, Flutter, Firestore compatibility, and AI consumers.
-- Enforce Report Insight eligibility for `COMPLETED` reports and restrict `abnormalFindings` to accepted `LOW`/`HIGH` Medical Report flags; the current read service maps stored data without these checks.
+- Report Insights V1 implementation (backend): knowledge base resource and loader, compute-on-read endpoint with `COMPLETED` eligibility and `LOW`/`HIGH` findings, `riskLevel` removal from the response and AI context mapping. Flutter (Abdulmalik) removes the risk badge and shows the new fields in the same release.
 - Integrate the Flutter notification client, permission handling, and navigation before claiming end-to-end device notification UX.
 - Implement Sensor Reading submission/validation/normalization and processed daily points.
 - Read the Health Summary score history in Trends to produce `healthScoreTrend` (same `scoreVersion` only).

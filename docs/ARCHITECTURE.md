@@ -267,7 +267,7 @@ Backend stores structured report data in Firestore
     ↓
 Backend marks MedicalReport COMPLETED
     ↓
-Downstream Report Insight and Health Alerts may run; Health Summary reads the completed report on its next computation (computed on read)
+Downstream Health Alerts may run; Health Summary and Report Insights read the completed report on their next read (computed on read)
     ↓
 Backend makes processed context available for AI Chat
 ```
@@ -291,8 +291,7 @@ The AI layer works through backend-controlled services.
 
 The AI layer may support:
 
-- AI Chat
-- Report insights
+- AI Chat (which may use computed Report Insight texts as context; the AI layer does not generate report insights)
 - Meal analysis explanation
 - RAG-based health context retrieval
 
@@ -406,7 +405,7 @@ Optional Internal Interpretation Category
 Final Structured Report Validation
 Persist MedicalReport
 COMPLETED
-Downstream Report Insight / Health Alerts; Health Summary and AI context read on demand
+Downstream Health Alerts; Health Summary, Report Insights, and AI context read on demand
 ```
 
 Document extraction must be source-agnostic after the common extracted-document boundary. Parsers must not depend directly on PDFBox, Google Vision, Document AI, or another provider SDK.

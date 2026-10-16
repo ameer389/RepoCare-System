@@ -74,7 +74,7 @@ Before implementing a feature:
 | Sensor Readings | `domain/sensor-readings.md` | `api-contracts/sensor-readings.md` | `dto-specs/Sensor-Readings/` |
 | Hardware Ingestion | `domain/sensor-readings.md` | `api-contracts/hardware-ingestion.md` | `dto-specs/Hardware-Ingestion/` |
 | AI Chat | `domain/ai-chat.md` | `api-contracts/ai-chat.md` | `dto-specs/AI-Chat/` |
-| Report Insights | Not required | `api-contracts/report-insights.md` | `dto-specs/Report-Insights/` |
+| Report Insights | `domain/report-insights.md` | `api-contracts/report-insights.md` | `dto-specs/Report-Insights/` |
 | Trends | `domain/trends.md` | `api-contracts/trends.md` | `dto-specs/Trends/` |
 
 ---
@@ -184,7 +184,7 @@ The AI team owns:
 - Retrieval strategy
 - Prompting strategy
 - Non-diagnostic response rules
-- Report insight generation concepts
+- Use of computed Report Insight texts as chat context (Report Insights V1 is backend-owned and deterministic; the AI team does not generate insights)
 - Meal analysis explanation concepts
 - AI safety boundaries
 - Context reference design
@@ -389,7 +389,7 @@ Official Firestore collections are:
 users
 healthProfiles
 medicalReports
-reportInsights
+reportInsights   (legacy: not written or read by Report Insights V1)
 mealAnalyses
 devices
 gateways

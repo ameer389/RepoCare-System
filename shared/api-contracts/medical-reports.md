@@ -141,7 +141,7 @@ Deleted reports are permanently removed and therefore are not returned by the AP
 
 A partial supported panel may still be `COMPLETED`. Individual biomarkers that cannot be extracted safely may remain `null` without failing the entire report.
 
-Report Insight and AI generation are downstream. If Report Insight generation fails later, the `MedicalReport` must not be changed from `COMPLETED` to `FAILED` solely because of that downstream failure.
+Report Insights and AI context read the completed report on demand (Report Insights is computed on read, with no generation step). A failure in Report Insights or AI must never change the `MedicalReport` from `COMPLETED` to `FAILED`.
 
 ## UNSUPPORTED
 
@@ -602,7 +602,7 @@ Deleting a report permanently removes:
 - Report metadata
 - Extracted biomarkers
 - Internal raw extraction data
-- Related report insights
+- Any legacy `reportInsights` documents for the report (Report Insights V1 stores none)
 
 The operation cannot be undone.
 

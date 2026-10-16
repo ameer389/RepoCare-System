@@ -128,7 +128,7 @@ Official collection names:
 users
 healthProfiles
 medicalReports
-reportInsights
+reportInsights   (legacy: not written or read by Report Insights V1)
 mealAnalyses
 devices
 gateways
@@ -404,9 +404,8 @@ Owns:
 
 Owns:
 
-- Report insight retrieval
-- Report insight generation workflow support
-- Report insight persistence
+- Report insight computation on read (deterministic, from the knowledge base resource; no persistence)
+- Knowledge base loading (`resources/insights/biomarker-insights.json`)
 - Non-diagnostic report explanation output
 
 ---
@@ -593,7 +592,7 @@ Examples:
 - Report upload workflow.
 - OCR processing workflow.
 - Biomarker extraction workflow.
-- Report insight generation workflow.
+- Report insight computation (on read).
 - Health summary generation workflow.
 - Health alert generation workflow.
 - Meal analysis workflow.
