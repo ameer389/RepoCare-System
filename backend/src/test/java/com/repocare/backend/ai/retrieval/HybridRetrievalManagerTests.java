@@ -138,9 +138,8 @@ class HybridRetrievalManagerTests {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"What was my ALT value?", "What was my latest report?",
-            "What is my latest report?", "Show my dashboard", "What were my results?", "What are my values?",
-            "What are my latest ALT results?", "My bilirubin is high", "My bilirubin is low",
+    @ValueSource(strings = {"Show my dashboard",
+            "My bilirubin is high", "My bilirubin is low",
             "My bilirubin is elevated"})
     void personalFactsWithoutExactHintUseHealthSummary(String question) {
         RetrievedPersonalContext context = stubPersonal("HEALTH_SUMMARY", null);
@@ -153,11 +152,43 @@ class HybridRetrievalManagerTests {
     }
 
     @ParameterizedTest
+    @ValueSource(strings = {"What was my ALT value?", "What are my latest ALT results?"})
+    void labFactsWithoutExactHintUseTheVerifiedLatestReport(String question) {
+        var context = RetrievedPersonalContext.available("MEDICAL_REPORT", "latest", "Synthetic", "safe payload");
+        when(personal.retrieveLatestMedicalReport(PRINCIPAL)).thenReturn(context);
+        var result = manager.retrieve(request(question, null, null));
+        assertPersonalOnly(result, context);
+        verify(personal).retrieveLatestMedicalReport(PRINCIPAL);
+        verifyNoMoreInteractions(personal);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"What was my latest report?", "What is my latest report?"})
+    void broadLatestReportRequestsResolveTheReportButClarifyTheSubject(String question) {
+        when(personal.retrieveLatestMedicalReport(PRINCIPAL)).thenReturn(
+                RetrievedPersonalContext.available("MEDICAL_REPORT", "latest", "Synthetic", "safe payload"));
+        assertThatThrownBy(() -> manager.retrieve(request(question, null, null)))
+                .isInstanceOf(IntentClarificationRequiredException.class);
+        verify(personal).retrieveLatestMedicalReport(PRINCIPAL);
+        verifyNoMoreInteractions(personal);
+        verifyNoInteractions(formatter, embedding, repository);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"What were my results?", "What are my values?"})
+    void unspecifiedPersonalMeasurementsClarifyInsteadOfUsingUnrelatedSummaryHighlights(String question) {
+        assertThatThrownBy(() -> manager.retrieve(request(question, null, null)))
+                .isInstanceOf(IntentClarificationRequiredException.class);
+        verifyNoInteractions(personal, formatter, embedding, repository);
+    }
+
+    @ParameterizedTest
     @ValueSource(strings = {"My ALT is high. What does that mean?",
             "My ALT is elevated. Should I be concerned?", "What does my high ALT indicate?",
             "My bilirubin is high. What does that mean?"})
     void personalMeasurementExplanationUsesHealthSummaryAndMayo(String question) {
-        RetrievedPersonalContext context = stubPersonal("HEALTH_SUMMARY", null);
+        boolean latest = !question.contains("bilirubin");
+        RetrievedPersonalContext context = latest ? stubLatest() : stubPersonal("HEALTH_SUMMARY", null);
         stubMayo(List.of(KNOWLEDGE));
 
         RetrievalResult result = manager.retrieve(request(question, null, null));
@@ -165,7 +196,8 @@ class HybridRetrievalManagerTests {
         assertThat(result.mode()).isEqualTo(RetrievalMode.HYBRID);
         assertThat(result.personalContexts()).containsExactly(context);
         assertSelectedEvidence(question, result);
-        verify(personal).retrieveHealthSummary(PRINCIPAL);
+        if (latest) verify(personal).retrieveLatestMedicalReport(PRINCIPAL);
+        else verify(personal).retrieveHealthSummary(PRINCIPAL);
         verifyNoMoreInteractions(personal);
         verifyMayo(question, "task: question answering | query: " + question);
     }
@@ -370,7 +402,7 @@ class HybridRetrievalManagerTests {
     @ParameterizedTest
     @ValueSource(booleans = {false, true})
     void emptyMayoResultsAreValidWithoutChangingSelectedMode(boolean hybrid) {
-        RetrievedPersonalContext context = hybrid ? stubPersonal("HEALTH_SUMMARY", null) : null;
+        RetrievedPersonalContext context = hybrid ? stubLatest() : null;
         stubMayo(List.of());
         String question = hybrid ? "My ALT is high. What does that mean?" : "What is ALT?";
 
@@ -380,7 +412,7 @@ class HybridRetrievalManagerTests {
         assertThat(result.mayoKnowledge()).isEmpty();
         if (hybrid) {
             assertThat(result.personalContexts()).containsExactly(context);
-            verify(personal).retrieveHealthSummary(PRINCIPAL);
+            verify(personal).retrieveLatestMedicalReport(PRINCIPAL);
         }
         verifyNoMoreInteractions(personal);
         verifyMayo(question, "task: question answering | query: " + question);
@@ -390,7 +422,7 @@ class HybridRetrievalManagerTests {
     @ValueSource(booleans = {false, true})
     void embeddingFailurePropagatesWithoutRetryOrRepositoryCall(boolean hybrid) {
         if (hybrid) {
-            stubPersonal("HEALTH_SUMMARY", null);
+            stubLatest();
         }
         EmbeddingProviderException failure = new EmbeddingProviderException(
                 EmbeddingProviderException.Reason.NETWORK_ERROR, "Synthetic embedding failure");
@@ -410,7 +442,7 @@ class HybridRetrievalManagerTests {
     @ValueSource(booleans = {false, true})
     void repositoryFailurePropagatesWithoutRetryOrSuccessfulFallback(boolean hybrid) {
         if (hybrid) {
-            stubPersonal("HEALTH_SUMMARY", null);
+            stubLatest();
         }
         when(embedding.embed(anyString())).thenReturn(new EmbeddingResult("gemini-embedding-2", 1536, VECTOR));
         FirestorePersistenceException failure = new FirestorePersistenceException("Synthetic repository failure");
@@ -503,6 +535,12 @@ class HybridRetrievalManagerTests {
     private RetrievedPersonalContext stubPersonal(String type, String id) {
         RetrievedPersonalContext context = RetrievedPersonalContext.available(type, id, "Synthetic context", "safe payload");
         when(personalCall(type, id)).thenReturn(context);
+        return context;
+    }
+
+    private RetrievedPersonalContext stubLatest() {
+        var context = RetrievedPersonalContext.available("MEDICAL_REPORT", "latest", "Synthetic", "safe payload");
+        when(personal.retrieveLatestMedicalReport(PRINCIPAL)).thenReturn(context);
         return context;
     }
 

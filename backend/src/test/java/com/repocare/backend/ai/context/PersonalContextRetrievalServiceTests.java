@@ -16,6 +16,7 @@ import com.repocare.backend.common.exception.ResourceNotFoundException;
 import com.repocare.backend.device.DeviceService;
 import com.repocare.backend.device.dto.DeviceResponse;
 import com.repocare.backend.device.dto.GetDevicesResponse;
+import com.repocare.backend.firebase.repository.MedicalReportReadRepository;
 import com.repocare.backend.healthsummary.HealthSummaryService;
 import com.repocare.backend.healthsummary.dto.AttentionItemResponse;
 import com.repocare.backend.healthsummary.dto.BiomarkerHighlightResponse;
@@ -63,7 +64,8 @@ class PersonalContextRetrievalServiceTests {
             healthAlertService,
             sensorReadingService,
             deviceService,
-            profileService);
+            profileService,
+            mock(MedicalReportReadRepository.class));
 
     @Test
     void retrieveHealthSummaryDelegatesWithAuthenticatedPrincipalAndMapsSafeContext() {

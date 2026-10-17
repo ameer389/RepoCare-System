@@ -61,9 +61,12 @@ class RagBenchmarkRunnerTests {
         assertThat(report.mode()).isEqualTo("OFFLINE");
         assertThat(report.totalQuestions()).isEqualTo(120);
         assertThat(report.routingDenominator()).isEqualTo(120);
-        assertThat(report.routingCorrect()).isEqualTo(81);
+        // Six verified alias/intent defects fixed; ambiguous and legacy gold mismatches remain visible.
+        assertThat(report.routingCorrect()).isEqualTo(115);
         assertThat(report.candidateFixtureCases()).isEqualTo(21);
-        assertThat(report.evidenceEvaluated()).isEqualTo(19);
+        assertThat(report.evidenceEvaluated()).isEqualTo(21);
+        assertThat(report.cases()).filteredOn(RagBenchmarkRunner.CaseResult::evidenceEvaluated)
+                .allMatch(RagBenchmarkRunner.CaseResult::evidenceCorrect);
         assertThat(report.hitAt5().denominator()).isPositive();
         assertThat(report.cases()).allSatisfy(result -> {
             assertThat(result.questionProfile()).containsKeys("medical", "personal", "intent", "topicIds",
@@ -88,9 +91,19 @@ class RagBenchmarkRunnerTests {
         var correct = development.stream().filter(RagBenchmarkRunner.CaseResult::routingCorrect).toList();
 
         assertThat(development).hasSize(90);
-        assertThat(incorrect).hasSize(20).allMatch(this::classificationCandidate);
-        assertThat(correct.stream().filter(this::classificationCandidate)).hasSize(16);
-        assertThat(correct.stream().filter(result -> !classificationCandidate(result))).hasSize(54);
+        assertThat(incorrect).hasSize(2).allMatch(this::classificationCandidate);
+        // Stored facts no longer need semantic classification just because their wording is clinical.
+        for (String id : List.of("PERSONAL-ALT-VALUE", "PERSONAL-FLAG", "PERSONAL-MISSING")) {
+            assertThat(result(report, id).routingCorrect()).isTrue();
+            assertThat(classificationCandidate(result(report, id))).isFalse();
+        }
+        assertThat(correct.stream().filter(this::classificationCandidate)).hasSize(1)
+                .extracting(RagBenchmarkRunner.CaseResult::questionId).containsExactly("REG-CREAT-AMB");
+        assertThat(correct.stream().filter(result -> !classificationCandidate(result))).hasSize(87);
+        for (String id : List.of("DEV-CBC-MCV", "DEV-LFT-AGR", "DEV-LIPID-CHR", "HYBRID-LDL-SA")) {
+            assertThat(result(report, id).routingCorrect()).as(id).isTrue();
+            assertThat(classificationCandidate(result(report, id))).as(id).isFalse();
+        }
     }
 
     private boolean classificationCandidate(RagBenchmarkRunner.CaseResult result) {

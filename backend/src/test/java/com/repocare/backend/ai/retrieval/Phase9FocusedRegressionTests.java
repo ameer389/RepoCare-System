@@ -62,6 +62,8 @@ class Phase9FocusedRegressionTests {
         when(repository.findNearest(any(double[].class), anyInt())).thenReturn(List.of());
         when(personal.retrieveHealthSummary(PRINCIPAL)).thenReturn(RetrievedPersonalContext.available(
                 "HEALTH_SUMMARY", "healthSummary", "Synthetic", "synthetic"));
+        when(personal.retrieveLatestMedicalReport(PRINCIPAL)).thenReturn(RetrievedPersonalContext.available(
+                "MEDICAL_REPORT", "latest", "Synthetic", "synthetic"));
 
         RetrievalResult result = manager.retrieve(new RetrievalRequest(PRINCIPAL, question, null, null));
 
@@ -70,8 +72,8 @@ class Phase9FocusedRegressionTests {
 
     @Test
     void embeddingUsesOnlyBoundedGenericTopicWithoutPersonalValueUnitOrIdentifier() {
-        when(personal.retrieveHealthSummary(PRINCIPAL)).thenReturn(RetrievedPersonalContext.available(
-                "HEALTH_SUMMARY", "healthSummary", "Synthetic", "synthetic"));
+        when(personal.retrieveLatestMedicalReport(PRINCIPAL)).thenReturn(RetrievedPersonalContext.available(
+                "MEDICAL_REPORT", "latest", "Synthetic", "synthetic"));
         when(embedding.embed(anyString())).thenReturn(new EmbeddingResult("gemini-embedding-2", 1536, VECTOR));
         when(repository.findNearest(any(double[].class), anyInt())).thenReturn(List.of());
 

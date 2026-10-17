@@ -11,6 +11,7 @@ import static com.repocare.backend.ai.context.PersonalContextTypes.SENSOR_READIN
 
 import com.repocare.backend.ai.context.PersonalContextRetrievalService;
 import com.repocare.backend.ai.context.RetrievedPersonalContext;
+import com.repocare.backend.ai.chat.ChatBiomarkerLexicon;
 import com.repocare.backend.ai.embedding.EmbeddingProvider;
 import com.repocare.backend.ai.embedding.QueryEmbeddingInputFormatter;
 import com.repocare.backend.ai.knowledge.mayo.persistence.MayoKnowledgeSearchResult;
@@ -52,10 +53,14 @@ public class HybridRetrievalManager implements RetrievalManager {
                     + "|performed|collected|empty stomach)\\b"
                     + "|\\b(?:avoid (?:food|eating)|reference (?:values?|ranges?)|normal (?:values?|ranges?))\\b");
     private static final Pattern MEAL = words("meals?");
+    private static final Pattern MEAL_RESOURCE = Pattern.compile(
+            "\\b(?:my|latest|last|recorded|logged) meals?\\b|\\bmeal analys(?:is|es)\\b");
     private static final Pattern SENSOR = words("sensors?|readings?");
     private static final Pattern DEVICES = words("devices?");
     private static final Pattern ALERTS = words("alerts?");
     private static final Pattern HEALTH_PROFILE = words("profile");
+    private static final Pattern LATEST_REPORT = Pattern.compile(
+            "\\b(?:latest|last|most recent) (?:completed )?(?:medical |lab |blood )?(?:reports?|results?|tests?)\\b");
     private static final Pattern CLEAR_NONMEDICAL = words(
             "weather|java|programming|software|salary|rent|price|cost|budget|office|interview"
                     + "|passport|travel|recipe|cooking|sports?|football|jokes?");
@@ -129,8 +134,11 @@ public class HybridRetrievalManager implements RetrievalManager {
         if (request == null) {
             throw new IllegalArgumentException("Retrieval request is required.");
         }
-        String question = request.question().toLowerCase(Locale.ROOT).replaceAll("\\s+", " ").strip();
+        String question = ChatBiomarkerLexicon.normalize(request.question());
         MedicalQuestionProfile deterministicProfile = MedicalQuestionProfile.analyze(request.question());
+        if (deterministicProfile.identityAmbiguous() || deterministicProfile.canonicalBiomarkers().size() > 4) {
+            throw new IntentClarificationRequiredException();
+        }
         String personalHint = GENERAL.equals(request.contextType()) ? null : request.contextType();
         DeterministicPlan deterministicPlan = deterministicPlan(question, deterministicProfile, personalHint);
         var semantic = intentUnderstanding.understand(request.question(), deterministicProfile,
@@ -139,11 +147,46 @@ public class HybridRetrievalManager implements RetrievalManager {
         MedicalQuestionProfile profile = semantic.profile();
         boolean personal = semantic.accepted() ? semantic.personalRequested() : deterministicPlan.personal();
         boolean mayo = semantic.accepted() ? semantic.mayoRequested() : deterministicPlan.mayo();
+        if (personal && semantic.accepted()
+                && !deterministicProfile.canonicalBiomarkers().containsAll(profile.canonicalBiomarkers())) {
+            // Optional untrusted interpretation cannot expand personal measurement access beyond local identity checks.
+            throw new IntentClarificationRequiredException();
+        }
+        if (personal && ChatBiomarkerLexicon.unsupportedStoredSpecimen(question)) throw new IntentClarificationRequiredException();
+        if (personal && deterministicProfile.purpose() == MedicalQuestionProfile.Purpose.STORED_FACT
+                && deterministicProfile.topicIds().contains("BILIRUBIN")
+                && deterministicProfile.canonicalBiomarkers().isEmpty()) throw new IntentClarificationRequiredException();
+        // A lab subject and purpose take precedence over incidental words such as "after meal".
+        boolean labRequest = !deterministicProfile.canonicalBiomarkers().isEmpty()
+                && (deterministicProfile.purpose() == MedicalQuestionProfile.Purpose.STORED_FACT
+                        || deterministicProfile.purpose() == MedicalQuestionProfile.Purpose.INTERPRETATION
+                        || deterministicProfile.purpose() == MedicalQuestionProfile.Purpose.EXPLANATION)
+                && !MEAL_RESOURCE.matcher(question).find();
+        String inferredSource = deterministicProfile.personalSource() != null
+                ? deterministicProfile.personalSource()
+                : labRequest ? HEALTH_SUMMARY : selectSource(question);
+        boolean latestReport = personal && personalHint == null && HEALTH_SUMMARY.equals(inferredSource)
+                && (LATEST_REPORT.matcher(question).find() || deterministicProfile.latestReportWording()
+                        || (!deterministicProfile.canonicalBiomarkers().isEmpty()
+                                && deterministicProfile.purpose() != MedicalQuestionProfile.Purpose.TEST_REQUIREMENTS));
+        if (personalHint == null && !latestReport && HEALTH_SUMMARY.equals(inferredSource)
+                && deterministicProfile.personalSource() == null && deterministicProfile.canonicalBiomarkers().isEmpty()
+                && deterministicProfile.purpose() == MedicalQuestionProfile.Purpose.STORED_FACT
+                && (personal || deterministicProfile.medical())) {
+            throw new IntentClarificationRequiredException();
+        }
 
         // Resolve owned personal resources first; failures must not trigger embedding or fallback.
         List<RetrievedPersonalContext> personalContexts = personal
-                ? List.of(retrievePersonal(request, personalHint != null ? personalHint : selectSource(question)))
+                ? List.of(latestReport ? personalRetrieval.retrieveLatestMedicalReport(request.principal())
+                        : retrievePersonal(request, personalHint != null ? personalHint : inferredSource))
                 : List.of();
+        boolean broadLatestReport = (LATEST_REPORT.matcher(question).find() || deterministicProfile.latestReportWording())
+                && personalContexts.stream().anyMatch(context -> MEDICAL_REPORT.equals(context.contextType()));
+        if ((latestReport || broadLatestReport) && deterministicProfile.topicIds().isEmpty()) {
+            // Report resolution is authorized, but a broad request cannot justify selecting arbitrary biomarkers.
+            throw new IntentClarificationRequiredException();
+        }
         List<MayoKnowledgeSearchResult> mayoKnowledge = mayo ? retrieveMayo(profile) : List.of();
         RetrievalMode mode = mode(personal, mayo);
         return new RetrievalResult(mode, personalContexts, mayoKnowledge);
@@ -151,7 +194,7 @@ public class HybridRetrievalManager implements RetrievalManager {
 
     private DeterministicPlan deterministicPlan(String question, MedicalQuestionProfile profile,
             String personalHint) {
-        boolean healthTopic = profile.medical() || HEALTH_TOPIC.matcher(question).find()
+        boolean healthTopic = profile.medical() || profile.latestReportWording() || HEALTH_TOPIC.matcher(question).find()
                 || PERSONAL_MEASUREMENT.matcher(question).find();
         boolean personalTopic = healthTopic || PERSONAL_SOURCE.matcher(question).find();
         boolean personalQuestion = profile.personal() || PERSONAL_WORDING.matcher(question).find()
@@ -160,6 +203,9 @@ public class HybridRetrievalManager implements RetrievalManager {
         // independently establishes a clearly unrelated nonmedical subject.
         boolean contextDependency = personalHint != null && !CLEAR_NONMEDICAL.matcher(question).find();
         boolean personal = contextDependency || (personalTopic && personalQuestion);
+        if (CLEAR_NONMEDICAL.matcher(question).find() || question.matches(".*(?:برمجة|جافا|طقس|شنطة|راتبي|ايجار).*")) {
+            return new DeterministicPlan(false, false, RetrievalMode.NONE, false);
+        }
         boolean clinicalHint = MEDICAL_REPORT.equals(personalHint) || REPORT_INSIGHT.equals(personalHint)
                 || HEALTH_SUMMARY.equals(personalHint) || HEALTH_ALERT.equals(personalHint)
                 || SENSOR_READING.equals(personalHint);
@@ -173,12 +219,16 @@ public class HybridRetrievalManager implements RetrievalManager {
                 || profile.intent() == MedicalQuestionProfile.Intent.REFERENCE;
         boolean arabicExplanation = question.contains("وش يعني") || question.contains("ماذا يعني")
                 || question.contains("ما معنى") || question.contains("يدل على");
-        boolean mayo = (healthTopic || clinicalHint)
+        boolean storedFact = personal && profile.purpose() == MedicalQuestionProfile.Purpose.STORED_FACT;
+        boolean mayo = !storedFact && (healthTopic || clinicalHint)
                 && (EXPLANATION.matcher(question).find()
+                        || profile.explanationRequested()
+                        || (profile.intent() == MedicalQuestionProfile.Intent.INTERPRETATION && question.matches("^(?:is|are|هل) .*"))
                         || arabicExplanation
                         || (!personalQuestion && DEFINITION.matcher(question).find())
                         || (!personalQuestion && profile.intent() == MedicalQuestionProfile.Intent.DEFINITION)
                         || testRequirements);
+        if (profile.personalSource() != null && profile.canonicalBiomarkers().isEmpty()) mayo = false;
         return new DeterministicPlan(personal, mayo, mode(personal, mayo), contextDependency);
     }
 

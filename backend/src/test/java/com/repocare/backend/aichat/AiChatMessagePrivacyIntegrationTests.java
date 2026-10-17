@@ -104,6 +104,9 @@ class AiChatMessagePrivacyIntegrationTests {
         when(personal.retrieveHealthSummary(principal)).thenReturn(RetrievedPersonalContext.available(
                 "HEALTH_SUMMARY", "summary", "Summary", new HealthSummaryContext(null, null, null, null, null,
                         List.of(), List.of(), List.of(), null, null)));
+        when(personal.retrieveLatestMedicalReport(principal)).thenReturn(RetrievedPersonalContext.available(
+                "MEDICAL_REPORT", "backend-selected", "Current report",
+                new MedicalReportContext("backend-selected", "Current report", "CBC", "COMPLETED", null, List.of())));
         when(embedding.embed(anyString())).thenReturn(new EmbeddingResult("fake", 1, new double[] {1}));
         when(vectors.findNearest(any(), eq(12))).thenReturn(List.of());
         var resolution = new ConversationQuestionResolver().resolve(current, List.of(
@@ -111,6 +114,12 @@ class AiChatMessagePrivacyIntegrationTests {
         var result = new HybridRetrievalManager(personal, embedding, vectors).retrieve(
                 new RetrievalRequest(principal, resolution.retrievalQuestion(), null, null));
         assertThat(result.mode().name()).isEqualTo(mode);
+        if (mode.equals("PERSONAL_ONLY")) {
+            assertThat(result.personalContexts()).extracting(RetrievedPersonalContext::contextType)
+                    .containsExactly("MEDICAL_REPORT");
+            verify(personal).retrieveLatestMedicalReport(principal);
+            verifyNoMoreInteractions(personal);
+        }
         if (mode.equals("HYBRID") || mode.equals("MAYO_ONLY")) {
             verify(embedding).embed("task: question answering | query: " + query);
         } else {

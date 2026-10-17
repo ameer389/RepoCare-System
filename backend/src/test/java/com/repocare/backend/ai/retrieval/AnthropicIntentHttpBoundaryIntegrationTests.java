@@ -1,6 +1,8 @@
 package com.repocare.backend.ai.retrieval;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -74,7 +76,7 @@ class AnthropicIntentHttpBoundaryIntegrationTests {
                 new QueryEmbeddingInputFormatter(), new MayoEvidenceSelector(), classifier);
 
         RetrievalResult result = manager.retrieve(new RetrievalRequest(PRINCIPAL,
-                "Could you explain mean corpuscular volume on a blood count?", null, null));
+                "Could you unpack erythrocyte volume on a blood count?", null, null));
 
         assertThat(result.mode()).isEqualTo(RetrievalMode.MAYO_ONLY);
         verify(embedding).embed("task: question answering | query: mcv definition");
@@ -125,7 +127,7 @@ class AnthropicIntentHttpBoundaryIntegrationTests {
                 new QueryEmbeddingInputFormatter(), new MayoEvidenceSelector(), classifier);
 
         RetrievalResult result = manager.retrieve(new RetrievalRequest(PRINCIPAL,
-                "Could you explain mean corpuscular volume on a blood count?", null, null));
+                "Could you unpack erythrocyte volume on a blood count?", null, null));
 
         assertThat(result.mode()).isEqualTo(RetrievalMode.MAYO_ONLY);
         verify(embedding).embed("task: question answering | query: mcv definition");
@@ -228,7 +230,7 @@ class AnthropicIntentHttpBoundaryIntegrationTests {
     }
 
     @Test
-    void fencedAuthorizedHybridInterpretationPreservesBackendAuthorization() throws Exception {
+    void fencedInterpretationCannotInventTheIdentityOfAPersonalMeasurement() throws Exception {
         respond("end_turn", "```json\n" + valid("CLINICAL_INTERPRETATION", "[\"GGT\"]", true, true,
                 false, false, false, false) + "\n```");
         PersonalContextRetrievalService personal = mock(PersonalContextRetrievalService.class);
@@ -241,12 +243,11 @@ class AnthropicIntentHttpBoundaryIntegrationTests {
         var manager = new HybridRetrievalManager(personal, embedding, repository,
                 new QueryEmbeddingInputFormatter(), new MayoEvidenceSelector(), classifier);
 
-        RetrievalResult result = manager.retrieve(new RetrievalRequest(PRINCIPAL,
-                "Why is my unfamiliar liver enzyme high?", null, null));
-
-        assertThat(result.mode()).isEqualTo(RetrievalMode.HYBRID);
-        verify(personal).retrieveHealthSummary(PRINCIPAL);
-        verify(embedding).embed("task: question answering | query: ggt clinical interpretation");
+        assertThatThrownBy(() -> manager.retrieve(new RetrievalRequest(PRINCIPAL,
+                "Why is my unfamiliar liver enzyme high?", null, null)))
+                .isInstanceOf(IntentClarificationRequiredException.class);
+        verifyNoInteractions(personal, embedding, repository);
+        server.verify();
     }
 
     @Test
@@ -402,7 +403,7 @@ class AnthropicIntentHttpBoundaryIntegrationTests {
 
     @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
-            "Could you explain mean corpuscular volume on a blood count?|MCV|mcv definition",
+            "Could you unpack erythrocyte volume on a blood count?|MCV|mcv definition",
             "Could you define this unfamiliar liver enzyme?|GGT|ggt definition"
     })
     void medicalDefinitionWithFalseMayoFlagIsSafelyReconciledByProductionPlanner(
@@ -425,7 +426,7 @@ class AnthropicIntentHttpBoundaryIntegrationTests {
     }
 
     @Test
-    void authorizedPersonalExplanationWithFalseMayoFlagBecomesHybrid() throws Exception {
+    void personalExplanationWithFalseMayoFlagStillRequiresAVerifiedLocalIdentity() throws Exception {
         respond("end_turn", "```json\n" + valid("CLINICAL_INTERPRETATION", "[\"GGT\"]", true, false,
                 false, false, false, false) + "\n```");
         PersonalContextRetrievalService personal = mock(PersonalContextRetrievalService.class);
@@ -438,12 +439,11 @@ class AnthropicIntentHttpBoundaryIntegrationTests {
         var manager = new HybridRetrievalManager(personal, embedding, repository,
                 new QueryEmbeddingInputFormatter(), new MayoEvidenceSelector(), classifier);
 
-        RetrievalResult result = manager.retrieve(new RetrievalRequest(PRINCIPAL,
-                "Why is my unfamiliar liver enzyme high?", null, null));
-
-        assertThat(result.mode()).isEqualTo(RetrievalMode.HYBRID);
-        verify(personal).retrieveHealthSummary(PRINCIPAL);
-        verify(embedding).embed("task: question answering | query: ggt clinical interpretation");
+        assertThatThrownBy(() -> manager.retrieve(new RetrievalRequest(PRINCIPAL,
+                "Why is my unfamiliar liver enzyme high?", null, null)))
+                .isInstanceOf(IntentClarificationRequiredException.class);
+        verifyNoInteractions(personal, embedding, repository);
+        server.verify();
     }
 
     @Test

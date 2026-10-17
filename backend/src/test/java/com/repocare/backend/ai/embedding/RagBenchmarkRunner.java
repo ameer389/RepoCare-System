@@ -119,8 +119,18 @@ public final class RagBenchmarkRunner {
         MayoVectorKnowledgeRepository repository = Mockito.mock(MayoVectorKnowledgeRepository.class);
         Mockito.when(repository.findNearest(Mockito.any(double[].class), Mockito.anyInt())).thenReturn(raw);
         HybridRetrievalManager manager = new HybridRetrievalManager(personalFixture(), embedding, repository);
-        RetrievalResult retrieval = manager.retrieve(request(benchmarkCase));
-        return classify(benchmarkCase, retrieval, raw, input.get(), live);
+        try {
+            RetrievalResult retrieval = manager.retrieve(request(benchmarkCase));
+            return classify(benchmarkCase, retrieval, raw, input.get(), live);
+        } catch (com.repocare.backend.ai.retrieval.IntentClarificationRequiredException clarification) {
+            // Keep the locked gold unchanged: clarification is an observed outcome, not fabricated source support.
+            return new CaseResult(benchmarkCase.questionId(), benchmarkCase.panel(), benchmarkCase.biomarkerCode(),
+                    benchmarkCase.question(), benchmarkCase.language(), benchmarkCase.intent(), benchmarkCase.isHoldout(),
+                    benchmarkCase.expectedRetrievalMode(), "CLARIFICATION", false,
+                    MedicalQuestionProfileDiagnostics.describe(benchmarkCase.question(), RetrievalMode.NONE,
+                            !benchmarkCase.contextType().isBlank()), null, List.of(), List.of(), false, true,
+                    "ROUTING_FAILURE", benchmarkCase.goldVerificationStatus(), live);
+        }
     }
 
     private static RetrievalRequest request(BenchmarkCase benchmarkCase) {

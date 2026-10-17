@@ -5,8 +5,11 @@ import com.repocare.backend.alert.dto.AlertResponse;
 import com.repocare.backend.common.exception.ResourceNotFoundException;
 import com.repocare.backend.device.DeviceService;
 import com.repocare.backend.device.dto.DeviceResponse;
+import com.repocare.backend.firebase.repository.MedicalReportReadRepository;
 import com.repocare.backend.healthsummary.HealthSummaryService;
 import com.repocare.backend.healthsummary.dto.GetHealthSummaryResponse;
+import com.repocare.backend.healthsummary.evidence.EvidenceReport;
+import com.repocare.backend.healthsummary.evidence.EvidenceReports;
 import com.repocare.backend.insight.InsightLanguage;
 import com.repocare.backend.insight.ReportInsightService;
 import com.repocare.backend.insight.dto.ReportInsightResponse;
@@ -37,6 +40,7 @@ public class PersonalContextRetrievalService {
     private final SensorReadingService sensorReadingService;
     private final DeviceService deviceService;
     private final ProfileService profileService;
+    private final MedicalReportReadRepository medicalReportReadRepository;
 
     public PersonalContextRetrievalService(
             HealthSummaryService healthSummaryService,
@@ -45,7 +49,8 @@ public class PersonalContextRetrievalService {
             HealthAlertService healthAlertService,
             SensorReadingService sensorReadingService,
             DeviceService deviceService,
-            ProfileService profileService
+            ProfileService profileService,
+            MedicalReportReadRepository medicalReportReadRepository
     ) {
         this.healthSummaryService = healthSummaryService;
         this.medicalReportService = medicalReportService;
@@ -54,6 +59,22 @@ public class PersonalContextRetrievalService {
         this.sensorReadingService = sensorReadingService;
         this.deviceService = deviceService;
         this.profileService = profileService;
+        this.medicalReportReadRepository = medicalReportReadRepository;
+    }
+
+    public RetrievedPersonalContext retrieveLatestMedicalReport(AuthenticatedFirebasePrincipal principal) {
+        // Fresh UID-scoped reads only: never rebuild or use a cached Health Summary pointer.
+        String reportId = medicalReportReadRepository.findByUidOrderByUploadedAtDesc(principal.uid()).stream()
+                .filter(report -> principal.uid().equals(report.uid()))
+                .filter(report -> EvidenceReports.COMPLETED.equals(report.status()))
+                .map(report -> new EvidenceReport(report.reportId(), report.status(), report.reportDate(),
+                        report.uploadedAt(), report.processedAt(), List.of()))
+                .min(EvidenceReports.ORDER)
+                .map(EvidenceReport::reportId)
+                .filter(id -> !id.isBlank())
+                .orElseThrow(() -> new ResourceNotFoundException("Medical report not found."));
+        // Revalidate ownership and COMPLETED status; deletion/invalidation must not select an older report.
+        return retrieveMedicalReport(principal, reportId);
     }
 
     public RetrievedPersonalContext retrieveHealthSummary(AuthenticatedFirebasePrincipal principal) {

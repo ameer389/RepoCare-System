@@ -8,9 +8,10 @@ import org.junit.jupiter.api.Test;
 class LiveIntentOnlyEvaluatorTests {
 
     @Test
-    void manualBatchHasTenCasesAndExactlyEightClassifierCandidates() {
+    void historicalManualBatchRetainsTenCasesButOnlyThreeStillNeedClassification() {
         assertThat(LiveIntentOnlyEvaluator.caseCount()).isEqualTo(10);
-        assertThat(LiveIntentOnlyEvaluator.activationCandidateCount()).isEqualTo(8);
+        // Five previously novel bilingual/catalog questions now resolve without a classifier call.
+        assertThat(LiveIntentOnlyEvaluator.activationCandidateCount()).isEqualTo(3);
     }
 
     @Test

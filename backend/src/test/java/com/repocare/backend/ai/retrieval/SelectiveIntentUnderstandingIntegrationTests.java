@@ -64,14 +64,14 @@ class SelectiveIntentUnderstandingIntegrationTests {
     }
 
     @Test
-    void disabledFeaturePreservesOriginalNoneRouteWithoutProviderCall() {
+    void disabledFeatureUsesCatalogMcvRouteWithoutProviderCall() {
         var disabled = new SelectiveIntentUnderstandingService(ai, new ObjectMapper(), false);
         var manager = new HybridRetrievalManager(personal, embedding, repository,
                 new QueryEmbeddingInputFormatter(), new MayoEvidenceSelector(), disabled);
 
-        assertThat(manager.retrieve(request("What does MCV mean?")).mode()).isEqualTo(RetrievalMode.NONE);
+        assertThat(manager.retrieve(request("What does MCV mean?")).mode()).isEqualTo(RetrievalMode.MAYO_ONLY);
         verify(ai, never()).generateText(anyString(), anyString());
-        verify(embedding, never()).embed(anyString());
+        verify(embedding).embed("task: question answering | query: mcv definition");
     }
 
     @Test
@@ -87,14 +87,14 @@ class SelectiveIntentUnderstandingIntegrationTests {
 
     @Test
     void recognizedPersonalExplanationCannotBypassOnPersonalOnlyRoute() {
-        when(personal.retrieveHealthSummary(PRINCIPAL)).thenReturn(RetrievedPersonalContext.available(
-                "HEALTH_SUMMARY", "healthSummary", "Synthetic", "synthetic"));
+        when(personal.retrieveLatestMedicalReport(PRINCIPAL)).thenReturn(RetrievedPersonalContext.available(
+                "MEDICAL_REPORT", "latest", "Synthetic", "synthetic"));
         when(ai.generateText(anyString(), anyString())).thenReturn(json(
                 "CLINICAL_INTERPRETATION", "[\"LDL_C\"]", "null", true, true, false,
                 false, false, false, "null"));
 
         assertThat(manager().retrieve(request("My LDL is elevated lately")).mode()).isEqualTo(RetrievalMode.HYBRID);
-        verify(personal).retrieveHealthSummary(PRINCIPAL);
+        verify(personal).retrieveLatestMedicalReport(PRINCIPAL);
         verify(embedding).embed("task: question answering | query: ldl clinical interpretation");
     }
 
@@ -156,8 +156,8 @@ class SelectiveIntentUnderstandingIntegrationTests {
 
     @Test
     void mixedSaudiRdwSdKeepsBackendIdentityAndPersonalDependency() {
-        when(personal.retrieveHealthSummary(PRINCIPAL)).thenReturn(RetrievedPersonalContext.available(
-                "HEALTH_SUMMARY", "healthSummary", "Synthetic", "synthetic"));
+        when(personal.retrieveLatestMedicalReport(PRINCIPAL)).thenReturn(RetrievedPersonalContext.available(
+                "MEDICAL_REPORT", "latest", "Synthetic", "synthetic"));
         when(ai.generateText(anyString(), anyString())).thenReturn(json(
                 "DEFINITION", "[]", "null", false, false, false,
                 false, false, false, "null"));
@@ -165,7 +165,7 @@ class SelectiveIntentUnderstandingIntegrationTests {
         RetrievalResult result = manager().retrieve(request("وش دلالة RDW\u2011SD في my CBC?"));
 
         assertThat(result.mode()).isEqualTo(RetrievalMode.HYBRID);
-        verify(personal).retrieveHealthSummary(PRINCIPAL);
+        verify(personal).retrieveLatestMedicalReport(PRINCIPAL);
         verify(embedding).embed("task: question answering | query: RDW-SD definition");
     }
 
@@ -194,15 +194,17 @@ class SelectiveIntentUnderstandingIntegrationTests {
     void novelNaturalPhrasingAcrossLanguagesActivates(String question, String biomarker, String intent,
             boolean personalRequested, RetrievalMode expectedMode) {
         if (personalRequested) {
-            when(personal.retrieveHealthSummary(PRINCIPAL)).thenReturn(RetrievedPersonalContext.available(
-                    "HEALTH_SUMMARY", "healthSummary", "Synthetic", "synthetic"));
+            when(personal.retrieveLatestMedicalReport(PRINCIPAL)).thenReturn(RetrievedPersonalContext.available(
+                    "MEDICAL_REPORT", "latest", "Synthetic", "synthetic"));
         }
         when(ai.generateText(anyString(), anyString())).thenReturn(json(
                 intent, "[\"" + biomarker + "\"]", "null", personalRequested, true, false,
                 false, false, false, "null"));
 
         assertThat(manager().retrieve(request(question)).mode()).isEqualTo(expectedMode);
-        verify(ai, times(1)).generateText(anyString(), anyString());
+        if (question.startsWith("وش سالفة") || question.startsWith("ليش my")) {
+            verify(ai, never()).generateText(anyString(), anyString());
+        } else verify(ai, times(1)).generateText(anyString(), anyString());
     }
 
     @Test
@@ -242,7 +244,7 @@ class SelectiveIntentUnderstandingIntegrationTests {
     @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "Compare absolute neutrophil count and neutrophil percentage|[\"NEUT_ABS\",\"NEUT_PCT\"]|absolute neutrophil count definition;neut pct definition",
-            "What is the difference between fasting and random glucose?|[\"GLUCOSE_FASTING\",\"GLUCOSE_RANDOM\"]|fasting glucose definition;random glucose definition",
+            "What is the difference between fasting and random glucose?|[\"GLUCOSE_FASTING\",\"GLUCOSE_RANDOM\"]|fasting glucose patient preparation fasting requirements;random glucose patient preparation fasting requirements",
             "What is the difference between direct and total bilirubin?|[\"BILIRUBIN_DIRECT\",\"BILIRUBIN_TOTAL\"]|direct bilirubin definition;total bilirubin definition"
     })
     void validatedComparisonsRetainEveryCanonicalIdentity(String question, String biomarkers, String expected) {
@@ -253,7 +255,8 @@ class SelectiveIntentUnderstandingIntegrationTests {
         assertThat(manager().retrieve(request(question)).mode()).isEqualTo(RetrievalMode.MAYO_ONLY);
 
         assertRetrievalQueries(expected.split(";"));
-        verify(ai, times(1)).generateText(anyString(), anyString());
+        if (question.contains("fasting and random glucose")) verify(ai, never()).generateText(anyString(), anyString());
+        else verify(ai, times(1)).generateText(anyString(), anyString());
     }
 
     @Test
@@ -269,14 +272,15 @@ class SelectiveIntentUnderstandingIntegrationTests {
     }
 
     @Test
-    void greetingBypassesWhileUnresolvedMcvUsesClassifier() {
+    void greetingAndCatalogMcvBypassClassifier() {
         when(ai.generateText(anyString(), anyString())).thenReturn(json(
                 "DEFINITION", "[\"MCV\"]", "null", false, true, false,
                 false, false, false, "null"));
 
         assertThat(manager().retrieve(request("Hello, thanks")).mode()).isEqualTo(RetrievalMode.NONE);
         assertThat(manager().retrieve(request("What does MCV mean?")).mode()).isEqualTo(RetrievalMode.MAYO_ONLY);
-        verify(ai, times(1)).generateText(anyString(), anyString());
+        verify(ai, never()).generateText(anyString(), anyString());
+        verify(embedding).embed("task: question answering | query: mcv definition");
     }
 
     @Test

@@ -61,6 +61,29 @@ class PersonalizedGroundingComposerTests {
     }
 
     @Test
+    void missingNamedReportBiomarkerDoesNotFallBackToUnrelatedMeasurements() {
+        var stored = report(List.of(biomarker("ALT", "ALT", 42.0), biomarker("AST", "AST", 35.0)));
+        assertThat(compose("What is my hemoglobin result?", "hemoglobin", "MEDICAL_REPORT", stored).deterministicFacts())
+                .contains("The requested biomarker could not be matched in this report.")
+                .doesNotContain("42", "35", "ALT", "AST", "NORMAL");
+        assertThat(compose("What is my WBC result?", null, "MEDICAL_REPORT", stored).deterministicFacts())
+                .contains("The requested biomarker could not be matched in this report.")
+                .doesNotContain("42", "35", "ALT", "AST");
+    }
+
+    @ParameterizedTest
+    @CsvSource({"fasting glucose, GLUCOSE_FASTING", "random glucose, GLUCOSE_RANDOM", "glucose, GLUCOSE_UNSPECIFIED"})
+    void glucoseLookupNeverSubstitutesADifferentStoredGlucoseMeasurement(String question, String code) {
+        var other = biomarker("GLUCOSE", "Glucose", 999.0);
+        if (code.equals("GLUCOSE_UNSPECIFIED")) other = biomarker("GLUCOSE_RANDOM", "Glucose", 999.0);
+        var missing = compose("What was my " + question + " result?", "glucose", "MEDICAL_REPORT", report(List.of(other)));
+        assertThat(missing.deterministicFacts()).contains("requested biomarker could not be matched").doesNotContain("999");
+        var present = compose("What was my " + question + " result?", "glucose", "MEDICAL_REPORT",
+                report(List.of(other, biomarker(code, "Stored glucose", 5.4))));
+        assertThat(present.deterministicFacts()).contains("Stored glucose: 5.4 mg/dL.").doesNotContain("999");
+    }
+
+    @Test
     void nullBiomarkerIsNeverInventedAndUnmatchedReportsAreBounded() {
         var report = report(List.of(biomarker("ALT", "ALT", null), biomarker("AST", "AST", null),
                 biomarker("TOTAL_BILIRUBIN", "Total Bilirubin", 0.9), biomarker("FOURTH", "Fourth", 987.65)));

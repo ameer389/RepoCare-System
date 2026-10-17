@@ -1,5 +1,6 @@
 package com.repocare.backend.ai.retrieval;
 
+import com.repocare.backend.ai.chat.ChatBiomarkerLexicon;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -11,6 +12,23 @@ import java.util.regex.Pattern;
 final class MedicalQuestionProfile {
 
     enum Intent { DEFINITION, INTERPRETATION, PREPARATION, SPECIMEN, REFERENCE, GENERAL }
+
+    // Question purpose is separate from personal-source authorization and Mayo evidence intent.
+    enum Purpose { STORED_FACT, EXPLANATION, INTERPRETATION, TEST_REQUIREMENTS, UNSPECIFIED }
+
+    private static final Pattern FACT_REQUEST = Pattern.compile(
+            "^(?:what (?:is|are|was|were|s)|show(?: me)?|list|give me|tell me|how much|how many)\\b.*"
+                    + "\\b(?:results?|values?|levels?|readings?|scores?|flags?)\\b"
+                    + "|^(?:is|are|was|were)\\b.*\\b(?:flagged|marked|recorded|stored|reported|listed)\\b");
+    private static final Pattern EVIDENCE_REQUEST = Pattern.compile(
+            "\\b(?:explain|explained|explanation|mean|means|meaning|why|interpret|interpretation|indicate|indicates"
+                    + "|significance|dangerous|serious|concerned|difference|compare|compared|should i"
+                    + "|tell me about|reference|guidelines?|requirements?|required|performed|collected|collection)\\b"
+                    + "|وش يعني|ماذا يعني|ما معنى|يدل على");
+    private static final Pattern PREPARATION_ACTION = Pattern.compile(
+            "\\b(?:need|must|should|required?|requirements?|before|prepare|preparation|avoid|empty stomach)\\b"
+                    + "|\\bhow (?:long|many hours)\\b"
+                    + "|(?:اصوم|أصوم|صيام|على الريق|قبل التحليل|استعد|تحضير)");
 
     private static final Pattern PERSONAL = Pattern.compile(
             "\\b(?:my|mine|my result|my results|my value|my values|latest result|latest results)\\b"
@@ -43,35 +61,19 @@ final class MedicalQuestionProfile {
                     + "|that value|what if it|if it is|if that is)\\b",
             Pattern.CASE_INSENSITIVE);
 
+    // Mayo-only concepts not represented by a stored canonical biomarker.
     private static final List<Topic> TOPICS = List.of(
-            topic("ALT", "alt", "alanine aminotransferase", "sgpt"),
-            topic("AST", "ast", "aspartate aminotransferase", "sgot"),
-            topic("HEMOGLOBIN", "hemoglobin", "haemoglobin", "hgb", "hb", "هيموجلوبين", "الهيموجلوبين"),
-            topic("RDW_CV", "rdw-cv", "rdw cv", "red cell distribution width"),
-            topic("RDW_SD", "rdw-sd", "rdw sd", "rdw_sd", "red cell distribution width standard deviation"),
-            topic("ANC", "absolute neutrophil count", "anc", "neutrophil absolute"),
-            topic("WBC", "white blood cell", "white blood cells", "wbc", "كريات الدم البيضاء"),
-            topic("RBC", "red blood cell", "red blood cells", "rbc", "كريات الدم الحمراء"),
-            topic("PLATELETS", "platelet", "platelets", "plt", "صفائح", "الصفائح"),
-            topic("BILIRUBIN_DIRECT", "direct bilirubin", "conjugated bilirubin", "البيليروبين المباشر"),
-            topic("BILIRUBIN_TOTAL", "total bilirubin", "bilirubin total", "البيليروبين الكلي"),
             topic("BILIRUBIN", "bilirubin", "بيليروبين", "البيليروبين"),
-            topic("ALP", "alkaline phosphatase", "alp"),
-            topic("ALBUMIN", "albumin", "الألبومين", "البومين"),
-            topic("CREATININE_CLEARANCE", "creatinine clearance", "creatinine clear", "تصفية الكرياتينين"),
-            topic("CREATININE", "creatinine", "كرياتينين", "الكرياتينين"),
-            topic("EGFR", "egfr", "estimated glomerular filtration rate"),
-            topic("BUN", "bun", "blood urea nitrogen"),
-            topic("UREA", "urea", "bun", "blood urea nitrogen", "يوريا"),
-            topic("LDL", "ldl", "low-density lipoprotein", "low density lipoprotein", "الكوليسترول الضار"),
-            topic("HDL", "hdl", "high-density lipoprotein", "high density lipoprotein", "الكوليسترول النافع"),
-            topic("TRIGLYCERIDES", "triglyceride", "triglycerides", "دهون ثلاثية", "الدهون الثلاثية"),
-            topic("CHOLESTEROL_TOTAL", "total cholesterol", "cholesterol total", "الكوليسترول الكلي"),
-            topic("CHOLESTEROL", "cholesterol", "كوليسترول", "الكوليسترول"),
-            topic("GLUCOSE_FASTING", "fasting glucose", "fasting blood sugar", "سكر صايم", "السكر الصايم"),
-            topic("GLUCOSE_RANDOM", "random glucose", "random blood sugar", "سكر عشوائي", "السكر العشوائي"),
-            topic("HBA1C", "hba1c", "a1c", "glycated hemoglobin", "السكر التراكمي"),
-            topic("GLUCOSE", "glucose", "blood sugar", "سكر الدم", "السكر"));
+            topic("CREATININE_CLEARANCE", "creatinine clearance", "creatinine clear", "تصفية الكرياتينين"));
+    private static final Pattern ARABIC_FACT = Pattern.compile("^(?:كم|وش نتيجة|ما نتيجة|وش نسبة|عطني|اعطني)\\b|^(?:وش|ايش) .*(?:المسجل|المسجلة)");
+    private static final Pattern EXPLICIT_EXPLANATION = Pattern.compile(
+            "\\b(?:explain|explained|interpret|why|mean|means|meaning|indicate|indicates|concerned|dangerous|serious|different)\\b"
+                    + "|\\bwhat counts as\\b"
+                    + "|(?:وش يعني|وش معني|ما معني|معني|معناها|معناه|وظيفة|فائدة|دلالة|اشرح|فسر|ليش|ليه|لماذا|تفسير|يدل)");
+    private static final Pattern PROFILE_FIELDS = Pattern.compile(
+            "\\b(?:profile|weight|height|age)\\b|(?:وزني|طولي|عمري|ملفي الصحي)");
+    private static final Pattern SUMMARY_FIELDS = Pattern.compile(
+            "\\b(?:health score|health status)\\b|درجتي الصحية|حالتي الصحية|الهيلث سكور");
 
     private final String normalized;
     private final Set<String> topicIds;
@@ -80,9 +82,12 @@ final class MedicalQuestionProfile {
     private final String specimen;
     private final String broadMedicalTopic;
     private final boolean comparison;
+    private final Set<String> canonicalCodes;
+    private final boolean identityAmbiguous;
 
     private MedicalQuestionProfile(String normalized, Set<String> topicIds, Intent intent,
-            boolean personal, String specimen, String broadMedicalTopic, boolean comparison) {
+            boolean personal, String specimen, String broadMedicalTopic, boolean comparison, Set<String> canonicalCodes,
+            boolean identityAmbiguous) {
         this.normalized = normalized;
         this.topicIds = java.util.Collections.unmodifiableSet(new LinkedHashSet<>(topicIds));
         this.intent = intent;
@@ -90,23 +95,38 @@ final class MedicalQuestionProfile {
         this.specimen = specimen;
         this.broadMedicalTopic = broadMedicalTopic;
         this.comparison = comparison;
+        this.canonicalCodes = java.util.Collections.unmodifiableSet(new LinkedHashSet<>(canonicalCodes));
+        this.identityAmbiguous = identityAmbiguous;
     }
 
     static MedicalQuestionProfile analyze(String question) {
-        String normalized = question == null ? "" : question.toLowerCase(Locale.ROOT)
-                .replaceAll("[\\u2010\\u2011\\u2012\\u2013\\u2014\\u2212]", "-")
-                .replaceAll("[\\p{Punct}&&[^-]]+", " ").replaceAll("\\s+", " ").strip();
+        String normalized = ChatBiomarkerLexicon.normalize(question);
+        var identities = ChatBiomarkerLexicon.match(question);
         Set<String> topics = new LinkedHashSet<>();
+        identities.codes().stream().map(MedicalQuestionProfile::retrievalIdentity).forEach(topics::add);
         for (Topic topic : TOPICS) if (topic.matches(normalized)) topics.add(topic.id());
+        if (topics.contains("CREATININE_CLEARANCE")) topics.remove("CREATININE");
+        if (topics.contains("BILIRUBIN_DIRECT") || topics.contains("BILIRUBIN_TOTAL") || topics.contains("BILIRUBIN_INDIRECT")) topics.remove("BILIRUBIN");
+        if (topics.contains("CHOLESTEROL_TOTAL") && !normalized.contains("total") && !normalized.contains("الكلي")
+                && !normalized.contains("الاجمالي") && !normalized.contains("cholesterol total")) {
+            topics.remove("CHOLESTEROL_TOTAL"); topics.add("CHOLESTEROL");
+        }
         // Prefer the more explicit identity over its generic parent.
         if (topics.contains("BILIRUBIN_DIRECT") || topics.contains("BILIRUBIN_TOTAL")) topics.remove("BILIRUBIN");
         if (topics.contains("CHOLESTEROL_TOTAL")) topics.remove("CHOLESTEROL");
         if (topics.contains("GLUCOSE_FASTING") || topics.contains("GLUCOSE_RANDOM")) topics.remove("GLUCOSE");
         if (topics.contains("CREATININE_CLEARANCE")) topics.remove("CREATININE");
         if (topics.contains("BUN")) topics.remove("UREA");
+        // A single "fasting glucose" subject does not by itself ask how to prepare.
+        // Preserve existing multi-topic evidence intents and comparison selection.
+        boolean preparation = PREPARATION.matcher(normalized).find()
+                && (topics.size() != 1 || !topics.contains("GLUCOSE_FASTING")
+                        || PREPARATION_ACTION.matcher(normalized).find());
         Intent intent = SPECIMEN.matcher(normalized).find() ? Intent.SPECIMEN
-                : PREPARATION.matcher(normalized).find() ? Intent.PREPARATION
+                : preparation ? Intent.PREPARATION
                 : REFERENCE.matcher(normalized).find() ? Intent.REFERENCE
+                : storedFactQuestion(normalized) && !EXPLICIT_EXPLANATION.matcher(normalized).find() ? Intent.GENERAL
+                : normalized.matches(".*(?:اشرح|فسر|ليش|ليه|لماذا|وظيفة|معني).*") ? Intent.INTERPRETATION
                 : INTERPRETATION.matcher(normalized).find() ? Intent.INTERPRETATION
                 : DEFINITION.matcher(normalized).find() ? Intent.DEFINITION : Intent.GENERAL;
         boolean asksSpecimenChoice = containsAny(normalized, "blood or urine", "serum or urine",
@@ -115,26 +135,52 @@ final class MedicalQuestionProfile {
                 : containsAny(normalized, "serum", "مصل", "سيرم") ? "SERUM"
                 : containsAny(normalized, "plasma", "بلازما") ? "PLASMA"
                 : containsAny(normalized, "blood", "دم") ? "BLOOD" : null;
-        boolean comparison = normalized.matches(".*(?:\\bdifference\\b|\\bcompare\\b|ط§ظ„ظپط±ظ‚|ظ‚ط§ط±ظ†).*")
-                || topics.size() > 1;
-        return new MedicalQuestionProfile(normalized, topics, intent, PERSONAL.matcher(normalized).find(), specimen,
-                null, comparison);
+        boolean comparison = normalized.matches(".*(?:\\bdifference\\b|\\bcompare\\b|الفرق|قارن).*") || topics.size() > 1;
+        boolean personal = PERSONAL.matcher(normalized).find() || normalized.matches(".*(?:وزني|طولي|عمري|درجتي الصحية|حالتي الصحية|الهيلث سكور|جهازي|تنبيهات صحية|اخر قراءة|اخر تقرير).*")
+                || (!identities.codes().isEmpty() && ARABIC_FACT.matcher(normalized).find());
+        return new MedicalQuestionProfile(normalized, topics, intent, personal, specimen,
+                null, comparison, identities.codes(), identities.ambiguous());
     }
 
     static MedicalQuestionProfile fromValidated(String question, Set<String> canonicalBiomarkers, Intent intent,
             boolean personal, String broadMedicalTopic, boolean comparison) {
         Set<String> topics = new LinkedHashSet<>();
         canonicalBiomarkers.stream().map(MedicalQuestionProfile::retrievalIdentity).forEach(topics::add);
-        String normalized = question == null ? "" : question.toLowerCase(Locale.ROOT)
-                .replaceAll("[\\u2010\\u2011\\u2012\\u2013\\u2014\\u2212]", "-")
-                .replaceAll("[\\p{Punct}&&[^-]]+", " ").replaceAll("\\s+", " ").strip();
+        String normalized = ChatBiomarkerLexicon.normalize(question);
         return new MedicalQuestionProfile(normalized, topics, intent, personal, null,
-                blankToNull(broadMedicalTopic), comparison);
+                blankToNull(broadMedicalTopic), comparison, canonicalBiomarkers, ChatBiomarkerLexicon.match(question).ambiguous());
     }
 
-    boolean medical() { return !topicIds.isEmpty() || broadMedicalTopic != null || MEDICAL_WORDING.matcher(normalized).find(); }
+    Set<String> canonicalBiomarkers() { return canonicalCodes; }
+    boolean identityAmbiguous() { return identityAmbiguous; }
+    String personalSource() {
+        if (PROFILE_FIELDS.matcher(normalized).find()) return "PROFILE";
+        if (SUMMARY_FIELDS.matcher(normalized).find()) return "HEALTH_SUMMARY";
+        if (normalized.matches(".*(?:تنبيهات|تنبيه صحي).*")) return "HEALTH_ALERT";
+        if (normalized.matches(".*(?:قراءة|قراءات).*")) return "SENSOR_READING";
+        if (normalized.contains("جهاز")) return "DEVICE";
+        return null;
+    }
+    boolean latestReportWording() { return normalized.contains("اخر تقرير") || normalized.contains("اخر تحليل") || normalized.contains("اخر فحص"); }
+    boolean explanationRequested() { return EXPLICIT_EXPLANATION.matcher(normalized).find(); }
+
+    boolean medical() { return !topicIds.isEmpty() || personalSource() != null || broadMedicalTopic != null || MEDICAL_WORDING.matcher(normalized).find(); }
     boolean personal() { return personal; }
     Intent intent() { return intent; }
+    Purpose purpose() {
+        if (intent == Intent.PREPARATION || intent == Intent.SPECIMEN || intent == Intent.REFERENCE) {
+            return Purpose.TEST_REQUIREMENTS;
+        }
+        if (storedFactQuestion(normalized)) return Purpose.STORED_FACT;
+        if (intent == Intent.INTERPRETATION) return Purpose.INTERPRETATION;
+        if (intent == Intent.DEFINITION || EVIDENCE_REQUEST.matcher(normalized).find()) return Purpose.EXPLANATION;
+        return Purpose.UNSPECIFIED;
+    }
+
+    private static boolean storedFactQuestion(String normalized) {
+        return (FACT_REQUEST.matcher(normalized).find() || ARABIC_FACT.matcher(normalized).find())
+                && !EVIDENCE_REQUEST.matcher(normalized).find() && !EXPLICIT_EXPLANATION.matcher(normalized).find();
+    }
     String specimen() { return specimen; }
     Set<String> topicIds() { return topicIds; }
     boolean comparison() { return comparison; }

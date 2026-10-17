@@ -9,6 +9,8 @@ import java.util.regex.Pattern;
 
 /** Local-only personal grounding. No provider, serialization, or history dependency. */
 public final class PersonalizedGroundingComposer {
+    private static final Pattern RESULT_LOOKUP = Pattern.compile(
+            "\\b(?:results?|values?|levels?|flags?|flagged|marked)\\b", Pattern.CASE_INSENSITIVE);
     // Closed vocabulary: stored display names/codes are matching inputs, never provider text.
     public enum SafeTopic {
         ALT("ALT"), AST("AST"), GLUCOSE("glucose"), CHOLESTEROL("cholesterol"),
@@ -33,6 +35,15 @@ public final class PersonalizedGroundingComposer {
 
     public GroundingResult compose(String originalQuestion, String resolvedTopic,
             List<RetrievedPersonalContext> contexts) {
+        var current = ChatBiomarkerLexicon.match(originalQuestion);
+        var resolved = ChatBiomarkerLexicon.match(resolvedTopic);
+        if (current.ambiguous() || resolved.ambiguous()) throw new com.repocare.backend.ai.retrieval.IntentClarificationRequiredException();
+        return compose(originalQuestion, resolvedTopic, contexts, current.codes().isEmpty() ? resolved.codes() : current.codes());
+    }
+
+    public GroundingResult compose(String originalQuestion, String resolvedTopic,
+            List<RetrievedPersonalContext> contexts, Set<String> requestedCodes) {
+        if (requestedCodes == null || !ChatBiomarkerLexicon.codes().containsAll(requestedCodes) || requestedCodes.size() > 4) throw malformed();
         List<String> facts = new ArrayList<>();
         Map<ReferenceKey, ContextReferenceDocument> references = new LinkedHashMap<>();
         SafeTopic topic = canonical(resolvedTopic);
@@ -124,18 +135,22 @@ public final class PersonalizedGroundingComposer {
                 }
                 default -> throw malformed();
             }
-            MedicalReportBiomarkerContext selected = null;
-            int best = 0;
-            String query = topic == null ? originalQuestion : topic.text();
-            for (var biomarker : biomarkers) {
-                int score = Math.max(matchLength(query, biomarker.code()), matchLength(query, biomarker.displayName()));
-                if (score > best) { selected = biomarker; best = score; }
-            }
-            if (selected != null) {
-                biomarker(current, selected);
-                SafeTopic candidate = canonical(selected.displayName());
-                if (candidate == null) candidate = canonical(selected.code());
-                if (candidate != null && best > longestMatch) { matchedTopic = candidate; longestMatch = best; }
+            if (!requestedCodes.isEmpty() && ("MEDICAL_REPORT".equals(context.contextType())
+                    || "HEALTH_SUMMARY".equals(context.contextType()))) {
+                for (String code : requestedCodes) {
+                    var selected = biomarkers.stream().filter(b -> code.equals(ChatBiomarkerLexicon.storedCode(b.code())))
+                            .findFirst().orElse(null);
+                    if (selected == null || ChatBiomarkerLexicon.unsupportedStoredSpecimen(originalQuestion)) {
+                        current.add("The requested biomarker could not be matched in this report. (" + code + ")");
+                    } else {
+                        biomarker(current, selected);
+                        SafeTopic candidate = canonical(selected.displayName());
+                        if (candidate == null) candidate = canonical(selected.code());
+                        if (candidate != null && code.length() > longestMatch) { matchedTopic = candidate; longestMatch = code.length(); }
+                    }
+                }
+            } else if (!biomarkers.isEmpty() && (resolvedTopic != null || RESULT_LOOKUP.matcher(originalQuestion).find())) {
+                current.add("The requested biomarker could not be matched in this report.");
             } else {
                 biomarkers.stream().limit(3).forEach(b -> biomarker(current, b));
             }
@@ -144,7 +159,10 @@ public final class PersonalizedGroundingComposer {
             ReferenceKey key = new ReferenceKey(context.contextType(), context.contextId());
             if (!references.containsKey(key)) {
                 // Select complete facts; never cut stored text or a numeric value to fit.
-                List<String> selectedFacts = current.stream().limit(12).toList();
+                // Four requested measurements may each need result, comparator-unit, reference and flag lines.
+                int factLimit = !requestedCodes.isEmpty() && ("MEDICAL_REPORT".equals(context.contextType())
+                        || "HEALTH_SUMMARY".equals(context.contextType())) ? 16 : 12;
+                List<String> selectedFacts = current.stream().limit(factLimit).toList();
                 int before = facts.size();
                 for (String fact : selectedFacts) {
                     if (String.join("\n", facts).length() + fact.length() + 1 <= 3000) facts.add(fact);

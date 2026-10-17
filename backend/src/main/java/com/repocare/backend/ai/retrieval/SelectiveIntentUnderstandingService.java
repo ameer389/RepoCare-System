@@ -21,16 +21,7 @@ final class SelectiveIntentUnderstandingService {
     private static final Set<String> FIELDS = Set.of("intent", "canonicalBiomarkers", "broadMedicalTopic",
             "personalRequested", "mayoRequested", "comparison", "refersToPreviousContext",
             "essentialAmbiguity", "requiresClarification", "retrievalConcept");
-    private static final Set<String> CANONICAL = Set.of(
-            "HGB", "RBC", "HCT", "MCV", "MCH", "MCHC", "WBC", "PLT", "NEUT_PCT", "LYMPH_PCT",
-            "MONO_PCT", "EOS_PCT", "BASO_PCT", "RDW_CV", "RDW_SD", "MPV", "PDW_CV", "PCT",
-            "NEUT_ABS", "LYMPH_ABS", "MONO_ABS", "EOS_ABS", "BASO_ABS", "ALT", "AST", "ALP", "GGT",
-            "BILIRUBIN_TOTAL", "BILIRUBIN_DIRECT", "BILIRUBIN_INDIRECT", "TOTAL_PROTEIN", "ALBUMIN",
-            "GLOBULIN", "AG_RATIO", "AST_ALT_RATIO", "CREATININE", "EGFR", "UREA", "BUN", "URIC_ACID",
-            "SODIUM", "POTASSIUM", "CHLORIDE", "BICARBONATE", "CALCIUM", "PHOSPHORUS",
-            "UREA_CREATININE_RATIO", "BUN_CREATININE_RATIO", "TOTAL_CHOLESTEROL", "TRIGLYCERIDES", "HDL_C",
-            "LDL_C", "VLDL_C", "NON_HDL_C", "CHOL_HDL_RATIO", "LDL_HDL_RATIO", "GLUCOSE_FASTING",
-            "GLUCOSE_RANDOM", "GLUCOSE_UNSPECIFIED", "HBA1C", "GLUCOSE_POSTPRANDIAL_2H");
+    private static final Set<String> CANONICAL = com.repocare.backend.ai.chat.ChatBiomarkerLexicon.codes();
     private static final Pattern SAFE_CONCEPT = Pattern.compile(
             "[\\p{L}\\p{M}\\p{N}][\\p{L}\\p{M}\\p{N} ()/',.+:&-]{0,79}");
     private static final Pattern CONCEPT_URL_OR_PATH = Pattern.compile(
@@ -46,7 +37,7 @@ final class SelectiveIntentUnderstandingService {
     private static final Pattern EMAIL = Pattern.compile("(?i)\\b[\\w.+-]+@[\\w.-]+\\.[a-z]{2,}\\b");
     private static final Pattern IDENTIFIER = Pattern.compile(
             "(?i)\\b(?:patient|report|user|uid|document)[-_ ]?[a-z0-9-]{3,}\\b|\\b[0-9a-f]{8}-[0-9a-f-]{27,}\\b");
-    private static final Pattern VALUE = Pattern.compile("(?<![\\p{L}])(?:[<>]=?\\s*)?\\d+(?:\\.\\d+)?(?:\\s*[a-zA-Z%/]+)?");
+    private static final Pattern VALUE = Pattern.compile("(?<![\\p{L}])(?:[<>≤≥]=?\\s*)?[\\p{Nd}]+(?:[.٫][\\p{Nd}]+)?(?:\\s*[a-zA-Z%/]+)?");
     private static final Pattern COMPLETE_JSON_FENCE = Pattern.compile(
             "\\A```(?:json)?[ \\t]*\\R([\\s\\S]*?)\\R[ \\t]*```\\z", Pattern.CASE_INSENSITIVE);
     private static final Pattern FENCE_LINE = Pattern.compile("(?m)^[ \\t]*```[^\\r\\n]*$");
@@ -263,6 +254,11 @@ final class SelectiveIntentUnderstandingService {
         boolean personal = profile.personal() || authorizedContextHint;
         boolean mayoRoute = deterministicMode == RetrievalMode.MAYO_ONLY
                 || deterministicMode == RetrievalMode.HYBRID;
+        if (personal && deterministicMode == RetrievalMode.PERSONAL_ONLY && profile.personalSource() != null
+                && profile.canonicalBiomarkers().isEmpty()) return false;
+        if (personal && deterministicMode == RetrievalMode.PERSONAL_ONLY
+                && profile.purpose() == MedicalQuestionProfile.Purpose.STORED_FACT) return false;
+        if (!profile.canonicalBiomarkers().isEmpty() && profile.explanationRequested() && mayoRoute) return false;
         if (profile.comparison() && (profile.topicIds().size() < 2 || !mayoRoute)) return true;
         if (profile.topicIds().isEmpty()) {
             return !(personal && deterministicMode == RetrievalMode.PERSONAL_ONLY
@@ -405,6 +401,7 @@ final class SelectiveIntentUnderstandingService {
         String minimized = question == null ? "" : question.strip();
         minimized = EMAIL.matcher(minimized).replaceAll("[redacted]");
         minimized = IDENTIFIER.matcher(minimized).replaceAll("[redacted]");
+        minimized = minimized.replaceAll("(?:رقم|معرف)\\s+(?:التقرير|المريض|المستخدم)\\s*[:=]?\\s*[\\p{L}\\p{N}_-]+", "[redacted]");
         minimized = VALUE.matcher(minimized).replaceAll("[value]");
         return minimized.length() <= 1000 ? minimized : minimized.substring(0, 1000);
     }

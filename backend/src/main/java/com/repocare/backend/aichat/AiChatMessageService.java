@@ -86,7 +86,7 @@ public class AiChatMessageService {
                     boolean personal = retrieval.personalContexts().stream()
                             .anyMatch(c -> c.status() == PersonalContextStatus.AVAILABLE);
                     var grounding = personal ? groundingComposer.compose(originalQuestion, resolution.resolvedTopic(),
-                            retrieval.personalContexts()) : null;
+                            retrieval.personalContexts(), com.repocare.backend.ai.chat.ChatBiomarkerLexicon.match(retrievalQuestion).codes()) : null;
                     if (personal && retrieval.mode() == RetrievalMode.HYBRID
                             && retrieval.mayoKnowledge().isEmpty()) {
                         finalAnswer = grounding.deterministicFacts() + "\n\n" + AiChatSafetyPolicy.REFERENCE_UNAVAILABLE;
