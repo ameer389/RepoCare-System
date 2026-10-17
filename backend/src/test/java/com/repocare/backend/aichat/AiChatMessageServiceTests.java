@@ -423,11 +423,11 @@ class AiChatMessageServiceTests {
         var answer = send("Explain my creatinine.", type, "private-context").assistantMessage().content();
         if (comparator == null) {
             assertThat(answer).contains("a numeric value is stored", "exact or bounded result meaning is unavailable")
-                    .doesNotContain("60.0");
+                    .doesNotContain("60");
         } else {
-            assertThat(answer).contains("RepoCare recorded Creatinine: > 60.0 mL/min/1.73m\u00b2.");
+            assertThat(answer).contains("RepoCare recorded Creatinine: > 60 mL/min/1.73m\u00b2.");
         }
-        assertThat(answer).doesNotContain("RepoCare recorded Creatinine: 60.0");
+        assertThat(answer).doesNotContain("RepoCare recorded Creatinine: 60");
         var prompt = ArgumentCaptor.forClass(String.class);
         verify(provider).generateText(anyString(), prompt.capture());
         assertThat(prompt.getValue()).contains("creatinine", "Mayo reference text")

@@ -13,6 +13,8 @@ import java.net.http.HttpTimeoutException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.http.HttpStatus;
@@ -30,6 +32,7 @@ class AnthropicAiProviderLoggingTests {
 
     private MockRestServiceServer server;
     private AiProvider provider;
+    private RestClient restClient;
 
     @BeforeEach
     void setUp() {
@@ -39,22 +42,28 @@ class AnthropicAiProviderLoggingTests {
                 .messageConverters(converters -> converters.add(
                         new MappingJackson2HttpMessageConverter(new ObjectMapper())));
         server = MockRestServiceServer.bindTo(builder).build();
-        provider = new AnthropicAiProvider(builder.build(), new AiTokenUsageTracker());
+        restClient = builder.build();
+        provider = new AnthropicAiProvider(restClient, new AiTokenUsageTracker());
     }
 
-    @Test
-    void maxTokensRejectionLogsNumbersWithoutResponseText(CapturedOutput output) {
+    @ParameterizedTest
+    @ValueSource(ints = {512, 1024})
+    void maxTokensRejectionLogsNumbersWithoutResponseText(int maxTokens, CapturedOutput output) {
+        var usage = new AiTokenUsageTracker();
+        provider = new AnthropicAiProvider(restClient, usage, maxTokens);
         server.expect(once(), requestTo(URL)).andRespond(withSuccess("""
                 {"content":[{"type":"text","text":"RESPONSE-SENTINEL partial answer about ferritin"}],
                  "stop_reason":"max_tokens",
-                 "usage":{"input_tokens":20,"output_tokens":512}}
-                """, MediaType.APPLICATION_JSON));
+                 "usage":{"input_tokens":20,"output_tokens":%d}}
+                """.formatted(maxTokens), MediaType.APPLICATION_JSON));
 
         assertThatThrownBy(() -> provider.generateText(SYSTEM_SENTINEL, PROMPT_SENTINEL))
                 .isInstanceOf(AiProviderException.class);
 
         assertThat(output.getOut()).containsPattern(
-                "WARN .*Anthropic response rejected: stopReason=max_tokens outputTokens=512 maxTokens=512");
+                "WARN .*Anthropic response rejected: stopReason=max_tokens outputTokens=" + maxTokens + " maxTokens=" + maxTokens);
+        assertThat(usage.inputTokens()).isEqualTo(20);
+        assertThat(usage.outputTokens()).isEqualTo(maxTokens);
         assertNoSensitiveContent(output);
         assertThat(output.getAll()).doesNotContain("RESPONSE-SENTINEL", "ferritin");
     }

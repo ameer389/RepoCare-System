@@ -14,7 +14,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 @ActiveProfiles("test")
 class RepoCareBackendApplicationTests {
 
-    @MockitoBean
+    @MockitoBean(name = "aiChatProvider")
     private AiProvider aiProvider;
 
     @MockitoBean

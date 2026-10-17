@@ -28,6 +28,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
+import org.springframework.beans.factory.annotation.Qualifier;
 
 @Service
 public class AiChatMessageService {
@@ -45,7 +46,7 @@ public class AiChatMessageService {
     public AiChatMessageService(ChatSessionRepository repository, ChatSessionCapacityPolicy capacity,
             ConversationHistoryService historyService, ConversationQuestionResolver resolver,
             RetrievalManager retrievalManager, AiChatPromptBuilder promptBuilder,
-            AiChatSafetyPolicy safety, AiProvider provider) {
+            AiChatSafetyPolicy safety, @Qualifier("aiChatProvider") AiProvider provider) {
         this.repository = repository;
         this.capacity = capacity;
         this.historyService = historyService;

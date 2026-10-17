@@ -45,7 +45,7 @@ class AuthControllerIntegrationTests {
     @Autowired
     private MockMvc mockMvc;
 
-    @MockitoBean
+    @MockitoBean(name = "aiChatProvider")
     private AiProvider aiProvider;
 
     @MockitoBean

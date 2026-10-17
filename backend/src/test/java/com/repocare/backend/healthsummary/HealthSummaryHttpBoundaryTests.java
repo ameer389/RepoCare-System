@@ -208,7 +208,7 @@ class HealthSummaryHttpBoundaryTests {
     @Autowired
     private ObjectMapper objectMapper;
 
-    @MockitoBean
+    @MockitoBean(name = "aiChatProvider")
     private AiProvider aiProvider;
 
     @MockitoBean

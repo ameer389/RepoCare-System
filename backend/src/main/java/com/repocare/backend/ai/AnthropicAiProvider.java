@@ -33,17 +33,23 @@ final class AnthropicAiProvider implements AiProvider {
 
     private final RestClient restClient;
     private final AiTokenUsageTracker tokenUsageTracker;
+    private final int maxTokens;
 
     AnthropicAiProvider(RestClient restClient, AiTokenUsageTracker tokenUsageTracker) {
+        this(restClient, tokenUsageTracker, DEFAULT_MAX_TOKENS);
+    }
+
+    AnthropicAiProvider(RestClient restClient, AiTokenUsageTracker tokenUsageTracker, int maxTokens) {
         this.restClient = restClient;
         this.tokenUsageTracker = tokenUsageTracker;
+        this.maxTokens = maxTokens;
     }
 
     @Override
     public String generateText(String systemPrompt, String userPrompt) {
         MessageRequest request = new MessageRequest(
                 MODEL,
-                DEFAULT_MAX_TOKENS,
+                maxTokens,
                 systemPrompt,
                 List.of(new Message("user", userPrompt)));
 
@@ -101,7 +107,7 @@ final class AnthropicAiProvider implements AiProvider {
         if ("max_tokens".equals(response.stopReason())) {
             LOGGER.warn("Anthropic response rejected: stopReason={} outputTokens={} maxTokens={}",
                     response.stopReason(), response.usage() == null ? null : response.usage().outputTokens(),
-                    DEFAULT_MAX_TOKENS);
+                    maxTokens);
             throw invalidResponse();
         }
 

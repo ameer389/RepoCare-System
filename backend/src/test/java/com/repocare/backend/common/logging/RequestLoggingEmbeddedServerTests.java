@@ -48,7 +48,7 @@ class RequestLoggingEmbeddedServerTests {
     @Autowired
     private TestRestTemplate restTemplate;
 
-    @MockitoBean
+    @MockitoBean(name = "aiChatProvider")
     private AiProvider aiProvider;
 
     @MockitoBean

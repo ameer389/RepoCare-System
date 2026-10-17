@@ -3,6 +3,7 @@ package com.repocare.backend.ai.chat;
 import com.repocare.backend.ai.AiProviderException;
 import com.repocare.backend.ai.context.*;
 import com.repocare.backend.firebase.document.ContextReferenceDocument;
+import java.math.BigDecimal;
 import java.util.*;
 import java.util.regex.Pattern;
 
@@ -67,8 +68,8 @@ public final class PersonalizedGroundingComposer {
                     var profile = require(context.payload(), HealthProfileContext.class);
                     field(current, "User-provided profile age", profile.age());
                     field(current, "User-provided profile gender", profile.gender());
-                    field(current, "User-provided profile height (cm)", profile.heightCm());
-                    field(current, "User-provided profile weight (kg)", profile.weightKg());
+                    field(current, "User-provided profile height (cm)", formatNumber(profile.heightCm()));
+                    field(current, "User-provided profile weight (kg)", formatNumber(profile.weightKg()));
                     profileList(current, "conditions", profile.chronicConditions());
                     profileList(current, "health goals", profile.healthGoals());
                     profileList(current, "allergies", profile.allergies());
@@ -81,7 +82,7 @@ public final class PersonalizedGroundingComposer {
                         if (!"VALID".equals(reading.quality()) || reading.value() == null
                                 || !Double.isFinite(reading.value())) continue;
                         field(current, "RepoCare recorded sensor " + label(reading.readingType()),
-                                reading.value() + unit(reading.unit()));
+                                formatNumber(reading.value()) + unit(reading.unit()));
                         SafeTopic candidate = canonical(reading.readingType());
                         if (candidate != null && matches(originalQuestion, reading.readingType())
                                 && reading.readingType().length() > longestMatch) {
@@ -182,14 +183,35 @@ public final class PersonalizedGroundingComposer {
                     + " or unsupported; exact or bounded result meaning is unavailable.");
             field(result, "Stored result unit", b.unit());
         } else {
-            result.add("RepoCare recorded " + name + ": " + operator + b.value() + unit(b.unit()) + ".");
+            result.add("RepoCare recorded " + name + ": " + operator + formatNumber(b.value()) + unit(b.unit()) + ".");
         }
-        if (b.referenceMin() != null && b.referenceMax() != null) {
-            result.add("The stored reference range in this report is " + b.referenceMin() + "–"
-                    + b.referenceMax() + unit(b.unit()) + ".");
+        boolean legacyReference = b.referenceRule() == null;
+        if ((legacyReference || "RANGE".equals(b.referenceRule()))
+                && b.referenceMin() != null && b.referenceMax() != null
+                && Double.isFinite(b.referenceMin()) && Double.isFinite(b.referenceMax())
+                && b.referenceMin() < b.referenceMax()) {
+            result.add("The stored reference range in this report is " + formatNumber(b.referenceMin()) + "–"
+                    + formatNumber(b.referenceMax()) + unit(b.unit()) + ".");
+        } else if (legacyReference) {
+            field(result, "Stored reference minimum" + unit(b.unit()), formatNumber(b.referenceMin()));
+            field(result, "Stored reference maximum" + unit(b.unit()), formatNumber(b.referenceMax()));
         } else {
-            field(result, "Stored reference minimum" + unit(b.unit()), b.referenceMin());
-            field(result, "Stored reference maximum" + unit(b.unit()), b.referenceMax());
+            String referenceOperator = switch (b.referenceRule()) {
+                case "LT" -> "< ";
+                case "LTE" -> "\u2264 ";
+                case "GT" -> "> ";
+                case "GTE" -> "\u2265 ";
+                default -> null;
+            };
+            Double boundary = switch (b.referenceRule()) {
+                case "LT", "LTE" -> b.referenceMin() == null ? b.referenceMax() : null;
+                case "GT", "GTE" -> b.referenceMax() == null ? b.referenceMin() : null;
+                default -> null;
+            };
+            if (referenceOperator != null && boundary != null && Double.isFinite(boundary)) {
+                result.add("The stored reference threshold in this report is " + referenceOperator
+                        + formatNumber(boundary) + unit(b.unit()) + ".");
+            }
         }
         if (b.flag() != null) result.add("The report flags this result as " + b.flag() + ".");
         facts.add(String.join("\n", result));
@@ -209,8 +231,18 @@ public final class PersonalizedGroundingComposer {
     }
     private static String label(String value) { return value == null ? "unspecified" : value; }
     private static String unit(String unit) { return unit == null || unit.isBlank() ? "" : " " + unit; }
+    private static String formatNumber(Double value) {
+        if (value == null) return null;
+        if (!Double.isFinite(value)) return value.toString();
+        return BigDecimal.valueOf(value).stripTrailingZeros().toPlainString();
+    }
     private static void field(List<String> facts, String label, Object value) {
-        if (value != null) facts.add(label + ": " + value + ".");
+        if (value != null) {
+            String text = value.toString();
+            String ending = text.stripTrailing();
+            boolean punctuated = ending.endsWith(".") || ending.endsWith("?") || ending.endsWith("!");
+            facts.add(label + ": " + text + (punctuated ? "" : "."));
+        }
     }
     private static void profileList(List<String> facts, String label, List<?> values) {
         for (String value : typed(values, String.class).stream().limit(3).toList())

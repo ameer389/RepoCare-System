@@ -12,6 +12,9 @@ import java.util.Set;
 final class MayoEvidenceSelector {
 
     private static final int OUTPUT_LIMIT = 5;
+    private static final Set<String> OPERATIONAL_SECTIONS = Set.of(
+            "specimen requirements", "collection instructions", "transport temperature",
+            "specimen stability information", "cpt code information");
 
     List<MayoKnowledgeSearchResult> select(MedicalQuestionProfile question,
             List<MayoKnowledgeSearchResult> candidates) {
@@ -106,6 +109,12 @@ final class MayoEvidenceSelector {
         if (identityScore < 0) return -1;
         if (conflictingMeasurement(question.topicIds(), metadata)) return -1;
         if (conflictingSpecimen(question.specimen(), metadata, text)) return -1;
+
+        // Use section identity, not incidental handling words in otherwise medical evidence.
+        boolean explanation = question.intent() == MedicalQuestionProfile.Intent.DEFINITION
+                || question.intent() == MedicalQuestionProfile.Intent.INTERPRETATION
+                || question.intent() == MedicalQuestionProfile.Intent.GENERAL;
+        if (explanation && OPERATIONAL_SECTIONS.contains(section)) return -1;
 
         int intentScore = switch (question.intent()) {
             case PREPARATION -> preparationScore(section, text);
