@@ -1,3 +1,4 @@
+
 package com.repocare.backend.ai;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -17,10 +18,23 @@ import static org.junit.jupiter.api.Assertions.*;
 class MealAiLiveTest {
 
     @Test
-    void comparesSingleAndReviewedAnalysis() throws Exception {
+    void analyzesRealMealImage() throws Exception {
         String apiKey = System.getenv("ANTHROPIC_API_KEY");
         String imagePath = System.getenv("MEAL_TEST_IMAGE");
         String model = System.getenv("MEAL_AI_MODEL");
+        String mode = System.getenv("MEAL_TEST_MODE");
+
+        if (mode == null || mode.isBlank()) {
+            mode = "SINGLE";
+        }
+
+        mode = mode.strip().toUpperCase(Locale.ROOT);
+
+        assertTrue(
+                mode.equals("SINGLE")
+                        || mode.equals("REVIEWED")
+                        || mode.equals("BOTH"),
+                "MEAL_TEST_MODE must be SINGLE, REVIEWED, or BOTH");
 
         assertNotNull(apiKey, "ANTHROPIC_API_KEY is required");
         assertFalse(apiKey.isBlank(), "API key must not be blank");
@@ -32,7 +46,8 @@ class MealAiLiveTest {
         assertTrue(Files.size(path) <= 5L * 1024 * 1024,
                 "Image must be at most 5 MiB");
 
-        String filename = path.getFileName().toString().toLowerCase(Locale.ROOT);
+        String filename = path.getFileName().toString()
+                .toLowerCase(Locale.ROOT);
         String mediaType;
 
         if (filename.endsWith(".jpg") || filename.endsWith(".jpeg")) {
@@ -52,40 +67,40 @@ class MealAiLiveTest {
 
         System.out.println("Meal AI model: " + model);
         System.out.println("Image: " + path.getFileName());
+        System.out.println("Test mode: " + mode);
 
-        // Single-pass analysis
-        long singleStart = System.nanoTime();
+        if (mode.equals("SINGLE") || mode.equals("BOTH")) {
+            long started = System.nanoTime();
 
-        MealAiResult singleResult = new MealAiAnalyzer(provider)
-                .analyze(imageBytes, mediaType);
+            MealAiResult result = new MealAiAnalyzer(provider)
+                    .analyze(imageBytes, mediaType);
 
-        double singleSeconds =
-                (System.nanoTime() - singleStart) / 1_000_000_000.0;
+            double seconds =
+                    (System.nanoTime() - started) / 1_000_000_000.0;
 
-        System.out.println("\n===== SINGLE-PASS =====");
-        System.out.printf("Elapsed seconds: %.2f%n", singleSeconds);
-        System.out.println(mapper.writerWithDefaultPrettyPrinter()
-                .writeValueAsString(singleResult));
+            System.out.println("\n===== SINGLE-PASS =====");
+            System.out.printf("Elapsed seconds: %.2f%n", seconds);
+            System.out.println(mapper.writerWithDefaultPrettyPrinter()
+                    .writeValueAsString(result));
 
-        // Two-pass analysis (first analysis + review)
-        long reviewedStart = System.nanoTime();
+            assertNotNull(result);
+        }
 
-        MealAiResult reviewedResult = new ReviewedMealAiAnalyzer(provider)
-                .analyze(imageBytes, mediaType);
+        if (mode.equals("REVIEWED") || mode.equals("BOTH")) {
+            long started = System.nanoTime();
 
-        double reviewedSeconds =
-                (System.nanoTime() - reviewedStart) / 1_000_000_000.0;
+            MealAiResult result = new ReviewedMealAiAnalyzer(provider)
+                    .analyze(imageBytes, mediaType);
 
-        System.out.println("\n===== TWO-PASS =====");
-        System.out.printf("Elapsed seconds: %.2f%n", reviewedSeconds);
-        System.out.println(mapper.writerWithDefaultPrettyPrinter()
-                .writeValueAsString(reviewedResult));
+            double seconds =
+                    (System.nanoTime() - started) / 1_000_000_000.0;
 
-        System.out.println("\n===== TIME COMPARISON =====");
-        System.out.printf("Single-pass: %.2f seconds%n", singleSeconds);
-        System.out.printf("Two-pass: %.2f seconds%n", reviewedSeconds);
+            System.out.println("\n===== TWO-PASS =====");
+            System.out.printf("Elapsed seconds: %.2f%n", seconds);
+            System.out.println(mapper.writerWithDefaultPrettyPrinter()
+                    .writeValueAsString(result));
 
-        assertNotNull(singleResult);
-        assertNotNull(reviewedResult);
+            assertNotNull(result);
+        }
     }
 }
