@@ -1155,4 +1155,79 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get heartScoreError => 'تعذّر تحميل النتيجة الصحية';
+
+  @override
+  String get devicesHealthSources => 'مصادر البيانات الصحية';
+
+  @override
+  String get devicesHealthSourcesSubtitle =>
+      'اربط مصدرًا لإضافة قراءاته إلى RepoCare.';
+
+  @override
+  String get devicesInformationalNotice =>
+      'قراءات الأجهزة لأغراض معلوماتية ولا تغني عن الاستشارة الطبية.';
+
+  @override
+  String get unableToLoadDevices => 'تعذر تحميل حالة الأجهزة.';
+
+  @override
+  String get googleHealthTitle => 'Google Health';
+
+  @override
+  String get googleHealthSubtitle => 'Fitbit';
+
+  @override
+  String get googleHealthDescription =>
+      'زامن البيانات الصحية المدعومة من حساب Fitbit الخاص بك.';
+
+  @override
+  String get repoCareBandTitle => 'سوار RepoCare';
+
+  @override
+  String get repoCareBandSubtitle => 'بلوتوث';
+
+  @override
+  String get repoCareBandDescription =>
+      'اقرن سوار RepoCare لتسجيل معدل النبض والأكسجين ودرجة الحرارة.';
+
+  @override
+  String get medtronicTitle => 'Medtronic';
+
+  @override
+  String get medtronicSubtitle => 'مراقبة الجلوكوز';
+
+  @override
+  String get medtronicDescription =>
+      'اربط حساب Medtronic لعرض قراءات الجلوكوز.';
+
+  @override
+  String get deviceStatusNotConnected => 'غير متصل';
+
+  @override
+  String get deviceStatusConnected => 'متصل';
+
+  @override
+  String get deviceStatusSynced => 'تمت المزامنة';
+
+  @override
+  String get deviceStatusDisconnected => 'منقطع';
+
+  @override
+  String get deviceStatusLowBattery => 'بطارية منخفضة';
+
+  @override
+  String get deviceStatusUnknown => 'الحالة غير معروفة';
+
+  @override
+  String get deviceStatusUnavailable => 'الحالة غير متاحة';
+
+  @override
+  String deviceLastSynced(String dateTime) {
+    return 'آخر مزامنة $dateTime';
+  }
+
+  @override
+  String deviceBatteryLevel(int level) {
+    return 'البطارية $level٪';
+  }
 }

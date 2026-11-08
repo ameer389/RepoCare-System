@@ -10,6 +10,7 @@ import '../../features/authentication/presentation/pages/register_personal_page.
 import '../../features/authentication/presentation/pages/splash_page.dart';
 import '../../features/dashboard/presentation/pages/dashboard_page.dart';
 import '../../features/dashboard/presentation/pages/health_score_details_page.dart';
+import '../../features/devices/presentation/pages/devices_page.dart';
 import '../../features/profile/presentation/pages/edit_profile_page.dart';
 import '../../features/profile/presentation/pages/profile_page.dart';
 import '../../features/reports/presentation/pages/report_details_page.dart';
@@ -40,6 +41,7 @@ abstract final class AppRoutes {
   static const reportFilePath = '/reports/:reportId/file';
   static const profile = '/profile';
   static const profileEdit = '/profile/edit';
+  static const devices = '/devices';
 
   static String reportDetails(String reportId) => '/reports/$reportId';
   static String trendDetails(String trendId) =>
@@ -116,5 +118,6 @@ final GoRouter appRouter = GoRouter(
       path: AppRoutes.profileEdit,
       builder: (_, _) => const EditProfilePage(),
     ),
+    GoRoute(path: AppRoutes.devices, builder: (_, _) => const DevicesPage()),
   ],
 );

@@ -395,5 +395,41 @@
   "heartScoreLatestSummary": "Latest summary",
   "heartScoreMissingInformation": "Missing information",
   "heartScoreViewProfile": "View profile",
-  "heartScoreError": "Unable to load Health Score"
+  "heartScoreError": "Unable to load Health Score",
+  "devicesHealthSources": "Health data sources",
+  "devicesHealthSourcesSubtitle": "Connect a source to bring its readings into RepoCare.",
+  "devicesInformationalNotice": "Device readings are informational and do not replace medical advice.",
+  "unableToLoadDevices": "Unable to load device status.",
+  "googleHealthTitle": "Google Health",
+  "googleHealthSubtitle": "Fitbit",
+  "googleHealthDescription": "Sync supported health data from your Fitbit account.",
+  "repoCareBandTitle": "RepoCare Band",
+  "repoCareBandSubtitle": "Bluetooth",
+  "repoCareBandDescription": "Pair the RepoCare wearable to record heart rate, SpO₂, and temperature.",
+  "medtronicTitle": "Medtronic",
+  "medtronicSubtitle": "Glucose monitoring",
+  "medtronicDescription": "Link your Medtronic account to view glucose readings.",
+  "deviceStatusNotConnected": "Not connected",
+  "deviceStatusConnected": "Connected",
+  "deviceStatusSynced": "Synced",
+  "deviceStatusDisconnected": "Disconnected",
+  "deviceStatusLowBattery": "Low battery",
+  "deviceStatusUnknown": "Status unknown",
+  "deviceStatusUnavailable": "Status unavailable",
+  "deviceLastSynced": "Last synced {dateTime}",
+  "@deviceLastSynced": {
+    "placeholders": {
+      "dateTime": {
+        "type": "String"
+      }
+    }
+  },
+  "deviceBatteryLevel": "Battery {level}%",
+  "@deviceBatteryLevel": {
+    "placeholders": {
+      "level": {
+        "type": "int"
+      }
+    }
+  }
 }

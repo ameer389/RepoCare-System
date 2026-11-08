@@ -1161,4 +1161,79 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get heartScoreError => 'Unable to load Health Score';
+
+  @override
+  String get devicesHealthSources => 'Health data sources';
+
+  @override
+  String get devicesHealthSourcesSubtitle =>
+      'Connect a source to bring its readings into RepoCare.';
+
+  @override
+  String get devicesInformationalNotice =>
+      'Device readings are informational and do not replace medical advice.';
+
+  @override
+  String get unableToLoadDevices => 'Unable to load device status.';
+
+  @override
+  String get googleHealthTitle => 'Google Health';
+
+  @override
+  String get googleHealthSubtitle => 'Fitbit';
+
+  @override
+  String get googleHealthDescription =>
+      'Sync supported health data from your Fitbit account.';
+
+  @override
+  String get repoCareBandTitle => 'RepoCare Band';
+
+  @override
+  String get repoCareBandSubtitle => 'Bluetooth';
+
+  @override
+  String get repoCareBandDescription =>
+      'Pair the RepoCare wearable to record heart rate, SpO₂, and temperature.';
+
+  @override
+  String get medtronicTitle => 'Medtronic';
+
+  @override
+  String get medtronicSubtitle => 'Glucose monitoring';
+
+  @override
+  String get medtronicDescription =>
+      'Link your Medtronic account to view glucose readings.';
+
+  @override
+  String get deviceStatusNotConnected => 'Not connected';
+
+  @override
+  String get deviceStatusConnected => 'Connected';
+
+  @override
+  String get deviceStatusSynced => 'Synced';
+
+  @override
+  String get deviceStatusDisconnected => 'Disconnected';
+
+  @override
+  String get deviceStatusLowBattery => 'Low battery';
+
+  @override
+  String get deviceStatusUnknown => 'Status unknown';
+
+  @override
+  String get deviceStatusUnavailable => 'Status unavailable';
+
+  @override
+  String deviceLastSynced(String dateTime) {
+    return 'Last synced $dateTime';
+  }
+
+  @override
+  String deviceBatteryLevel(int level) {
+    return 'Battery $level%';
+  }
 }

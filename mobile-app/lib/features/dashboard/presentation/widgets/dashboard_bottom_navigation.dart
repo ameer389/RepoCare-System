@@ -78,7 +78,11 @@ class DashboardBottomNavigation extends ConsumerWidget {
             icon: Icons.watch_outlined,
             activeIcon: Icons.watch_rounded,
             isActive: activeTab == DashboardBottomNavTab.devices,
-            onTap: () => _comingSoon(context),
+            onTap: () => _goIfInactive(
+              context,
+              DashboardBottomNavTab.devices,
+              AppRoutes.devices,
+            ),
           ),
           _BottomNavItem(
             label: l10n.profile,

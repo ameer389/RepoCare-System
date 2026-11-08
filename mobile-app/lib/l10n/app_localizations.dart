@@ -2293,6 +2293,138 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Unable to load Health Score'**
   String get heartScoreError;
+
+  /// No description provided for @devicesHealthSources.
+  ///
+  /// In en, this message translates to:
+  /// **'Health data sources'**
+  String get devicesHealthSources;
+
+  /// No description provided for @devicesHealthSourcesSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect a source to bring its readings into RepoCare.'**
+  String get devicesHealthSourcesSubtitle;
+
+  /// No description provided for @devicesInformationalNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Device readings are informational and do not replace medical advice.'**
+  String get devicesInformationalNotice;
+
+  /// No description provided for @unableToLoadDevices.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to load device status.'**
+  String get unableToLoadDevices;
+
+  /// No description provided for @googleHealthTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Google Health'**
+  String get googleHealthTitle;
+
+  /// No description provided for @googleHealthSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Fitbit'**
+  String get googleHealthSubtitle;
+
+  /// No description provided for @googleHealthDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync supported health data from your Fitbit account.'**
+  String get googleHealthDescription;
+
+  /// No description provided for @repoCareBandTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'RepoCare Band'**
+  String get repoCareBandTitle;
+
+  /// No description provided for @repoCareBandSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Bluetooth'**
+  String get repoCareBandSubtitle;
+
+  /// No description provided for @repoCareBandDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Pair the RepoCare wearable to record heart rate, SpO₂, and temperature.'**
+  String get repoCareBandDescription;
+
+  /// No description provided for @medtronicTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Medtronic'**
+  String get medtronicTitle;
+
+  /// No description provided for @medtronicSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Glucose monitoring'**
+  String get medtronicSubtitle;
+
+  /// No description provided for @medtronicDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Link your Medtronic account to view glucose readings.'**
+  String get medtronicDescription;
+
+  /// No description provided for @deviceStatusNotConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Not connected'**
+  String get deviceStatusNotConnected;
+
+  /// No description provided for @deviceStatusConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected'**
+  String get deviceStatusConnected;
+
+  /// No description provided for @deviceStatusSynced.
+  ///
+  /// In en, this message translates to:
+  /// **'Synced'**
+  String get deviceStatusSynced;
+
+  /// No description provided for @deviceStatusDisconnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnected'**
+  String get deviceStatusDisconnected;
+
+  /// No description provided for @deviceStatusLowBattery.
+  ///
+  /// In en, this message translates to:
+  /// **'Low battery'**
+  String get deviceStatusLowBattery;
+
+  /// No description provided for @deviceStatusUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Status unknown'**
+  String get deviceStatusUnknown;
+
+  /// No description provided for @deviceStatusUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Status unavailable'**
+  String get deviceStatusUnavailable;
+
+  /// No description provided for @deviceLastSynced.
+  ///
+  /// In en, this message translates to:
+  /// **'Last synced {dateTime}'**
+  String deviceLastSynced(String dateTime);
+
+  /// No description provided for @deviceBatteryLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Battery {level}%'**
+  String deviceBatteryLevel(int level);
 }
 
 class _AppLocalizationsDelegate
