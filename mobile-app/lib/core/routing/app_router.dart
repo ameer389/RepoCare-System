@@ -9,6 +9,7 @@ import '../../features/authentication/presentation/pages/register_health_page.da
 import '../../features/authentication/presentation/pages/register_personal_page.dart';
 import '../../features/authentication/presentation/pages/splash_page.dart';
 import '../../features/dashboard/presentation/pages/dashboard_page.dart';
+import '../../features/dashboard/presentation/pages/health_score_details_page.dart';
 import '../../features/profile/presentation/pages/edit_profile_page.dart';
 import '../../features/profile/presentation/pages/profile_page.dart';
 import '../../features/reports/presentation/pages/report_details_page.dart';
@@ -27,6 +28,7 @@ abstract final class AppRoutes {
   static const registerHealth = '/register/health';
   static const consent = '/consent';
   static const dashboard = '/dashboard';
+  static const healthScoreDetails = '/health-score';
   static const alerts = '/alerts';
   static const reports = '/reports';
   static const trends = '/trends';
@@ -70,6 +72,10 @@ final GoRouter appRouter = GoRouter(
     GoRoute(
       path: AppRoutes.dashboard,
       builder: (_, _) => const DashboardPage(),
+    ),
+    GoRoute(
+      path: AppRoutes.healthScoreDetails,
+      builder: (_, _) => const HealthScoreDetailsPage(),
     ),
     GoRoute(
       path: AppRoutes.alerts,

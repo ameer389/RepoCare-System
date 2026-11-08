@@ -1039,4 +1039,126 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get trendQualityUnknown => 'Unknown';
+
+  @override
+  String get heartHealthScore => 'Health Score';
+
+  @override
+  String heartScoreSemantic(int score) {
+    return 'Health Score: $score out of 100';
+  }
+
+  @override
+  String get heartScoreScope =>
+      'Estimated from available BMI, blood lipid, and glucose factors.';
+
+  @override
+  String get heartScoreDisclaimer =>
+      'This estimate uses supported available factors. It is not a complete medical assessment or diagnosis and does not replace professional medical advice.';
+
+  @override
+  String get heartScoreViewDetails => 'View Details';
+
+  @override
+  String get heartScoreUnavailable => 'Score unavailable';
+
+  @override
+  String get heartScoreBreakdown => 'Score breakdown';
+
+  @override
+  String get heartScoreOverallStatus => 'Overall status';
+
+  @override
+  String get heartStatusGood => 'No attention flagged';
+
+  @override
+  String get heartStatusAttention => 'Needs attention';
+
+  @override
+  String get heartStatusIncomplete => 'Insufficient status data';
+
+  @override
+  String get heartStatusUnknown => 'Status unavailable';
+
+  @override
+  String get heartScoreBmi => 'BMI';
+
+  @override
+  String get heartScoreLipids => 'Blood Lipids';
+
+  @override
+  String get heartScoreGlucose => 'Blood Glucose';
+
+  @override
+  String get heartScoreUsed => 'Used';
+
+  @override
+  String heartScorePoints(String points) {
+    return 'Points: $points';
+  }
+
+  @override
+  String get heartScoreComponentUnavailable => 'Unavailable';
+
+  @override
+  String get heartScoreReasonAge => 'Available for adults aged 20 and over.';
+
+  @override
+  String get heartScoreReasonProfile =>
+      'Profile information needed for this factor.';
+
+  @override
+  String get heartScoreReasonBmi =>
+      'The current BMI range is not used in this score.';
+
+  @override
+  String get heartScoreReasonRecent =>
+      'No recent usable result is available for this factor.';
+
+  @override
+  String get heartScoreReasonScorable =>
+      'The latest result cannot be used for this score.';
+
+  @override
+  String get heartScoreReasonUnknown =>
+      'This factor is unavailable for the score.';
+
+  @override
+  String get heartScoreSource => 'Source';
+
+  @override
+  String get heartScoreSourceProfile => 'Profile';
+
+  @override
+  String get heartScoreSourceReport => 'Medical report';
+
+  @override
+  String get heartScoreAttentionItems => 'Items needing attention';
+
+  @override
+  String get heartScoreProfileAttention =>
+      'Attention evidence is associated with BMI profile data.';
+
+  @override
+  String get heartScoreReportAttention => 'Report results needing attention';
+
+  @override
+  String get heartScoreEvidenceUnavailable => 'Evidence details unavailable';
+
+  @override
+  String heartScoreResultCount(int count) {
+    return 'Results: $count';
+  }
+
+  @override
+  String get heartScoreLatestSummary => 'Latest summary';
+
+  @override
+  String get heartScoreMissingInformation => 'Missing information';
+
+  @override
+  String get heartScoreViewProfile => 'View profile';
+
+  @override
+  String get heartScoreError => 'Unable to load Health Score';
 }

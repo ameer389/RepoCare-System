@@ -10,6 +10,8 @@ import 'core/routing/app_router.dart';
 import 'core/theme/app_theme.dart';
 import 'features/alerts/presentation/providers/health_push_providers.dart';
 import 'features/alerts/presentation/services/push_messaging_client.dart';
+import 'features/authentication/presentation/providers/auth_providers.dart';
+import 'features/dashboard/presentation/providers/dashboard_providers.dart';
 import 'l10n/app_localizations.dart';
 
 Future<void> main() async {
@@ -90,6 +92,13 @@ class _RepoCareAppState extends ConsumerState<RepoCareApp>
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(authStateChangesProvider, (previous, next) {
+      if (previous?.hasValue == true &&
+          next.hasValue &&
+          previous!.requireValue?.uid != next.requireValue?.uid) {
+        ref.invalidate(dashboardControllerProvider);
+      }
+    });
     // Builds the main RepoCare app with routing, theme, and localization support.
     return MaterialApp.router(
       onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,

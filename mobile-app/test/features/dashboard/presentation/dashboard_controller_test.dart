@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/features/dashboard/data/models/health_summary_model.dart';
@@ -15,7 +17,8 @@ void main() {
     final state = await container.read(dashboardControllerProvider.future);
 
     expect(state.healthSummary.healthScore, isNull);
-    expect(state.isIncomplete, isTrue);
+    expect(state.healthSummary.hasHealthScore, isFalse);
+    expect(state.healthSummary.hasIncompleteStatus, isTrue);
   });
 
   test('handles no readings', () async {
@@ -72,6 +75,54 @@ void main() {
     expect(state.latestReadings, isEmpty);
     expect(state.latestReadingsFailed, isTrue);
   });
+
+  test(
+    'background refresh keeps cached summary until new data arrives',
+    () async {
+      final repository = _RefreshingDashboardRepository();
+      final container = _container(repository);
+      addTearDown(container.dispose);
+      final initial = await container.read(dashboardControllerProvider.future);
+      expect(initial.healthSummary.healthScore, 82);
+
+      final refresh = container
+          .read(dashboardControllerProvider.notifier)
+          .refresh();
+      expect(
+        container
+            .read(dashboardControllerProvider)
+            .requireValue
+            .healthSummary
+            .healthScore,
+        82,
+      );
+      repository.next.complete(_summary(healthScore: 87));
+      await refresh;
+      expect(
+        container
+            .read(dashboardControllerProvider)
+            .requireValue
+            .healthSummary
+            .healthScore,
+        87,
+      );
+    },
+  );
+}
+
+class _RefreshingDashboardRepository implements DashboardRepository {
+  int calls = 0;
+  final next = Completer<HealthSummaryModel>();
+
+  @override
+  Future<HealthSummaryModel> getHealthSummary() {
+    calls++;
+    return calls == 1 ? Future.value(_summary()) : next.future;
+  }
+
+  @override
+  Future<GetLatestSensorReadingsResponse> getLatestSensorReadings() async =>
+      const GetLatestSensorReadingsResponse(latestReadings: []);
 }
 
 ProviderContainer _container(DashboardRepository repository) {

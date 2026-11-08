@@ -15,8 +15,6 @@ class DashboardState {
   final HealthSummaryModel healthSummary;
   final List<SensorReadingModel> latestReadings;
   final bool latestReadingsFailed;
-
-  bool get isIncomplete => healthSummary.isIncomplete;
 }
 
 // Coordinates dashboard loading without owning medical calculations.

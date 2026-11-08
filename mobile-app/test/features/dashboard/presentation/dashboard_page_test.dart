@@ -30,7 +30,7 @@ import 'package:mobile/features/trends/presentation/providers/trends_providers.d
 import 'package:mobile/l10n/app_localizations.dart';
 
 void main() {
-  testWidgets('Health Score upload action opens existing report upload route', (
+  testWidgets('Health Score card opens details and back returns Home', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -41,15 +41,15 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final uploadChip = find.byKey(
-      const ValueKey('health-score-upload-report-button'),
-    );
-    await tester.tap(
-      find.descendant(of: uploadChip, matching: find.byType(InkWell)),
-    );
+    await tester.tap(find.byKey(const ValueKey('heart-score-card')));
     await tester.pumpAndSettle();
-
-    expect(find.text('Upload route'), findsOneWidget);
+    expect(find.text('Heart details route'), findsOneWidget);
+    final router = GoRouter.of(
+      tester.element(find.text('Heart details route')),
+    );
+    router.pop();
+    await tester.pumpAndSettle();
+    expect(find.byType(DashboardPage), findsOneWidget);
   });
 
   testWidgets('Dashboard shows incomplete state when healthScore is null', (
@@ -62,11 +62,9 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Not enough data yet'), findsOneWidget);
+    expect(find.text('Score unavailable'), findsOneWidget);
     expect(
-      find.text(
-        'Upload a report or connect a device to build your health summary.',
-      ),
+      find.text('Overall status: Insufficient status data'),
       findsOneWidget,
     );
     expect(find.text('0'), findsNothing);
@@ -173,7 +171,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Health score'), findsOneWidget);
+    expect(find.text('Health Score'), findsOneWidget);
     expect(find.text('Unable to load latest readings'), findsOneWidget);
     expect(find.text('Unable to load dashboard'), findsNothing);
   });
@@ -260,7 +258,7 @@ void main() {
     expect(find.text('Health Trends'), findsOneWidget);
     expect(find.text('37.5 g/dL'), findsOneWidget);
     expect(find.text('Backend summary.'), findsOneWidget);
-    expect(find.text('Health score'), findsOneWidget);
+    expect(find.text('Health Score'), findsOneWidget);
     expect(trends.calls, 1);
   });
 
@@ -276,7 +274,7 @@ void main() {
       await tester.scrollUntilVisible(find.text('Health Trends'), 300);
 
       expect(find.text('Unable to load trends'), findsOneWidget);
-      expect(find.text('Health score'), findsOneWidget);
+      expect(find.text('Health Score'), findsOneWidget);
       expect(find.text('Unable to load dashboard'), findsNothing);
       await tester.tap(find.text('Retry'));
       await tester.pumpAndSettle();
@@ -405,6 +403,10 @@ Widget _dashboardRouterApp(
       GoRoute(
         path: AppRoutes.dashboard,
         builder: (_, _) => const DashboardPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.healthScoreDetails,
+        builder: (_, _) => const Text('Heart details route'),
       ),
       GoRoute(
         path: AppRoutes.reportsUpload,

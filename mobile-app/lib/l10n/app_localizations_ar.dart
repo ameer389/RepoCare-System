@@ -1033,4 +1033,126 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get trendQualityUnknown => 'غير معروفة';
+
+  @override
+  String get heartHealthScore => 'النتيجة الصحية';
+
+  @override
+  String heartScoreSemantic(int score) {
+    return 'النتيجة الصحية: $score من 100';
+  }
+
+  @override
+  String get heartScoreScope =>
+      'درجة تقديرية تستند إلى العوامل المتاحة لمؤشر كتلة الجسم ودهون الدم وسكر الدم.';
+
+  @override
+  String get heartScoreDisclaimer =>
+      'تستند هذه الدرجة إلى عوامل محددة متاحة. ليست تقييماً طبياً شاملاً أو تشخيصاً، ولا تغني عن استشارة المختص.';
+
+  @override
+  String get heartScoreViewDetails => 'عرض التفاصيل';
+
+  @override
+  String get heartScoreUnavailable => 'الدرجة غير متاحة';
+
+  @override
+  String get heartScoreBreakdown => 'تفصيل الدرجة';
+
+  @override
+  String get heartScoreOverallStatus => 'الحالة العامة';
+
+  @override
+  String get heartStatusGood => 'لا توجد مؤشرات تستدعي الانتباه';
+
+  @override
+  String get heartStatusAttention => 'توجد نتائج تستدعي الانتباه';
+
+  @override
+  String get heartStatusIncomplete => 'بيانات الحالة غير مكتملة';
+
+  @override
+  String get heartStatusUnknown => 'الحالة غير متاحة';
+
+  @override
+  String get heartScoreBmi => 'مؤشر كتلة الجسم';
+
+  @override
+  String get heartScoreLipids => 'دهون الدم';
+
+  @override
+  String get heartScoreGlucose => 'سكر الدم';
+
+  @override
+  String get heartScoreUsed => 'مستخدم';
+
+  @override
+  String heartScorePoints(String points) {
+    return 'النقاط: $points';
+  }
+
+  @override
+  String get heartScoreComponentUnavailable => 'غير متاح';
+
+  @override
+  String get heartScoreReasonAge =>
+      'الدرجة متاحة للبالغين من عمر ٢٠ عاماً فما فوق.';
+
+  @override
+  String get heartScoreReasonProfile =>
+      'يلزم استكمال بيانات الملف الشخصي لهذا العامل.';
+
+  @override
+  String get heartScoreReasonBmi =>
+      'نطاق مؤشر كتلة الجسم الحالي غير مستخدم في هذه الدرجة.';
+
+  @override
+  String get heartScoreReasonRecent =>
+      'لا تتوفر نتيجة حديثة قابلة للاستخدام لهذا العامل.';
+
+  @override
+  String get heartScoreReasonScorable =>
+      'لا يمكن استخدام أحدث نتيجة لحساب هذه الدرجة.';
+
+  @override
+  String get heartScoreReasonUnknown => 'هذا العامل غير متاح للدرجة.';
+
+  @override
+  String get heartScoreSource => 'المصدر';
+
+  @override
+  String get heartScoreSourceProfile => 'الملف الشخصي';
+
+  @override
+  String get heartScoreSourceReport => 'تقرير طبي';
+
+  @override
+  String get heartScoreAttentionItems => 'نتائج تستدعي الانتباه';
+
+  @override
+  String get heartScoreProfileAttention =>
+      'ترتبط مؤشرات الانتباه ببيانات مؤشر كتلة الجسم في الملف الشخصي.';
+
+  @override
+  String get heartScoreReportAttention => 'نتائج التقرير التي تستدعي الانتباه';
+
+  @override
+  String get heartScoreEvidenceUnavailable => 'تفاصيل المؤشرات غير متاحة';
+
+  @override
+  String heartScoreResultCount(int count) {
+    return 'عدد النتائج: $count';
+  }
+
+  @override
+  String get heartScoreLatestSummary => 'الملخص الأخير';
+
+  @override
+  String get heartScoreMissingInformation => 'بيانات ناقصة';
+
+  @override
+  String get heartScoreViewProfile => 'عرض الملف الشخصي';
+
+  @override
+  String get heartScoreError => 'تعذّر تحميل النتيجة الصحية';
 }

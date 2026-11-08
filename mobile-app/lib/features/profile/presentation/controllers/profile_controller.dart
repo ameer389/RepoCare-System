@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../trends/presentation/providers/trends_providers.dart';
+import '../../../dashboard/presentation/providers/dashboard_providers.dart';
 
 import '../../../alerts/presentation/providers/alerts_providers.dart';
 import '../../../alerts/presentation/providers/health_push_providers.dart';
@@ -59,6 +60,7 @@ class ProfileController extends AsyncNotifier<ProfileState> {
     try {
       await push?.prepareForSignOut();
       await ref.read(profileAuthRepositoryProvider).signOut();
+      ref.invalidate(dashboardControllerProvider);
       ref.invalidate(alertsControllerProvider);
       ref.invalidate(trendsControllerProvider);
     } on Object {

@@ -2077,6 +2077,222 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Unknown'**
   String get trendQualityUnknown;
+
+  /// No description provided for @heartHealthScore.
+  ///
+  /// In en, this message translates to:
+  /// **'Health Score'**
+  String get heartHealthScore;
+
+  /// No description provided for @heartScoreSemantic.
+  ///
+  /// In en, this message translates to:
+  /// **'Health Score: {score} out of 100'**
+  String heartScoreSemantic(int score);
+
+  /// No description provided for @heartScoreScope.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimated from available BMI, blood lipid, and glucose factors.'**
+  String get heartScoreScope;
+
+  /// No description provided for @heartScoreDisclaimer.
+  ///
+  /// In en, this message translates to:
+  /// **'This estimate uses supported available factors. It is not a complete medical assessment or diagnosis and does not replace professional medical advice.'**
+  String get heartScoreDisclaimer;
+
+  /// No description provided for @heartScoreViewDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'View Details'**
+  String get heartScoreViewDetails;
+
+  /// No description provided for @heartScoreUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Score unavailable'**
+  String get heartScoreUnavailable;
+
+  /// No description provided for @heartScoreBreakdown.
+  ///
+  /// In en, this message translates to:
+  /// **'Score breakdown'**
+  String get heartScoreBreakdown;
+
+  /// No description provided for @heartScoreOverallStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Overall status'**
+  String get heartScoreOverallStatus;
+
+  /// No description provided for @heartStatusGood.
+  ///
+  /// In en, this message translates to:
+  /// **'No attention flagged'**
+  String get heartStatusGood;
+
+  /// No description provided for @heartStatusAttention.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs attention'**
+  String get heartStatusAttention;
+
+  /// No description provided for @heartStatusIncomplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Insufficient status data'**
+  String get heartStatusIncomplete;
+
+  /// No description provided for @heartStatusUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Status unavailable'**
+  String get heartStatusUnknown;
+
+  /// No description provided for @heartScoreBmi.
+  ///
+  /// In en, this message translates to:
+  /// **'BMI'**
+  String get heartScoreBmi;
+
+  /// No description provided for @heartScoreLipids.
+  ///
+  /// In en, this message translates to:
+  /// **'Blood Lipids'**
+  String get heartScoreLipids;
+
+  /// No description provided for @heartScoreGlucose.
+  ///
+  /// In en, this message translates to:
+  /// **'Blood Glucose'**
+  String get heartScoreGlucose;
+
+  /// No description provided for @heartScoreUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'Used'**
+  String get heartScoreUsed;
+
+  /// No description provided for @heartScorePoints.
+  ///
+  /// In en, this message translates to:
+  /// **'Points: {points}'**
+  String heartScorePoints(String points);
+
+  /// No description provided for @heartScoreComponentUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Unavailable'**
+  String get heartScoreComponentUnavailable;
+
+  /// No description provided for @heartScoreReasonAge.
+  ///
+  /// In en, this message translates to:
+  /// **'Available for adults aged 20 and over.'**
+  String get heartScoreReasonAge;
+
+  /// No description provided for @heartScoreReasonProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile information needed for this factor.'**
+  String get heartScoreReasonProfile;
+
+  /// No description provided for @heartScoreReasonBmi.
+  ///
+  /// In en, this message translates to:
+  /// **'The current BMI range is not used in this score.'**
+  String get heartScoreReasonBmi;
+
+  /// No description provided for @heartScoreReasonRecent.
+  ///
+  /// In en, this message translates to:
+  /// **'No recent usable result is available for this factor.'**
+  String get heartScoreReasonRecent;
+
+  /// No description provided for @heartScoreReasonScorable.
+  ///
+  /// In en, this message translates to:
+  /// **'The latest result cannot be used for this score.'**
+  String get heartScoreReasonScorable;
+
+  /// No description provided for @heartScoreReasonUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'This factor is unavailable for the score.'**
+  String get heartScoreReasonUnknown;
+
+  /// No description provided for @heartScoreSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Source'**
+  String get heartScoreSource;
+
+  /// No description provided for @heartScoreSourceProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile'**
+  String get heartScoreSourceProfile;
+
+  /// No description provided for @heartScoreSourceReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Medical report'**
+  String get heartScoreSourceReport;
+
+  /// No description provided for @heartScoreAttentionItems.
+  ///
+  /// In en, this message translates to:
+  /// **'Items needing attention'**
+  String get heartScoreAttentionItems;
+
+  /// No description provided for @heartScoreProfileAttention.
+  ///
+  /// In en, this message translates to:
+  /// **'Attention evidence is associated with BMI profile data.'**
+  String get heartScoreProfileAttention;
+
+  /// No description provided for @heartScoreReportAttention.
+  ///
+  /// In en, this message translates to:
+  /// **'Report results needing attention'**
+  String get heartScoreReportAttention;
+
+  /// No description provided for @heartScoreEvidenceUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Evidence details unavailable'**
+  String get heartScoreEvidenceUnavailable;
+
+  /// No description provided for @heartScoreResultCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Results: {count}'**
+  String heartScoreResultCount(int count);
+
+  /// No description provided for @heartScoreLatestSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Latest summary'**
+  String get heartScoreLatestSummary;
+
+  /// No description provided for @heartScoreMissingInformation.
+  ///
+  /// In en, this message translates to:
+  /// **'Missing information'**
+  String get heartScoreMissingInformation;
+
+  /// No description provided for @heartScoreViewProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'View profile'**
+  String get heartScoreViewProfile;
+
+  /// No description provided for @heartScoreError.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to load Health Score'**
+  String get heartScoreError;
 }
 
 class _AppLocalizationsDelegate

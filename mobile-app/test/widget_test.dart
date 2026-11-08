@@ -71,7 +71,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Health score'), findsOneWidget);
+    expect(find.text('Health Score'), findsOneWidget);
   });
 
   testWidgets('Incomplete profile startup routes to onboarding', (
@@ -153,7 +153,7 @@ void main() {
     expect(find.text('Your data, your control'), findsOneWidget);
 
     await tapVisibleText('I agree, continue');
-    expect(find.text('Health score'), findsOneWidget);
+    expect(find.text('Health Score'), findsOneWidget);
     expect(authRepository.completeRegistrationRequest?.fullName, 'Test User');
     expect(authRepository.completeRegistrationRequest?.age, 35);
     expect(authRepository.completeRegistrationRequest?.gender, 'FEMALE');

@@ -4,6 +4,8 @@ class HealthSummaryModel {
     required this.overallStatus,
     required this.latestSummary,
     this.healthScore,
+    this.scoreBasis = const [],
+    this.attentionItems = const [],
     this.latestReportId,
     this.latestReportDate,
     this.latestBiomarkers = const [],
@@ -14,6 +16,8 @@ class HealthSummaryModel {
   });
 
   final int? healthScore;
+  final List<ScoreBasisItemModel> scoreBasis;
+  final List<AttentionItemModel> attentionItems;
   final String overallStatus;
   final String latestSummary;
   final String? latestReportId;
@@ -27,7 +31,14 @@ class HealthSummaryModel {
   // Nullable score and dates represent incomplete backend data, not zeroes.
   factory HealthSummaryModel.fromJson(Map<String, dynamic> json) {
     return HealthSummaryModel(
-      healthScore: json['healthScore'] as int?,
+      healthScore: json['healthScore'] is num
+          ? (json['healthScore'] as num).toInt()
+          : null,
+      scoreBasis: _modelList(json['scoreBasis'], ScoreBasisItemModel.fromJson),
+      attentionItems: _modelList(
+        json['attentionItems'],
+        AttentionItemModel.fromJson,
+      ),
       overallStatus: json['overallStatus'] as String? ?? '',
       latestSummary: json['latestSummary'] as String? ?? '',
       latestReportId: json['latestReportId'] as String?,
@@ -49,9 +60,78 @@ class HealthSummaryModel {
     );
   }
 
-  bool get isIncomplete {
-    return healthScore == null || overallStatus.toUpperCase() == 'INCOMPLETE';
-  }
+  bool get hasHealthScore => healthScore != null;
+  bool get hasScoreComponents => scoreBasis.isNotEmpty;
+  bool get hasAttentionEvidence => attentionItems.isNotEmpty;
+  bool get hasIncompleteStatus => overallStatus.toUpperCase() == 'INCOMPLETE';
+}
+
+class ScoreBasisItemModel {
+  const ScoreBasisItemModel({
+    required this.component,
+    required this.status,
+    this.points,
+    this.reason,
+    this.sourceType,
+    this.sourceReportId,
+    this.reportDate,
+  });
+
+  final String component;
+  final String status;
+  final num? points;
+  final String? reason;
+  final String? sourceType;
+  final String? sourceReportId;
+  final String? reportDate;
+
+  factory ScoreBasisItemModel.fromJson(Map<String, dynamic> json) =>
+      ScoreBasisItemModel(
+        component: json['component'] is String
+            ? json['component'] as String
+            : '',
+        status: json['status'] is String ? json['status'] as String : '',
+        points: json['points'] is num ? json['points'] as num : null,
+        reason: json['reason'] is String ? json['reason'] as String : null,
+        sourceType: json['sourceType'] is String
+            ? json['sourceType'] as String
+            : null,
+        sourceReportId: json['sourceReportId'] is String
+            ? json['sourceReportId'] as String
+            : null,
+        reportDate: json['reportDate'] is String
+            ? json['reportDate'] as String
+            : null,
+      );
+}
+
+class AttentionItemModel {
+  const AttentionItemModel({
+    required this.type,
+    this.panel,
+    required this.count,
+    this.sourceReportId,
+    this.reportDate,
+  });
+
+  final String type;
+  final String? panel;
+  final int? count;
+  final String? sourceReportId;
+  final String? reportDate;
+
+  factory AttentionItemModel.fromJson(Map<String, dynamic> json) =>
+      AttentionItemModel(
+        type: json['type'] is String ? json['type'] as String : '',
+        panel: json['panel'] is String ? json['panel'] as String : null,
+        count: json['count'] is num ? (json['count'] as num).toInt() : null,
+        sourceReportId: json['sourceReportId'] is String
+            ? json['sourceReportId'] as String
+            : null,
+        reportDate: json['reportDate'] is String
+            ? json['reportDate'] as String
+            : null,
+      );
 }
 
 // Preserve backend comparator semantics for bounded biomarker values.
