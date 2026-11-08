@@ -9,6 +9,9 @@ import 'package:mobile/features/dashboard/presentation/widgets/dashboard_bottom_
 import 'package:mobile/features/devices/data/models/get_devices_response.dart';
 import 'package:mobile/features/devices/data/repositories/devices_repository.dart';
 import 'package:mobile/features/devices/presentation/pages/devices_page.dart';
+import 'package:mobile/features/devices/presentation/pages/google_health_page.dart';
+import 'package:mobile/features/devices/presentation/pages/medtronic_page.dart';
+import 'package:mobile/features/devices/presentation/pages/repocare_band_page.dart';
 import 'package:mobile/features/devices/presentation/providers/devices_providers.dart';
 import 'package:mobile/features/profile/presentation/providers/profile_providers.dart';
 import 'package:mobile/l10n/app_localizations.dart';
@@ -137,18 +140,60 @@ void main() {
     expect(find.text('إعادة المحاولة'), findsOneWidget);
   });
 
-  testWidgets('source cards show coming soon until detail screens exist', (
+  testWidgets('each source card opens its detail screen and back returns', (
     tester,
   ) async {
     await _setDevicesSurface(tester);
+    final router = GoRouter(
+      initialLocation: AppRoutes.devices,
+      routes: [
+        GoRoute(
+          path: AppRoutes.devices,
+          builder: (_, _) => const DevicesPage(),
+        ),
+        GoRoute(
+          path: AppRoutes.devicesGoogleHealth,
+          builder: (_, _) => const GoogleHealthPage(),
+        ),
+        GoRoute(
+          path: AppRoutes.devicesRepoCareBand,
+          builder: (_, _) => const RepoCareBandPage(),
+        ),
+        GoRoute(
+          path: AppRoutes.devicesMedtronic,
+          builder: (_, _) => const MedtronicPage(),
+        ),
+      ],
+    );
 
-    await tester.pumpWidget(_devicesApp(_FakeDevicesRepository(const [])));
+    await tester.pumpWidget(
+      _scope(
+        _FakeDevicesRepository(const []),
+        MaterialApp.router(
+          routerConfig: router,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+        ),
+      ),
+    );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(const ValueKey('device-source-googleHealth')));
-    await tester.pump();
+    final destinations = {
+      'googleHealth': GoogleHealthPage,
+      'repoCareBand': RepoCareBandPage,
+      'medtronic': MedtronicPage,
+    };
+    for (final entry in destinations.entries) {
+      await tester.tap(find.byKey(ValueKey('device-source-${entry.key}')));
+      await tester.pumpAndSettle();
+      expect(find.byType(entry.value), findsOneWidget);
+      expect(find.text('Coming soon'), findsNothing);
 
-    expect(find.text('Coming soon'), findsOneWidget);
+      await tester.tap(find.byTooltip('Back'));
+      await tester.pumpAndSettle();
+      expect(find.byType(DevicesPage), findsOneWidget);
+      expect(find.byType(entry.value), findsNothing);
+    }
   });
 
   testWidgets('renders Arabic strings', (tester) async {

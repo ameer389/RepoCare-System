@@ -67,6 +67,22 @@ void main() {
     }
   });
 
+  test('each source advertises only the data it is designed to provide', () {
+    expect(DeviceSource.googleHealth.dataTypes, [
+      DeviceDataType.steps,
+      DeviceDataType.sleep,
+      DeviceDataType.heartRate,
+      DeviceDataType.heartRateVariability,
+      DeviceDataType.spo2,
+    ]);
+    expect(DeviceSource.repoCareBand.dataTypes, [
+      DeviceDataType.heartRate,
+      DeviceDataType.spo2,
+      DeviceDataType.wristTemperature,
+    ]);
+    expect(DeviceSource.medtronic.dataTypes, [DeviceDataType.glucose]);
+  });
+
   test('maps statuses and treats missing sources as not connected', () {
     expect(
       DeviceSourceStatus.fromBackendStatus('CONNECTED'),

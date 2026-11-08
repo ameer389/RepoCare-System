@@ -11,6 +11,9 @@ import '../../features/authentication/presentation/pages/splash_page.dart';
 import '../../features/dashboard/presentation/pages/dashboard_page.dart';
 import '../../features/dashboard/presentation/pages/health_score_details_page.dart';
 import '../../features/devices/presentation/pages/devices_page.dart';
+import '../../features/devices/presentation/pages/google_health_page.dart';
+import '../../features/devices/presentation/pages/medtronic_page.dart';
+import '../../features/devices/presentation/pages/repocare_band_page.dart';
 import '../../features/profile/presentation/pages/edit_profile_page.dart';
 import '../../features/profile/presentation/pages/profile_page.dart';
 import '../../features/reports/presentation/pages/report_details_page.dart';
@@ -42,6 +45,9 @@ abstract final class AppRoutes {
   static const profile = '/profile';
   static const profileEdit = '/profile/edit';
   static const devices = '/devices';
+  static const devicesGoogleHealth = '/devices/google-health';
+  static const devicesRepoCareBand = '/devices/repocare-band';
+  static const devicesMedtronic = '/devices/medtronic';
 
   static String reportDetails(String reportId) => '/reports/$reportId';
   static String trendDetails(String trendId) =>
@@ -119,5 +125,17 @@ final GoRouter appRouter = GoRouter(
       builder: (_, _) => const EditProfilePage(),
     ),
     GoRoute(path: AppRoutes.devices, builder: (_, _) => const DevicesPage()),
+    GoRoute(
+      path: AppRoutes.devicesGoogleHealth,
+      builder: (_, _) => const GoogleHealthPage(),
+    ),
+    GoRoute(
+      path: AppRoutes.devicesRepoCareBand,
+      builder: (_, _) => const RepoCareBandPage(),
+    ),
+    GoRoute(
+      path: AppRoutes.devicesMedtronic,
+      builder: (_, _) => const MedtronicPage(),
+    ),
   ],
 );

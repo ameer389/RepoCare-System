@@ -1236,4 +1236,76 @@ class AppLocalizationsEn extends AppLocalizations {
   String deviceBatteryLevel(int level) {
     return 'Battery $level%';
   }
+
+  @override
+  String get deviceStatusChecking => 'Checking status…';
+
+  @override
+  String get deviceDetailsProvides => 'What it provides';
+
+  @override
+  String get deviceDetailsHowItWorks => 'How it works';
+
+  @override
+  String get deviceConnectionNotAvailableYet =>
+      'Connecting this source will be available in an upcoming update.';
+
+  @override
+  String get deviceDataSteps => 'Steps';
+
+  @override
+  String get deviceDataSleep => 'Sleep';
+
+  @override
+  String get deviceDataHeartRateVariability => 'Heart Rate Variability';
+
+  @override
+  String get deviceDataWristTemperature => 'Wrist Temperature';
+
+  @override
+  String get googleHealthAvailabilityNote =>
+      'Available data depends on your Fitbit device and Google account.';
+
+  @override
+  String get googleHealthStep1 => 'Sign in with your Google account.';
+
+  @override
+  String get googleHealthStep2 =>
+      'Choose which health data to share with RepoCare.';
+
+  @override
+  String get googleHealthStep3 =>
+      'RepoCare syncs only the data you choose to share.';
+
+  @override
+  String get googleHealthConnect => 'Connect Google Health';
+
+  @override
+  String get repoCareBandStep1 =>
+      'Charge the band and turn on Bluetooth on your phone.';
+
+  @override
+  String get repoCareBandStep2 => 'Pair the band with RepoCare.';
+
+  @override
+  String get repoCareBandStep3 => 'Wear the band to record your readings.';
+
+  @override
+  String get repoCareBandPair => 'Pair RepoCare Band';
+
+  @override
+  String get medtronicStep1 => 'Sign in to your Medtronic account.';
+
+  @override
+  String get medtronicStep2 => 'Allow RepoCare to read your glucose data.';
+
+  @override
+  String get medtronicStep3 => 'Your glucose readings appear in RepoCare.';
+
+  @override
+  String get medtronicLink => 'Link Medtronic account';
+
+  @override
+  String get medtronicGlucoseNotice =>
+      'Glucose readings are informational and must not be used for insulin dosing decisions.';
 }

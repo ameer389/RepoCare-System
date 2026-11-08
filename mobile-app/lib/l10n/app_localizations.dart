@@ -2425,6 +2425,138 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Battery {level}%'**
   String deviceBatteryLevel(int level);
+
+  /// No description provided for @deviceStatusChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking status…'**
+  String get deviceStatusChecking;
+
+  /// No description provided for @deviceDetailsProvides.
+  ///
+  /// In en, this message translates to:
+  /// **'What it provides'**
+  String get deviceDetailsProvides;
+
+  /// No description provided for @deviceDetailsHowItWorks.
+  ///
+  /// In en, this message translates to:
+  /// **'How it works'**
+  String get deviceDetailsHowItWorks;
+
+  /// No description provided for @deviceConnectionNotAvailableYet.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting this source will be available in an upcoming update.'**
+  String get deviceConnectionNotAvailableYet;
+
+  /// No description provided for @deviceDataSteps.
+  ///
+  /// In en, this message translates to:
+  /// **'Steps'**
+  String get deviceDataSteps;
+
+  /// No description provided for @deviceDataSleep.
+  ///
+  /// In en, this message translates to:
+  /// **'Sleep'**
+  String get deviceDataSleep;
+
+  /// No description provided for @deviceDataHeartRateVariability.
+  ///
+  /// In en, this message translates to:
+  /// **'Heart Rate Variability'**
+  String get deviceDataHeartRateVariability;
+
+  /// No description provided for @deviceDataWristTemperature.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrist Temperature'**
+  String get deviceDataWristTemperature;
+
+  /// No description provided for @googleHealthAvailabilityNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Available data depends on your Fitbit device and Google account.'**
+  String get googleHealthAvailabilityNote;
+
+  /// No description provided for @googleHealthStep1.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with your Google account.'**
+  String get googleHealthStep1;
+
+  /// No description provided for @googleHealthStep2.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose which health data to share with RepoCare.'**
+  String get googleHealthStep2;
+
+  /// No description provided for @googleHealthStep3.
+  ///
+  /// In en, this message translates to:
+  /// **'RepoCare syncs only the data you choose to share.'**
+  String get googleHealthStep3;
+
+  /// No description provided for @googleHealthConnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect Google Health'**
+  String get googleHealthConnect;
+
+  /// No description provided for @repoCareBandStep1.
+  ///
+  /// In en, this message translates to:
+  /// **'Charge the band and turn on Bluetooth on your phone.'**
+  String get repoCareBandStep1;
+
+  /// No description provided for @repoCareBandStep2.
+  ///
+  /// In en, this message translates to:
+  /// **'Pair the band with RepoCare.'**
+  String get repoCareBandStep2;
+
+  /// No description provided for @repoCareBandStep3.
+  ///
+  /// In en, this message translates to:
+  /// **'Wear the band to record your readings.'**
+  String get repoCareBandStep3;
+
+  /// No description provided for @repoCareBandPair.
+  ///
+  /// In en, this message translates to:
+  /// **'Pair RepoCare Band'**
+  String get repoCareBandPair;
+
+  /// No description provided for @medtronicStep1.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to your Medtronic account.'**
+  String get medtronicStep1;
+
+  /// No description provided for @medtronicStep2.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow RepoCare to read your glucose data.'**
+  String get medtronicStep2;
+
+  /// No description provided for @medtronicStep3.
+  ///
+  /// In en, this message translates to:
+  /// **'Your glucose readings appear in RepoCare.'**
+  String get medtronicStep3;
+
+  /// No description provided for @medtronicLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Link Medtronic account'**
+  String get medtronicLink;
+
+  /// No description provided for @medtronicGlucoseNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Glucose readings are informational and must not be used for insulin dosing decisions.'**
+  String get medtronicGlucoseNotice;
 }
 
 class _AppLocalizationsDelegate

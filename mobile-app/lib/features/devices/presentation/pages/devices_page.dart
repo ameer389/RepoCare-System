@@ -7,8 +7,6 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/lifecycle/route_lifecycle_listener.dart';
 import '../../../../core/routing/app_router.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_radius.dart';
-import '../../../../core/theme/app_shadows.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../dashboard/presentation/widgets/dashboard_bottom_navigation.dart';
@@ -16,6 +14,8 @@ import '../../domain/device_source.dart';
 import '../controllers/devices_controller.dart';
 import '../providers/devices_providers.dart';
 import '../widgets/device_source_card.dart';
+import '../widgets/devices_error_card.dart';
+import '../widgets/devices_header.dart';
 
 class DevicesPage extends ConsumerWidget {
   const DevicesPage({super.key});
@@ -85,14 +85,14 @@ class _DevicesContent extends ConsumerWidget {
     return RefreshIndicator(
       onRefresh: () => ref.read(devicesControllerProvider.notifier).refetch(),
       child: ListView(
-        padding: _listPadding,
+        padding: devicesPagePadding,
         children: [
-          const _DevicesHeader(),
+          const _DevicesPageHeader(),
           const SizedBox(height: AppSpacing.lg),
           const _DevicesIntro(),
           const SizedBox(height: AppSpacing.md),
           if (retry != null) ...[
-            _DevicesErrorCard(onRetry: retry),
+            DevicesErrorCard(onRetry: retry),
             const SizedBox(height: AppSpacing.md),
           ],
           for (final source in DeviceSource.values) ...[
@@ -102,7 +102,7 @@ class _DevicesContent extends ConsumerWidget {
                   loadedState?.statusFor(source) ??
                   DeviceSourceStatus.unavailable,
               device: loadedState?.deviceFor(source),
-              onTap: () => _comingSoon(context),
+              onTap: () => context.push(_detailsRoute(source)),
             ),
             const SizedBox(height: AppSpacing.md),
           ],
@@ -121,11 +121,12 @@ class _DevicesContent extends ConsumerWidget {
     );
   }
 
-  // Source detail screens arrive in the next milestone.
-  static void _comingSoon(BuildContext context) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(AppLocalizations.of(context).comingSoon)),
-    );
+  static String _detailsRoute(DeviceSource source) {
+    return switch (source) {
+      DeviceSource.googleHealth => AppRoutes.devicesGoogleHealth,
+      DeviceSource.repoCareBand => AppRoutes.devicesRepoCareBand,
+      DeviceSource.medtronic => AppRoutes.devicesMedtronic,
+    };
   }
 }
 
@@ -135,9 +136,9 @@ class _DevicesLoading extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListView(
-      padding: _listPadding,
+      padding: devicesPagePadding,
       children: const [
-        _DevicesHeader(),
+        _DevicesPageHeader(),
         SizedBox(height: AppSpacing.lg),
         _DevicesIntro(),
         SizedBox(height: 112),
@@ -147,62 +148,14 @@ class _DevicesLoading extends StatelessWidget {
   }
 }
 
-const _listPadding = EdgeInsets.fromLTRB(
-  AppSpacing.md,
-  AppSpacing.md,
-  AppSpacing.md,
-  128,
-);
-
-class _DevicesHeader extends StatelessWidget {
-  const _DevicesHeader();
+class _DevicesPageHeader extends StatelessWidget {
+  const _DevicesPageHeader();
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-
-    return Container(
-      height: 58,
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [AppColors.sky, AppColors.blue],
-          begin: Alignment.centerLeft,
-          end: Alignment.centerRight,
-        ),
-        borderRadius: BorderRadius.circular(28),
-        boxShadow: AppShadows.card,
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.14),
-              shape: BoxShape.circle,
-            ),
-            child: IconButton(
-              tooltip: l10n.backTooltip,
-              onPressed: () => context.go(AppRoutes.dashboard),
-              icon: const BackButtonIcon(),
-              color: Colors.white,
-            ),
-          ),
-          const SizedBox(width: AppSpacing.xs),
-          Expanded(
-            child: Text(
-              l10n.devices,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                color: Colors.white,
-                fontWeight: FontWeight.w900,
-              ),
-            ),
-          ),
-        ],
-      ),
+    return DevicesHeader(
+      title: AppLocalizations.of(context).devices,
+      onBack: () => context.go(AppRoutes.dashboard),
     );
   }
 }
@@ -234,65 +187,6 @@ class _DevicesIntro extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-class _DevicesErrorCard extends StatelessWidget {
-  const _DevicesErrorCard({required this.onRetry});
-
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-
-    return Container(
-      key: const ValueKey('devices-error-card'),
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        boxShadow: AppShadows.card,
-      ),
-      // Same layout as the dashboard readings message card, so long
-      // localized retry labels wrap below the message instead of overflowing.
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: AppColors.blue.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(AppRadius.md),
-            ),
-            child: const Icon(Icons.cloud_off_rounded, color: AppColors.blue),
-          ),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  l10n.unableToLoadDevices,
-                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                    color: AppColors.textPrimary,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                TextButton.icon(
-                  onPressed: onRetry,
-                  icon: const Icon(Icons.refresh_rounded, size: 18),
-                  label: Text(l10n.retry),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

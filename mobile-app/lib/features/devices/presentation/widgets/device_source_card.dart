@@ -11,12 +11,13 @@ import '../../domain/device_source.dart';
 import 'device_status_chip.dart';
 
 // One health data source on the Devices screen. Sync and battery details are
-// shown only when the backend returned them for a linked device.
+// shown only when the backend returned them for a linked device. Without
+// onTap the card is a static summary (used at the top of detail screens).
 class DeviceSourceCard extends StatelessWidget {
   const DeviceSourceCard({
     required this.source,
     required this.status,
-    required this.onTap,
+    this.onTap,
     this.device,
     super.key,
   });
@@ -24,7 +25,7 @@ class DeviceSourceCard extends StatelessWidget {
   final DeviceSource source;
   final DeviceSourceStatus status;
   final DeviceModel? device;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -120,14 +121,16 @@ class DeviceSourceCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                const SizedBox(width: AppSpacing.xs),
-                const Padding(
-                  padding: EdgeInsets.only(top: AppSpacing.md),
-                  child: Icon(
-                    Icons.chevron_right_rounded,
-                    color: AppColors.textSecondary,
+                if (onTap != null) ...[
+                  const SizedBox(width: AppSpacing.xs),
+                  const Padding(
+                    padding: EdgeInsets.only(top: AppSpacing.md),
+                    child: Icon(
+                      Icons.chevron_right_rounded,
+                      color: AppColors.textSecondary,
+                    ),
                   ),
-                ),
+                ],
               ],
             ),
           ),

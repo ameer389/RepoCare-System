@@ -1230,4 +1230,76 @@ class AppLocalizationsAr extends AppLocalizations {
   String deviceBatteryLevel(int level) {
     return 'البطارية $level٪';
   }
+
+  @override
+  String get deviceStatusChecking => 'جارٍ التحقق من الحالة…';
+
+  @override
+  String get deviceDetailsProvides => 'ما يوفره';
+
+  @override
+  String get deviceDetailsHowItWorks => 'كيف يعمل';
+
+  @override
+  String get deviceConnectionNotAvailableYet =>
+      'سيتوفر ربط هذا المصدر في تحديث قادم.';
+
+  @override
+  String get deviceDataSteps => 'الخطوات';
+
+  @override
+  String get deviceDataSleep => 'النوم';
+
+  @override
+  String get deviceDataHeartRateVariability => 'تقلب معدل النبض';
+
+  @override
+  String get deviceDataWristTemperature => 'حرارة المعصم';
+
+  @override
+  String get googleHealthAvailabilityNote =>
+      'تعتمد البيانات المتاحة على جهاز Fitbit وحساب Google الخاص بك.';
+
+  @override
+  String get googleHealthStep1 => 'سجّل الدخول بحساب Google الخاص بك.';
+
+  @override
+  String get googleHealthStep2 =>
+      'اختر البيانات الصحية التي تريد مشاركتها مع RepoCare.';
+
+  @override
+  String get googleHealthStep3 =>
+      'يزامن RepoCare البيانات التي تختار مشاركتها فقط.';
+
+  @override
+  String get googleHealthConnect => 'ربط Google Health';
+
+  @override
+  String get repoCareBandStep1 => 'اشحن السوار وفعّل البلوتوث في هاتفك.';
+
+  @override
+  String get repoCareBandStep2 => 'اقرن السوار مع RepoCare.';
+
+  @override
+  String get repoCareBandStep3 => 'ارتدِ السوار لتسجيل قراءاتك.';
+
+  @override
+  String get repoCareBandPair => 'إقران سوار RepoCare';
+
+  @override
+  String get medtronicStep1 => 'سجّل الدخول إلى حساب Medtronic الخاص بك.';
+
+  @override
+  String get medtronicStep2 =>
+      'اسمح لـ RepoCare بقراءة بيانات الجلوكوز الخاصة بك.';
+
+  @override
+  String get medtronicStep3 => 'تظهر قراءات الجلوكوز في RepoCare.';
+
+  @override
+  String get medtronicLink => 'ربط حساب Medtronic';
+
+  @override
+  String get medtronicGlucoseNotice =>
+      'قراءات الجلوكوز لأغراض معلوماتية ولا يجب استخدامها لاتخاذ قرارات جرعات الإنسولين.';
 }

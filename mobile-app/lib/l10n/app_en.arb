@@ -431,5 +431,27 @@
         "type": "int"
       }
     }
-  }
+  },
+  "deviceStatusChecking": "Checking status…",
+  "deviceDetailsProvides": "What it provides",
+  "deviceDetailsHowItWorks": "How it works",
+  "deviceConnectionNotAvailableYet": "Connecting this source will be available in an upcoming update.",
+  "deviceDataSteps": "Steps",
+  "deviceDataSleep": "Sleep",
+  "deviceDataHeartRateVariability": "Heart Rate Variability",
+  "deviceDataWristTemperature": "Wrist Temperature",
+  "googleHealthAvailabilityNote": "Available data depends on your Fitbit device and Google account.",
+  "googleHealthStep1": "Sign in with your Google account.",
+  "googleHealthStep2": "Choose which health data to share with RepoCare.",
+  "googleHealthStep3": "RepoCare syncs only the data you choose to share.",
+  "googleHealthConnect": "Connect Google Health",
+  "repoCareBandStep1": "Charge the band and turn on Bluetooth on your phone.",
+  "repoCareBandStep2": "Pair the band with RepoCare.",
+  "repoCareBandStep3": "Wear the band to record your readings.",
+  "repoCareBandPair": "Pair RepoCare Band",
+  "medtronicStep1": "Sign in to your Medtronic account.",
+  "medtronicStep2": "Allow RepoCare to read your glucose data.",
+  "medtronicStep3": "Your glucose readings appear in RepoCare.",
+  "medtronicLink": "Link Medtronic account",
+  "medtronicGlucoseNotice": "Glucose readings are informational and must not be used for insulin dosing decisions."
 }
