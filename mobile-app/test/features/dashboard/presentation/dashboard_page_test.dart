@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -22,6 +24,9 @@ import 'package:mobile/features/profile/presentation/providers/profile_providers
 import 'package:mobile/features/reports/data/models/get_medical_reports_response.dart';
 import 'package:mobile/features/reports/data/repositories/reports_repository.dart';
 import 'package:mobile/features/reports/presentation/providers/reports_providers.dart';
+import 'package:mobile/features/trends/data/models/trends_response.dart';
+import 'package:mobile/features/trends/data/repositories/trends_repository.dart';
+import 'package:mobile/features/trends/presentation/providers/trends_providers.dart';
 import 'package:mobile/l10n/app_localizations.dart';
 
 void main() {
@@ -238,6 +243,123 @@ void main() {
 
     expect(find.text('Details rep-latest'), findsOneWidget);
   });
+
+  testWidgets('Dashboard replaces the old entries with real Health Trends', (
+    tester,
+  ) async {
+    await _setDashboardSurface(tester);
+    final trends = _FakeTrendsRepository(_previewResponse());
+    await tester.pumpWidget(
+      _dashboardApp(_FakeDashboardRepository(), trendsRepository: trends),
+    );
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Health Trends'), 300);
+
+    expect(find.text('Top insights'), findsNothing);
+    expect(find.text('View Trends'), findsNothing);
+    expect(find.text('Health Trends'), findsOneWidget);
+    expect(find.text('37.5 g/dL'), findsOneWidget);
+    expect(find.text('Backend summary.'), findsOneWidget);
+    expect(find.text('Health score'), findsOneWidget);
+    expect(trends.calls, 1);
+  });
+
+  testWidgets(
+    'Trends error stays within Dashboard and retry restores preview',
+    (tester) async {
+      await _setDashboardSurface(tester);
+      final trends = _FakeTrendsRepository(_previewResponse(), failFirst: true);
+      await tester.pumpWidget(
+        _dashboardApp(_FakeDashboardRepository(), trendsRepository: trends),
+      );
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(find.text('Health Trends'), 300);
+
+      expect(find.text('Unable to load trends'), findsOneWidget);
+      expect(find.text('Health score'), findsOneWidget);
+      expect(find.text('Unable to load dashboard'), findsNothing);
+      await tester.tap(find.text('Retry'));
+      await tester.pumpAndSettle();
+      expect(find.text('37.5 g/dL'), findsOneWidget);
+      expect(trends.calls, 2);
+    },
+  );
+
+  testWidgets('Dashboard refreshes Trends on resume without dropping cards', (
+    tester,
+  ) async {
+    await _setDashboardSurface(tester);
+    final next = Completer<GetTrendsResponse>();
+    final trends = _FakeTrendsRepository(
+      _previewResponse(),
+      secondResponse: next.future,
+    );
+    await tester.pumpWidget(
+      _dashboardApp(_FakeDashboardRepository(), trendsRepository: trends),
+    );
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Health Trends'), 300);
+    expect(trends.calls, 1);
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump();
+    expect(trends.calls, 2);
+    expect(find.text('37.5 g/dL'), findsOneWidget);
+    next.completeError(Exception('offline'));
+    await tester.pumpAndSettle();
+    expect(find.text('37.5 g/dL'), findsOneWidget);
+    expect(find.text('Unable to load dashboard'), findsNothing);
+  });
+
+  testWidgets('manual Dashboard refresh reuses the Trends controller', (
+    tester,
+  ) async {
+    await _setDashboardSurface(tester);
+    final trends = _FakeTrendsRepository(_previewResponse());
+    await tester.pumpWidget(
+      _dashboardApp(_FakeDashboardRepository(), trendsRepository: trends),
+    );
+    await tester.pumpAndSettle();
+    expect(trends.calls, 1);
+
+    await tester.drag(find.byType(ListView), const Offset(0, 500));
+    await tester.pumpAndSettle();
+    expect(trends.calls, 2);
+  });
+
+  testWidgets('Dashboard hides previous account Trends immediately', (
+    tester,
+  ) async {
+    await _setDashboardSurface(tester);
+    final uid = NotifierProvider<_TestUid, String>(_TestUid.new);
+    final next = Completer<GetTrendsResponse>();
+    final trends = _FakeTrendsRepository(
+      _previewResponse(),
+      secondResponse: next.future,
+    );
+    await tester.pumpWidget(
+      _dashboardApp(
+        _FakeDashboardRepository(),
+        trendsRepository: trends,
+        uidProvider: uid,
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Health Trends'), 300);
+    expect(find.text('37.5 g/dL'), findsOneWidget);
+
+    ProviderScope.containerOf(
+      tester.element(find.byType(DashboardPage)),
+    ).read(uid.notifier).set('account-b');
+    await tester.pump();
+    expect(find.text('37.5 g/dL'), findsNothing);
+    next.complete(_previewResponse(id: 'biomarker:new', value: 15));
+    await tester.pumpAndSettle();
+    expect(find.text('15 g/dL'), findsOneWidget);
+    expect(find.text('37.5 g/dL'), findsNothing);
+    expect(trends.calls, 2);
+  });
 }
 
 // Dashboard widget tests use fake data to cover rendering states only.
@@ -245,6 +367,8 @@ Widget _dashboardApp(
   DashboardRepository dashboardRepository, {
   ProfileRepository? profileRepository,
   ReportsRepository? reportsRepository,
+  TrendsRepository? trendsRepository,
+  NotifierProvider<_TestUid, String>? uidProvider,
 }) {
   return ProviderScope(
     overrides: [
@@ -256,6 +380,12 @@ Widget _dashboardApp(
       profileRepositoryProvider.overrideWith(
         (ref) => profileRepository ?? _FakeProfileRepository(),
       ),
+      if (trendsRepository != null) ...[
+        trendsUserIdProvider.overrideWith(
+          (ref) => uidProvider == null ? 'test-user' : ref.watch(uidProvider),
+        ),
+        trendsRepositoryProvider.overrideWithValue(trendsRepository),
+      ],
     ],
     child: const MaterialApp(
       localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -496,4 +626,74 @@ class _FakeReportsRepository implements ReportsRepository {
   dynamic noSuchMethod(Invocation invocation) {
     return super.noSuchMethod(invocation);
   }
+}
+
+GetTrendsResponse _previewResponse({
+  String id = 'biomarker:LDL',
+  double value = 37.5,
+}) => GetTrendsResponse(
+  biomarkerTrends: [
+    Trend(
+      trendId: id,
+      category: 'BIOMARKER',
+      name: 'LDL',
+      code: 'LDL',
+      unit: 'g/dL',
+      direction: TrendDirection.unknown,
+      points: [
+        TrendPoint(
+          value: 36,
+          unit: 'g/dL',
+          recordedDate: DateTime(2026, 10, 1),
+          sourceType: 'MEDICAL_REPORT',
+          sourceId: 'report-1',
+          flag: null,
+          quality: null,
+        ),
+        TrendPoint(
+          value: value,
+          unit: 'g/dL',
+          recordedDate: DateTime(2026, 10, 20),
+          sourceType: 'MEDICAL_REPORT',
+          sourceId: 'report-2',
+          flag: null,
+          quality: null,
+        ),
+      ],
+      summary: const TrendSummary(
+        title: 'LDL history',
+        message: 'Backend trend message.',
+      ),
+    ),
+  ],
+  sensorTrends: const [],
+  healthScoreTrend: null,
+  generatedAt: DateTime(2026, 10, 20),
+);
+
+class _FakeTrendsRepository implements TrendsRepository {
+  _FakeTrendsRepository(
+    this.response, {
+    this.failFirst = false,
+    this.secondResponse,
+  });
+  final GetTrendsResponse response;
+  final bool failFirst;
+  final Future<GetTrendsResponse>? secondResponse;
+  int calls = 0;
+
+  @override
+  Future<GetTrendsResponse> getTrends() async {
+    calls++;
+    if (failFirst && calls == 1) throw Exception('offline');
+    if (calls == 2 && secondResponse != null) return secondResponse!;
+    return response;
+  }
+}
+
+class _TestUid extends Notifier<String> {
+  @override
+  String build() => 'account-a';
+
+  void set(String value) => state = value;
 }

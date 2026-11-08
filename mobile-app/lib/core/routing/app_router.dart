@@ -15,6 +15,8 @@ import '../../features/reports/presentation/pages/report_details_page.dart';
 import '../../features/reports/presentation/pages/report_file_viewer_page.dart';
 import '../../features/reports/presentation/pages/reports_page.dart';
 import '../../features/reports/presentation/pages/upload_report_page.dart';
+import '../../features/trends/presentation/pages/trends_page.dart';
+import '../../features/trends/presentation/pages/trend_details_page.dart';
 
 // Defines route paths so navigation uses the same values everywhere.
 abstract final class AppRoutes {
@@ -27,6 +29,8 @@ abstract final class AppRoutes {
   static const dashboard = '/dashboard';
   static const alerts = '/alerts';
   static const reports = '/reports';
+  static const trends = '/trends';
+  static const trendDetailsPath = '/trends/:trendId';
   static const reportsUpload = '/reports/upload';
   static const reportDetailsPath = '/reports/:reportId';
   static const reportBiomarkerDetailsPath =
@@ -36,6 +40,8 @@ abstract final class AppRoutes {
   static const profileEdit = '/profile/edit';
 
   static String reportDetails(String reportId) => '/reports/$reportId';
+  static String trendDetails(String trendId) =>
+      '/trends/${Uri.encodeComponent(trendId)}';
   static String reportBiomarkerDetails(String reportId, String biomarkerCode) =>
       '/reports/$reportId/biomarkers/${Uri.encodeComponent(biomarkerCode)}';
   static String reportFile(String reportId) => '/reports/$reportId/file';
@@ -71,6 +77,12 @@ final GoRouter appRouter = GoRouter(
           AlertsPage(highlightAlertId: state.uri.queryParameters['alertId']),
     ),
     GoRoute(path: AppRoutes.reports, builder: (_, _) => const ReportsPage()),
+    GoRoute(path: AppRoutes.trends, builder: (_, _) => const TrendsPage()),
+    GoRoute(
+      path: AppRoutes.trendDetailsPath,
+      builder: (_, state) =>
+          TrendDetailsPage(trendId: state.pathParameters['trendId'] ?? ''),
+    ),
     GoRoute(
       path: AppRoutes.reportsUpload,
       builder: (_, _) => const UploadReportPage(),

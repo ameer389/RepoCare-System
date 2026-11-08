@@ -944,4 +944,93 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get unableToUpdateAlert => 'تعذّر تحديث التنبيه. حاول مرة أخرى.';
+
+  @override
+  String get trends => 'الاتجاهات الصحية';
+
+  @override
+  String get dashboardHealthTrends => 'الاتجاهات الصحية';
+
+  @override
+  String get dashboardTrendsViewAll => 'عرض الكل';
+
+  @override
+  String get dashboardTrendsEmptyTitle => 'لا توجد اتجاهات صحية بعد.';
+
+  @override
+  String get dashboardTrendsEmptyExplanation =>
+      'ستظهر الاتجاهات عند توفر نتائج قابلة للمقارنة لنفس المؤشر في تقارير متعددة.';
+
+  @override
+  String get trendViewTrends => 'عرض الاتجاهات';
+
+  @override
+  String get trendExplore => 'استكشاف';
+
+  @override
+  String get trendLab => 'التحاليل';
+
+  @override
+  String get trendSensor => 'المستشعرات';
+
+  @override
+  String get trendHealthScore => 'التقييم الصحي';
+
+  @override
+  String get trendIncreasing => 'متزايد';
+
+  @override
+  String get trendDecreasing => 'متناقص';
+
+  @override
+  String get trendStable => 'مستقر';
+
+  @override
+  String get trendFluctuating => 'متذبذب';
+
+  @override
+  String get trendDirectionUnavailable => 'الاتجاه غير محدد';
+
+  @override
+  String get trendDataPoints => 'قراءات';
+
+  @override
+  String get trendNoTrendsYet => 'لا توجد اتجاهات بعد';
+
+  @override
+  String get trendEmptyExplanation =>
+      'تظهر الاتجاهات بعد توفر قراءات أو تقارير صالحة ومتكررة على مدى فترة زمنية. قد لا يكفي تقرير واحد.';
+
+  @override
+  String get trendUnableToLoad => 'تعذّر تحميل الاتجاهات';
+
+  @override
+  String get trendNoLongerAvailable => 'لم يعد هذا الاتجاه متاحًا';
+
+  @override
+  String get trendChartUnavailable => 'الرسم البياني غير متاح لهذه القراءات';
+
+  @override
+  String get trendTapChartPoint => 'المس نقطة لعرض تاريخها وقيمتها.';
+
+  @override
+  String get trendHistory => 'سجل القراءات';
+
+  @override
+  String get trendReportFlag => 'تصنيف التقرير';
+
+  @override
+  String get trendQuality => 'جودة القراءة';
+
+  @override
+  String get trendSourceId => 'معرّف المصدر';
+
+  @override
+  String get trendQualityValid => 'صالحة';
+
+  @override
+  String get trendQualitySuspect => 'مشتبه بها';
+
+  @override
+  String get trendQualityUnknown => 'غير معروفة';
 }

@@ -950,4 +950,93 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get unableToUpdateAlert => 'Unable to update alert. Try again.';
+
+  @override
+  String get trends => 'Trends';
+
+  @override
+  String get dashboardHealthTrends => 'Health Trends';
+
+  @override
+  String get dashboardTrendsViewAll => 'View All';
+
+  @override
+  String get dashboardTrendsEmptyTitle => 'No trends available yet.';
+
+  @override
+  String get dashboardTrendsEmptyExplanation =>
+      'Trends appear when multiple reports contain comparable results for the same biomarker.';
+
+  @override
+  String get trendViewTrends => 'View Trends';
+
+  @override
+  String get trendExplore => 'Explore';
+
+  @override
+  String get trendLab => 'Lab';
+
+  @override
+  String get trendSensor => 'Sensor';
+
+  @override
+  String get trendHealthScore => 'Health Score';
+
+  @override
+  String get trendIncreasing => 'Increasing';
+
+  @override
+  String get trendDecreasing => 'Decreasing';
+
+  @override
+  String get trendStable => 'Stable';
+
+  @override
+  String get trendFluctuating => 'Fluctuating';
+
+  @override
+  String get trendDirectionUnavailable => 'Direction unavailable';
+
+  @override
+  String get trendDataPoints => 'data points';
+
+  @override
+  String get trendNoTrendsYet => 'No trends yet';
+
+  @override
+  String get trendEmptyExplanation =>
+      'Trends appear after repeated usable readings or reports over time. One report may not be enough.';
+
+  @override
+  String get trendUnableToLoad => 'Unable to load trends';
+
+  @override
+  String get trendNoLongerAvailable => 'Trend no longer available';
+
+  @override
+  String get trendChartUnavailable => 'Chart unavailable for these points';
+
+  @override
+  String get trendTapChartPoint => 'Tap a point to see its date and value.';
+
+  @override
+  String get trendHistory => 'Point history';
+
+  @override
+  String get trendReportFlag => 'Report flag';
+
+  @override
+  String get trendQuality => 'Reading quality';
+
+  @override
+  String get trendSourceId => 'Source ID';
+
+  @override
+  String get trendQualityValid => 'Valid';
+
+  @override
+  String get trendQualitySuspect => 'Suspect';
+
+  @override
+  String get trendQualityUnknown => 'Unknown';
 }

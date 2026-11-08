@@ -10,15 +10,17 @@ import '../../../../l10n/app_localizations.dart';
 import '../../../alerts/presentation/providers/alerts_providers.dart';
 import '../../../authentication/presentation/providers/auth_providers.dart';
 import '../../../reports/presentation/providers/reports_providers.dart';
+import '../../../trends/data/models/trends_response.dart';
+import '../../../trends/presentation/providers/trends_providers.dart';
 import '../controllers/dashboard_controller.dart';
 import '../providers/dashboard_providers.dart';
 import '../widgets/dashboard_bottom_navigation.dart';
 import '../widgets/dashboard_header.dart';
+import '../widgets/dashboard_trends_preview.dart';
 import '../widgets/health_score_card.dart';
 import '../widgets/latest_readings_section.dart';
 import '../widgets/latest_report_section.dart';
 import '../widgets/quick_actions_section.dart';
-import '../widgets/top_insights_section.dart';
 
 // Composes dashboard state into loading, error, and content branches.
 class DashboardPage extends ConsumerWidget {
@@ -28,6 +30,10 @@ class DashboardPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final dashboardState = ref.watch(dashboardControllerProvider);
+    final trendsUserId = ref.watch(trendsUserIdProvider);
+    final trendsState = trendsUserId == null
+        ? null
+        : ref.watch(trendsControllerProvider(trendsUserId));
     final firebaseSession = ref
         .watch(authRepositoryProvider)
         .getCurrentFirebaseSession();
@@ -50,6 +56,7 @@ class DashboardPage extends ConsumerWidget {
                     ? _DashboardContent(
                         displayName: displayName,
                         state: dashboardState.requireValue,
+                        trendsState: trendsState,
                       )
                     : dashboardState.hasError
                     ? _DashboardError(
@@ -75,10 +82,15 @@ class DashboardPage extends ConsumerWidget {
 }
 
 class _DashboardContent extends ConsumerWidget {
-  const _DashboardContent({required this.displayName, required this.state});
+  const _DashboardContent({
+    required this.displayName,
+    required this.state,
+    required this.trendsState,
+  });
 
   final String? displayName;
   final DashboardState state;
+  final AsyncValue<GetTrendsResponse>? trendsState;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -107,7 +119,17 @@ class _DashboardContent extends ConsumerWidget {
           const SizedBox(height: AppSpacing.lg),
           const QuickActionsSection(),
           const SizedBox(height: AppSpacing.lg),
-          TopInsightsSection(summary: state.healthSummary),
+          DashboardTrendsPreview(
+            state: trendsState,
+            onRetry: () {
+              final userId = ref.read(trendsUserIdProvider);
+              if (userId != null) {
+                unawaited(
+                  ref.read(trendsControllerProvider(userId).notifier).refresh(),
+                );
+              }
+            },
+          ),
           const SizedBox(height: AppSpacing.lg),
           const LatestReportSection(),
         ],
@@ -121,10 +143,13 @@ void _refreshDashboard(WidgetRef ref) {
 }
 
 Future<void> _refreshDashboardData(WidgetRef ref) async {
+  final trendsUserId = ref.read(trendsUserIdProvider);
   await Future.wait([
     ref.read(dashboardControllerProvider.notifier).refresh(),
     ref.read(reportsControllerProvider.notifier).refresh(),
     ref.read(alertsControllerProvider.notifier).refresh(),
+    if (trendsUserId != null)
+      ref.read(trendsControllerProvider(trendsUserId).notifier).refresh(),
   ]);
 }
 

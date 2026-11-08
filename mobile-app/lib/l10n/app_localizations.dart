@@ -1903,6 +1903,180 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Unable to update alert. Try again.'**
   String get unableToUpdateAlert;
+
+  /// No description provided for @trends.
+  ///
+  /// In en, this message translates to:
+  /// **'Trends'**
+  String get trends;
+
+  /// No description provided for @dashboardHealthTrends.
+  ///
+  /// In en, this message translates to:
+  /// **'Health Trends'**
+  String get dashboardHealthTrends;
+
+  /// No description provided for @dashboardTrendsViewAll.
+  ///
+  /// In en, this message translates to:
+  /// **'View All'**
+  String get dashboardTrendsViewAll;
+
+  /// No description provided for @dashboardTrendsEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No trends available yet.'**
+  String get dashboardTrendsEmptyTitle;
+
+  /// No description provided for @dashboardTrendsEmptyExplanation.
+  ///
+  /// In en, this message translates to:
+  /// **'Trends appear when multiple reports contain comparable results for the same biomarker.'**
+  String get dashboardTrendsEmptyExplanation;
+
+  /// No description provided for @trendViewTrends.
+  ///
+  /// In en, this message translates to:
+  /// **'View Trends'**
+  String get trendViewTrends;
+
+  /// No description provided for @trendExplore.
+  ///
+  /// In en, this message translates to:
+  /// **'Explore'**
+  String get trendExplore;
+
+  /// No description provided for @trendLab.
+  ///
+  /// In en, this message translates to:
+  /// **'Lab'**
+  String get trendLab;
+
+  /// No description provided for @trendSensor.
+  ///
+  /// In en, this message translates to:
+  /// **'Sensor'**
+  String get trendSensor;
+
+  /// No description provided for @trendHealthScore.
+  ///
+  /// In en, this message translates to:
+  /// **'Health Score'**
+  String get trendHealthScore;
+
+  /// No description provided for @trendIncreasing.
+  ///
+  /// In en, this message translates to:
+  /// **'Increasing'**
+  String get trendIncreasing;
+
+  /// No description provided for @trendDecreasing.
+  ///
+  /// In en, this message translates to:
+  /// **'Decreasing'**
+  String get trendDecreasing;
+
+  /// No description provided for @trendStable.
+  ///
+  /// In en, this message translates to:
+  /// **'Stable'**
+  String get trendStable;
+
+  /// No description provided for @trendFluctuating.
+  ///
+  /// In en, this message translates to:
+  /// **'Fluctuating'**
+  String get trendFluctuating;
+
+  /// No description provided for @trendDirectionUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Direction unavailable'**
+  String get trendDirectionUnavailable;
+
+  /// No description provided for @trendDataPoints.
+  ///
+  /// In en, this message translates to:
+  /// **'data points'**
+  String get trendDataPoints;
+
+  /// No description provided for @trendNoTrendsYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No trends yet'**
+  String get trendNoTrendsYet;
+
+  /// No description provided for @trendEmptyExplanation.
+  ///
+  /// In en, this message translates to:
+  /// **'Trends appear after repeated usable readings or reports over time. One report may not be enough.'**
+  String get trendEmptyExplanation;
+
+  /// No description provided for @trendUnableToLoad.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to load trends'**
+  String get trendUnableToLoad;
+
+  /// No description provided for @trendNoLongerAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Trend no longer available'**
+  String get trendNoLongerAvailable;
+
+  /// No description provided for @trendChartUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Chart unavailable for these points'**
+  String get trendChartUnavailable;
+
+  /// No description provided for @trendTapChartPoint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a point to see its date and value.'**
+  String get trendTapChartPoint;
+
+  /// No description provided for @trendHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Point history'**
+  String get trendHistory;
+
+  /// No description provided for @trendReportFlag.
+  ///
+  /// In en, this message translates to:
+  /// **'Report flag'**
+  String get trendReportFlag;
+
+  /// No description provided for @trendQuality.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading quality'**
+  String get trendQuality;
+
+  /// No description provided for @trendSourceId.
+  ///
+  /// In en, this message translates to:
+  /// **'Source ID'**
+  String get trendSourceId;
+
+  /// No description provided for @trendQualityValid.
+  ///
+  /// In en, this message translates to:
+  /// **'Valid'**
+  String get trendQualityValid;
+
+  /// No description provided for @trendQualitySuspect.
+  ///
+  /// In en, this message translates to:
+  /// **'Suspect'**
+  String get trendQualitySuspect;
+
+  /// No description provided for @trendQualityUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown'**
+  String get trendQualityUnknown;
 }
 
 class _AppLocalizationsDelegate
