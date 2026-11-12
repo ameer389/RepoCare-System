@@ -49,9 +49,10 @@ class AuthRouteController {
     );
     final email = _firstFilled(firebaseSession?.email, backendUser.email);
 
-    if (fullName != null && email != null) {
-      onboardingDraft.saveAccount(fullName: fullName, email: email);
-    }
+    // Always start onboarding, even without a display name: Personal Info
+    // asks for the name when it is unknown. (Previously no draft was created
+    // and every later step was silently discarded.)
+    onboardingDraft.start(fullName: fullName, email: email);
 
     return AuthRouteDestination.onboarding;
   }

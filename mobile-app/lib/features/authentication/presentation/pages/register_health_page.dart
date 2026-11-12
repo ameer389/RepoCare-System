@@ -7,6 +7,7 @@ import '../../../../core/theme/app_radius.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../providers/auth_providers.dart';
+import '../widgets/registration_notice.dart';
 import '../widgets/selectable_chip_group.dart';
 
 // Register Step 3 collects health conditions and goals.
@@ -150,6 +151,14 @@ class _RegisterHealthPageState extends ConsumerState<RegisterHealthPage> {
           chronicConditions: _selectedConditions.toList(),
           healthGoals: _selectedGoals.toList(),
         );
+
+    // Required details are checked before Privacy Consent, so consent is
+    // never reached with an incomplete registration.
+    if (ref.read(authOnboardingDraftProvider)?.isComplete != true) {
+      showIncompleteRegistrationNotice(context);
+      context.go('/register/personal');
+      return;
+    }
 
     context.go('/consent');
   }

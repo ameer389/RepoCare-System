@@ -22,27 +22,60 @@ class _RegisterPersonalPageState extends ConsumerState<RegisterPersonalPage> {
   static const _female = 'FEMALE';
   static const _male = 'MALE';
 
+  final TextEditingController _nameController = TextEditingController();
   final TextEditingController _ageController = TextEditingController();
   final TextEditingController _heightController = TextEditingController();
   final TextEditingController _weightController = TextEditingController();
   // Holds the local UI state for the selected gender option.
   String _gender = _female;
+  // True when the account has no name yet (e.g. the Firebase display name was
+  // never set): the name is then collected here.
+  bool _askName = false;
+  String? _nameError;
   String? _ageError;
   String? _heightError;
   String? _weightError;
 
   @override
+  void initState() {
+    super.initState();
+    // Resume with anything already entered for this account.
+    final draft = ref.read(authOnboardingDraftProvider);
+    _askName = draft == null || !draft.hasFullName;
+    if (draft != null) {
+      _nameController.text = draft.fullName.trim();
+      _ageController.text = draft.age?.toString() ?? '';
+      _heightController.text = _formatDecimal(draft.heightCm);
+      _weightController.text = _formatDecimal(draft.weightKg);
+      _gender = draft.gender ?? _gender;
+    }
+  }
+
+  @override
   void dispose() {
+    _nameController.dispose();
     _ageController.dispose();
     _heightController.dispose();
     _weightController.dispose();
     super.dispose();
   }
 
+  static String _formatDecimal(double? value) {
+    if (value == null) {
+      return '';
+    }
+    return value == value.roundToDouble()
+        ? value.toInt().toString()
+        : value.toString();
+  }
+
   bool _validatePersonalInfo(AppLocalizations l10n) {
     final age = int.tryParse(_ageController.text.trim());
     final height = _parseDecimal(_heightController.text);
     final weight = _parseDecimal(_weightController.text);
+    final nameError = _askName && _nameController.text.trim().isEmpty
+        ? l10n.validationFullNameRequired
+        : null;
     String? ageError;
     String? heightError;
     String? weightError;
@@ -66,12 +99,16 @@ class _RegisterPersonalPageState extends ConsumerState<RegisterPersonalPage> {
     }
 
     setState(() {
+      _nameError = nameError;
       _ageError = ageError;
       _heightError = heightError;
       _weightError = weightError;
     });
 
-    return ageError == null && heightError == null && weightError == null;
+    return nameError == null &&
+        ageError == null &&
+        heightError == null &&
+        weightError == null;
   }
 
   double? _parseDecimal(String value) {
@@ -87,6 +124,7 @@ class _RegisterPersonalPageState extends ConsumerState<RegisterPersonalPage> {
     ref
         .read(authOnboardingDraftProvider.notifier)
         .savePersonalInfo(
+          fullName: _askName ? _nameController.text : null,
           age: int.parse(_ageController.text.trim()),
           gender: _gender,
           heightCm: _parseDecimal(_heightController.text)!,
@@ -170,6 +208,25 @@ class _RegisterPersonalPageState extends ConsumerState<RegisterPersonalPage> {
                       ),
                     ),
                     const SizedBox(height: 18),
+                    // Asked only when the account has no name yet.
+                    if (_askName) ...[
+                      _PersonalTextField(
+                        key: const ValueKey('register-personal-full-name'),
+                        controller: _nameController,
+                        label: l10n.fullName,
+                        hint: l10n.fullNameHint,
+                        unit: '',
+                        keyboardType: TextInputType.name,
+                        textInputAction: TextInputAction.next,
+                        errorText: _nameError,
+                        onChanged: (_) {
+                          if (_nameError != null) {
+                            setState(() => _nameError = null);
+                          }
+                        },
+                      ),
+                      const SizedBox(height: 13),
+                    ],
                     // Numeric profile fields collect age, height, and weight.
                     _PersonalTextField(
                       controller: _ageController,
@@ -480,6 +537,7 @@ class _PersonalTextField extends StatelessWidget {
     this.textInputAction,
     this.errorText,
     this.onChanged,
+    super.key,
   });
 
   final TextEditingController controller;

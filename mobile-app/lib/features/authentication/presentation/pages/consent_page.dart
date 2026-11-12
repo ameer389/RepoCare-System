@@ -10,6 +10,7 @@ import '../../../../l10n/app_localizations.dart';
 import '../providers/auth_providers.dart';
 import '../widgets/auth_inline_error.dart';
 import '../widgets/consent_option_card.dart';
+import '../widgets/registration_notice.dart';
 
 // Consent screen where users review required and optional permissions.
 class ConsentPage extends ConsumerStatefulWidget {
@@ -44,7 +45,11 @@ class _ConsentPageState extends ConsumerState<ConsentPage> {
         ?.toCompleteRegistrationRequest();
 
     if (request == null) {
-      setState(() => _submissionError = l10n.registrationDraftIncomplete);
+      // Safety net (e.g. Consent opened directly): send the user to the step
+      // that collects the missing details instead of a dead end. Consent is
+      // still required afterwards.
+      showIncompleteRegistrationNotice(context);
+      context.go('/register/personal');
       return;
     }
 
