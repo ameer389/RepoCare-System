@@ -151,7 +151,9 @@ public class GoogleHealthOAuthService {
             connectionRepository.releaseAccountLink(PROVIDER, existing.get().providerUserId(), uid);
         }
         if (!connectionRepository.claimAccountLink(PROVIDER, identity.healthUserId(), uid, now)) {
-            revokeQuietly(tokens.refreshToken());
+            // Do NOT revoke here: Google revocation removes the whole grant of this Google account to the project,
+            // which would silently break the other RepoCare user's working connection. The new tokens are simply
+            // discarded (never stored).
             return CallbackResult.ALREADY_LINKED;
         }
 

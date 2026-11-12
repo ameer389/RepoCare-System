@@ -145,8 +145,12 @@ class GoogleHealthOAuthServiceTests {
         verify(oauthClient).revoke("refresh");
     }
 
+    /**
+     * Regression: revoking would remove the Google account's whole grant to the project and break the other
+     * user's connection, so the tokens are discarded without revocation.
+     */
     @Test
-    void googleAccountLinkedToAnotherUserIsRejected() {
+    void googleAccountLinkedToAnotherUserIsRejectedWithoutRevokingTheSharedGrant() {
         connections.links.put("GOOGLE_HEALTH_health-1", "uid-other");
         String state = state(service().startAuthorization("uid-1").authorizationUrl());
         when(oauthClient.exchangeCode(any(), any()))
@@ -157,7 +161,8 @@ class GoogleHealthOAuthServiceTests {
 
         assertThat(redirect).hasToString("repocare://devices/google-health?result=already_linked");
         assertThat(connections.find("uid-1", "GOOGLE_HEALTH")).isEmpty();
-        verify(oauthClient).revoke("refresh");
+        assertThat(connections.links).containsEntry("GOOGLE_HEALTH_health-1", "uid-other");
+        verify(oauthClient, never()).revoke(anyString());
     }
 
     @Test
