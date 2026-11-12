@@ -104,6 +104,28 @@ class GoogleHealthClientsTests {
                         exception -> assertThat(exception.isAccountNotLinked()).isTrue());
     }
 
+    /** Error body returned by the live API (2026-11-12) for a camelCase filter prefix. */
+    @Test
+    void rejectedFilterIsClassifiedAsInvalidFilterAndNotRetried() {
+        server.expect(ExpectedCount.once(), request -> { })
+                .andRespond(withStatus(HttpStatus.BAD_REQUEST).contentType(MediaType.APPLICATION_JSON).body("""
+                        {"error":{"code":400,"message":"Invalid data point filter: INVALID_DATA_POINT_FILTER_DATA_TYPE_RESTRICTION.",
+                          "status":"INVALID_ARGUMENT",
+                          "details":[{"@type":"type.googleapis.com/google.rpc.ErrorInfo","reason":"INVALID_DATA_POINT_FILTER",
+                            "domain":"health.googleapis.com",
+                            "metadata":{"detailedReasons":"INVALID_DATA_POINT_FILTER_DATA_TYPE_RESTRICTION"}}]}}
+                        """));
+
+        assertThatThrownBy(() -> apiClient.listDataPoints("token", "heart-rate", "f", "google-wearables", false, 10,
+                new GoogleHealthApiClient.CallCounter(10)))
+                .isInstanceOfSatisfying(GoogleHealthApiException.class, exception -> {
+                    assertThat(exception.isInvalidFilter()).isTrue();
+                    assertThat(exception.isInvalidArgument()).isTrue();
+                });
+        assertThat(sleeps).isEmpty();
+        server.verify();
+    }
+
     @Test
     void transientFailuresAreRetriedWithBackoffAndRetryAfter() {
         server.expect(requestTo("https://health.example.com/v4/users/me/identity"))

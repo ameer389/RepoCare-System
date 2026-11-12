@@ -156,6 +156,7 @@ public class FirestoreProviderConnectionRepository implements ProviderConnection
         metric.put("lastSuccessAt", timestamp(state.lastSuccessAt()));
         metric.put("lastError", state.lastError());
         metric.put("lastPointCount", state.lastPointCount());
+        metric.put("reconciledThrough", timestamp(state.reconciledThrough()));
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("metrics", Map.of(metricKey, metric));
         data.put("updatedAt", timestamp(now));
@@ -270,7 +271,8 @@ public class FirestoreProviderConnectionRepository implements ProviderConnection
                     toInstant(metric.get("lastAttemptAt")),
                     toInstant(metric.get("lastSuccessAt")),
                     toStringValue(metric.get("lastError")),
-                    toLong(metric.get("lastPointCount"))));
+                    toLong(metric.get("lastPointCount")),
+                    toInstant(metric.get("reconciledThrough"))));
         });
         List<PairedWearable> wearables = new ArrayList<>();
         Object rawWearables = data.get("pairedWearables");

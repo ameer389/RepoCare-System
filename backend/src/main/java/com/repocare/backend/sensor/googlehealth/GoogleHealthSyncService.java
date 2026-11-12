@@ -21,7 +21,10 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.Deque;
 import java.util.List;
 import java.util.UUID;
 import org.slf4j.Logger;
@@ -42,10 +45,18 @@ public class GoogleHealthSyncService {
     static final String SOURCE = GoogleHealthDataPointMapper.SOURCE;
     static final Duration LEASE_DURATION = Duration.ofMinutes(2);
     static final int MAX_CALLS_PER_SYNC = 200;
-    static final Duration SAMPLE_LOOKBACK = Duration.ofDays(1);
+    /** Daily values and sessions are cheap (one call): this trailing window is read again on every sync. */
     static final Duration DAILY_LOOKBACK = Duration.ofDays(3);
+    /**
+     * Samples read within this time after their chunk ended are read once more after it (late uploads, corrections).
+     * Bounded: each sample chunk is read at most twice.
+     */
+    static final Duration SAMPLE_SETTLE = Duration.ofDays(2);
+    /** Chunk for hourly-bucket (high-volume) samples; heart rate is ~37k points (~24 MB of JSON) per day. */
+    static final Duration HIGH_VOLUME_CHUNK = Duration.ofHours(6);
+    static final Duration DAY_CHUNK = Duration.ofDays(1);
+    static final Duration MIN_REMAINING_FOR_SAMPLE_CHUNK = Duration.ofSeconds(3);
     static final Duration UNSUPPORTED_RETRY_AFTER = Duration.ofDays(7);
-    private static final Duration SAMPLE_CHUNK = Duration.ofDays(1);
     private static final int DAILY_CHUNK_DAYS = 30;
     private static final int SAMPLE_PAGE_SIZE = 10_000;
     private static final int SESSION_PAGE_SIZE = 25;
@@ -126,12 +137,31 @@ public class GoogleHealthSyncService {
         RunContext context = new RunContext(uid, grant.accessToken(), calls, deadline);
 
         List<PairedWearable> wearables = pairedWearables(grant.accessToken(), calls);
-        for (Metric metric : GoogleHealthMetricCatalog.all()) {
-            if (outOfBudget(context)) {
-                context.pending.add(metric.key());
-                continue;
+        List<MetricRun> active = new ArrayList<>();
+        for (Metric metric : scheduleOrder(connection)) {
+            MetricRun run = prepare(context, metric, connection);
+            if (run != null) {
+                active.add(run);
             }
-            syncMetric(context, metric, connection);
+        }
+        // Round-robin: every metric gets one chunk per round, so a high-volume metric can never use a whole run while
+        // others wait. Metrics left over keep their older lastAttemptAt and are scheduled first next time.
+        boolean progressed = true;
+        while (!active.isEmpty() && progressed && !context.budgetExhausted) {
+            progressed = false;
+            for (var iterator = active.iterator(); iterator.hasNext() && !context.budgetExhausted; ) {
+                MetricRun run = iterator.next();
+                if (!hasTimeFor(context, run)) {
+                    continue;
+                }
+                progressed = true;
+                if (step(context, run)) {
+                    iterator.remove();
+                }
+            }
+        }
+        for (MetricRun run : active) {
+            context.pending.add(run.metric.key());
         }
         if (properties.latestReadingsEnabled()) {
             latestReadingsWriter.write(uid, context.latestHeartRate, context.latestSpo2, clock.instant());
@@ -146,83 +176,208 @@ public class GoogleHealthSyncService {
                 List.copyOf(context.failed), context.records);
     }
 
-    private void syncMetric(RunContext context, Metric metric, ProviderConnectionDocument connection) {
+    /**
+     * Persisted fair order: least recently attempted first (never attempted first of all), then cheap kinds before
+     * high-volume samples, then catalog order. {@code lastAttemptAt} is saved after every chunk, so a metric that
+     * did not get a turn in one run leads the next one.
+     */
+    static List<Metric> scheduleOrder(ProviderConnectionDocument connection) {
+        List<Metric> all = GoogleHealthMetricCatalog.all();
+        return all.stream()
+                .sorted(Comparator
+                        .comparing((Metric metric) -> {
+                            MetricSyncState state = connection.metrics().get(metric.key());
+                            return state == null ? null : state.lastAttemptAt();
+                        }, Comparator.nullsFirst(Comparator.<Instant>naturalOrder()))
+                        .thenComparing(metric -> metric.isSampleKind() ? 1 : 0)
+                        .thenComparing(all::indexOf))
+                .toList();
+    }
+
+    /** Plans the metric's chunks for this run, or returns {@code null} when it needs no Google calls now. */
+    private MetricRun prepare(RunContext context, Metric metric, ProviderConnectionDocument connection) {
         MetricSyncState previous = connection.metrics().get(metric.key());
         Instant now = clock.instant();
         if (!connection.grantedScopes().contains(metric.scope())) {
-            saveState(context.uid, metric, previous, AVAILABILITY_NOT_GRANTED, null, previous == null ? null
-                    : previous.syncedThrough(), null, 0L, now, false);
-            return;
+            saveState(context.uid, new MetricRun(metric, previous, null, List.of()), AVAILABILITY_NOT_GRANTED, null,
+                    now, false);
+            return null;
         }
-        if (previous != null && AVAILABILITY_UNSUPPORTED.equals(previous.availability())
+        // A state written after a rejected filter (our request bug) is not trusted: retry it now, with the wearables
+        // family again, instead of honoring the UNSUPPORTED back-off or the all-sources fallback it caused.
+        boolean recoverFromFilterError = previous != null
+                && GoogleHealthApiException.REASON_INVALID_FILTER.equals(previous.lastError());
+        if (!recoverFromFilterError && previous != null && AVAILABILITY_UNSUPPORTED.equals(previous.availability())
                 && previous.lastAttemptAt() != null && now.isBefore(previous.lastAttemptAt().plus(UNSUPPORTED_RETRY_AFTER))) {
-            return;
+            return null;
         }
         boolean wearables = metric.wearablesOnly()
-                && (previous == null || !FAMILY_ALL.equals(previous.sourceFamily()));
-        Instant windowStart = windowStart(metric, previous, now);
-        Instant syncedThrough = previous == null ? null : previous.syncedThrough();
-        long records = 0;
-        try {
-            for (Window chunk : chunks(metric, windowStart, now)) {
-                if (outOfBudget(context)) {
-                    context.pending.add(metric.key());
-                    context.records += records;
-                    saveState(context.uid, metric, previous, availability(previous, records), wearables,
-                            syncedThrough, null, records, clock.instant(), records > 0);
-                    return;
-                }
-                try {
-                    records += syncChunk(context, metric, chunk, wearables);
-                } catch (GoogleHealthApiException exception) {
-                    if (wearables && exception.isInvalidArgument()) {
-                        // The method rejected the source family: fall back to all sources with per-point origin tags.
-                        wearables = false;
-                        records += syncChunk(context, metric, chunk, false);
-                    } else {
-                        throw exception;
-                    }
-                }
-                syncedThrough = chunk.end();
-                saveState(context.uid, metric, previous, availability(previous, records), wearables, syncedThrough,
-                        null, records, clock.instant(), true);
+                && (previous == null || recoverFromFilterError || !FAMILY_ALL.equals(previous.sourceFamily()));
+        if (recoverFromFilterError) {
+            // The failed attempts stored nothing and their availability is meaningless: plan a fresh backfill.
+            previous = new MetricSyncState(null, null, null, previous.lastAttemptAt(), null, null, 0L, null);
+        }
+        return metric.isSampleKind()
+                ? planSamples(metric, previous, wearables, now)
+                : new MetricRun(metric, previous, wearables, trailingChunks(metric, previous, now));
+    }
+
+    /**
+     * High-volume samples: a forward pass from the checkpoint (only the current, partial chunk is read again) plus a
+     * bounded reconciliation pass that reads each chunk once more after it has settled ({@link #SAMPLE_SETTLE}),
+     * picking up late device uploads and corrections. Chunks read long after they ended (backfill) count as settled,
+     * so history is read once.
+     */
+    private MetricRun planSamples(Metric metric, MetricSyncState previous, boolean wearables, Instant now) {
+        Duration size = chunkSize(metric);
+        Instant earliest = GoogleHealthDataPointMapper.floor(
+                now.minus(Duration.ofDays(properties.sampleBackfillDays())), size);
+        Instant synced = previous == null ? null : previous.syncedThrough();
+        if (synced != null && synced.isBefore(earliest)) {
+            synced = null;
+        }
+        Instant reconciled;
+        if (synced == null) {
+            reconciled = earliest;
+        } else if (previous.reconciledThrough() != null) {
+            reconciled = latest(earliest, earliestOf(previous.reconciledThrough(), synced));
+        } else {
+            // Checkpoint written before reconciliation existed: read the last settle window once more.
+            reconciled = latest(earliest, GoogleHealthDataPointMapper.floor(synced.minus(SAMPLE_SETTLE), size));
+        }
+        List<Chunk> chunks = new ArrayList<>();
+        if (synced != null) {
+            Instant reconcileEnd = GoogleHealthDataPointMapper.floor(earliestOf(synced, now.minus(SAMPLE_SETTLE)), size);
+            for (Instant from = reconciled; from.isBefore(reconcileEnd); from = from.plus(size)) {
+                chunks.add(new Chunk(new Window(from, from.plus(size)), true));
             }
-            context.synced.add(metric.key());
-            context.records += records;
+        }
+        Instant forwardStart = synced == null ? earliest : GoogleHealthDataPointMapper.floor(synced, size);
+        for (Instant from = forwardStart; from.isBefore(now); from = from.plus(size)) {
+            Instant to = from.plus(size);
+            chunks.add(new Chunk(new Window(from, to.isAfter(now) ? now : to), false));
+        }
+        MetricRun run = new MetricRun(metric, previous, wearables, chunks);
+        run.syncedThrough = synced;
+        run.reconciledThrough = reconciled;
+        return run;
+    }
+
+    /** Cheap kinds (daily values, sessions): read a short trailing window again every sync; usually one call. */
+    private List<Chunk> trailingChunks(Metric metric, MetricSyncState previous, Instant now) {
+        Instant earliest = now.minus(Duration.ofDays(properties.backfillDays()));
+        Instant start = earliest;
+        if (previous != null && previous.syncedThrough() != null) {
+            Instant resumed = previous.syncedThrough().minus(DAILY_LOOKBACK);
+            start = resumed.isAfter(earliest) ? resumed : earliest;
+        }
+        List<Chunk> chunks = new ArrayList<>();
+        for (Window window : chunks(metric, start, now)) {
+            chunks.add(new Chunk(window, false));
+        }
+        return chunks;
+    }
+
+    private boolean hasTimeFor(RunContext context, MetricRun run) {
+        if (context.calls.exhausted()) {
+            context.budgetExhausted = true;
+            return false;
+        }
+        Duration remaining = Duration.between(clock.instant(), context.deadline);
+        // A sample chunk is the most expensive unit of work: do not start one that cannot finish near the deadline.
+        Duration required = run.metric.isSampleKind() ? MIN_REMAINING_FOR_SAMPLE_CHUNK : Duration.ZERO;
+        return remaining.compareTo(required) > 0;
+    }
+
+    /** Processes one chunk and checkpoints it. Returns {@code true} when the metric is finished for this run. */
+    private boolean step(RunContext context, MetricRun run) {
+        if (run.chunks.isEmpty()) {
+            finish(context, run);
+            return true;
+        }
+        Chunk chunk = run.chunks.peekFirst();
+        Instant fetchedAt = clock.instant();
+        try {
+            long stored;
+            try {
+                stored = syncChunk(context, run.metric, chunk.window(), Boolean.TRUE.equals(run.wearables));
+            } catch (GoogleHealthApiException exception) {
+                if (Boolean.TRUE.equals(run.wearables) && exception.isInvalidArgument() && !exception.isInvalidFilter()) {
+                    // The method rejected the source family: fall back to all sources with per-point origin tags.
+                    // A rejected filter is our bug and would fail the same way, so it never triggers this.
+                    run.wearables = false;
+                    stored = syncChunk(context, run.metric, chunk.window(), false);
+                } else {
+                    throw exception;
+                }
+            }
+            run.chunks.removeFirst();
+            run.records += stored;
+            context.records += stored;
+            advanceCheckpoints(run, chunk, fetchedAt);
+            if (run.chunks.isEmpty()) {
+                finish(context, run);
+                return true;
+            }
+            saveState(context.uid, run, availability(run, false), null, clock.instant(), true);
+            return false;
         } catch (GoogleHealthApiException exception) {
-            context.records += records;
-            handleFailure(context, metric, previous, exception, wearables, syncedThrough, records);
+            return handleFailure(context, run, exception);
         } catch (RuntimeException exception) {
-            context.records += records;
-            context.failed.add(metric.key());
-            LOGGER.warn("Google Health sync of {} failed for uid={}: {}", metric.key(), context.uid,
+            context.failed.add(run.metric.key());
+            LOGGER.warn("Google Health sync of {} failed for uid={}: {}", run.metric.key(), context.uid,
                     exception.getClass().getSimpleName());
-            saveState(context.uid, metric, previous, AVAILABILITY_ERROR, wearables, syncedThrough,
-                    exception.getClass().getSimpleName(), records, clock.instant(), false);
+            saveState(context.uid, run, AVAILABILITY_ERROR, exception.getClass().getSimpleName(), clock.instant(),
+                    false);
+            return true;
         }
     }
 
-    private void handleFailure(RunContext context, Metric metric, MetricSyncState previous,
-            GoogleHealthApiException exception, boolean wearables, Instant syncedThrough, long records) {
+    /**
+     * Forward chunks move {@code syncedThrough}; {@code reconciledThrough} moves only over contiguous chunks that
+     * were read after settling (reconciliation chunks, or backfill chunks that were already old when read).
+     */
+    static void advanceCheckpoints(MetricRun run, Chunk chunk, Instant fetchedAt) {
+        Window window = chunk.window();
+        if (!chunk.reconcile() && (run.syncedThrough == null || window.end().isAfter(run.syncedThrough))) {
+            run.syncedThrough = window.end();
+        }
+        if (!run.metric.isSampleKind() || run.reconciledThrough == null) {
+            return;
+        }
+        boolean settled = chunk.reconcile() || !fetchedAt.isBefore(window.end().plus(SAMPLE_SETTLE));
+        if (settled && !run.reconciledThrough.isBefore(window.start())
+                && window.end().isAfter(run.reconciledThrough)) {
+            run.reconciledThrough = window.end();
+        }
+    }
+
+    private void finish(RunContext context, MetricRun run) {
+        context.synced.add(run.metric.key());
+        saveState(context.uid, run, availability(run, true), null, clock.instant(), true);
+    }
+
+    /** Returns {@code true} when the metric stops for this run; the call budget stops the whole run instead. */
+    private boolean handleFailure(RunContext context, MetricRun run, GoogleHealthApiException exception) {
         Instant now = clock.instant();
         if (GoogleHealthApiClient.CALL_BUDGET_EXHAUSTED.equals(exception.reason())) {
-            context.pending.add(metric.key());
+            // Not a failure: this run is out of calls. The metric is reported as pending.
             context.budgetExhausted = true;
-            saveState(context.uid, metric, previous, availability(previous, records), wearables, syncedThrough, null,
-                    records, now, false);
-            return;
+            saveState(context.uid, run, availability(run, false), null, now, false);
+            return false;
         }
         String availability;
         if (exception.isPermissionDenied()) {
             availability = AVAILABILITY_NOT_GRANTED;
-        } else if (exception.isInvalidArgument()) {
+        } else if (exception.isInvalidArgument() && !exception.isInvalidFilter()) {
             availability = AVAILABILITY_UNSUPPORTED;
         } else {
+            // Includes INVALID_DATA_POINT_FILTER: a request bug, reported as a failure and retried on the next sync.
             availability = AVAILABILITY_ERROR;
-            context.failed.add(metric.key());
+            context.failed.add(run.metric.key());
         }
-        saveState(context.uid, metric, previous, availability, wearables, syncedThrough, exception.reason(), records,
-                now, false);
+        saveState(context.uid, run, availability, exception.reason(), now, false);
+        return true;
     }
 
     private long syncChunk(RunContext context, Metric metric, Window chunk, boolean wearables) {
@@ -233,7 +388,7 @@ public class GoogleHealthSyncService {
             case SAMPLE, INTERVAL_SAMPLE -> {
                 String timeField = metric.kind() == Kind.SAMPLE ? "sample_time.physical_time" : "interval.start_time";
                 List<JsonNode> points = apiClient.listDataPoints(context.accessToken, metric.dataType(),
-                        timeFilter(metric.field() + "." + timeField, chunk), family, false, SAMPLE_PAGE_SIZE,
+                        timeFilter(metric.filterField() + "." + timeField, chunk), family, false, SAMPLE_PAGE_SIZE,
                         context.calls);
                 List<SamplePoint> samples = GoogleHealthDataPointMapper.samples(metric, points, wearables);
                 List<HealthSampleBucketDocument> buckets =
@@ -245,7 +400,7 @@ public class GoogleHealthSyncService {
             }
             case DAILY_RECORD -> {
                 List<JsonNode> points = apiClient.listDataPoints(context.accessToken, metric.dataType(),
-                        dateFilter(metric.field() + ".date", chunk), family, false, SAMPLE_PAGE_SIZE, context.calls);
+                        dateFilter(metric.filterField() + ".date", chunk), family, false, SAMPLE_PAGE_SIZE, context.calls);
                 return upsertDaily(context, metric,
                         GoogleHealthDataPointMapper.dailyRecords(context.uid, metric, points, wearables, today, syncedAt));
             }
@@ -257,7 +412,7 @@ public class GoogleHealthSyncService {
             }
             case DAILY_LATEST_SAMPLE -> {
                 List<JsonNode> points = apiClient.listDataPoints(context.accessToken, metric.dataType(),
-                        timeFilter(metric.field() + ".sample_time.physical_time", chunk), null, false,
+                        timeFilter(metric.filterField() + ".sample_time.physical_time", chunk), null, false,
                         SAMPLE_PAGE_SIZE, context.calls);
                 return upsertDaily(context, metric,
                         GoogleHealthDataPointMapper.dailyLatest(context.uid, metric, points, today, syncedAt));
@@ -273,11 +428,17 @@ public class GoogleHealthSyncService {
                 return sessions.size();
             }
             case EXERCISE_SESSION -> {
+                // Exercise accepts only civil (local) start-time filters; widen by local days, then keep the sessions
+                // whose physical start lies in this window so replacement stays exact.
                 List<JsonNode> points = apiClient.listDataPoints(context.accessToken, metric.dataType(),
-                        timeFilter("exercise.interval.start_time", chunk), null, false, SESSION_PAGE_SIZE,
-                        context.calls);
+                        civilTimeFilter(metric.filterField() + ".interval.civil_start_time", chunk), null, false,
+                        SESSION_PAGE_SIZE, context.calls);
                 List<HealthSessionDocument> sessions =
-                        GoogleHealthDataPointMapper.exerciseSessions(context.uid, points, syncedAt);
+                        GoogleHealthDataPointMapper.exerciseSessions(context.uid, points, syncedAt).stream()
+                                .filter(session -> session.startTime() != null
+                                        && !session.startTime().isBefore(chunk.start())
+                                        && session.startTime().isBefore(chunk.end()))
+                                .toList();
                 sessionRepository.replaceSessions(context.uid, SOURCE, HealthSessionDocument.TYPE_EXERCISE,
                         chunk.start(), chunk.end(), sessions);
                 return sessions.size();
@@ -315,25 +476,13 @@ public class GoogleHealthSyncService {
         }
     }
 
-    private Instant windowStart(Metric metric, MetricSyncState previous, Instant now) {
-        boolean samples = metric.isSampleKind();
-        Instant earliest = now.minus(Duration.ofDays(samples ? properties.sampleBackfillDays() : properties.backfillDays()));
-        Instant start = earliest;
-        if (previous != null && previous.syncedThrough() != null) {
-            Instant resumed = previous.syncedThrough().minus(samples ? SAMPLE_LOOKBACK : DAILY_LOOKBACK);
-            start = resumed.isAfter(earliest) ? resumed : earliest;
-        }
-        // Samples are rebuilt per whole UTC day so day buckets are always complete.
-        return samples ? GoogleHealthDataPointMapper.floor(start, Duration.ofDays(1)) : start;
-    }
-
     private static List<Window> chunks(Metric metric, Instant start, Instant end) {
         if (metric.isSessionKind()) {
             // One window: session replacement must see every session in the range.
             return List.of(new Window(start, end));
         }
         Duration size = switch (metric.kind()) {
-            case SAMPLE, INTERVAL_SAMPLE -> SAMPLE_CHUNK;
+            case SAMPLE, INTERVAL_SAMPLE -> DAY_CHUNK;
             case DAILY_ROLLUP -> Duration.ofDays(metric.maxRangeDays());
             default -> Duration.ofDays(DAILY_CHUNK_DAYS);
         };
@@ -351,6 +500,12 @@ public class GoogleHealthSyncService {
 
     static String dateFilter(String field, Window window) {
         return field + " >= \"" + startDate(window) + "\" AND " + field + " < \"" + endDateExclusive(window) + "\"";
+    }
+
+    /** Local date-times without offset, covering every local day that can overlap the window. */
+    static String civilTimeFilter(String field, Window window) {
+        return field + " >= \"" + startDate(window) + "T00:00:00\" AND " + field + " < \""
+                + endDateExclusive(window) + "T00:00:00\"";
     }
 
     /** Civil dates are the user's local days; widen by a day on each side so no local day is missed. */
@@ -377,36 +532,78 @@ public class GoogleHealthSyncService {
         }
     }
 
-    private boolean outOfBudget(RunContext context) {
-        return context.budgetExhausted || context.calls.exhausted() || !clock.instant().isBefore(context.deadline);
-    }
-
-    private static String availability(MetricSyncState previous, long records) {
-        if (records > 0) {
+    /**
+     * Availability after this run's work: data seen now or before means {@code HAS_DATA}; {@code NO_DATA} only once
+     * the whole planned window was read without data; otherwise the previous real answer, or {@code UNKNOWN}.
+     */
+    static String availability(MetricRun run, boolean complete) {
+        String previous = run.previous == null ? null : run.previous.availability();
+        if (run.records > 0 || AVAILABILITY_HAS_DATA.equals(previous)) {
             return AVAILABILITY_HAS_DATA;
         }
-        if (previous != null && AVAILABILITY_HAS_DATA.equals(previous.availability())) {
-            return AVAILABILITY_HAS_DATA;
+        if (complete || AVAILABILITY_NO_DATA.equals(previous)) {
+            return AVAILABILITY_NO_DATA;
         }
-        return AVAILABILITY_NO_DATA;
+        return AVAILABILITY_UNKNOWN;
     }
 
-    private void saveState(String uid, Metric metric, MetricSyncState previous, String availability, Boolean wearables,
-            Instant syncedThrough, String error, long records, Instant now, boolean success) {
-        String family = wearables == null
+    private void saveState(String uid, MetricRun run, String availability, String error, Instant now,
+            boolean success) {
+        MetricSyncState previous = run.previous;
+        String family = run.wearables == null
                 ? (previous == null ? null : previous.sourceFamily())
-                : (wearables ? GoogleHealthMetricCatalog.FAMILY_WEARABLES : (metric.wearablesOnly() ? FAMILY_ALL : null));
-        connectionRepository.updateMetricState(uid, PROVIDER, metric.key(), new MetricSyncState(
+                : (run.wearables ? GoogleHealthMetricCatalog.FAMILY_WEARABLES
+                        : (run.metric.wearablesOnly() ? FAMILY_ALL : null));
+        connectionRepository.updateMetricState(uid, PROVIDER, run.metric.key(), new MetricSyncState(
                 availability,
                 family,
-                syncedThrough,
+                run.syncedThrough,
                 now,
                 success ? now : (previous == null ? null : previous.lastSuccessAt()),
                 error,
-                records), now);
+                run.records,
+                run.reconciledThrough), now);
+    }
+
+    /** Hourly-bucket (high-volume) samples use 6-hour chunks; everything else whole UTC days. */
+    static Duration chunkSize(Metric metric) {
+        return metric.bucketSize() == GoogleHealthMetricCatalog.BucketSize.HOUR ? HIGH_VOLUME_CHUNK : DAY_CHUNK;
+    }
+
+    private static Instant latest(Instant a, Instant b) {
+        return a.isAfter(b) ? a : b;
+    }
+
+    private static Instant earliestOf(Instant a, Instant b) {
+        return a.isBefore(b) ? a : b;
     }
 
     record Window(Instant start, Instant end) {
+    }
+
+    /** A unit of work; {@code reconcile} chunks re-read settled data and never move {@code syncedThrough}. */
+    record Chunk(Window window, boolean reconcile) {
+    }
+
+    /** One metric's plan and progress within a run. */
+    static final class MetricRun {
+        private final Metric metric;
+        private final MetricSyncState previous;
+        /** {@code null}: not decided (metric not requested); keeps the stored source family. */
+        private Boolean wearables;
+        private final Deque<Chunk> chunks;
+        private Instant syncedThrough;
+        private Instant reconciledThrough;
+        private long records;
+
+        MetricRun(Metric metric, MetricSyncState previous, Boolean wearables, List<Chunk> chunks) {
+            this.metric = metric;
+            this.previous = previous;
+            this.wearables = wearables;
+            this.chunks = new ArrayDeque<>(chunks);
+            this.syncedThrough = previous == null ? null : previous.syncedThrough();
+            this.reconciledThrough = previous == null ? null : previous.reconciledThrough();
+        }
     }
 
     private static final class RunContext {

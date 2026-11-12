@@ -138,7 +138,8 @@ public final class GoogleHealthMetricCatalog {
     /**
      * @param key           checkpoint key and, for daily metrics, the stored metric name
      * @param dataType      API data type identifier (path segment)
-     * @param field         DataPoint union field (also the AIP-160 filter prefix)
+     * @param field         DataPoint union field in responses (camelCase, e.g. {@code heartRate}); see
+     *                      {@link #filterField()} for the filter prefix
      * @param wearablesOnly request {@code dataSourceFamily=google-wearables}
      * @param maxRangeDays  dailyRollUp range and page limit for this type
      */
@@ -162,6 +163,15 @@ public final class GoogleHealthMetricCatalog {
 
         public boolean isSampleKind() {
             return kind == Kind.SAMPLE || kind == Kind.INTERVAL_SAMPLE;
+        }
+
+        /**
+         * AIP-160 filter prefix: the data type in snake_case ({@code heart-rate} → {@code heart_rate}). Verified
+         * against the live API: the camelCase union field ({@code heartRate.sample_time...}) is rejected with
+         * {@code INVALID_DATA_POINT_FILTER}, even though one reference example uses camelCase.
+         */
+        public String filterField() {
+            return dataType.replace('-', '_');
         }
     }
 

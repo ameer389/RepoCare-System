@@ -103,6 +103,36 @@ class FirestoreProviderRepositoriesTests {
     }
 
     @Test
+    @SuppressWarnings("unchecked")
+    void metricCheckpointsRoundTripIncludingReconciledThroughAndLegacyStates() {
+        when(firestore.collection("providerConnections")).thenReturn(collection);
+        when(collection.document("uid-1_GOOGLE_HEALTH")).thenReturn(document);
+        when(document.set(any(Map.class), any(SetOptions.class))).thenReturn(ApiFutures.immediateFuture(null));
+        FirestoreProviderConnectionRepository repository = new FirestoreProviderConnectionRepository(firestore);
+        Instant reconciled = NOW.minusSeconds(86_400);
+
+        repository.updateMetricState("uid-1", "GOOGLE_HEALTH", "heart_rate_samples",
+                new com.repocare.backend.firebase.document.ProviderConnectionDocument.MetricSyncState("HAS_DATA",
+                        "google-wearables", NOW, NOW, NOW, null, 24L, reconciled), NOW);
+
+        ArgumentCaptor<Map<String, Object>> data = ArgumentCaptor.forClass(Map.class);
+        verify(document).set(data.capture(), any(SetOptions.class));
+        Map<String, Object> metric = (Map<String, Object>) ((Map<String, Object>) data.getValue().get("metrics"))
+                .get("heart_rate_samples");
+        assertThat(metric).containsEntry("reconciledThrough",
+                Timestamp.ofTimeSecondsAndNanos(reconciled.getEpochSecond(), 0));
+
+        when(document.get()).thenReturn(ApiFutures.immediateFuture(snapshot));
+        when(snapshot.exists()).thenReturn(true);
+        when(snapshot.getData()).thenReturn(Map.of("uid", "uid-1", "provider", "GOOGLE_HEALTH", "status", "CONNECTED",
+                "metrics", Map.of("heart_rate_samples", metric, "steps", Map.of("availability", "HAS_DATA"))));
+        var stored = repository.find("uid-1", "GOOGLE_HEALTH").orElseThrow().metrics();
+        assertThat(stored.get("heart_rate_samples").reconciledThrough()).isEqualTo(reconciled);
+        // States written before the field existed read as null (the sync then re-reads one settle window).
+        assertThat(stored.get("steps").reconciledThrough()).isNull();
+    }
+
+    @Test
     void providerConnectionFromAnotherUserIsNeverReturned() {
         when(firestore.collection("providerConnections")).thenReturn(collection);
         when(collection.document("uid-1_GOOGLE_HEALTH")).thenReturn(document);

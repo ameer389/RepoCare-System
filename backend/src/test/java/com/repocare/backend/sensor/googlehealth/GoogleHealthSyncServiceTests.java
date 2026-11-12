@@ -58,9 +58,13 @@ class GoogleHealthSyncServiceTests {
     }
 
     private void connect(List<String> scopes, Instant lastSyncAt) {
+        connect(scopes, lastSyncAt, null);
+    }
+
+    private void connect(List<String> scopes, Instant lastSyncAt, Map<String, MetricSyncState> metrics) {
         connections.put(new ProviderConnectionDocument("uid-1", "GOOGLE_HEALTH", "CONNECTED", "health-1", null,
                 scopes, cipher.encrypt("refresh", GoogleHealthOAuthService.refreshTokenAssociatedData("uid-1")),
-                null, null, lastSyncAt, null, null, null, NOW, null, NOW, NOW));
+                null, metrics, lastSyncAt, null, null, null, NOW, null, NOW, NOW));
         when(oauthClient.refresh("refresh")).thenReturn(new GoogleHealthOAuthClient.Tokens("access", null, 3599, ""));
     }
 
@@ -68,7 +72,7 @@ class GoogleHealthSyncServiceTests {
     void firstSyncBackfillsStoresAllKindsAndCheckpointsEveryMetric() {
         connect(GoogleHealthScopes.REQUESTED, null);
         when(api.listDataPoints(eq("access"), eq("heart-rate"), anyString(), eq("google-wearables"), eq(false),
-                anyInt(), any())).thenAnswer(invocation -> filterContains(invocation.getArgument(2), "2026-11-12")
+                anyInt(), any())).thenAnswer(invocation -> filterContains(invocation.getArgument(2), "2026-11-12T06")
                 ? json("[{\"heartRate\":{\"sampleTime\":{\"physicalTime\":\"2026-11-12T09:30:00Z\"},\"beatsPerMinute\":\"66\"}}]")
                 : List.of());
         when(api.dailyRollUp(eq("access"), eq("steps"), any(), any(), eq("google-wearables"), anyInt(), any()))
@@ -95,8 +99,8 @@ class GoogleHealthSyncServiceTests {
         assertThat(stored.metrics().get("heart_rate_samples").syncedThrough()).isEqualTo(NOW);
         assertThat(stored.metrics().get("hrv_samples").availability()).isEqualTo("NO_DATA");
         assertThat(stored.metrics().get("steps").sourceFamily()).isEqualTo("google-wearables");
-        // Samples backfill 7 days in whole UTC days: 8 daily chunks for heart rate.
-        verify(api, times(8)).listDataPoints(eq("access"), eq("heart-rate"), anyString(), any(), anyBoolean(),
+        // Heart rate (hourly buckets) uses 6-hour chunks: Nov 5 06:00 (7 days, aligned) to Nov 12 10:00 = 29 chunks.
+        verify(api, times(29)).listDataPoints(eq("access"), eq("heart-rate"), anyString(), any(), anyBoolean(),
                 anyInt(), any());
         // AI/Dashboard bridge is off by default: nothing written to sensorReadings.
         verifyNoInteractions(sensorReadings);
@@ -106,7 +110,7 @@ class GoogleHealthSyncServiceTests {
     void secondSyncResumesFromCheckpointWithLookbackAndIsIdempotent() {
         connect(GoogleHealthScopes.REQUESTED, null);
         when(api.listDataPoints(eq("access"), eq("heart-rate"), anyString(), any(), anyBoolean(), anyInt(), any()))
-                .thenAnswer(invocation -> filterContains(invocation.getArgument(2), "2026-11-12")
+                .thenAnswer(invocation -> filterContains(invocation.getArgument(2), "2026-11-12T06")
                         ? json("[{\"heartRate\":{\"sampleTime\":{\"physicalTime\":\"2026-11-12T09:30:00Z\"},\"beatsPerMinute\":\"66\"}}]")
                         : List.of());
         service().sync("uid-1", GoogleHealthSyncService.Trigger.MANUAL);
@@ -118,8 +122,9 @@ class GoogleHealthSyncServiceTests {
         // Same data → same documents (deterministic IDs, rebuilt buckets, no duplicates).
         assertThat(samples.buckets.keySet()).isEqualTo(firstBuckets.keySet());
         assertThat(samples.of("heart-rate").get(0).values()).containsExactly(66.0);
-        // Resumed window: checkpoint − 1 day lookback, floored to a UTC day → 2 chunks (Nov 11 and Nov 12).
-        verify(api, times(8 + 2)).listDataPoints(eq("access"), eq("heart-rate"), anyString(), any(), anyBoolean(),
+        // Resumed: only the partial chunk at the checkpoint (06:00-11:00) is read again; nothing is due for
+        // reconciliation yet, so history is not re-read.
+        verify(api, times(29 + 1)).listDataPoints(eq("access"), eq("heart-rate"), anyString(), any(), anyBoolean(),
                 anyInt(), any());
     }
 
@@ -173,6 +178,242 @@ class GoogleHealthSyncServiceTests {
         assertThat(response.result()).isEqualTo("PARTIAL");
         assertThat(response.failedMetrics()).containsExactly("floors");
         assertThat(response.syncedMetrics()).contains("steps", "sleep_sessions");
+    }
+
+    /** Filter prefixes verified against the live Google Health API (2026-11-12). */
+    @Test
+    void filtersUseSnakeCaseDataTypesAcceptedByTheLiveApi() {
+        connect(GoogleHealthScopes.REQUESTED, null);
+
+        service().sync("uid-1", GoogleHealthSyncService.Trigger.MANUAL);
+
+        assertThat(filtersFor("heart-rate")).first().asString()
+                .startsWith("heart_rate.sample_time.physical_time >= \"2026-11-05T06:00:00Z\" AND ")
+                .contains(" < \"2026-11-05T12:00:00Z\"");
+        assertThat(filtersFor("heart-rate-variability")).first().asString()
+                .startsWith("heart_rate_variability.sample_time.physical_time >= ");
+        assertThat(filtersFor("oxygen-saturation")).first().asString()
+                .startsWith("oxygen_saturation.sample_time.physical_time >= ");
+        assertThat(filtersFor("daily-resting-heart-rate")).first().asString()
+                .startsWith("daily_resting_heart_rate.date >= ");
+        assertThat(filtersFor("daily-sleep-temperature-derivations")).first().asString()
+                .startsWith("daily_sleep_temperature_derivations.date >= ");
+        assertThat(filtersFor("body-fat")).first().asString().startsWith("body_fat.sample_time.physical_time >= ");
+        assertThat(filtersFor("steps")).first().asString().startsWith("steps.interval.start_time >= ");
+        assertThat(filtersFor("sleep")).first().asString().startsWith("sleep.interval.end_time >= ");
+        // Exercise accepts only civil start times (local, no offset), widened to whole local days.
+        assertThat(filtersFor("exercise")).containsExactly("exercise.interval.civil_start_time >= "
+                + "\"2026-10-12T00:00:00\" AND exercise.interval.civil_start_time < \"2026-11-14T00:00:00\"");
+        // No filter uses the camelCase union field, which the live API rejects.
+        GoogleHealthMetricCatalog.all().forEach(metric -> assertThat(metric.filterField()).matches("[a-z0-9_]+"));
+    }
+
+    @Test
+    void rejectedFilterIsAFailureNotUnsupportedAndKeepsTheWearablesFamily() {
+        connect(GoogleHealthScopes.REQUESTED, null);
+        when(api.listDataPoints(eq("access"), eq("heart-rate"), anyString(), eq("google-wearables"), anyBoolean(),
+                anyInt(), any())).thenThrow(new GoogleHealthApiException(400, "INVALID_DATA_POINT_FILTER"));
+
+        var response = service().sync("uid-1", GoogleHealthSyncService.Trigger.MANUAL);
+
+        MetricSyncState state = connections.find("uid-1", "GOOGLE_HEALTH").orElseThrow().metrics()
+                .get("heart_rate_samples");
+        assertThat(state.availability()).isEqualTo("ERROR");
+        assertThat(state.lastError()).isEqualTo("INVALID_DATA_POINT_FILTER");
+        assertThat(state.sourceFamily()).isEqualTo("google-wearables");
+        assertThat(response.failedMetrics()).contains("heart_rate_samples");
+        // A filter error is our bug: it must not trigger the all-sources fallback.
+        verify(api, never()).listDataPoints(anyString(), eq("heart-rate"), anyString(), isNull(), anyBoolean(),
+                anyInt(), any());
+    }
+
+    @Test
+    void metricsWronglyMarkedUnsupportedByAFilterErrorAreRetriedWithWearablesFamily() {
+        Instant hourAgo = NOW.minus(Duration.ofHours(1));
+        connect(GoogleHealthScopes.REQUESTED, null, Map.of(
+                // State left by the camelCase-filter bug: UNSUPPORTED (7-day back-off) and forced to all sources.
+                "heart_rate_samples", new MetricSyncState("UNSUPPORTED", "all-sources", null, hourAgo, null,
+                        "INVALID_DATA_POINT_FILTER", 0L),
+                // A genuine unsupported answer keeps its back-off.
+                "core_temperature_samples", new MetricSyncState("UNSUPPORTED", null, null, hourAgo, null,
+                        "INVALID_ARGUMENT", 0L)));
+        when(api.listDataPoints(eq("access"), eq("heart-rate"), anyString(), eq("google-wearables"), eq(false),
+                anyInt(), any())).thenAnswer(invocation -> filterContains(invocation.getArgument(2), "2026-11-12T06")
+                ? json("[{\"dataSource\":{\"recordingMethod\":\"PASSIVELY_MEASURED\",\"device\":{\"displayName\":"
+                        + "\"Fitbit Air\"},\"platform\":\"FITBIT\"},\"heartRate\":{\"sampleTime\":{\"physicalTime\":"
+                        + "\"2026-11-12T09:30:00Z\",\"utcOffset\":\"10800s\"},\"beatsPerMinute\":\"66\"}}]")
+                : List.of());
+
+        service().sync("uid-1", GoogleHealthSyncService.Trigger.MANUAL);
+
+        Map<String, MetricSyncState> metrics = connections.find("uid-1", "GOOGLE_HEALTH").orElseThrow().metrics();
+        assertThat(metrics.get("heart_rate_samples").availability()).isEqualTo("HAS_DATA");
+        assertThat(metrics.get("heart_rate_samples").sourceFamily()).isEqualTo("google-wearables");
+        assertThat(metrics.get("heart_rate_samples").lastError()).isNull();
+        assertThat(samples.of("heart-rate")).singleElement().satisfies(bucket -> {
+            assertThat(bucket.origin()).isEqualTo("WEARABLE");
+            assertThat(bucket.provenance()).singleElement().satisfies(source -> {
+                assertThat(source.platform()).isEqualTo("FITBIT");
+                assertThat(source.deviceDisplayName()).isEqualTo("Fitbit Air");
+            });
+        });
+        assertThat(metrics.get("core_temperature_samples").availability()).isEqualTo("UNSUPPORTED");
+        verify(api, never()).listDataPoints(anyString(), eq("core-body-temperature"), anyString(), any(),
+                anyBoolean(), anyInt(), any());
+    }
+
+    @Test
+    void exerciseSessionsAreKeptOnlyInsideTheSyncWindowWithTheirOwnOrigin() {
+        connect(GoogleHealthScopes.REQUESTED, null);
+        when(api.listDataPoints(eq("access"), eq("exercise"), anyString(), isNull(), eq(false), eq(25), any()))
+                .thenReturn(json("["
+                        + exercise("in", "2026-11-11T16:00:00Z", "PASSIVELY_MEASURED") + ","
+                        + exercise("manual", "2026-11-10T16:00:00Z", "MANUAL") + ","
+                        // Returned by the widened civil-day filter but starting before the 30-day window.
+                        + exercise("before", "2026-10-12T22:00:00Z", "PASSIVELY_MEASURED") + "]"));
+
+        service().sync("uid-1", GoogleHealthSyncService.Trigger.MANUAL);
+
+        assertThat(sessions.sessions.values()).extracting(session -> session.externalId())
+                .containsExactlyInAnyOrder("in", "manual");
+        assertThat(sessions.sessions.values()).filteredOn(session -> "manual".equals(session.externalId()))
+                .singleElement().satisfies(session -> assertThat(session.origin()).isEqualTo("MANUAL"));
+    }
+
+    @Test
+    void manualEntriesFromTheFitbitAppAreNeverTaggedAsWearable() {
+        connect(GoogleHealthScopes.REQUESTED, null);
+        when(api.listDataPoints(eq("access"), eq("weight"), anyString(), isNull(), eq(false), anyInt(), any()))
+                .thenReturn(json("[{\"dataSource\":{\"recordingMethod\":\"MANUAL\",\"platform\":\"FITBIT\"},"
+                        + "\"weight\":{\"sampleTime\":{\"physicalTime\":\"2026-11-10T06:00:00Z\",\"civilTime\":"
+                        + "{\"date\":{\"year\":2026,\"month\":11,\"day\":10}}},\"weightGrams\":\"80000\"}}]"));
+
+        service().sync("uid-1", GoogleHealthSyncService.Trigger.MANUAL);
+
+        assertThat(daily.of("weight")).singleElement()
+                .satisfies(document -> assertThat(document.origin()).isEqualTo("MANUAL"));
+    }
+
+    @Test
+    void highVolumeMetricCannotStarveOtherMetricsWithinARun() {
+        connect(GoogleHealthScopes.REQUESTED, null);
+        MutableClock time = useMutableClock();
+        // Heart rate is expensive (4 s per 6-hour chunk); everything else is cheap.
+        costPerChunk(time, "heart-rate", Duration.ofSeconds(4));
+
+        var response = service().sync("uid-1", GoogleHealthSyncService.Trigger.MANUAL);
+
+        Map<String, MetricSyncState> metrics = connections.find("uid-1", "GOOGLE_HEALTH").orElseThrow().metrics();
+        // Every metric got work in this run: none is left without a state.
+        assertThat(metrics.keySet()).containsAll(GoogleHealthMetricCatalog.all().stream().map(m -> m.key()).toList());
+        assertThat(response.syncedMetrics()).contains("resting_heart_rate", "hrv", "spo2", "steps", "sleep_sessions",
+                "exercise_sessions");
+        assertThat(response.pendingMetrics()).contains("heart_rate_samples");
+        assertThat(response.failedMetrics()).isEmpty();
+        // Unfinished and no data seen yet: not reported as NO_DATA.
+        assertThat(metrics.get("heart_rate_samples").availability()).isEqualTo("UNKNOWN");
+        // The run stopped at the budget: no sample chunk started with less than 3 s left.
+        assertThat(Duration.between(NOW, time.instant())).isLessThanOrEqualTo(Duration.ofSeconds(20));
+    }
+
+    @Test
+    void schedulingIsFairAcrossRunsUsingPersistedAttemptTimes() {
+        connect(GoogleHealthScopes.REQUESTED, null);
+        MutableClock time = useMutableClock();
+        for (String type : List.of("heart-rate", "heart-rate-variability", "oxygen-saturation",
+                "core-body-temperature", "blood-glucose", "steps", "distance")) {
+            costPerChunk(time, type, Duration.ofSeconds(10));
+        }
+
+        // Run 1: cheap metrics, then room for two sample chunks only (heart rate, HRV, in catalog order).
+        var first = service().sync("uid-1", GoogleHealthSyncService.Trigger.MANUAL);
+        assertThat(first.pendingMetrics()).contains("spo2_samples", "core_temperature_samples");
+        assertThat(connections.find("uid-1", "GOOGLE_HEALTH").orElseThrow().metrics()).doesNotContainKey("spo2_samples");
+
+        // Run 2: the metrics that waited go first, before heart rate gets another chunk.
+        time.set(NOW.plus(Duration.ofMinutes(5)));
+        service().sync("uid-1", GoogleHealthSyncService.Trigger.MANUAL);
+
+        Map<String, MetricSyncState> metrics = connections.find("uid-1", "GOOGLE_HEALTH").orElseThrow().metrics();
+        assertThat(metrics).containsKeys("spo2_samples", "core_temperature_samples");
+        verify(api, times(1)).listDataPoints(anyString(), eq("heart-rate"), anyString(), any(), anyBoolean(), anyInt(),
+                any());
+        assertThat(GoogleHealthSyncService.scheduleOrder(connections.find("uid-1", "GOOGLE_HEALTH").orElseThrow())
+                .stream().map(m -> m.key()).toList().indexOf("heart_rate_samples"))
+                .as("recently attempted heart rate is no longer first")
+                .isGreaterThan(0);
+    }
+
+    @Test
+    void backfillResumesExactlyAtTheCheckpointWithoutReReadingHistory() {
+        Instant nov8 = Instant.parse("2026-11-08T00:00:00Z");
+        connect(GoogleHealthScopes.REQUESTED, null, Map.of("heart_rate_samples", new MetricSyncState("HAS_DATA",
+                "google-wearables", nov8, NOW.minus(Duration.ofHours(1)), NOW.minus(Duration.ofHours(1)), null, 10L,
+                nov8)));
+
+        service().sync("uid-1", GoogleHealthSyncService.Trigger.MANUAL);
+
+        List<String> filters = filtersFor("heart-rate");
+        assertThat(filters.get(0)).contains(">= \"2026-11-08T00:00:00Z\"");
+        assertThat(filters).noneMatch(filter -> filter.contains("2026-11-07"));
+        // Nov 8 00:00 → Nov 12 10:00 in 6-hour chunks: 17 full + 1 partial.
+        assertThat(filters).hasSize(18);
+        MetricSyncState state = connections.find("uid-1", "GOOGLE_HEALTH").orElseThrow().metrics()
+                .get("heart_rate_samples");
+        assertThat(state.syncedThrough()).isEqualTo(NOW);
+        // Chunks read 2+ days after they ended are settled; the last 2 days still await one reconciliation read.
+        assertThat(state.reconciledThrough()).isEqualTo(Instant.parse("2026-11-10T06:00:00Z"));
+    }
+
+    @Test
+    void settledChunksAreReadOnceMoreToCatchLateUploadsAndThenNotAgain() {
+        connect(GoogleHealthScopes.REQUESTED, null, Map.of("heart_rate_samples", new MetricSyncState("HAS_DATA",
+                "google-wearables", NOW.minus(Duration.ofHours(1)), NOW.minus(Duration.ofHours(1)),
+                NOW.minus(Duration.ofHours(1)), null, 10L, Instant.parse("2026-11-09T12:00:00Z"))));
+        MutableClock time = useMutableClock();
+        // A point uploaded late for Nov 9 13:00: present only when that window is read again.
+        when(api.listDataPoints(eq("access"), eq("heart-rate"), anyString(), eq("google-wearables"), eq(false),
+                anyInt(), any())).thenAnswer(invocation -> filterContains(invocation.getArgument(2), "2026-11-09T12")
+                ? json("[{\"heartRate\":{\"sampleTime\":{\"physicalTime\":\"2026-11-09T13:05:00Z\"},"
+                        + "\"beatsPerMinute\":\"61\"}}]")
+                : List.of());
+
+        service().sync("uid-1", GoogleHealthSyncService.Trigger.MANUAL);
+
+        assertThat(filtersFor("heart-rate").stream().map(GoogleHealthSyncServiceTests::windowStart).toList())
+                .containsExactly("2026-11-09T12:00:00Z", "2026-11-09T18:00:00Z", "2026-11-10T00:00:00Z",
+                        "2026-11-12T06:00:00Z");
+        assertThat(samples.of("heart-rate")).singleElement()
+                .satisfies(bucket -> assertThat(bucket.bucketStart()).isEqualTo(Instant.parse("2026-11-09T13:00:00Z")));
+        MetricSyncState state = connections.find("uid-1", "GOOGLE_HEALTH").orElseThrow().metrics()
+                .get("heart_rate_samples");
+        assertThat(state.reconciledThrough()).isEqualTo(Instant.parse("2026-11-10T06:00:00Z"));
+        assertThat(state.syncedThrough()).isEqualTo(NOW);
+
+        // Six hours later exactly one more chunk has settled: it is read once; earlier ones are not read again.
+        org.mockito.Mockito.clearInvocations(api);
+        time.set(NOW.plus(Duration.ofHours(6)));
+        service().sync("uid-1", GoogleHealthSyncService.Trigger.MANUAL);
+
+        assertThat(filtersFor("heart-rate").stream().map(GoogleHealthSyncServiceTests::windowStart).toList())
+                .containsExactly("2026-11-10T06:00:00Z", "2026-11-12T06:00:00Z", "2026-11-12T12:00:00Z");
+        // Re-reading is idempotent: same deterministic bucket, no duplicates.
+        assertThat(samples.of("heart-rate")).hasSize(1);
+    }
+
+    @Test
+    void checkpointsWrittenBeforeReconciliationExistedReadTheLastSettleWindowOnce() {
+        connect(GoogleHealthScopes.REQUESTED, null, Map.of("heart_rate_samples", new MetricSyncState("HAS_DATA",
+                "google-wearables", Instant.parse("2026-11-10T00:00:00Z"), NOW.minus(Duration.ofHours(1)),
+                NOW.minus(Duration.ofHours(1)), null, 48L)));
+
+        service().sync("uid-1", GoogleHealthSyncService.Trigger.MANUAL);
+
+        // Legacy checkpoint Nov 10 00:00 → one reconciliation read of the 2 days before it (Nov 8 00:00 up to the
+        // checkpoint), then forward from the checkpoint; no window is read twice in the run.
+        List<String> starts = filtersFor("heart-rate").stream().map(GoogleHealthSyncServiceTests::windowStart).toList();
+        assertThat(starts.get(0)).isEqualTo("2026-11-08T00:00:00Z");
+        assertThat(starts).doesNotHaveDuplicates().contains("2026-11-10T00:00:00Z", "2026-11-12T06:00:00Z");
     }
 
     @Test
@@ -236,7 +477,7 @@ class GoogleHealthSyncServiceTests {
     void latestReadingsAreWrittenToFixedIdsOnlyWhenEnabled() {
         connect(GoogleHealthScopes.REQUESTED, null);
         when(api.listDataPoints(eq("access"), eq("heart-rate"), anyString(), any(), anyBoolean(), anyInt(), any()))
-                .thenAnswer(invocation -> filterContains(invocation.getArgument(2), "2026-11-12")
+                .thenAnswer(invocation -> filterContains(invocation.getArgument(2), "2026-11-12T06")
                         ? json("[{\"dataSource\":{\"device\":{\"formFactor\":\"WATCH\"}},\"heartRate\":{\"sampleTime\":"
                         + "{\"physicalTime\":\"2026-11-12T09:30:00Z\"},\"beatsPerMinute\":\"66\"}}]")
                         : List.of());
@@ -248,6 +489,20 @@ class GoogleHealthSyncServiceTests {
         assertThat(reading.getValue().firestoreDocumentId()).isEqualTo("gh_uid-1_heartRate");
         assertThat(reading.getValue().value()).isEqualTo(66.0);
         assertThat(reading.getValue().quality()).isEqualTo("VALID");
+    }
+
+    private List<String> filtersFor(String dataType) {
+        var filters = ArgumentCaptor.forClass(String.class);
+        verify(api, org.mockito.Mockito.atLeastOnce()).listDataPoints(anyString(), eq(dataType), filters.capture(),
+                any(), anyBoolean(), anyInt(), any());
+        return filters.getAllValues();
+    }
+
+    private static String exercise(String id, String start, String recordingMethod) {
+        Instant startTime = Instant.parse(start);
+        return "{\"name\":\"users/me/dataTypes/exercise/dataPoints/" + id + "\",\"dataSource\":{\"recordingMethod\":\""
+                + recordingMethod + "\",\"platform\":\"FITBIT\"},\"exercise\":{\"exerciseType\":\"RUN\",\"interval\":"
+                + "{\"startTime\":\"" + startTime + "\",\"endTime\":\"" + startTime.plusSeconds(1800) + "\"}}}";
     }
 
     private static boolean filterContains(Object filter, String text) {
@@ -278,6 +533,54 @@ class GoogleHealthSyncServiceTests {
                 base.appRedirectUri(), base.tokenKeys(), base.tokenActiveKeyId(), true, 30, 7, base.syncMinInterval(),
                 base.manualSyncMinInterval(), base.syncTimeBudget(), true, base.authorizationUri(), base.tokenUri(),
                 base.revokeUri(), base.apiBaseUri(), base.stateTtl());
+    }
+
+    private MutableClock useMutableClock() {
+        MutableClock time = new MutableClock(NOW);
+        clock = time;
+        return time;
+    }
+
+    /** Each Google list call for {@code dataType} advances the clock by {@code cost} (simulated download time). */
+    private void costPerChunk(MutableClock time, String dataType, Duration cost) {
+        when(api.listDataPoints(anyString(), eq(dataType), anyString(), any(), anyBoolean(), anyInt(), any()))
+                .thenAnswer(invocation -> {
+                    time.set(time.instant().plus(cost));
+                    return List.of();
+                });
+    }
+
+    /** The lower bound of a time filter, e.g. {@code 2026-11-09T12:00:00Z}. */
+    private static String windowStart(String filter) {
+        int open = filter.indexOf(">= \"") + 4;
+        return filter.substring(open, filter.indexOf('"', open));
+    }
+
+    private static final class MutableClock extends Clock {
+        private Instant current;
+
+        MutableClock(Instant start) {
+            this.current = start;
+        }
+
+        void set(Instant instant) {
+            this.current = instant;
+        }
+
+        @Override
+        public ZoneId getZone() {
+            return ZoneOffset.UTC;
+        }
+
+        @Override
+        public Clock withZone(ZoneId zone) {
+            return this;
+        }
+
+        @Override
+        public Instant instant() {
+            return current;
+        }
     }
 
     /** Advances by a fixed step on every read, to exercise the time budget deterministically. */

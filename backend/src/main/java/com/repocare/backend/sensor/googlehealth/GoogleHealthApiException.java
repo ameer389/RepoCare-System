@@ -9,6 +9,8 @@ public class GoogleHealthApiException extends RuntimeException {
     public static final String REASON_INVALID_GRANT = "invalid_grant";
     public static final String REASON_ACCOUNT_NOT_LINKED = "ACCOUNT_NOT_LINKED";
     public static final String REASON_NETWORK = "NETWORK_ERROR";
+    /** Google rejected our {@code filter} expression: a request bug on our side, not a missing capability. */
+    public static final String REASON_INVALID_FILTER = "INVALID_DATA_POINT_FILTER";
 
     private final int httpStatus;
     private final String reason;
@@ -45,6 +47,10 @@ public class GoogleHealthApiException extends RuntimeException {
 
     public boolean isInvalidArgument() {
         return httpStatus == 400 && !isAccountNotLinked() && !isInvalidGrant();
+    }
+
+    public boolean isInvalidFilter() {
+        return REASON_INVALID_FILTER.equals(reason);
     }
 
     public boolean isRetryable() {

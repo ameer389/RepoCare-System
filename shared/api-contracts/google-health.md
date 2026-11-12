@@ -125,7 +125,8 @@ Response `200`:
 | `metrics[].availability` | `UNKNOWN`, `HAS_DATA`, `NO_DATA`, `NOT_GRANTED`, `UNSUPPORTED`, `ERROR` |
 | `dataDeletion.status` | `NONE`, `RUNNING`, `DONE`, `FAILED` |
 
-`NO_DATA` means Google returned no data for the synchronized window; it is never reported as zero.
+`NO_DATA` means Google returned no data for the synchronized window; it is never reported as zero. `UNKNOWN` means
+availability is not determined yet (for example, a backfill still in progress across several syncs).
 
 ---
 

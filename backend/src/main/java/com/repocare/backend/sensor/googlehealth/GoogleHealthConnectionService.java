@@ -107,12 +107,24 @@ public class GoogleHealthConnectionService {
         LOGGER.info("Google Health needs reauthorization for uid={} reason={}", uid, reason);
     }
 
+    /**
+     * {@code UNSUPPORTED} written after a rejected filter (our request bug, fixed since) says nothing about the data:
+     * report {@code UNKNOWN} until the next sync retries the metric and records a real availability.
+     */
+    static String reportedAvailability(ProviderConnectionDocument.MetricSyncState state) {
+        if (GoogleHealthSyncService.AVAILABILITY_UNSUPPORTED.equals(state.availability())
+                && GoogleHealthApiException.REASON_INVALID_FILTER.equals(state.lastError())) {
+            return GoogleHealthSyncService.AVAILABILITY_UNKNOWN;
+        }
+        return state.availability();
+    }
+
     private GoogleHealthStatusResponse toStatus(ProviderConnectionDocument connection) {
         List<MetricStatusResponse> metrics = connection.metrics().entrySet().stream()
                 .sorted(java.util.Map.Entry.comparingByKey())
                 .map(entry -> new MetricStatusResponse(
                         entry.getKey(),
-                        entry.getValue().availability(),
+                        reportedAvailability(entry.getValue()),
                         entry.getValue().syncedThrough(),
                         entry.getValue().lastSuccessAt()))
                 .toList();

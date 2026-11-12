@@ -53,6 +53,20 @@ class GoogleHealthConnectionServiceTests {
     }
 
     @Test
+    void unsupportedCausedByARejectedFilterIsReportedAsUnknownUntilRetried() {
+        connections.put(connected(Map.of(
+                "hrv_samples", new MetricSyncState("UNSUPPORTED", "all-sources", null, NOW, null,
+                        "INVALID_DATA_POINT_FILTER", 0L),
+                "glucose_samples", new MetricSyncState("UNSUPPORTED", null, null, NOW, null, "INVALID_ARGUMENT", 0L))));
+
+        var status = service.status("uid-1");
+
+        assertThat(status.metrics()).extracting("metric", "availability").containsExactly(
+                org.assertj.core.groups.Tuple.tuple("glucose_samples", "UNSUPPORTED"),
+                org.assertj.core.groups.Tuple.tuple("hrv_samples", "UNKNOWN"));
+    }
+
+    @Test
     void disconnectRevokesDeletesTokenReleasesLinkAndKeepsCheckpoints() {
         connections.put(connected(Map.of("steps", new MetricSyncState("HAS_DATA", null, NOW, NOW, NOW, null, 1L))));
         connections.links.put("GOOGLE_HEALTH_health-1", "uid-1");

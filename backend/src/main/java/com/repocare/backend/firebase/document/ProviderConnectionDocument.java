@@ -52,6 +52,11 @@ public record ProviderConnectionDocument(
 
     /**
      * Per-metric synchronization checkpoint and availability.
+     *
+     * @param syncedThrough     forward checkpoint: data before it has been fetched at least once
+     * @param lastAttemptAt     last time the metric was worked on; least-recent first is the fair scheduling order
+     * @param reconciledThrough data before it was fetched after it had settled (late uploads/corrections included);
+     *                          always {@code <= syncedThrough}; {@code null} for states written before it existed
      */
     public record MetricSyncState(
             String availability,
@@ -60,8 +65,15 @@ public record ProviderConnectionDocument(
             Instant lastAttemptAt,
             Instant lastSuccessAt,
             String lastError,
-            Long lastPointCount
+            Long lastPointCount,
+            Instant reconciledThrough
     ) {
+
+        public MetricSyncState(String availability, String sourceFamily, Instant syncedThrough, Instant lastAttemptAt,
+                Instant lastSuccessAt, String lastError, Long lastPointCount) {
+            this(availability, sourceFamily, syncedThrough, lastAttemptAt, lastSuccessAt, lastError, lastPointCount,
+                    null);
+        }
     }
 
     public record DataDeletionState(
