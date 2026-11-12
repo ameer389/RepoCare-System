@@ -9,12 +9,17 @@ import 'package:mobile/features/devices/presentation/pages/google_health_page.da
 import 'package:mobile/features/devices/presentation/pages/medtronic_page.dart';
 import 'package:mobile/features/devices/presentation/pages/repocare_band_page.dart';
 import 'package:mobile/features/devices/presentation/providers/devices_providers.dart';
+import 'package:mobile/features/devices/presentation/providers/google_health_providers.dart';
 import 'package:mobile/features/profile/presentation/providers/profile_providers.dart';
 import 'package:mobile/l10n/app_localizations.dart';
 
+import '../google_health_fakes.dart';
+
 void main() {
   testWidgets('Google Health page lists data types, notes availability, '
-      'and keeps connect disabled', (tester) async {
+      'and enables Connect once the backend says not connected', (
+    tester,
+  ) async {
     await _setSurface(tester);
 
     await tester.pumpWidget(
@@ -42,12 +47,18 @@ void main() {
     );
     expect(find.text('Sign in with your Google account.'), findsOneWidget);
     expect(find.text('Connect Google Health'), findsOneWidget);
-    _expectPrimaryActionDisabled(tester);
+    final connect = tester.widget<FilledButton>(
+      find.descendant(
+        of: find.byKey(const ValueKey('device-primary-action')),
+        matching: find.byType(FilledButton),
+      ),
+    );
+    expect(connect.onPressed, isNotNull);
     expect(
       find.text(
         'Connecting this source will be available in an upcoming update.',
       ),
-      findsOneWidget,
+      findsNothing,
     );
     expect(find.byKey(const ValueKey('device-safety-notice')), findsNothing);
     expect(
@@ -255,6 +266,9 @@ Widget _app(
   return ProviderScope(
     overrides: [
       devicesRepositoryProvider.overrideWith((ref) => repository),
+      googleHealthRepositoryProvider.overrideWith(
+        (ref) => FakeGoogleHealthRepository(),
+      ),
       profileOptionalDetailsBadgeProvider.overrideWith(
         (ref) => const AsyncValue.data(false),
       ),

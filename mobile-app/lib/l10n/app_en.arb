@@ -453,5 +453,141 @@
   "medtronicStep2": "Allow RepoCare to read your glucose data.",
   "medtronicStep3": "Your glucose readings appear in RepoCare.",
   "medtronicLink": "Link Medtronic account",
-  "medtronicGlucoseNotice": "Glucose readings are informational and must not be used for insulin dosing decisions."
+  "medtronicGlucoseNotice": "Glucose readings are informational and must not be used for insulin dosing decisions.",
+  "deviceStatusReconnectRequired": "Reconnect required",
+  "googleHealthAccountTitle": "Google Health account",
+  "googleHealthConnectedSince": "Connected since {date}",
+  "@googleHealthConnectedSince": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "googleHealthSharedWithRepoCare": "Shared with RepoCare",
+  "googleHealthScopeActivity": "Activity & fitness",
+  "googleHealthScopeHealthMetrics": "Health metrics",
+  "googleHealthScopeSleep": "Sleep",
+  "googleHealthProvenanceNote": "Data comes from your Fitbit through Google Health. Manual entries are labeled.",
+  "googleHealthSyncTitle": "Sync",
+  "googleHealthNeverSynced": "Not synced yet",
+  "googleHealthSyncUpToDate": "Up to date",
+  "googleHealthSyncPartial": "Partly synced",
+  "googleHealthSyncPartialHint": "Some data is still being synced. Sync again to continue.",
+  "googleHealthSyncNow": "Sync now",
+  "googleHealthSyncDone": "Sync complete.",
+  "googleHealthSyncDonePartial": "Part of your data was synced. Sync again in a minute to continue.",
+  "googleHealthSyncSkipped": "Already up to date.",
+  "googleHealthSyncThrottled": "Please wait {seconds} seconds before syncing again.",
+  "@googleHealthSyncThrottled": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "googleHealthSyncThrottledShort": "Please wait a moment before syncing again.",
+  "googleHealthSyncInProgress": "A sync is already running. Try again shortly.",
+  "googleHealthSyncProviderUnavailable": "Google Health is temporarily unavailable. Try again later.",
+  "googleHealthSyncNetworkError": "Couldn't reach RepoCare. Check your connection and try again.",
+  "googleHealthSyncFailed": "Sync failed. Please try again.",
+  "googleHealthReconnectNotice": "Google Health access has expired or was removed. Reconnect to continue syncing.",
+  "googleHealthYourData": "Your health data",
+  "googleHealthNoDataYet": "No health data has been synced yet. Tap Sync now to bring in your Fitbit data.",
+  "googleHealthOtherData": "Other data types",
+  "googleHealthValueUnavailable": "Couldn't load the latest value",
+  "googleHealthNoRecentValue": "No recent value. Sync to update.",
+  "googleHealthAvailabilityNoData": "No data yet",
+  "googleHealthAvailabilityUnknown": "Not synced yet",
+  "googleHealthAvailabilityNotGranted": "Not shared",
+  "googleHealthAvailabilityUnsupported": "Not supported",
+  "googleHealthAvailabilityError": "Sync error",
+  "healthOriginWearable": "Wearable",
+  "healthOriginManual": "Manual entry",
+  "healthOriginPhone": "Phone",
+  "healthOriginGoogleHealth": "Google Health",
+  "googleHealthToday": "Today",
+  "googleHealthYesterday": "Yesterday",
+  "googleHealthDayAtTime": "{day}, {time}",
+  "@googleHealthDayAtTime": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "googleHealthHourlyAverage": "Hourly average",
+  "googleHealthDuration": "{hours} h {minutes} min",
+  "@googleHealthDuration": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "googleHealthDurationMinutes": "{minutes} min",
+  "@googleHealthDurationMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "googleHealthMetricSteps": "Steps",
+  "googleHealthMetricDistance": "Distance",
+  "googleHealthMetricActiveZoneMinutes": "Active Zone Minutes",
+  "googleHealthMetricActiveMinutes": "Active minutes",
+  "googleHealthMetricTotalCalories": "Calories burned",
+  "googleHealthMetricActiveCalories": "Active calories",
+  "googleHealthMetricFloors": "Floors",
+  "googleHealthMetricElevationGain": "Elevation gain",
+  "googleHealthMetricExercise": "Exercise",
+  "googleHealthMetricHeartRate": "Heart rate",
+  "googleHealthMetricRestingHeartRate": "Resting heart rate",
+  "googleHealthMetricHrv": "Heart rate variability",
+  "googleHealthMetricSpo2": "Blood oxygen (SpO₂)",
+  "googleHealthMetricRespiratoryRate": "Breathing rate",
+  "googleHealthMetricVo2Max": "Cardio fitness (VO₂ max)",
+  "googleHealthMetricSleep": "Sleep",
+  "googleHealthMetricSleepTemperature": "Nightly temperature",
+  "googleHealthMetricWeight": "Weight",
+  "googleHealthMetricBodyFat": "Body fat",
+  "googleHealthMetricHeight": "Height",
+  "googleHealthMetricCoreTemperature": "Body temperature",
+  "googleHealthMetricGlucose": "Blood glucose",
+  "unitSteps": "steps",
+  "unitKilometers": "km",
+  "unitMinutes": "min",
+  "unitKilocalories": "kcal",
+  "unitFloors": "floors",
+  "unitMeters": "m",
+  "unitMilliseconds": "ms",
+  "unitPercent": "%",
+  "unitBreathsPerMinute": "breaths/min",
+  "unitCelsius": "°C",
+  "unitVo2Max": "ml/kg/min",
+  "unitKilograms": "kg",
+  "unitCentimeters": "cm",
+  "googleHealthConnectingHint": "Finish connecting in your browser, then return to RepoCare.",
+  "googleHealthNoticeConnected": "Google Health connected.",
+  "googleHealthNoticeDenied": "Authorization was cancelled. You can connect at any time.",
+  "googleHealthNoticeAccountNotLinked": "This Google account isn't set up for Google Health yet. Set up your Fitbit in the Fitbit app, then try again.",
+  "googleHealthNoticeAlreadyLinked": "This Google Health account is already connected to another RepoCare account.",
+  "googleHealthNoticeInsufficientScope": "No health data was shared. Connect again and allow access to your health data.",
+  "googleHealthNoticeInvalidState": "The connection request expired. Please try again.",
+  "googleHealthNoticeConnectFailed": "Couldn't connect Google Health. Please try again.",
+  "googleHealthNoticeBrowserUnavailable": "Couldn't open the browser. Please try again.",
+  "googleHealthNoticeSessionExpired": "Your session has expired. Sign out and sign in again, then try again.",
+  "googleHealthNoticeDisconnected": "Google Health disconnected. Your synced data was kept in RepoCare.",
+  "googleHealthNoticeDisconnectFailed": "Couldn't disconnect Google Health. Please try again.",
+  "googleHealthDisconnect": "Disconnect",
+  "googleHealthDisconnectTitle": "Disconnect Google Health?",
+  "googleHealthDisconnectMessage": "RepoCare will stop syncing and remove its access to your Google Health data. Health data already synced stays in RepoCare.",
+  "googleHealthReconnect": "Reconnect Google Health"
 }

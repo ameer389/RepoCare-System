@@ -55,6 +55,7 @@ enum DeviceSourceStatus {
   synced,
   disconnected,
   lowBattery,
+  reconnectRequired,
   unknown,
   unavailable,
   checking;

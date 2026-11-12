@@ -459,7 +459,8 @@ Each user gets **at most one document per reading type from Google Health, overw
 |---|---|
 | `healthSamples` | `uid` ASC, `source` ASC, `dataType` ASC, `bucketStart` ASC |
 | `healthDailyMetrics` | `uid` ASC, `source` ASC, `metric` ASC, `date` ASC |
-| `healthSessions` | `uid` ASC, `source` ASC, `sessionType` ASC, `startTime` DESC |
+| `healthSessions` | `uid` ASC, `source` ASC, `sessionType` ASC, `startTime` DESC (reads) |
+| `healthSessions` | `uid` ASC, `source` ASC, `sessionType` ASC, `startTime` ASC (sync replacement) |
 
 Plus the `healthSamples` single-field exemptions (§8.3). Every read is equality on owner and type plus a time range,
 so cost is proportional to the result, not to the user's history.
@@ -681,15 +682,49 @@ Contract: `shared/api-contracts/google-health.md`. Differences from the design t
 |---|---|
 | Initial backfill | Runs on the first `POST /sync` (Flutter calls it after `result=connected`), not inside the OAuth callback, so the callback stays fast. |
 | Sample reads | `list` with `dataSourceFamily=google-wearables` plus de-duplication (one point per second and duration, wearable preferred), because family support on `reconcile` is undocumented. Sleep uses `reconcile`. |
-| Source family fallback | If a method rejects the family (`400`), that metric switches to all sources with per-point `origin` tags; recorded as `sourceFamily = all-sources`. |
+| Source family fallback | If a method rejects the family (`400`, other than a filter error), that metric switches to all sources with per-point `origin` tags; recorded as `sourceFamily = all-sources`. |
 | Time resolution | Sample offsets are whole seconds (the API stores heart rate at 1-second resolution). |
-| `UNSUPPORTED` metrics | Retried after 7 days in case the API adds support. |
-| Request budget | At most 200 Google calls and 20 s per sync (quota is 300/user/minute); unfinished metrics resume from checkpoints. |
+| `UNSUPPORTED` metrics | Retried after 7 days in case the API adds support. A `400 INVALID_DATA_POINT_FILTER` is never `UNSUPPORTED` (see §16.1). |
+| Request budget | At most 200 Google calls and 20 s per sync (quota is 300/user/minute); unfinished metrics resume from checkpoints. A sample chunk is not started with less than 3 s left. |
+| Fair scheduling | Round-robin, one chunk per metric per round. Order is persisted through `lastAttemptAt` (saved after every chunk): never-attempted first, then least recently attempted, then cheap kinds before samples. A metric that did not get a turn leads the next sync, so heart rate cannot starve other metrics within or across runs. |
+| Chunks | Hourly-bucket samples (heart rate, ~37k points / ~24 MB of JSON per day) use 6-hour chunks; other samples whole UTC days; daily values 30 days (rollups up to the type's range); sessions one window. |
+| Lookback and reconciliation | Samples: forward from `syncedThrough` (only the current partial chunk is read again) plus one bounded reconciliation read of each chunk after it settles (2 days), tracked by `reconciledThrough`. Backfill chunks read 2+ days after they ended count as settled, so history is read once and every sample chunk at most twice. Daily values and sessions (one call each) read the last 3 days again on every sync. Checkpoints written before `reconciledThrough` existed read their last 2 days once. |
+| Reported availability | `NO_DATA` only after the whole planned window was read without data; an unfinished metric without data is `UNKNOWN`. `UNSUPPORTED` left by a rejected filter is reported as `UNKNOWN` until retried. |
 | Daily deletions | Buckets and sessions inside the re-sync window mirror the API exactly (stale ones are deleted). Daily values are upserted only; a day the provider later deletes stays until data deletion. |
 | `NO_NEW_DEVICE_DATA` shortcut | Not implemented; every sync checks each granted metric (cheap when empty). |
 | Latest readings | `gh_{uid}_heartRate` and `gh_{uid}_spo2` in `sensorReadings`, written only when `REPOCARE_GOOGLE_HEALTH_LATEST_READINGS_ENABLED=true` (default `false`, G16). |
 | Read endpoints | `HealthDataController` (new) serves `/sensor-readings/daily|samples|sessions`; `SensorReadingController` is unchanged. Registered only while the feature flag is on. |
-| To verify with a live account | `GET /users/me/pairedDevices` path (non-fatal if absent), AIP-160 filter prefixes per data type (DataPoint field names), `dataSourceFamily` acceptance per method, and the Account column of §6. |
+| Live verification | Done on 2026-11-12 with a Fitbit Air test account; results in §16.1. |
+
+### 16.1 Live verification (2026-11-12, Fitbit Air, read-only probes)
+
+| Topic | Verified behavior | Implementation |
+|---|---|---|
+| Filter prefix | The data type in **snake_case** (`heart_rate.sample_time.physical_time`, `daily_resting_heart_rate.date`, `oxygen_saturation...`). The camelCase union field (`heartRate...`), shown in one reference example, and kebab-case are rejected with `400 INVALID_DATA_POINT_FILTER` (`..._DATA_TYPE_RESTRICTION`). Response payloads still use camelCase (`heartRate`). | `Metric.filterField()` = data type with `-` → `_`; parsing keeps `Metric.field()`. |
+| Exercise filter | Only `exercise.interval.civil_start_time` (local date-time, no offset) is accepted; `start_time` / `end_time` give `..._DATA_TYPE_MEMBER`. | Filter on whole local days (window −1 / +2 days); keep sessions whose physical start is inside the window. |
+| Sleep filter | `sleep.interval.end_time` works (as designed). | Unchanged. |
+| `dataSourceFamily=google-wearables` | Accepted on `list` for heart rate, HRV, SpO₂, all daily records and exercise, and on `dailyRollUp`. | Unchanged. |
+| Error classification | `INVALID_DATA_POINT_FILTER` is our request bug. | Recorded as `ERROR` (metric in `failedMetrics`, retried next sync); never `UNSUPPORTED`, never triggers the all-sources fallback. States written earlier after such an error (`UNSUPPORTED` / `all-sources`) are retried immediately with the wearables family. |
+| Provenance | Wearable points: `platform=FITBIT`, `device.displayName="Fitbit Air"`, `recordingMethod` `PASSIVELY_MEASURED` or `DERIVED`; `device.formFactor` is often absent. Weight and height entries: `recordingMethod=MANUAL`. | `MANUAL` is always origin `MANUAL`, never `WEARABLE`. Exercise and weight/height stay on all sources and keep their own origin. |
+| Paired devices | `GET /users/me/pairedDevices` exists but needs `googlehealth.settings.readonly`, which RepoCare does not request (403 `ACCESS_TOKEN_SCOPE_INSUFFICIENT`). | Kept optional and non-fatal; decision: no extra scope for now. The device name is available from each data point's provenance. |
+| Indexes | Created in `repocare-dev`: the three in §8.7 plus `healthSessions` `uid`, `source`, `sessionType`, `startTime` **ASC**, used by the sync's session replacement query. | — |
+
+### 16.2 Flutter (M6)
+
+- `features/devices`: `GoogleHealthRepository` (status, manual sync, latest values via `/sensor-readings/daily|samples|sessions`), `GoogleHealthController`, and the connected view on the Google Health page. The Devices hub card reads `GET /devices/google-health/status` (a `404` means the integration is off and is shown as not connected).
+- Latest values are requested only for metrics with `HAS_DATA`; `NO_DATA`, `UNKNOWN`, `NOT_GRANTED`, `UNSUPPORTED`, and `ERROR` are listed with their own labels and never shown as zero. `PARTIAL` is explained with a "sync again" hint.
+- Each value shows its origin; `MANUAL` entries are labeled "Manual entry", distinct from wearable data.
+- Sync runs only when the user taps "Sync now" (no automatic sync). `429` shows the `Retry-After` wait; `409` and `502` have specific messages.
+- Connect / Disconnect (M6b): "Connect Google Health" calls `POST /connect` and opens the returned URL in the system
+  browser (`url_launcher`, external application; never a WebView), only if it is an `https://accounts.google.com`
+  page. The button stays disabled until the app resumes (no duplicate requests). The return link
+  `repocare://devices/google-health?result=...` is registered on Android (intent filter, host `devices`, path prefix
+  `/google-health`) and iOS (`CFBundleURLTypes`); go_router receives it as `/google-health` and redirects to the
+  Google Health page. The result code only selects the message: success is shown only if `GET /status` confirms
+  `CONNECTED`. Disconnect asks for confirmation and calls `DELETE /connection` (stored data kept; no data deletion).
+  `NEEDS_REAUTH` offers Reconnect through the same flow. A `401` from the backend is shown as an expired session.
+- Testing on a device requires the backend's `REPOCARE_GOOGLE_HEALTH_APP_REDIRECT_URI` to be the app link (the
+  contract default); local desktop testing may point it at a web page instead.
 
 Shared documents still to update with the Backend owner (not changed in M4/M5): `docs/FIREBASE_STRUCTURE.md`,
 `docs/CODE_CONVENTIONS.md` (new collections), `docs/DEPLOYMENT.md` (environment variables),

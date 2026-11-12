@@ -13,8 +13,11 @@ import 'package:mobile/features/devices/presentation/pages/google_health_page.da
 import 'package:mobile/features/devices/presentation/pages/medtronic_page.dart';
 import 'package:mobile/features/devices/presentation/pages/repocare_band_page.dart';
 import 'package:mobile/features/devices/presentation/providers/devices_providers.dart';
+import 'package:mobile/features/devices/presentation/providers/google_health_providers.dart';
 import 'package:mobile/features/profile/presentation/providers/profile_providers.dart';
 import 'package:mobile/l10n/app_localizations.dart';
+
+import '../google_health_fakes.dart';
 
 void main() {
   testWidgets(
@@ -112,8 +115,15 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Unable to load device status.'), findsOneWidget);
-    expect(find.text('Status unavailable'), findsNWidgets(3));
-    expect(find.text('Not connected'), findsNothing);
+    // Google Health status comes from its own endpoint, which still loaded.
+    expect(find.text('Status unavailable'), findsNWidgets(2));
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('device-source-googleHealth')),
+        matching: find.text('Not connected'),
+      ),
+      findsOneWidget,
+    );
 
     await tester.tap(find.text('Retry'));
     await tester.pumpAndSettle();
@@ -264,6 +274,9 @@ Widget _scope(DevicesRepository repository, Widget child) {
   return ProviderScope(
     overrides: [
       devicesRepositoryProvider.overrideWith((ref) => repository),
+      googleHealthRepositoryProvider.overrideWith(
+        (ref) => FakeGoogleHealthRepository(),
+      ),
       profileOptionalDetailsBadgeProvider.overrideWith(
         (ref) => const AsyncValue.data(false),
       ),

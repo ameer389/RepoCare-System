@@ -16,6 +16,10 @@ import '../providers/devices_providers.dart';
 import '../widgets/device_source_card.dart';
 import '../widgets/devices_error_card.dart';
 import '../widgets/devices_header.dart';
+import '../../data/google_health_exception.dart';
+import '../../data/models/google_health_models.dart';
+import '../providers/google_health_providers.dart';
+import 'google_health_page.dart';
 
 class DevicesPage extends ConsumerWidget {
   const DevicesPage({super.key});
@@ -30,10 +34,14 @@ class DevicesPage extends ConsumerWidget {
               ref.read(devicesControllerProvider.notifier).refresh(),
             )
           : null,
-      onVisibleAgain: () =>
-          unawaited(ref.read(devicesControllerProvider.notifier).refresh()),
-      onResumed: () =>
-          unawaited(ref.read(devicesControllerProvider.notifier).refresh()),
+      onVisibleAgain: () {
+        ref.invalidate(googleHealthStatusProvider);
+        unawaited(ref.read(devicesControllerProvider.notifier).refresh());
+      },
+      onResumed: () {
+        ref.invalidate(googleHealthStatusProvider);
+        unawaited(ref.read(devicesControllerProvider.notifier).refresh());
+      },
       child: Scaffold(
         extendBody: true,
         backgroundColor: AppColors.background,
@@ -81,9 +89,13 @@ class _DevicesContent extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final loadedState = state;
     final retry = onRetry;
+    final googleHealth = ref.watch(googleHealthStatusProvider);
 
     return RefreshIndicator(
-      onRefresh: () => ref.read(devicesControllerProvider.notifier).refetch(),
+      onRefresh: () {
+        ref.invalidate(googleHealthStatusProvider);
+        return ref.read(devicesControllerProvider.notifier).refetch();
+      },
       child: ListView(
         padding: devicesPagePadding,
         children: [
@@ -98,10 +110,16 @@ class _DevicesContent extends ConsumerWidget {
           for (final source in DeviceSource.values) ...[
             DeviceSourceCard(
               source: source,
-              status:
-                  loadedState?.statusFor(source) ??
-                  DeviceSourceStatus.unavailable,
+              // Google Health is a provider connection, not a device record:
+              // its status comes from its own endpoint.
+              status: source == DeviceSource.googleHealth
+                  ? _googleHealthStatus(googleHealth)
+                  : loadedState?.statusFor(source) ??
+                        DeviceSourceStatus.unavailable,
               device: loadedState?.deviceFor(source),
+              lastSyncedAt: source == DeviceSource.googleHealth
+                  ? googleHealth.asData?.value.lastSyncAt
+                  : null,
               onTap: () => context.push(_detailsRoute(source)),
             ),
             const SizedBox(height: AppSpacing.md),
@@ -119,6 +137,23 @@ class _DevicesContent extends ConsumerWidget {
         ],
       ),
     );
+  }
+
+  static DeviceSourceStatus _googleHealthStatus(
+    AsyncValue<GoogleHealthStatus> value,
+  ) {
+    final status = value.asData?.value;
+    if (status != null) {
+      return googleHealthSourceStatus(status);
+    }
+    final error = value.asError?.error;
+    if (error is GoogleHealthException &&
+        error.kind == GoogleHealthErrorKind.notAvailable) {
+      return DeviceSourceStatus.notConnected;
+    }
+    return value.hasError
+        ? DeviceSourceStatus.unavailable
+        : DeviceSourceStatus.checking;
   }
 
   static String _detailsRoute(DeviceSource source) {

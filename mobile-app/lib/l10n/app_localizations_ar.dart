@@ -1302,4 +1302,321 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get medtronicGlucoseNotice =>
       'قراءات الجلوكوز لأغراض معلوماتية ولا يجب استخدامها لاتخاذ قرارات جرعات الإنسولين.';
+
+  @override
+  String get deviceStatusReconnectRequired => 'يلزم إعادة الربط';
+
+  @override
+  String get googleHealthAccountTitle => 'حساب Google Health';
+
+  @override
+  String googleHealthConnectedSince(String date) {
+    return 'متصل منذ $date';
+  }
+
+  @override
+  String get googleHealthSharedWithRepoCare => 'تمت مشاركته مع RepoCare';
+
+  @override
+  String get googleHealthScopeActivity => 'النشاط واللياقة';
+
+  @override
+  String get googleHealthScopeHealthMetrics => 'المؤشرات الصحية';
+
+  @override
+  String get googleHealthScopeSleep => 'النوم';
+
+  @override
+  String get googleHealthProvenanceNote =>
+      'تأتي البيانات من جهاز Fitbit عبر Google Health، ويتم تمييز الإدخالات اليدوية.';
+
+  @override
+  String get googleHealthSyncTitle => 'المزامنة';
+
+  @override
+  String get googleHealthNeverSynced => 'لم تتم المزامنة بعد';
+
+  @override
+  String get googleHealthSyncUpToDate => 'محدّثة';
+
+  @override
+  String get googleHealthSyncPartial => 'مزامنة جزئية';
+
+  @override
+  String get googleHealthSyncPartialHint =>
+      'لا تزال بعض البيانات قيد المزامنة. زامِن مرة أخرى للمتابعة.';
+
+  @override
+  String get googleHealthSyncNow => 'زامِن الآن';
+
+  @override
+  String get googleHealthSyncDone => 'اكتملت المزامنة.';
+
+  @override
+  String get googleHealthSyncDonePartial =>
+      'تمت مزامنة جزء من بياناتك. زامِن مرة أخرى بعد دقيقة للمتابعة.';
+
+  @override
+  String get googleHealthSyncSkipped => 'البيانات محدّثة بالفعل.';
+
+  @override
+  String googleHealthSyncThrottled(int seconds) {
+    return 'يرجى الانتظار $seconds ثانية قبل المزامنة مرة أخرى.';
+  }
+
+  @override
+  String get googleHealthSyncThrottledShort =>
+      'يرجى الانتظار قليلًا قبل المزامنة مرة أخرى.';
+
+  @override
+  String get googleHealthSyncInProgress =>
+      'هناك مزامنة قيد التشغيل. حاول مرة أخرى بعد قليل.';
+
+  @override
+  String get googleHealthSyncProviderUnavailable =>
+      'خدمة Google Health غير متاحة مؤقتًا. حاول لاحقًا.';
+
+  @override
+  String get googleHealthSyncNetworkError =>
+      'تعذّر الوصول إلى RepoCare. تحقّق من اتصالك وحاول مرة أخرى.';
+
+  @override
+  String get googleHealthSyncFailed => 'تعذّرت المزامنة. حاول مرة أخرى.';
+
+  @override
+  String get googleHealthReconnectNotice =>
+      'انتهت صلاحية الوصول إلى Google Health أو أُزيل. أعد الربط لمتابعة المزامنة.';
+
+  @override
+  String get googleHealthYourData => 'بياناتك الصحية';
+
+  @override
+  String get googleHealthNoDataYet =>
+      'لم تتم مزامنة أي بيانات صحية بعد. اضغط «زامِن الآن» لجلب بيانات Fitbit.';
+
+  @override
+  String get googleHealthOtherData => 'أنواع بيانات أخرى';
+
+  @override
+  String get googleHealthValueUnavailable => 'تعذّر تحميل أحدث قيمة';
+
+  @override
+  String get googleHealthNoRecentValue => 'لا توجد قيمة حديثة. زامِن للتحديث.';
+
+  @override
+  String get googleHealthAvailabilityNoData => 'لا توجد بيانات بعد';
+
+  @override
+  String get googleHealthAvailabilityUnknown => 'لم تُزامَن بعد';
+
+  @override
+  String get googleHealthAvailabilityNotGranted => 'غير مُشارَك';
+
+  @override
+  String get googleHealthAvailabilityUnsupported => 'غير مدعوم';
+
+  @override
+  String get googleHealthAvailabilityError => 'خطأ في المزامنة';
+
+  @override
+  String get healthOriginWearable => 'جهاز قابل للارتداء';
+
+  @override
+  String get healthOriginManual => 'إدخال يدوي';
+
+  @override
+  String get healthOriginPhone => 'الهاتف';
+
+  @override
+  String get healthOriginGoogleHealth => 'Google Health';
+
+  @override
+  String get googleHealthToday => 'اليوم';
+
+  @override
+  String get googleHealthYesterday => 'أمس';
+
+  @override
+  String googleHealthDayAtTime(String day, String time) {
+    return '$day، $time';
+  }
+
+  @override
+  String get googleHealthHourlyAverage => 'متوسط الساعة';
+
+  @override
+  String googleHealthDuration(int hours, int minutes) {
+    return '$hours س $minutes د';
+  }
+
+  @override
+  String googleHealthDurationMinutes(int minutes) {
+    return '$minutes د';
+  }
+
+  @override
+  String get googleHealthMetricSteps => 'الخطوات';
+
+  @override
+  String get googleHealthMetricDistance => 'المسافة';
+
+  @override
+  String get googleHealthMetricActiveZoneMinutes => 'دقائق المنطقة النشطة';
+
+  @override
+  String get googleHealthMetricActiveMinutes => 'الدقائق النشطة';
+
+  @override
+  String get googleHealthMetricTotalCalories => 'السعرات المحروقة';
+
+  @override
+  String get googleHealthMetricActiveCalories => 'السعرات النشطة';
+
+  @override
+  String get googleHealthMetricFloors => 'الطوابق';
+
+  @override
+  String get googleHealthMetricElevationGain => 'الارتفاع المكتسب';
+
+  @override
+  String get googleHealthMetricExercise => 'التمارين';
+
+  @override
+  String get googleHealthMetricHeartRate => 'معدل ضربات القلب';
+
+  @override
+  String get googleHealthMetricRestingHeartRate =>
+      'معدل ضربات القلب أثناء الراحة';
+
+  @override
+  String get googleHealthMetricHrv => 'تقلّب معدل ضربات القلب';
+
+  @override
+  String get googleHealthMetricSpo2 => 'تشبّع الأكسجين (SpO₂)';
+
+  @override
+  String get googleHealthMetricRespiratoryRate => 'معدل التنفس';
+
+  @override
+  String get googleHealthMetricVo2Max => 'اللياقة القلبية (VO₂ max)';
+
+  @override
+  String get googleHealthMetricSleep => 'النوم';
+
+  @override
+  String get googleHealthMetricSleepTemperature => 'درجة الحرارة الليلية';
+
+  @override
+  String get googleHealthMetricWeight => 'الوزن';
+
+  @override
+  String get googleHealthMetricBodyFat => 'نسبة الدهون';
+
+  @override
+  String get googleHealthMetricHeight => 'الطول';
+
+  @override
+  String get googleHealthMetricCoreTemperature => 'درجة حرارة الجسم';
+
+  @override
+  String get googleHealthMetricGlucose => 'سكر الدم';
+
+  @override
+  String get unitSteps => 'خطوة';
+
+  @override
+  String get unitKilometers => 'كم';
+
+  @override
+  String get unitMinutes => 'دقيقة';
+
+  @override
+  String get unitKilocalories => 'سعرة';
+
+  @override
+  String get unitFloors => 'طوابق';
+
+  @override
+  String get unitMeters => 'م';
+
+  @override
+  String get unitMilliseconds => 'م.ث';
+
+  @override
+  String get unitPercent => '%';
+
+  @override
+  String get unitBreathsPerMinute => 'نفس/دقيقة';
+
+  @override
+  String get unitCelsius => '°م';
+
+  @override
+  String get unitVo2Max => 'مل/كغ/دقيقة';
+
+  @override
+  String get unitKilograms => 'كغ';
+
+  @override
+  String get unitCentimeters => 'سم';
+
+  @override
+  String get googleHealthConnectingHint =>
+      'أكمل الربط في المتصفح، ثم عُد إلى RepoCare.';
+
+  @override
+  String get googleHealthNoticeConnected => 'تم ربط Google Health.';
+
+  @override
+  String get googleHealthNoticeDenied =>
+      'تم إلغاء التفويض. يمكنك الربط في أي وقت.';
+
+  @override
+  String get googleHealthNoticeAccountNotLinked =>
+      'حساب Google هذا غير مُعدّ لـ Google Health بعد. أعدّ جهاز Fitbit في تطبيق Fitbit ثم حاول مرة أخرى.';
+
+  @override
+  String get googleHealthNoticeAlreadyLinked =>
+      'حساب Google Health هذا مرتبط بالفعل بحساب RepoCare آخر.';
+
+  @override
+  String get googleHealthNoticeInsufficientScope =>
+      'لم تتم مشاركة أي بيانات صحية. اربط مرة أخرى واسمح بالوصول إلى بياناتك الصحية.';
+
+  @override
+  String get googleHealthNoticeInvalidState =>
+      'انتهت صلاحية طلب الربط. حاول مرة أخرى.';
+
+  @override
+  String get googleHealthNoticeConnectFailed =>
+      'تعذّر ربط Google Health. حاول مرة أخرى.';
+
+  @override
+  String get googleHealthNoticeBrowserUnavailable =>
+      'تعذّر فتح المتصفح. حاول مرة أخرى.';
+
+  @override
+  String get googleHealthNoticeSessionExpired =>
+      'انتهت صلاحية الجلسة. سجّل الخروج ثم سجّل الدخول مرة أخرى، ثم حاول مجددًا.';
+
+  @override
+  String get googleHealthNoticeDisconnected =>
+      'تم فصل Google Health. بقيت بياناتك المُزامَنة في RepoCare.';
+
+  @override
+  String get googleHealthNoticeDisconnectFailed =>
+      'تعذّر فصل Google Health. حاول مرة أخرى.';
+
+  @override
+  String get googleHealthDisconnect => 'فصل';
+
+  @override
+  String get googleHealthDisconnectTitle => 'فصل Google Health؟';
+
+  @override
+  String get googleHealthDisconnectMessage =>
+      'سيتوقف RepoCare عن المزامنة ويزيل وصوله إلى بيانات Google Health. تبقى البيانات الصحية التي تمت مزامنتها في RepoCare.';
+
+  @override
+  String get googleHealthReconnect => 'إعادة ربط Google Health';
 }

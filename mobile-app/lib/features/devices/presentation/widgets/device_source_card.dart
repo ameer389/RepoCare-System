@@ -19,6 +19,7 @@ class DeviceSourceCard extends StatelessWidget {
     required this.status,
     this.onTap,
     this.device,
+    this.lastSyncedAt,
     super.key,
   });
 
@@ -26,6 +27,8 @@ class DeviceSourceCard extends StatelessWidget {
   final DeviceSourceStatus status;
   final DeviceModel? device;
   final VoidCallback? onTap;
+  // Last sync of a provider without a device record (Google Health).
+  final DateTime? lastSyncedAt;
 
   @override
   Widget build(BuildContext context) {
@@ -142,7 +145,15 @@ class DeviceSourceCard extends StatelessWidget {
   List<String> _details(AppLocalizations l10n) {
     final linkedDevice = device;
     if (linkedDevice == null) {
-      return const [];
+      final syncedAt = lastSyncedAt;
+      return [
+        if (syncedAt != null)
+          l10n.deviceLastSynced(
+            intl.DateFormat.yMMMd(
+              l10n.localeName,
+            ).add_jm().format(syncedAt.toLocal()),
+          ),
+      ];
     }
 
     final lastSync = DateTime.tryParse(linkedDevice.lastSyncAt ?? '');

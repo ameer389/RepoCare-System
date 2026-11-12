@@ -43,7 +43,7 @@ class DeviceStatusChip extends StatelessWidget {
       background: const Color(0xFFD8F8E5),
       foreground: const Color(0xFF00833E),
     ),
-    DeviceSourceStatus.lowBattery => (
+    DeviceSourceStatus.lowBattery || DeviceSourceStatus.reconnectRequired => (
       background: const Color(0xFFFFF0C2),
       foreground: const Color(0xFFB46A00),
     ),
@@ -68,6 +68,7 @@ String _statusLabel(DeviceSourceStatus status, AppLocalizations l10n) {
     DeviceSourceStatus.synced => l10n.deviceStatusSynced,
     DeviceSourceStatus.disconnected => l10n.deviceStatusDisconnected,
     DeviceSourceStatus.lowBattery => l10n.deviceStatusLowBattery,
+    DeviceSourceStatus.reconnectRequired => l10n.deviceStatusReconnectRequired,
     DeviceSourceStatus.unknown => l10n.deviceStatusUnknown,
     DeviceSourceStatus.unavailable => l10n.deviceStatusUnavailable,
     DeviceSourceStatus.checking => l10n.deviceStatusChecking,

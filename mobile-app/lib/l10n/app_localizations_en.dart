@@ -1308,4 +1308,320 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get medtronicGlucoseNotice =>
       'Glucose readings are informational and must not be used for insulin dosing decisions.';
+
+  @override
+  String get deviceStatusReconnectRequired => 'Reconnect required';
+
+  @override
+  String get googleHealthAccountTitle => 'Google Health account';
+
+  @override
+  String googleHealthConnectedSince(String date) {
+    return 'Connected since $date';
+  }
+
+  @override
+  String get googleHealthSharedWithRepoCare => 'Shared with RepoCare';
+
+  @override
+  String get googleHealthScopeActivity => 'Activity & fitness';
+
+  @override
+  String get googleHealthScopeHealthMetrics => 'Health metrics';
+
+  @override
+  String get googleHealthScopeSleep => 'Sleep';
+
+  @override
+  String get googleHealthProvenanceNote =>
+      'Data comes from your Fitbit through Google Health. Manual entries are labeled.';
+
+  @override
+  String get googleHealthSyncTitle => 'Sync';
+
+  @override
+  String get googleHealthNeverSynced => 'Not synced yet';
+
+  @override
+  String get googleHealthSyncUpToDate => 'Up to date';
+
+  @override
+  String get googleHealthSyncPartial => 'Partly synced';
+
+  @override
+  String get googleHealthSyncPartialHint =>
+      'Some data is still being synced. Sync again to continue.';
+
+  @override
+  String get googleHealthSyncNow => 'Sync now';
+
+  @override
+  String get googleHealthSyncDone => 'Sync complete.';
+
+  @override
+  String get googleHealthSyncDonePartial =>
+      'Part of your data was synced. Sync again in a minute to continue.';
+
+  @override
+  String get googleHealthSyncSkipped => 'Already up to date.';
+
+  @override
+  String googleHealthSyncThrottled(int seconds) {
+    return 'Please wait $seconds seconds before syncing again.';
+  }
+
+  @override
+  String get googleHealthSyncThrottledShort =>
+      'Please wait a moment before syncing again.';
+
+  @override
+  String get googleHealthSyncInProgress =>
+      'A sync is already running. Try again shortly.';
+
+  @override
+  String get googleHealthSyncProviderUnavailable =>
+      'Google Health is temporarily unavailable. Try again later.';
+
+  @override
+  String get googleHealthSyncNetworkError =>
+      'Couldn\'t reach RepoCare. Check your connection and try again.';
+
+  @override
+  String get googleHealthSyncFailed => 'Sync failed. Please try again.';
+
+  @override
+  String get googleHealthReconnectNotice =>
+      'Google Health access has expired or was removed. Reconnect to continue syncing.';
+
+  @override
+  String get googleHealthYourData => 'Your health data';
+
+  @override
+  String get googleHealthNoDataYet =>
+      'No health data has been synced yet. Tap Sync now to bring in your Fitbit data.';
+
+  @override
+  String get googleHealthOtherData => 'Other data types';
+
+  @override
+  String get googleHealthValueUnavailable => 'Couldn\'t load the latest value';
+
+  @override
+  String get googleHealthNoRecentValue => 'No recent value. Sync to update.';
+
+  @override
+  String get googleHealthAvailabilityNoData => 'No data yet';
+
+  @override
+  String get googleHealthAvailabilityUnknown => 'Not synced yet';
+
+  @override
+  String get googleHealthAvailabilityNotGranted => 'Not shared';
+
+  @override
+  String get googleHealthAvailabilityUnsupported => 'Not supported';
+
+  @override
+  String get googleHealthAvailabilityError => 'Sync error';
+
+  @override
+  String get healthOriginWearable => 'Wearable';
+
+  @override
+  String get healthOriginManual => 'Manual entry';
+
+  @override
+  String get healthOriginPhone => 'Phone';
+
+  @override
+  String get healthOriginGoogleHealth => 'Google Health';
+
+  @override
+  String get googleHealthToday => 'Today';
+
+  @override
+  String get googleHealthYesterday => 'Yesterday';
+
+  @override
+  String googleHealthDayAtTime(String day, String time) {
+    return '$day, $time';
+  }
+
+  @override
+  String get googleHealthHourlyAverage => 'Hourly average';
+
+  @override
+  String googleHealthDuration(int hours, int minutes) {
+    return '$hours h $minutes min';
+  }
+
+  @override
+  String googleHealthDurationMinutes(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String get googleHealthMetricSteps => 'Steps';
+
+  @override
+  String get googleHealthMetricDistance => 'Distance';
+
+  @override
+  String get googleHealthMetricActiveZoneMinutes => 'Active Zone Minutes';
+
+  @override
+  String get googleHealthMetricActiveMinutes => 'Active minutes';
+
+  @override
+  String get googleHealthMetricTotalCalories => 'Calories burned';
+
+  @override
+  String get googleHealthMetricActiveCalories => 'Active calories';
+
+  @override
+  String get googleHealthMetricFloors => 'Floors';
+
+  @override
+  String get googleHealthMetricElevationGain => 'Elevation gain';
+
+  @override
+  String get googleHealthMetricExercise => 'Exercise';
+
+  @override
+  String get googleHealthMetricHeartRate => 'Heart rate';
+
+  @override
+  String get googleHealthMetricRestingHeartRate => 'Resting heart rate';
+
+  @override
+  String get googleHealthMetricHrv => 'Heart rate variability';
+
+  @override
+  String get googleHealthMetricSpo2 => 'Blood oxygen (SpO₂)';
+
+  @override
+  String get googleHealthMetricRespiratoryRate => 'Breathing rate';
+
+  @override
+  String get googleHealthMetricVo2Max => 'Cardio fitness (VO₂ max)';
+
+  @override
+  String get googleHealthMetricSleep => 'Sleep';
+
+  @override
+  String get googleHealthMetricSleepTemperature => 'Nightly temperature';
+
+  @override
+  String get googleHealthMetricWeight => 'Weight';
+
+  @override
+  String get googleHealthMetricBodyFat => 'Body fat';
+
+  @override
+  String get googleHealthMetricHeight => 'Height';
+
+  @override
+  String get googleHealthMetricCoreTemperature => 'Body temperature';
+
+  @override
+  String get googleHealthMetricGlucose => 'Blood glucose';
+
+  @override
+  String get unitSteps => 'steps';
+
+  @override
+  String get unitKilometers => 'km';
+
+  @override
+  String get unitMinutes => 'min';
+
+  @override
+  String get unitKilocalories => 'kcal';
+
+  @override
+  String get unitFloors => 'floors';
+
+  @override
+  String get unitMeters => 'm';
+
+  @override
+  String get unitMilliseconds => 'ms';
+
+  @override
+  String get unitPercent => '%';
+
+  @override
+  String get unitBreathsPerMinute => 'breaths/min';
+
+  @override
+  String get unitCelsius => '°C';
+
+  @override
+  String get unitVo2Max => 'ml/kg/min';
+
+  @override
+  String get unitKilograms => 'kg';
+
+  @override
+  String get unitCentimeters => 'cm';
+
+  @override
+  String get googleHealthConnectingHint =>
+      'Finish connecting in your browser, then return to RepoCare.';
+
+  @override
+  String get googleHealthNoticeConnected => 'Google Health connected.';
+
+  @override
+  String get googleHealthNoticeDenied =>
+      'Authorization was cancelled. You can connect at any time.';
+
+  @override
+  String get googleHealthNoticeAccountNotLinked =>
+      'This Google account isn\'t set up for Google Health yet. Set up your Fitbit in the Fitbit app, then try again.';
+
+  @override
+  String get googleHealthNoticeAlreadyLinked =>
+      'This Google Health account is already connected to another RepoCare account.';
+
+  @override
+  String get googleHealthNoticeInsufficientScope =>
+      'No health data was shared. Connect again and allow access to your health data.';
+
+  @override
+  String get googleHealthNoticeInvalidState =>
+      'The connection request expired. Please try again.';
+
+  @override
+  String get googleHealthNoticeConnectFailed =>
+      'Couldn\'t connect Google Health. Please try again.';
+
+  @override
+  String get googleHealthNoticeBrowserUnavailable =>
+      'Couldn\'t open the browser. Please try again.';
+
+  @override
+  String get googleHealthNoticeSessionExpired =>
+      'Your session has expired. Sign out and sign in again, then try again.';
+
+  @override
+  String get googleHealthNoticeDisconnected =>
+      'Google Health disconnected. Your synced data was kept in RepoCare.';
+
+  @override
+  String get googleHealthNoticeDisconnectFailed =>
+      'Couldn\'t disconnect Google Health. Please try again.';
+
+  @override
+  String get googleHealthDisconnect => 'Disconnect';
+
+  @override
+  String get googleHealthDisconnectTitle => 'Disconnect Google Health?';
+
+  @override
+  String get googleHealthDisconnectMessage =>
+      'RepoCare will stop syncing and remove its access to your Google Health data. Health data already synced stays in RepoCare.';
+
+  @override
+  String get googleHealthReconnect => 'Reconnect Google Health';
 }

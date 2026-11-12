@@ -11,7 +11,7 @@ import '../../features/authentication/presentation/pages/splash_page.dart';
 import '../../features/dashboard/presentation/pages/dashboard_page.dart';
 import '../../features/dashboard/presentation/pages/health_score_details_page.dart';
 import '../../features/devices/presentation/pages/devices_page.dart';
-import '../../features/devices/presentation/pages/google_health_page.dart';
+import '../../features/devices/presentation/google_health_routes.dart';
 import '../../features/devices/presentation/pages/medtronic_page.dart';
 import '../../features/devices/presentation/pages/repocare_band_page.dart';
 import '../../features/profile/presentation/pages/edit_profile_page.dart';
@@ -46,6 +46,7 @@ abstract final class AppRoutes {
   static const profileEdit = '/profile/edit';
   static const devices = '/devices';
   static const devicesGoogleHealth = '/devices/google-health';
+  static const googleHealthReturnLink = '/google-health';
   static const devicesRepoCareBand = '/devices/repocare-band';
   static const devicesMedtronic = '/devices/medtronic';
 
@@ -125,10 +126,7 @@ final GoRouter appRouter = GoRouter(
       builder: (_, _) => const EditProfilePage(),
     ),
     GoRoute(path: AppRoutes.devices, builder: (_, _) => const DevicesPage()),
-    GoRoute(
-      path: AppRoutes.devicesGoogleHealth,
-      builder: (_, _) => const GoogleHealthPage(),
-    ),
+    ...googleHealthRoutes(),
     GoRoute(
       path: AppRoutes.devicesRepoCareBand,
       builder: (_, _) => const RepoCareBandPage(),

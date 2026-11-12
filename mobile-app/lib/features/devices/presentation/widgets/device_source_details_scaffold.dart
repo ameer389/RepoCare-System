@@ -30,8 +30,24 @@ class DeviceSourceDetailsScaffold extends ConsumerWidget {
     required this.actionIcon,
     this.dataNote,
     this.safetyNotice,
+    this.status,
+    this.onRefresh,
+    this.onRetry,
+    this.onAction,
+    this.actionLoading = false,
+    this.actionHint,
+    this.message,
     super.key,
   });
+
+  // Enables the primary action (only for sources whose connection is
+  // implemented). Without it the action stays disabled.
+  final VoidCallback? onAction;
+  final bool actionLoading;
+  // Replaces the "not available yet" note under the action.
+  final String? actionHint;
+  // Outcome of the last action (e.g. a cancelled authorization).
+  final String? message;
 
   final DeviceSource source;
   final List<String> steps;
@@ -39,6 +55,11 @@ class DeviceSourceDetailsScaffold extends ConsumerWidget {
   final IconData actionIcon;
   final String? dataNote;
   final String? safetyNotice;
+  // Status from a provider-specific endpoint (Google Health). When set, the
+  // Devices list status is not used and [onRefresh]/[onRetry] reload it.
+  final DeviceSourceStatus? status;
+  final Future<void> Function()? onRefresh;
+  final VoidCallback? onRetry;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -46,16 +67,24 @@ class DeviceSourceDetailsScaffold extends ConsumerWidget {
     final devicesState = ref.watch(devicesControllerProvider);
     final controller = ref.read(devicesControllerProvider.notifier);
     final loadedState = devicesState.asData?.value;
-    final status = loadedState != null
-        ? loadedState.statusFor(source)
-        : devicesState.hasError
-        ? DeviceSourceStatus.unavailable
-        : DeviceSourceStatus.checking;
+    final providedStatus = status;
+    final effectiveStatus =
+        providedStatus ??
+        (loadedState != null
+            ? loadedState.statusFor(source)
+            : devicesState.hasError
+            ? DeviceSourceStatus.unavailable
+            : DeviceSourceStatus.checking);
+    final retry = providedStatus != null
+        ? onRetry
+        : devicesState.hasError && loadedState == null
+        ? controller.retry
+        : null;
     final textTheme = Theme.of(context).textTheme;
 
     return RouteLifecycleListener(
-      onVisibleAgain: () => unawaited(controller.refresh()),
-      onResumed: () => unawaited(controller.refresh()),
+      onVisibleAgain: () => unawaited(onRefresh?.call() ?? controller.refresh()),
+      onResumed: () => unawaited(onRefresh?.call() ?? controller.refresh()),
       child: Scaffold(
         extendBody: true,
         backgroundColor: AppColors.background,
@@ -64,7 +93,7 @@ class DeviceSourceDetailsScaffold extends ConsumerWidget {
             Positioned.fill(
               child: SafeArea(
                 child: RefreshIndicator(
-                  onRefresh: controller.refetch,
+                  onRefresh: onRefresh ?? controller.refetch,
                   child: ListView(
                     padding: devicesPagePadding,
                     children: [
@@ -75,13 +104,13 @@ class DeviceSourceDetailsScaffold extends ConsumerWidget {
                             : context.go(AppRoutes.devices),
                       ),
                       const SizedBox(height: AppSpacing.lg),
-                      if (devicesState.hasError && loadedState == null) ...[
-                        DevicesErrorCard(onRetry: controller.retry),
+                      if (retry != null) ...[
+                        DevicesErrorCard(onRetry: retry),
                         const SizedBox(height: AppSpacing.md),
                       ],
                       DeviceSourceCard(
                         source: source,
-                        status: status,
+                        status: effectiveStatus,
                         device: loadedState?.deviceFor(source),
                       ),
                       const SizedBox(height: AppSpacing.lg),
@@ -97,15 +126,26 @@ class DeviceSourceDetailsScaffold extends ConsumerWidget {
                         _NoticeCard(message: safetyNotice!),
                         const SizedBox(height: AppSpacing.md),
                       ],
+                      if (message != null) ...[
+                        _NoticeCard(
+                          cardKey: const ValueKey('device-action-message'),
+                          message: message!,
+                        ),
+                        const SizedBox(height: AppSpacing.md),
+                      ],
                       AppButton(
                         key: const ValueKey('device-primary-action'),
                         label: actionLabel,
                         icon: actionIcon,
-                        onPressed: null,
+                        isLoading: actionLoading,
+                        onPressed: onAction,
                       ),
                       const SizedBox(height: AppSpacing.sm),
                       Text(
-                        l10n.deviceConnectionNotAvailableYet,
+                        actionHint ??
+                            (onAction == null && !actionLoading
+                                ? l10n.deviceConnectionNotAvailableYet
+                                : ''),
                         textAlign: TextAlign.center,
                         style: textTheme.bodySmall?.copyWith(
                           color: AppColors.textSecondary,
@@ -325,14 +365,18 @@ class _StepsCard extends StatelessWidget {
 
 // Tinted notice styled like the existing report "Why this matters" card.
 class _NoticeCard extends StatelessWidget {
-  const _NoticeCard({required this.message});
+  const _NoticeCard({
+    required this.message,
+    this.cardKey = const ValueKey('device-safety-notice'),
+  });
 
   final String message;
+  final Key cardKey;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      key: const ValueKey('device-safety-notice'),
+      key: cardKey,
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
         color: AppColors.blue.withValues(alpha: 0.10),
