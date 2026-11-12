@@ -41,6 +41,24 @@ repocare:
     mayo:
       # CollectionIdentity name: PRODUCTION (mayoKnowledgeChunks) or VERIFIED_R2 (mayoKnowledgeChunks_r2).
       collection: ${REPOCARE_MAYO_COLLECTION:VERIFIED_R2}
+  # Google Health integration (docs/GOOGLE_HEALTH_INTEGRATION_DESIGN.md). Off unless explicitly enabled.
+  # Secrets are read from the environment only; never put values here.
+  google-health:
+    enabled: ${REPOCARE_GOOGLE_HEALTH_ENABLED:false}
+    client-id: ${REPOCARE_GOOGLE_HEALTH_CLIENT_ID:}
+    client-secret: ${REPOCARE_GOOGLE_HEALTH_CLIENT_SECRET:}
+    redirect-uri: ${REPOCARE_GOOGLE_HEALTH_REDIRECT_URI:}
+    app-redirect-uri: ${REPOCARE_GOOGLE_HEALTH_APP_REDIRECT_URI:repocare://devices/google-health}
+    token-keys: ${REPOCARE_GOOGLE_HEALTH_TOKEN_KEYS:}
+    token-active-key-id: ${REPOCARE_GOOGLE_HEALTH_TOKEN_ACTIVE_KEY_ID:}
+    pkce-enabled: ${REPOCARE_GOOGLE_HEALTH_PKCE_ENABLED:true}
+    backfill-days: ${REPOCARE_GOOGLE_HEALTH_BACKFILL_DAYS:30}
+    sample-backfill-days: ${REPOCARE_GOOGLE_HEALTH_SAMPLE_BACKFILL_DAYS:7}
+    sync-min-interval: ${REPOCARE_GOOGLE_HEALTH_SYNC_MIN_INTERVAL:15m}
+    manual-sync-min-interval: ${REPOCARE_GOOGLE_HEALTH_MANUAL_SYNC_MIN_INTERVAL:60s}
+    sync-time-budget: ${REPOCARE_GOOGLE_HEALTH_SYNC_TIME_BUDGET:20s}
+    # Off by default (design G16): while false, no Google Health data reaches sensorReadings, the Dashboard, or AI.
+    latest-readings-enabled: ${REPOCARE_GOOGLE_HEALTH_LATEST_READINGS_ENABLED:false}
 
 server:
   port: ${PORT:8080}
