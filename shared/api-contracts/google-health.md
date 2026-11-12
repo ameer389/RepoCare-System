@@ -2,7 +2,9 @@
 
 ## Implementation status
 
-- Connect, OAuth callback, status, disconnect: `IMPLEMENTED` (behind `REPOCARE_GOOGLE_HEALTH_ENABLED`, default `false`).
+- Connect, OAuth callback, status, disconnect: `IMPLEMENTED`.
+- Sync, stored-data deletion, and health-data reads (`/sensor-readings/daily|samples|sessions`): `IMPLEMENTED`.
+- Everything is behind `REPOCARE_GOOGLE_HEALTH_ENABLED` (default `false`); when off, none of these routes exist.
 - Design: `docs/GOOGLE_HEALTH_INTEGRATION_DESIGN.md`.
 
 ## Overview
@@ -133,6 +135,119 @@ Disconnects: revokes the grant at Google, deletes the stored token, and stops sy
 **Stored health data is kept.** Deleting data is a separate, explicit action.
 
 Response `200` with the resulting status (`DISCONNECTED`, or `NOT_CONNECTED` if there was no connection).
+
+---
+
+## POST /api/v1/devices/google-health/sync
+
+Synchronizes now. Query parameter `trigger`: `manual` (default) or `app_open`.
+
+- `app_open` within 15 minutes of the last sync returns `200` with `result = SKIPPED_RECENT` (no Google calls).
+- `manual` within 60 seconds returns `429` with a `Retry-After` header (seconds).
+- The first sync backfills 30 days of daily data and sessions and 7 days of samples (configurable). Later syncs resume
+  from per-metric checkpoints with a lookback window for late device uploads.
+
+Response `200`:
+
+```json
+{
+  "success": true,
+  "message": "Google Health synchronized.",
+  "data": {
+    "result": "PARTIAL",
+    "lastSyncAt": "2026-11-12T10:05:00Z",
+    "syncedMetrics": ["steps", "sleep_sessions"],
+    "pendingMetrics": ["heart_rate_samples"],
+    "failedMetrics": [],
+    "storedRecords": 42
+  },
+  "errors": null,
+  "timestamp": "2026-11-12T10:05:00Z"
+}
+```
+
+| `result` | Meaning |
+|---|---|
+| `SUCCESS` | All metrics synchronized |
+| `PARTIAL` | Time/request budget reached or some metrics failed; the next sync continues from checkpoints |
+| `SKIPPED_RECENT` | App-open sync skipped because the last sync was recent |
+
+| Status | Meaning |
+|---|---|
+| 409 | `NOT_CONNECTED`, `NEEDS_REAUTH` (reconnect required), or `SYNC_IN_PROGRESS` (in `errors[0].message`) |
+| 429 | Manual sync requested too soon (`Retry-After`) |
+| 502 | Google Health temporarily unavailable |
+
+---
+
+## DELETE /api/v1/devices/google-health/data
+
+Deletes RepoCare's stored copy of the user's Google Health data (samples, daily metrics, sessions, and any latest
+readings). **Separate from disconnect**, available while connected or after disconnecting, and never automatic.
+Data held by Google is not affected.
+
+Request body (required):
+
+```json
+{ "confirm": true }
+```
+
+- `200` with `dataDeletion.status = DONE` when finished.
+- `202` with `status = RUNNING` when more remains; call again to continue (idempotent).
+- `422` without `"confirm": true`; `409 SYNC_IN_PROGRESS` while a sync runs.
+
+If the user is still connected, the next sync re-imports only the backfill window.
+
+---
+
+# Health Data Read Endpoints
+
+Provider-agnostic reads under `/api/v1/sensor-readings` (existing `/sensor-readings` and `/sensor-readings/latest`
+are unchanged). Every query is limited to the authenticated user.
+
+Common optional parameters: `source` (`GOOGLE_HEALTH` default, `REPOCARE_BAND`, `MEDTRONIC`) and
+`origin` (`WEARABLE`, `PHONE`, `MANUAL`, `DERIVED`, `OTHER`).
+
+## GET /api/v1/sensor-readings/daily
+
+`metric` (required), `from`, `to` (ISO dates, inclusive; default last 30 days; max 366 days).
+
+Metric keys: `steps`, `distance` (m), `floors`, `elevation_gain` (m), `total_calories`, `active_calories` (kcal),
+`active_zone_minutes`, `active_minutes`, `resting_heart_rate` (bpm), `hrv` (ms), `spo2` (percent),
+`respiratory_rate` (breaths/min), `sleep_temperature` (°C), `vo2_max` (ml/kg/min), `weight` (kg), `body_fat` (percent),
+`height` (cm).
+
+```json
+{ "metrics": [ { "metric": "steps", "date": "2026-11-11", "value": 9100, "unit": "count",
+                 "values": {}, "labels": {}, "source": "GOOGLE_HEALTH", "origin": "WEARABLE" } ] }
+```
+
+Days without data are absent (never reported as zero).
+
+## GET /api/v1/sensor-readings/samples
+
+`dataType` (required: `heart-rate`, `heart-rate-variability`, `oxygen-saturation`, `steps`, `distance`,
+`core-body-temperature`, `blood-glucose`), `from`, `to` (ISO date-times), `resolution`:
+
+- `raw` (default, max 24 h): `samples[] { time, value, durationSeconds, origin }`
+- `summary` (max 31 days): `summaries[] { start, end, count, min, max, avg, sum, origin }` — one entry per stored
+  bucket (1 hour for heart rate, 1 day otherwise)
+
+## GET /api/v1/sensor-readings/sessions
+
+`type` (required: `SLEEP` or `EXERCISE`), `from`, `to` (ISO date-times; default last 30 days; max 92 days).
+
+```json
+{ "sessions": [ { "sessionType": "SLEEP", "startTime": "2026-11-11T21:00:00Z", "endTime": "2026-11-12T05:00:00Z",
+                  "durationMinutes": 480, "summary": { "minutesAsleep": 430, "stage_deep_minutes": 80 },
+                  "labels": { "mainSleep": "true" }, "stages": [ { "stage": "LIGHT", "startOffsetSeconds": 600,
+                  "durationSeconds": 3000 } ], "source": "GOOGLE_HEALTH", "origin": "WEARABLE" } ] }
+```
+
+| Status | Meaning |
+|---|---|
+| 401 | Authentication required |
+| 422 | Missing or invalid filter, or range too large |
 
 ---
 

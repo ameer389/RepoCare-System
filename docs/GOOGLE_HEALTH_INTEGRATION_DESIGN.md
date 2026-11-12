@@ -672,6 +672,31 @@ Still open (later milestones or other owners):
 
 ---
 
+## 16. Implementation notes (M4 + M5)
+
+Implemented on branch `feature/google-health-integration` behind `REPOCARE_GOOGLE_HEALTH_ENABLED` (default `false`).
+Contract: `shared/api-contracts/google-health.md`. Differences from the design text above, and items to verify live:
+
+| Topic | Implementation |
+|---|---|
+| Initial backfill | Runs on the first `POST /sync` (Flutter calls it after `result=connected`), not inside the OAuth callback, so the callback stays fast. |
+| Sample reads | `list` with `dataSourceFamily=google-wearables` plus de-duplication (one point per second and duration, wearable preferred), because family support on `reconcile` is undocumented. Sleep uses `reconcile`. |
+| Source family fallback | If a method rejects the family (`400`), that metric switches to all sources with per-point `origin` tags; recorded as `sourceFamily = all-sources`. |
+| Time resolution | Sample offsets are whole seconds (the API stores heart rate at 1-second resolution). |
+| `UNSUPPORTED` metrics | Retried after 7 days in case the API adds support. |
+| Request budget | At most 200 Google calls and 20 s per sync (quota is 300/user/minute); unfinished metrics resume from checkpoints. |
+| Daily deletions | Buckets and sessions inside the re-sync window mirror the API exactly (stale ones are deleted). Daily values are upserted only; a day the provider later deletes stays until data deletion. |
+| `NO_NEW_DEVICE_DATA` shortcut | Not implemented; every sync checks each granted metric (cheap when empty). |
+| Latest readings | `gh_{uid}_heartRate` and `gh_{uid}_spo2` in `sensorReadings`, written only when `REPOCARE_GOOGLE_HEALTH_LATEST_READINGS_ENABLED=true` (default `false`, G16). |
+| Read endpoints | `HealthDataController` (new) serves `/sensor-readings/daily|samples|sessions`; `SensorReadingController` is unchanged. Registered only while the feature flag is on. |
+| To verify with a live account | `GET /users/me/pairedDevices` path (non-fatal if absent), AIP-160 filter prefixes per data type (DataPoint field names), `dataSourceFamily` acceptance per method, and the Account column of §6. |
+
+Shared documents still to update with the Backend owner (not changed in M4/M5): `docs/FIREBASE_STRUCTURE.md`,
+`docs/CODE_CONVENTIONS.md` (new collections), `docs/DEPLOYMENT.md` (environment variables),
+`shared/api-contracts/sensor-readings.md` (new read endpoints).
+
+---
+
 ## 15. Sources
 
 - Overview and status: https://developers.google.com/health/about

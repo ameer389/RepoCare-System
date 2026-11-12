@@ -3,6 +3,7 @@ package com.repocare.backend.sensor.googlehealth;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.net.URI;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -15,6 +16,10 @@ import org.springframework.web.util.UriComponentsBuilder;
  * Read-only calls to the Google Health API v4 ({@code https://health.googleapis.com/v4}).
  */
 public class GoogleHealthApiClient {
+
+    /** Safety cap on pages per request window; windows are sized so this is never reached in practice. */
+    static final int MAX_PAGES = 50;
+    public static final String CALL_BUDGET_EXHAUSTED = "CALL_BUDGET_EXHAUSTED";
 
     private final RestClient restClient;
     private final GoogleHealthHttp http;
@@ -51,6 +56,87 @@ public class GoogleHealthApiClient {
                     lastSync.isBlank() ? null : Instant.parse(lastSync)));
         }
         return devices;
+    }
+
+    /**
+     * {@code GET /users/me/dataTypes/{dataType}/dataPoints} (raw records) or {@code :reconcile} (merged, de-duplicated),
+     * following {@code nextPageToken}. {@code sourceFamily} is a family name such as {@code google-wearables}, or null.
+     */
+    public List<JsonNode> listDataPoints(
+            String accessToken,
+            String dataType,
+            String filter,
+            String sourceFamily,
+            boolean reconcile,
+            int pageSize,
+            CallCounter calls
+    ) {
+        String path = "/users/me/dataTypes/" + dataType + "/dataPoints" + (reconcile ? ":reconcile" : "");
+        List<JsonNode> points = new ArrayList<>();
+        String pageToken = null;
+        int pages = 0;
+        do {
+            Map<String, String> query = new LinkedHashMap<>();
+            query.put("filter", filter);
+            query.put("pageSize", Integer.toString(pageSize));
+            query.put("pageToken", pageToken);
+            query.put("dataSourceFamily", familyResource(sourceFamily));
+            calls.increment();
+            JsonNode body = get(accessToken, path, query, reconcile ? "reconcile " + dataType : "list " + dataType);
+            body.path("dataPoints").forEach(points::add);
+            pageToken = textOrNull(body.path("nextPageToken"));
+            pages++;
+        } while (pageToken != null && pages < MAX_PAGES);
+        if (pageToken != null) {
+            throw new GoogleHealthApiException(507, "PAGE_LIMIT_EXCEEDED");
+        }
+        return points;
+    }
+
+    /**
+     * {@code POST /users/me/dataTypes/{dataType}/dataPoints:dailyRollUp} over civil dates {@code [start, end)}.
+     */
+    public List<JsonNode> dailyRollUp(
+            String accessToken,
+            String dataType,
+            LocalDate start,
+            LocalDate endExclusive,
+            String sourceFamily,
+            int pageSize,
+            CallCounter calls
+    ) {
+        String path = "/users/me/dataTypes/" + dataType + "/dataPoints:dailyRollUp";
+        List<JsonNode> points = new ArrayList<>();
+        String pageToken = null;
+        int pages = 0;
+        do {
+            Map<String, Object> body = new LinkedHashMap<>();
+            body.put("range", Map.of("start", civilDate(start), "end", civilDate(endExclusive)));
+            body.put("windowSizeDays", 1);
+            body.put("pageSize", pageSize);
+            if (pageToken != null) {
+                body.put("pageToken", pageToken);
+            }
+            String family = familyResource(sourceFamily);
+            if (family != null) {
+                body.put("dataSourceFamily", family);
+            }
+            calls.increment();
+            JsonNode response = post(accessToken, path, body, "dailyRollUp " + dataType);
+            response.path("rollupDataPoints").forEach(points::add);
+            pageToken = textOrNull(response.path("nextPageToken"));
+            pages++;
+        } while (pageToken != null && pages < MAX_PAGES);
+        return points;
+    }
+
+    private static Map<String, Object> civilDate(LocalDate date) {
+        // google.type.Date: no leading zeros (numbers, not strings).
+        return Map.of("date", Map.of("year", date.getYear(), "month", date.getMonthValue(), "day", date.getDayOfMonth()));
+    }
+
+    private static String familyResource(String sourceFamily) {
+        return sourceFamily == null ? null : "users/me/dataSourceFamilies/" + sourceFamily;
     }
 
     JsonNode get(String accessToken, String path, Map<String, String> query, String operation) {
@@ -101,6 +187,31 @@ public class GoogleHealthApiClient {
     public record Identity(String healthUserId, String legacyUserId) {
     }
 
+    /** Counts API calls in one synchronization so it stays well under the 300 requests/user/minute quota. */
+    public static final class CallCounter {
+
+        private final int limit;
+        private int count;
+
+        public CallCounter(int limit) {
+            this.limit = limit;
+        }
+
+        void increment() {
+            if (count >= limit) {
+                throw new GoogleHealthApiException(429, CALL_BUDGET_EXHAUSTED);
+            }
+            count++;
+        }
+
+        public int count() {
+            return count;
+        }
+
+        public boolean exhausted() {
+            return count >= limit;
+        }
+    }
 
     public record PairedDevice(String displayName, String deviceType, Integer batteryLevel, Instant lastSyncTime) {
     }

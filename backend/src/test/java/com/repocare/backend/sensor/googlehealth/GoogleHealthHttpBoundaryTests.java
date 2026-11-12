@@ -67,6 +67,12 @@ class GoogleHealthHttpBoundaryTests {
     @MockitoBean
     private GoogleHealthConnectionService connectionService;
 
+    @MockitoBean
+    private GoogleHealthSyncService syncService;
+
+    @MockitoBean
+    private GoogleHealthDataDeletionService deletionService;
+
     @BeforeEach
     void authenticate() {
         when(tokenVerifier.verify("valid-token")).thenReturn(PRINCIPAL);
@@ -113,6 +119,69 @@ class GoogleHealthHttpBoundaryTests {
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.data.authorizationUrl").value("https://accounts.google.com/o/oauth2/v2/auth?state=x"));
         verify(oauthService).startAuthorization("uid-123");
+    }
+
+    @Test
+    void throttledManualSyncReturns429WithRetryAfter() throws Exception {
+        when(syncService.sync("uid-123", GoogleHealthSyncService.Trigger.MANUAL))
+                .thenThrow(new GoogleHealthThrottledException(java.time.Duration.ofSeconds(42)));
+
+        mockMvc.perform(post("/api/v1/devices/google-health/sync").header("Authorization", "Bearer valid-token"))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(header().string("Retry-After", "42"));
+    }
+
+    @Test
+    void appOpenTriggerIsPassedThrough() throws Exception {
+        when(syncService.sync("uid-123", GoogleHealthSyncService.Trigger.APP_OPEN)).thenReturn(
+                new com.repocare.backend.sensor.googlehealth.dto.GoogleHealthSyncResponse("SKIPPED_RECENT", null,
+                        java.util.List.of(), java.util.List.of(), java.util.List.of(), 0));
+
+        mockMvc.perform(post("/api/v1/devices/google-health/sync").param("trigger", "app_open")
+                        .header("Authorization", "Bearer valid-token"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.result").value("SKIPPED_RECENT"));
+    }
+
+    @Test
+    void dataDeletionRequiresExplicitConfirmation() throws Exception {
+        mockMvc.perform(delete("/api/v1/devices/google-health/data").header("Authorization", "Bearer valid-token")
+                        .contentType("application/json").content("{\"confirm\":false}"))
+                .andExpect(status().isUnprocessableEntity());
+        mockMvc.perform(delete("/api/v1/devices/google-health/data").header("Authorization", "Bearer valid-token")
+                        .contentType("application/json").content("{}"))
+                .andExpect(status().isUnprocessableEntity());
+        verifyNoInteractions(deletionService);
+    }
+
+    @Test
+    void dataDeletionReturns202WhileRunningAnd200WhenDone() throws Exception {
+        when(deletionService.deleteStoredData("uid-123"))
+                .thenReturn(new com.repocare.backend.sensor.googlehealth.dto.GoogleHealthStatusResponse
+                        .DataDeletionResponse("RUNNING", Instant.parse("2026-11-12T10:00:00Z"), null, 300L))
+                .thenReturn(new com.repocare.backend.sensor.googlehealth.dto.GoogleHealthStatusResponse
+                        .DataDeletionResponse("DONE", Instant.parse("2026-11-12T10:00:00Z"),
+                                Instant.parse("2026-11-12T10:00:30Z"), 450L));
+
+        mockMvc.perform(delete("/api/v1/devices/google-health/data").header("Authorization", "Bearer valid-token")
+                        .contentType("application/json").content("{\"confirm\":true}"))
+                .andExpect(status().isAccepted())
+                .andExpect(jsonPath("$.data.status").value("RUNNING"));
+        mockMvc.perform(delete("/api/v1/devices/google-health/data").header("Authorization", "Bearer valid-token")
+                        .contentType("application/json").content("{\"confirm\":true}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.deletedDocuments").value(450));
+    }
+
+    @Test
+    void healthDataReadsRequireAuthenticationAndValidateFilters() throws Exception {
+        mockMvc.perform(get("/api/v1/sensor-readings/daily").param("metric", "steps"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/v1/sensor-readings/samples").header("Authorization", "Bearer valid-token"))
+                .andExpect(status().isUnprocessableEntity());
+        mockMvc.perform(get("/api/v1/sensor-readings/sessions").param("type", "NAP")
+                        .header("Authorization", "Bearer valid-token"))
+                .andExpect(status().isUnprocessableEntity());
     }
 
     @Test

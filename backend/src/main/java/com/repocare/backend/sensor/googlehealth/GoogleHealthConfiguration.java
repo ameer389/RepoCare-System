@@ -1,8 +1,12 @@
 package com.repocare.backend.sensor.googlehealth;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.repocare.backend.firebase.repository.DailyMetricRepository;
+import com.repocare.backend.firebase.repository.HealthSampleRepository;
+import com.repocare.backend.firebase.repository.HealthSessionRepository;
 import com.repocare.backend.firebase.repository.OAuthStateRepository;
 import com.repocare.backend.firebase.repository.ProviderConnectionRepository;
+import com.repocare.backend.firebase.repository.SensorReadingWriteRepository;
 import java.net.http.HttpClient;
 import java.security.SecureRandom;
 import java.time.Clock;
@@ -73,6 +77,39 @@ class GoogleHealthConfiguration {
             GoogleHealthTokenCipher cipher
     ) {
         return new GoogleHealthConnectionService(connectionRepository, oauthClient, cipher, Clock.systemUTC());
+    }
+
+    @Bean
+    GoogleHealthLatestReadingsWriter googleHealthLatestReadingsWriter(SensorReadingWriteRepository repository) {
+        return new GoogleHealthLatestReadingsWriter(repository);
+    }
+
+    @Bean
+    GoogleHealthSyncService googleHealthSyncService(
+            GoogleHealthProperties properties,
+            GoogleHealthConnectionService connectionService,
+            GoogleHealthApiClient apiClient,
+            ProviderConnectionRepository connectionRepository,
+            HealthSampleRepository sampleRepository,
+            DailyMetricRepository dailyRepository,
+            HealthSessionRepository sessionRepository,
+            GoogleHealthLatestReadingsWriter latestReadingsWriter
+    ) {
+        return new GoogleHealthSyncService(properties, connectionService, apiClient, connectionRepository,
+                sampleRepository, dailyRepository, sessionRepository, latestReadingsWriter, Clock.systemUTC());
+    }
+
+    @Bean
+    GoogleHealthDataDeletionService googleHealthDataDeletionService(
+            GoogleHealthProperties properties,
+            ProviderConnectionRepository connectionRepository,
+            HealthSampleRepository sampleRepository,
+            DailyMetricRepository dailyRepository,
+            HealthSessionRepository sessionRepository,
+            GoogleHealthLatestReadingsWriter latestReadingsWriter
+    ) {
+        return new GoogleHealthDataDeletionService(properties, connectionRepository, sampleRepository, dailyRepository,
+                sessionRepository, latestReadingsWriter, Clock.systemUTC());
     }
 
     private static RestClient restClient(RestClient.Builder builder) {

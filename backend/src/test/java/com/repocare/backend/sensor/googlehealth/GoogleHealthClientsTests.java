@@ -148,6 +148,53 @@ class GoogleHealthClientsTests {
     }
 
     @Test
+    void dailyRollUpSendsCivilDatesWithoutLeadingZerosAndFamily() {
+        server.expect(requestTo("https://health.example.com/v4/users/me/dataTypes/steps/dataPoints:dailyRollUp"))
+                .andExpect(method(HttpMethod.POST))
+                .andExpect(content().json("""
+                        {"range":{"start":{"date":{"year":2026,"month":11,"day":2}},
+                                  "end":{"date":{"year":2026,"month":11,"day":13}}},
+                         "windowSizeDays":1,"pageSize":90,
+                         "dataSourceFamily":"users/me/dataSourceFamilies/google-wearables"}
+                        """, true))
+                .andRespond(withSuccess("{\"rollupDataPoints\":[{\"steps\":{\"countSum\":\"10\"}}]}",
+                        MediaType.APPLICATION_JSON));
+
+        var points = apiClient.dailyRollUp("token", "steps", java.time.LocalDate.parse("2026-11-02"),
+                java.time.LocalDate.parse("2026-11-13"), "google-wearables", 90,
+                new GoogleHealthApiClient.CallCounter(10));
+
+        assertThat(points).hasSize(1);
+        server.verify();
+    }
+
+    @Test
+    void listFollowsPageTokensAndCountsCalls() {
+        server.expect(request -> assertThat(request.getURI().getQuery()).doesNotContain("pageToken"))
+                .andRespond(withSuccess("{\"dataPoints\":[{\"a\":1}],\"nextPageToken\":\"p2\"}",
+                        MediaType.APPLICATION_JSON));
+        server.expect(request -> assertThat(request.getURI().getQuery()).contains("pageToken=p2"))
+                .andRespond(withSuccess("{\"dataPoints\":[{\"a\":2}]}", MediaType.APPLICATION_JSON));
+        var calls = new GoogleHealthApiClient.CallCounter(10);
+
+        var points = apiClient.listDataPoints("token", "heart-rate", "f", "google-wearables", false, 10000, calls);
+
+        assertThat(points).hasSize(2);
+        assertThat(calls.count()).isEqualTo(2);
+        server.verify();
+    }
+
+    @Test
+    void callBudgetStopsRequestsBeforeTheQuotaIsReached() {
+        var calls = new GoogleHealthApiClient.CallCounter(0);
+
+        assertThatThrownBy(() -> apiClient.listDataPoints("token", "steps", "f", null, false, 10, calls))
+                .isInstanceOfSatisfying(GoogleHealthApiException.class,
+                        exception -> assertThat(exception.reason()).isEqualTo(GoogleHealthApiClient.CALL_BUDGET_EXHAUSTED));
+        server.verify();
+    }
+
+    @Test
     void pairedDevicesParsesBatteryAndLastSync() {
         server.expect(requestTo("https://health.example.com/v4/users/me/pairedDevices"))
                 .andRespond(withSuccess("""
