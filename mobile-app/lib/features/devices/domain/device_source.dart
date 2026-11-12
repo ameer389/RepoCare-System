@@ -1,0 +1,72 @@
+// Health data sources offered on the Devices screen.
+enum DeviceSource {
+  googleHealth,
+  repoCareBand,
+  medtronic;
+
+  // Matches a backend device record to this source using documented
+  // device-type values only, so no connection state is ever guessed.
+  bool matchesDeviceType(String deviceType) {
+    final normalized = deviceType.trim().toUpperCase();
+    return switch (this) {
+      // The Google Health device identifier is defined with its backend
+      // contract; until then no backend record is treated as Google Health.
+      DeviceSource.googleHealth => false,
+      DeviceSource.repoCareBand => normalized == 'REPOCARE_BAND',
+      DeviceSource.medtronic => normalized == 'GLUCOSE_API_SOURCE',
+    };
+  }
+
+  // Data each source is designed to provide. Google Health availability is
+  // confirmed per account during integration, so the UI labels it as such.
+  List<DeviceDataType> get dataTypes {
+    return switch (this) {
+      DeviceSource.googleHealth => const [
+        DeviceDataType.steps,
+        DeviceDataType.sleep,
+        DeviceDataType.heartRate,
+        DeviceDataType.heartRateVariability,
+        DeviceDataType.spo2,
+      ],
+      DeviceSource.repoCareBand => const [
+        DeviceDataType.heartRate,
+        DeviceDataType.spo2,
+        DeviceDataType.wristTemperature,
+      ],
+      DeviceSource.medtronic => const [DeviceDataType.glucose],
+    };
+  }
+}
+
+enum DeviceDataType {
+  steps,
+  sleep,
+  heartRate,
+  heartRateVariability,
+  spo2,
+  wristTemperature,
+  glucose,
+}
+
+// Display status for a source, derived from backend device status values.
+enum DeviceSourceStatus {
+  notConnected,
+  connected,
+  synced,
+  disconnected,
+  lowBattery,
+  reconnectRequired,
+  unknown,
+  unavailable,
+  checking;
+
+  static DeviceSourceStatus fromBackendStatus(String status) {
+    return switch (status.trim().toUpperCase()) {
+      'CONNECTED' => DeviceSourceStatus.connected,
+      'SYNCED' => DeviceSourceStatus.synced,
+      'DISCONNECTED' => DeviceSourceStatus.disconnected,
+      'LOW_BATTERY' => DeviceSourceStatus.lowBattery,
+      _ => DeviceSourceStatus.unknown,
+    };
+  }
+}

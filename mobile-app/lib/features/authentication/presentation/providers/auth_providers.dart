@@ -52,6 +52,12 @@ class AuthOnboardingDraft {
     );
   }
 
+  // Required for registration; the full name may be missing when the Firebase
+  // account has no display name (e.g. sign-up interrupted before it was set).
+  bool get hasFullName => fullName.trim().isNotEmpty;
+
+  bool get isComplete => toCompleteRegistrationRequest() != null;
+
   CompleteRegistrationRequestModel? toCompleteRegistrationRequest() {
     final age = this.age;
     final gender = this.gender;
@@ -88,18 +94,33 @@ class AuthOnboardingDraftNotifier extends Notifier<AuthOnboardingDraft?> {
     state = AuthOnboardingDraft(fullName: fullName, email: email);
   }
 
+  // Starts (or resumes) onboarding for a signed-in user whose profile is not
+  // complete. The name may be unknown: Personal Info then asks for it. Data
+  // already entered for the same account is kept.
+  void start({String? fullName, String? email}) {
+    final name = fullName?.trim() ?? '';
+    final address = email?.trim() ?? '';
+    final draft = state;
+    if (draft != null && draft.email == address) {
+      if (!draft.hasFullName && name.isNotEmpty) {
+        state = draft.copyWith(fullName: name);
+      }
+      return;
+    }
+    state = AuthOnboardingDraft(fullName: name, email: address);
+  }
+
+  // Never discards input: a missing draft is created instead of ignored.
   void savePersonalInfo({
+    String? fullName,
     required int age,
     required String gender,
     required double heightCm,
     required double weightKg,
   }) {
-    final draft = state;
-    if (draft == null) {
-      return;
-    }
-
-    state = draft.copyWith(
+    final name = fullName?.trim();
+    state = _current.copyWith(
+      fullName: name == null || name.isEmpty ? null : name,
       age: age,
       gender: gender,
       heightCm: heightCm,
@@ -111,16 +132,14 @@ class AuthOnboardingDraftNotifier extends Notifier<AuthOnboardingDraft?> {
     required List<String> chronicConditions,
     required List<String> healthGoals,
   }) {
-    final draft = state;
-    if (draft == null) {
-      return;
-    }
-
-    state = draft.copyWith(
+    state = _current.copyWith(
       chronicConditions: chronicConditions,
       healthGoals: healthGoals,
     );
   }
+
+  AuthOnboardingDraft get _current =>
+      state ?? const AuthOnboardingDraft(fullName: '', email: '');
 
   void clear() {
     state = null;

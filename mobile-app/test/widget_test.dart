@@ -161,6 +161,207 @@ void main() {
     expect(authRepository.completeRegistrationRequest?.weightKg, 70.5);
   });
 
+  // Regression: a signed-in user with an incomplete profile and no Firebase
+  // display name used to get no onboarding draft, so every step was silently
+  // discarded and Consent failed with "Some registration details are missing".
+  testWidgets('Login without a display name asks for the name and completes '
+      'registration through consent', (tester) async {
+    final authRepository = _FakeAuthRepository(
+      firebaseSession: const FirebaseAuthSession(email: 'second@example.com'),
+      backendUser: const CurrentUserModel(
+        uid: 'second-uid',
+        email: 'second@example.com',
+        displayName: '',
+        profileCompleted: false,
+      ),
+    );
+
+    await tester.pumpWidget(_buildAuthTestApp(authRepository));
+    await tester.pumpAndSettle();
+
+    expect(find.text('STEP 2 OF 3'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('register-personal-full-name')),
+      findsOneWidget,
+    );
+
+    await tester.enterText(find.byType(TextField).at(0), 'Second Tester');
+    await tester.enterText(find.byType(TextField).at(1), '29');
+    await tester.enterText(find.byType(TextField).at(2), '180');
+    await tester.enterText(find.byType(TextField).at(3), '75');
+    await _tapVisibleText(tester, 'Continue');
+    expect(find.text('STEP 3 OF 3'), findsOneWidget);
+
+    await _tapVisibleText(tester, 'Continue');
+    expect(find.text('Your data, your control'), findsOneWidget);
+
+    // Privacy consent is still required to finish.
+    expect(authRepository.completeRegistrationRequest, isNull);
+    await _tapVisibleText(tester, 'I agree, continue');
+
+    expect(find.text('Health Score'), findsOneWidget);
+    final request = authRepository.completeRegistrationRequest!;
+    expect(request.fullName, 'Second Tester');
+    expect(request.age, 29);
+    expect(request.heightCm, 180);
+    expect(request.weightKg, 75);
+  });
+
+  testWidgets('a missing name is required on Personal Info', (tester) async {
+    await tester.pumpWidget(
+      _buildAuthTestApp(
+        _FakeAuthRepository(
+          firebaseSession: const FirebaseAuthSession(
+            email: 'second@example.com',
+          ),
+          backendUser: const CurrentUserModel(
+            uid: 'second-uid',
+            email: 'second@example.com',
+            displayName: '',
+            profileCompleted: false,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField).at(1), '29');
+    await tester.enterText(find.byType(TextField).at(2), '180');
+    await tester.enterText(find.byType(TextField).at(3), '75');
+    await _tapVisibleText(tester, 'Continue');
+
+    expect(find.text('Please enter your full name.'), findsOneWidget);
+    expect(find.text('STEP 2 OF 3'), findsOneWidget);
+  });
+
+  testWidgets('login with a display name resumes onboarding without asking '
+      'for the name again', (tester) async {
+    final authRepository = _FakeAuthRepository(
+      firebaseSession: const FirebaseAuthSession(
+        email: 'test@example.com',
+        displayName: 'Test User',
+      ),
+    );
+
+    await tester.pumpWidget(_buildAuthTestApp(authRepository));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byKey(const ValueKey('register-personal-full-name')),
+      findsNothing,
+    );
+    await tester.enterText(find.byType(TextField).at(0), '35');
+    await tester.enterText(find.byType(TextField).at(1), '172');
+    await tester.enterText(find.byType(TextField).at(2), '70');
+    await _tapVisibleText(tester, 'Continue');
+    await _tapVisibleText(tester, 'Continue');
+    await _tapVisibleText(tester, 'I agree, continue');
+
+    expect(authRepository.completeRegistrationRequest?.fullName, 'Test User');
+  });
+
+  testWidgets('normal sign-up keeps the name from step 1 and does not show '
+      'the name field', (tester) async {
+    await tester.pumpWidget(_buildAuthTestApp(_FakeAuthRepository()));
+    await tester.pumpAndSettle();
+
+    await _tapVisibleText(tester, 'Get started');
+    await tester.enterText(find.byType(TextField).at(0), 'Test User');
+    await tester.enterText(find.byType(TextField).at(1), 'test@example.com');
+    await tester.enterText(find.byType(TextField).at(2), 'password123');
+    await tester.enterText(find.byType(TextField).at(3), 'password123');
+    await _tapVisibleText(tester, 'Continue');
+
+    expect(find.text('STEP 2 OF 3'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('register-personal-full-name')),
+      findsNothing,
+    );
+  });
+
+  testWidgets('Consent with missing details returns to Personal Info instead '
+      'of submitting', (tester) async {
+    final authRepository = _FakeAuthRepository();
+
+    await tester.pumpWidget(
+      _buildAuthTestApp(authRepository, initialLocation: AppRoutes.consent),
+    );
+    await tester.pumpAndSettle();
+    await _tapVisibleText(tester, 'I agree, continue');
+
+    expect(authRepository.completeRegistrationRequest, isNull);
+    expect(find.text('STEP 2 OF 3'), findsOneWidget);
+    expect(
+      find.text(
+        'Some registration details are missing. Please review the previous '
+        'steps.',
+      ),
+      findsOneWidget,
+    );
+  });
+
+  group('onboarding draft', () {
+    test('saving without a started draft keeps the data (no silent loss)', () {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      final notifier = container.read(authOnboardingDraftProvider.notifier);
+
+      notifier.savePersonalInfo(
+        age: 29,
+        gender: 'MALE',
+        heightCm: 180,
+        weightKg: 75,
+      );
+      notifier.saveHealthInfo(chronicConditions: ['Asthma'], healthGoals: []);
+
+      final draft = container.read(authOnboardingDraftProvider)!;
+      expect(draft.age, 29);
+      expect(draft.chronicConditions, ['Asthma']);
+      // Still incomplete without a name: consent cannot be submitted.
+      expect(draft.hasFullName, isFalse);
+      expect(draft.isComplete, isFalse);
+
+      notifier.savePersonalInfo(
+        fullName: '  Second Tester ',
+        age: 29,
+        gender: 'MALE',
+        heightCm: 180,
+        weightKg: 75,
+      );
+      expect(container.read(authOnboardingDraftProvider)!.isComplete, isTrue);
+      expect(
+        container
+            .read(authOnboardingDraftProvider)!
+            .toCompleteRegistrationRequest()!
+            .fullName,
+        'Second Tester',
+      );
+    });
+
+    test('start keeps data already entered for the same account', () {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      final notifier = container.read(authOnboardingDraftProvider.notifier);
+
+      notifier.start(email: 'second@example.com');
+      notifier.savePersonalInfo(
+        age: 29,
+        gender: 'MALE',
+        heightCm: 180,
+        weightKg: 75,
+      );
+      notifier.start(fullName: 'Second Tester', email: 'second@example.com');
+
+      final draft = container.read(authOnboardingDraftProvider)!;
+      expect(draft.fullName, 'Second Tester');
+      expect(draft.age, 29);
+
+      // A different account starts fresh.
+      notifier.start(email: 'other@example.com');
+      expect(container.read(authOnboardingDraftProvider)!.age, isNull);
+    });
+  });
+
   testWidgets('Login validation shows inline errors', (tester) async {
     await tester.pumpWidget(
       ProviderScope(
@@ -272,7 +473,17 @@ void main() {
   });
 }
 
-Widget _buildAuthTestApp(_FakeAuthRepository authRepository) {
+Future<void> _tapVisibleText(WidgetTester tester, String text) async {
+  final finder = find.text(text);
+  await tester.ensureVisible(finder);
+  await tester.tap(finder);
+  await tester.pumpAndSettle();
+}
+
+Widget _buildAuthTestApp(
+  _FakeAuthRepository authRepository, {
+  String initialLocation = AppRoutes.splash,
+}) {
   return ProviderScope(
     overrides: [
       authRepositoryProvider.overrideWith((ref) => authRepository),
@@ -285,7 +496,7 @@ Widget _buildAuthTestApp(_FakeAuthRepository authRepository) {
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       routerConfig: GoRouter(
-        initialLocation: AppRoutes.splash,
+        initialLocation: initialLocation,
         routes: [
           GoRoute(
             path: AppRoutes.splash,

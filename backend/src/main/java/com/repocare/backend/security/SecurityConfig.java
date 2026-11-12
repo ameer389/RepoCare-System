@@ -1,8 +1,10 @@
 package com.repocare.backend.security;
 
+import com.repocare.backend.sensor.googlehealth.GoogleHealthController;
 import jakarta.servlet.DispatcherType;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -46,6 +48,9 @@ public class SecurityConfig {
                         // a direct client request to /error is a REQUEST dispatch and still needs authentication.
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
+                        // Google redirects the user's browser here without a Firebase token; the single-use,
+                        // hashed OAuth state authenticates the request instead.
+                        .requestMatchers(HttpMethod.GET, GoogleHealthController.CALLBACK_PATH).permitAll()
                         .anyRequest().authenticated())
                 .addFilterBefore(
                         firebaseAuthenticationFilter,

@@ -2293,6 +2293,840 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Unable to load Health Score'**
   String get heartScoreError;
+
+  /// No description provided for @devicesHealthSources.
+  ///
+  /// In en, this message translates to:
+  /// **'Health data sources'**
+  String get devicesHealthSources;
+
+  /// No description provided for @devicesHealthSourcesSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect a source to bring its readings into RepoCare.'**
+  String get devicesHealthSourcesSubtitle;
+
+  /// No description provided for @devicesInformationalNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Device readings are informational and do not replace medical advice.'**
+  String get devicesInformationalNotice;
+
+  /// No description provided for @unableToLoadDevices.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to load device status.'**
+  String get unableToLoadDevices;
+
+  /// No description provided for @googleHealthTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Google Health'**
+  String get googleHealthTitle;
+
+  /// No description provided for @googleHealthSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Fitbit'**
+  String get googleHealthSubtitle;
+
+  /// No description provided for @googleHealthDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync supported health data from your Fitbit account.'**
+  String get googleHealthDescription;
+
+  /// No description provided for @repoCareBandTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'RepoCare Band'**
+  String get repoCareBandTitle;
+
+  /// No description provided for @repoCareBandSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Bluetooth'**
+  String get repoCareBandSubtitle;
+
+  /// No description provided for @repoCareBandDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Pair the RepoCare wearable to record heart rate, SpO₂, and temperature.'**
+  String get repoCareBandDescription;
+
+  /// No description provided for @medtronicTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Medtronic'**
+  String get medtronicTitle;
+
+  /// No description provided for @medtronicSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Glucose monitoring'**
+  String get medtronicSubtitle;
+
+  /// No description provided for @medtronicDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Link your Medtronic account to view glucose readings.'**
+  String get medtronicDescription;
+
+  /// No description provided for @deviceStatusNotConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Not connected'**
+  String get deviceStatusNotConnected;
+
+  /// No description provided for @deviceStatusConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected'**
+  String get deviceStatusConnected;
+
+  /// No description provided for @deviceStatusSynced.
+  ///
+  /// In en, this message translates to:
+  /// **'Synced'**
+  String get deviceStatusSynced;
+
+  /// No description provided for @deviceStatusDisconnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnected'**
+  String get deviceStatusDisconnected;
+
+  /// No description provided for @deviceStatusLowBattery.
+  ///
+  /// In en, this message translates to:
+  /// **'Low battery'**
+  String get deviceStatusLowBattery;
+
+  /// No description provided for @deviceStatusUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Status unknown'**
+  String get deviceStatusUnknown;
+
+  /// No description provided for @deviceStatusUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Status unavailable'**
+  String get deviceStatusUnavailable;
+
+  /// No description provided for @deviceLastSynced.
+  ///
+  /// In en, this message translates to:
+  /// **'Last synced {dateTime}'**
+  String deviceLastSynced(String dateTime);
+
+  /// No description provided for @deviceBatteryLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Battery {level}%'**
+  String deviceBatteryLevel(int level);
+
+  /// No description provided for @deviceStatusChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking status…'**
+  String get deviceStatusChecking;
+
+  /// No description provided for @deviceDetailsProvides.
+  ///
+  /// In en, this message translates to:
+  /// **'What it provides'**
+  String get deviceDetailsProvides;
+
+  /// No description provided for @deviceDetailsHowItWorks.
+  ///
+  /// In en, this message translates to:
+  /// **'How it works'**
+  String get deviceDetailsHowItWorks;
+
+  /// No description provided for @deviceConnectionNotAvailableYet.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting this source will be available in an upcoming update.'**
+  String get deviceConnectionNotAvailableYet;
+
+  /// No description provided for @deviceDataSteps.
+  ///
+  /// In en, this message translates to:
+  /// **'Steps'**
+  String get deviceDataSteps;
+
+  /// No description provided for @deviceDataSleep.
+  ///
+  /// In en, this message translates to:
+  /// **'Sleep'**
+  String get deviceDataSleep;
+
+  /// No description provided for @deviceDataHeartRateVariability.
+  ///
+  /// In en, this message translates to:
+  /// **'Heart Rate Variability'**
+  String get deviceDataHeartRateVariability;
+
+  /// No description provided for @deviceDataWristTemperature.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrist Temperature'**
+  String get deviceDataWristTemperature;
+
+  /// No description provided for @googleHealthAvailabilityNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Available data depends on your Fitbit device and Google account.'**
+  String get googleHealthAvailabilityNote;
+
+  /// No description provided for @googleHealthStep1.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with your Google account.'**
+  String get googleHealthStep1;
+
+  /// No description provided for @googleHealthStep2.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose which health data to share with RepoCare.'**
+  String get googleHealthStep2;
+
+  /// No description provided for @googleHealthStep3.
+  ///
+  /// In en, this message translates to:
+  /// **'RepoCare syncs only the data you choose to share.'**
+  String get googleHealthStep3;
+
+  /// No description provided for @googleHealthConnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect Google Health'**
+  String get googleHealthConnect;
+
+  /// No description provided for @repoCareBandStep1.
+  ///
+  /// In en, this message translates to:
+  /// **'Charge the band and turn on Bluetooth on your phone.'**
+  String get repoCareBandStep1;
+
+  /// No description provided for @repoCareBandStep2.
+  ///
+  /// In en, this message translates to:
+  /// **'Pair the band with RepoCare.'**
+  String get repoCareBandStep2;
+
+  /// No description provided for @repoCareBandStep3.
+  ///
+  /// In en, this message translates to:
+  /// **'Wear the band to record your readings.'**
+  String get repoCareBandStep3;
+
+  /// No description provided for @repoCareBandPair.
+  ///
+  /// In en, this message translates to:
+  /// **'Pair RepoCare Band'**
+  String get repoCareBandPair;
+
+  /// No description provided for @medtronicStep1.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to your Medtronic account.'**
+  String get medtronicStep1;
+
+  /// No description provided for @medtronicStep2.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow RepoCare to read your glucose data.'**
+  String get medtronicStep2;
+
+  /// No description provided for @medtronicStep3.
+  ///
+  /// In en, this message translates to:
+  /// **'Your glucose readings appear in RepoCare.'**
+  String get medtronicStep3;
+
+  /// No description provided for @medtronicLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Link Medtronic account'**
+  String get medtronicLink;
+
+  /// No description provided for @medtronicGlucoseNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Glucose readings are informational and must not be used for insulin dosing decisions.'**
+  String get medtronicGlucoseNotice;
+
+  /// No description provided for @deviceStatusReconnectRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconnect required'**
+  String get deviceStatusReconnectRequired;
+
+  /// No description provided for @googleHealthAccountTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Google Health account'**
+  String get googleHealthAccountTitle;
+
+  /// No description provided for @googleHealthConnectedSince.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected since {date}'**
+  String googleHealthConnectedSince(String date);
+
+  /// No description provided for @googleHealthSharedWithRepoCare.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared with RepoCare'**
+  String get googleHealthSharedWithRepoCare;
+
+  /// No description provided for @googleHealthScopeActivity.
+  ///
+  /// In en, this message translates to:
+  /// **'Activity & fitness'**
+  String get googleHealthScopeActivity;
+
+  /// No description provided for @googleHealthScopeHealthMetrics.
+  ///
+  /// In en, this message translates to:
+  /// **'Health metrics'**
+  String get googleHealthScopeHealthMetrics;
+
+  /// No description provided for @googleHealthScopeSleep.
+  ///
+  /// In en, this message translates to:
+  /// **'Sleep'**
+  String get googleHealthScopeSleep;
+
+  /// No description provided for @googleHealthProvenanceNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Data comes from your Fitbit through Google Health. Manual entries are labeled.'**
+  String get googleHealthProvenanceNote;
+
+  /// No description provided for @googleHealthSyncTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync'**
+  String get googleHealthSyncTitle;
+
+  /// No description provided for @googleHealthNeverSynced.
+  ///
+  /// In en, this message translates to:
+  /// **'Not synced yet'**
+  String get googleHealthNeverSynced;
+
+  /// No description provided for @googleHealthSyncUpToDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to date'**
+  String get googleHealthSyncUpToDate;
+
+  /// No description provided for @googleHealthSyncPartial.
+  ///
+  /// In en, this message translates to:
+  /// **'Partly synced'**
+  String get googleHealthSyncPartial;
+
+  /// No description provided for @googleHealthSyncPartialHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Some data is still being synced. Sync again to continue.'**
+  String get googleHealthSyncPartialHint;
+
+  /// No description provided for @googleHealthSyncNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync now'**
+  String get googleHealthSyncNow;
+
+  /// No description provided for @googleHealthSyncDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync complete.'**
+  String get googleHealthSyncDone;
+
+  /// No description provided for @googleHealthSyncDonePartial.
+  ///
+  /// In en, this message translates to:
+  /// **'Part of your data was synced. Sync again in a minute to continue.'**
+  String get googleHealthSyncDonePartial;
+
+  /// No description provided for @googleHealthSyncSkipped.
+  ///
+  /// In en, this message translates to:
+  /// **'Already up to date.'**
+  String get googleHealthSyncSkipped;
+
+  /// No description provided for @googleHealthSyncThrottled.
+  ///
+  /// In en, this message translates to:
+  /// **'Please wait {seconds} seconds before syncing again.'**
+  String googleHealthSyncThrottled(int seconds);
+
+  /// No description provided for @googleHealthSyncThrottledShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Please wait a moment before syncing again.'**
+  String get googleHealthSyncThrottledShort;
+
+  /// No description provided for @googleHealthSyncInProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'A sync is already running. Try again shortly.'**
+  String get googleHealthSyncInProgress;
+
+  /// No description provided for @googleHealthSyncProviderUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Google Health is temporarily unavailable. Try again later.'**
+  String get googleHealthSyncProviderUnavailable;
+
+  /// No description provided for @googleHealthSyncNetworkError.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t reach RepoCare. Check your connection and try again.'**
+  String get googleHealthSyncNetworkError;
+
+  /// No description provided for @googleHealthSyncFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync failed. Please try again.'**
+  String get googleHealthSyncFailed;
+
+  /// No description provided for @googleHealthReconnectNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Google Health access has expired or was removed. Reconnect to continue syncing.'**
+  String get googleHealthReconnectNotice;
+
+  /// No description provided for @googleHealthYourData.
+  ///
+  /// In en, this message translates to:
+  /// **'Your health data'**
+  String get googleHealthYourData;
+
+  /// No description provided for @googleHealthNoDataYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No health data has been synced yet. Tap Sync now to bring in your Fitbit data.'**
+  String get googleHealthNoDataYet;
+
+  /// No description provided for @googleHealthOtherData.
+  ///
+  /// In en, this message translates to:
+  /// **'Other data types'**
+  String get googleHealthOtherData;
+
+  /// No description provided for @googleHealthValueUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load the latest value'**
+  String get googleHealthValueUnavailable;
+
+  /// No description provided for @googleHealthNoRecentValue.
+  ///
+  /// In en, this message translates to:
+  /// **'No recent value. Sync to update.'**
+  String get googleHealthNoRecentValue;
+
+  /// No description provided for @googleHealthAvailabilityNoData.
+  ///
+  /// In en, this message translates to:
+  /// **'No data yet'**
+  String get googleHealthAvailabilityNoData;
+
+  /// No description provided for @googleHealthAvailabilityUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Not synced yet'**
+  String get googleHealthAvailabilityUnknown;
+
+  /// No description provided for @googleHealthAvailabilityNotGranted.
+  ///
+  /// In en, this message translates to:
+  /// **'Not shared'**
+  String get googleHealthAvailabilityNotGranted;
+
+  /// No description provided for @googleHealthAvailabilityUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'Not supported'**
+  String get googleHealthAvailabilityUnsupported;
+
+  /// No description provided for @googleHealthAvailabilityError.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync error'**
+  String get googleHealthAvailabilityError;
+
+  /// No description provided for @healthOriginWearable.
+  ///
+  /// In en, this message translates to:
+  /// **'Wearable'**
+  String get healthOriginWearable;
+
+  /// No description provided for @healthOriginManual.
+  ///
+  /// In en, this message translates to:
+  /// **'Manual entry'**
+  String get healthOriginManual;
+
+  /// No description provided for @healthOriginPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone'**
+  String get healthOriginPhone;
+
+  /// No description provided for @healthOriginGoogleHealth.
+  ///
+  /// In en, this message translates to:
+  /// **'Google Health'**
+  String get healthOriginGoogleHealth;
+
+  /// No description provided for @googleHealthToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get googleHealthToday;
+
+  /// No description provided for @googleHealthYesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday'**
+  String get googleHealthYesterday;
+
+  /// No description provided for @googleHealthDayAtTime.
+  ///
+  /// In en, this message translates to:
+  /// **'{day}, {time}'**
+  String googleHealthDayAtTime(String day, String time);
+
+  /// No description provided for @googleHealthHourlyAverage.
+  ///
+  /// In en, this message translates to:
+  /// **'Hourly average'**
+  String get googleHealthHourlyAverage;
+
+  /// No description provided for @googleHealthDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours} h {minutes} min'**
+  String googleHealthDuration(int hours, int minutes);
+
+  /// No description provided for @googleHealthDurationMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min'**
+  String googleHealthDurationMinutes(int minutes);
+
+  /// No description provided for @googleHealthMetricSteps.
+  ///
+  /// In en, this message translates to:
+  /// **'Steps'**
+  String get googleHealthMetricSteps;
+
+  /// No description provided for @googleHealthMetricDistance.
+  ///
+  /// In en, this message translates to:
+  /// **'Distance'**
+  String get googleHealthMetricDistance;
+
+  /// No description provided for @googleHealthMetricActiveZoneMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'Active Zone Minutes'**
+  String get googleHealthMetricActiveZoneMinutes;
+
+  /// No description provided for @googleHealthMetricActiveMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'Active minutes'**
+  String get googleHealthMetricActiveMinutes;
+
+  /// No description provided for @googleHealthMetricTotalCalories.
+  ///
+  /// In en, this message translates to:
+  /// **'Calories burned'**
+  String get googleHealthMetricTotalCalories;
+
+  /// No description provided for @googleHealthMetricActiveCalories.
+  ///
+  /// In en, this message translates to:
+  /// **'Active calories'**
+  String get googleHealthMetricActiveCalories;
+
+  /// No description provided for @googleHealthMetricFloors.
+  ///
+  /// In en, this message translates to:
+  /// **'Floors'**
+  String get googleHealthMetricFloors;
+
+  /// No description provided for @googleHealthMetricElevationGain.
+  ///
+  /// In en, this message translates to:
+  /// **'Elevation gain'**
+  String get googleHealthMetricElevationGain;
+
+  /// No description provided for @googleHealthMetricExercise.
+  ///
+  /// In en, this message translates to:
+  /// **'Exercise'**
+  String get googleHealthMetricExercise;
+
+  /// No description provided for @googleHealthMetricHeartRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Heart rate'**
+  String get googleHealthMetricHeartRate;
+
+  /// No description provided for @googleHealthMetricRestingHeartRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Resting heart rate'**
+  String get googleHealthMetricRestingHeartRate;
+
+  /// No description provided for @googleHealthMetricHrv.
+  ///
+  /// In en, this message translates to:
+  /// **'Heart rate variability'**
+  String get googleHealthMetricHrv;
+
+  /// No description provided for @googleHealthMetricSpo2.
+  ///
+  /// In en, this message translates to:
+  /// **'Blood oxygen (SpO₂)'**
+  String get googleHealthMetricSpo2;
+
+  /// No description provided for @googleHealthMetricRespiratoryRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Breathing rate'**
+  String get googleHealthMetricRespiratoryRate;
+
+  /// No description provided for @googleHealthMetricVo2Max.
+  ///
+  /// In en, this message translates to:
+  /// **'Cardio fitness (VO₂ max)'**
+  String get googleHealthMetricVo2Max;
+
+  /// No description provided for @googleHealthMetricSleep.
+  ///
+  /// In en, this message translates to:
+  /// **'Sleep'**
+  String get googleHealthMetricSleep;
+
+  /// No description provided for @googleHealthMetricSleepTemperature.
+  ///
+  /// In en, this message translates to:
+  /// **'Nightly temperature'**
+  String get googleHealthMetricSleepTemperature;
+
+  /// No description provided for @googleHealthMetricWeight.
+  ///
+  /// In en, this message translates to:
+  /// **'Weight'**
+  String get googleHealthMetricWeight;
+
+  /// No description provided for @googleHealthMetricBodyFat.
+  ///
+  /// In en, this message translates to:
+  /// **'Body fat'**
+  String get googleHealthMetricBodyFat;
+
+  /// No description provided for @googleHealthMetricHeight.
+  ///
+  /// In en, this message translates to:
+  /// **'Height'**
+  String get googleHealthMetricHeight;
+
+  /// No description provided for @googleHealthMetricCoreTemperature.
+  ///
+  /// In en, this message translates to:
+  /// **'Body temperature'**
+  String get googleHealthMetricCoreTemperature;
+
+  /// No description provided for @googleHealthMetricGlucose.
+  ///
+  /// In en, this message translates to:
+  /// **'Blood glucose'**
+  String get googleHealthMetricGlucose;
+
+  /// No description provided for @unitSteps.
+  ///
+  /// In en, this message translates to:
+  /// **'steps'**
+  String get unitSteps;
+
+  /// No description provided for @unitKilometers.
+  ///
+  /// In en, this message translates to:
+  /// **'km'**
+  String get unitKilometers;
+
+  /// No description provided for @unitMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'min'**
+  String get unitMinutes;
+
+  /// No description provided for @unitKilocalories.
+  ///
+  /// In en, this message translates to:
+  /// **'kcal'**
+  String get unitKilocalories;
+
+  /// No description provided for @unitFloors.
+  ///
+  /// In en, this message translates to:
+  /// **'floors'**
+  String get unitFloors;
+
+  /// No description provided for @unitMeters.
+  ///
+  /// In en, this message translates to:
+  /// **'m'**
+  String get unitMeters;
+
+  /// No description provided for @unitMilliseconds.
+  ///
+  /// In en, this message translates to:
+  /// **'ms'**
+  String get unitMilliseconds;
+
+  /// No description provided for @unitPercent.
+  ///
+  /// In en, this message translates to:
+  /// **'%'**
+  String get unitPercent;
+
+  /// No description provided for @unitBreathsPerMinute.
+  ///
+  /// In en, this message translates to:
+  /// **'breaths/min'**
+  String get unitBreathsPerMinute;
+
+  /// No description provided for @unitCelsius.
+  ///
+  /// In en, this message translates to:
+  /// **'°C'**
+  String get unitCelsius;
+
+  /// No description provided for @unitVo2Max.
+  ///
+  /// In en, this message translates to:
+  /// **'ml/kg/min'**
+  String get unitVo2Max;
+
+  /// No description provided for @unitKilograms.
+  ///
+  /// In en, this message translates to:
+  /// **'kg'**
+  String get unitKilograms;
+
+  /// No description provided for @unitCentimeters.
+  ///
+  /// In en, this message translates to:
+  /// **'cm'**
+  String get unitCentimeters;
+
+  /// No description provided for @googleHealthConnectingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish connecting in your browser, then return to RepoCare.'**
+  String get googleHealthConnectingHint;
+
+  /// No description provided for @googleHealthNoticeConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Google Health connected.'**
+  String get googleHealthNoticeConnected;
+
+  /// No description provided for @googleHealthNoticeDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Authorization was cancelled. You can connect at any time.'**
+  String get googleHealthNoticeDenied;
+
+  /// No description provided for @googleHealthNoticeAccountNotLinked.
+  ///
+  /// In en, this message translates to:
+  /// **'This Google account isn\'t set up for Google Health yet. Set up your Fitbit in the Fitbit app, then try again.'**
+  String get googleHealthNoticeAccountNotLinked;
+
+  /// No description provided for @googleHealthNoticeAlreadyLinked.
+  ///
+  /// In en, this message translates to:
+  /// **'This Google Health account is already connected to another RepoCare account.'**
+  String get googleHealthNoticeAlreadyLinked;
+
+  /// No description provided for @googleHealthNoticeInsufficientScope.
+  ///
+  /// In en, this message translates to:
+  /// **'No health data was shared. Connect again and allow access to your health data.'**
+  String get googleHealthNoticeInsufficientScope;
+
+  /// No description provided for @googleHealthNoticeInvalidState.
+  ///
+  /// In en, this message translates to:
+  /// **'The connection request expired. Please try again.'**
+  String get googleHealthNoticeInvalidState;
+
+  /// No description provided for @googleHealthNoticeConnectFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t connect Google Health. Please try again.'**
+  String get googleHealthNoticeConnectFailed;
+
+  /// No description provided for @googleHealthNoticeBrowserUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t open the browser. Please try again.'**
+  String get googleHealthNoticeBrowserUnavailable;
+
+  /// No description provided for @googleHealthNoticeSessionExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Your session has expired. Sign out and sign in again, then try again.'**
+  String get googleHealthNoticeSessionExpired;
+
+  /// No description provided for @googleHealthNoticeDisconnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Google Health disconnected. Your synced data was kept in RepoCare.'**
+  String get googleHealthNoticeDisconnected;
+
+  /// No description provided for @googleHealthNoticeDisconnectFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t disconnect Google Health. Please try again.'**
+  String get googleHealthNoticeDisconnectFailed;
+
+  /// No description provided for @googleHealthDisconnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnect'**
+  String get googleHealthDisconnect;
+
+  /// No description provided for @googleHealthDisconnectTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnect Google Health?'**
+  String get googleHealthDisconnectTitle;
+
+  /// No description provided for @googleHealthDisconnectMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'RepoCare will stop syncing and remove its access to your Google Health data. Health data already synced stays in RepoCare.'**
+  String get googleHealthDisconnectMessage;
+
+  /// No description provided for @googleHealthReconnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconnect Google Health'**
+  String get googleHealthReconnect;
 }
 
 class _AppLocalizationsDelegate
