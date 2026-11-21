@@ -32,6 +32,14 @@ class MedtronicExceptionHandler {
                         List.of(new ApiError("medtronic", exception.reason()))));
     }
 
+    @ExceptionHandler(MedtronicThrottledException.class)
+    ResponseEntity<ApiResponse<Void>> handleThrottled(MedtronicThrottledException exception) {
+        long seconds = Math.max(1, (exception.retryAfter().toMillis() + 999) / 1000);
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .header(org.springframework.http.HttpHeaders.RETRY_AFTER, Long.toString(seconds))
+                .body(ApiResponse.failure(exception.getMessage(), null));
+    }
+
     @ExceptionHandler(MedtronicConflictException.class)
     ResponseEntity<ApiResponse<Void>> handleConflict(MedtronicConflictException exception) {
         return ResponseEntity.status(HttpStatus.CONFLICT)

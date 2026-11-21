@@ -4,8 +4,12 @@ import com.repocare.backend.common.response.ApiResponse;
 import com.repocare.backend.security.AuthenticatedFirebasePrincipal;
 import com.repocare.backend.sensor.medtronic.dto.ConnectMedtronicRequest;
 import com.repocare.backend.sensor.medtronic.dto.ConnectMedtronicResponse;
+import com.repocare.backend.sensor.medtronic.dto.MedtronicGlucoseResponses.GlucoseHistoryResponse;
+import com.repocare.backend.sensor.medtronic.dto.MedtronicGlucoseResponses.LatestGlucoseResponse;
+import com.repocare.backend.sensor.medtronic.dto.MedtronicGlucoseResponses.MedtronicSyncResponse;
 import com.repocare.backend.sensor.medtronic.dto.MedtronicStatusResponse;
 import jakarta.validation.Valid;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
@@ -30,10 +34,46 @@ public class MedtronicController {
 
     private final MedtronicOAuthService oauthService;
     private final MedtronicConnectionService connectionService;
+    private final MedtronicGlucoseService glucoseService;
 
-    public MedtronicController(MedtronicOAuthService oauthService, MedtronicConnectionService connectionService) {
+    public MedtronicController(MedtronicOAuthService oauthService, MedtronicConnectionService connectionService,
+            MedtronicGlucoseService glucoseService) {
         this.oauthService = oauthService;
         this.connectionService = connectionService;
+        this.glucoseService = glucoseService;
+    }
+
+    /** Fetches recent CareLink readings and merges them into stored history. Throttled per user (429). */
+    @PostMapping("/sync")
+    ResponseEntity<ApiResponse<MedtronicSyncResponse>> sync(
+            @AuthenticationPrincipal AuthenticatedFirebasePrincipal principal
+    ) {
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .body(ApiResponse.success("Medtronic synchronized.", glucoseService.sync(principal.uid())));
+    }
+
+    /** Newest stored reading. Readable after disconnect: history is kept. */
+    @GetMapping("/glucose/latest")
+    ResponseEntity<ApiResponse<LatestGlucoseResponse>> latestGlucose(
+            @AuthenticationPrincipal AuthenticatedFirebasePrincipal principal
+    ) {
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .body(ApiResponse.success("Latest Medtronic glucose retrieved successfully.",
+                        glucoseService.latest(principal.uid())));
+    }
+
+    /** Stored readings and statistics for {@code period} = 3h, 6h, 12h or 24h (default 24h). */
+    @GetMapping("/glucose")
+    ResponseEntity<ApiResponse<GlucoseHistoryResponse>> glucoseHistory(
+            @AuthenticationPrincipal AuthenticatedFirebasePrincipal principal,
+            @RequestParam(required = false) String period
+    ) {
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .body(ApiResponse.success("Medtronic glucose history retrieved successfully.",
+                        glucoseService.history(principal.uid(), period)));
     }
 
     /** Starts a connection or reconnect. The existing connection is unchanged until completion succeeds. */

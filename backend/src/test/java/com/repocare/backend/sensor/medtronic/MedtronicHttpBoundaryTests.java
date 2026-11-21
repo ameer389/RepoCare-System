@@ -74,7 +74,16 @@ class MedtronicHttpBoundaryTests {
         MedtronicTestSupport.InMemoryConnections inMemoryConnections() {
             return new MedtronicTestSupport.InMemoryConnections();
         }
+
+        @Bean
+        @Primary
+        MedtronicTestSupport.InMemorySamples inMemorySamples() {
+            return new MedtronicTestSupport.InMemorySamples();
+        }
     }
+
+    @Autowired
+    private MedtronicTestSupport.InMemorySamples samples;
 
     @Autowired
     private MockMvc mockMvc;
@@ -116,6 +125,7 @@ class MedtronicHttpBoundaryTests {
     void setUp() {
         states.states.clear();
         connections.connections.clear();
+        samples.buckets.clear();
         when(tokenVerifier.verify("token-a"))
                 .thenReturn(new AuthenticatedFirebasePrincipal("uid-a", "a@example.com", "A", true));
         when(tokenVerifier.verify("token-b"))
@@ -325,6 +335,94 @@ class MedtronicHttpBoundaryTests {
                         .content("{\"careLinkUsername\":\"u\"}"))
                 .andExpect(status().isBadGateway())
                 .andExpect(content().string(not(containsString("BRIDGE_UNAUTHORIZED"))));
+    }
+
+    // ---- M3: sync + glucose reads ------------------------------------------------------------------------------
+
+    private void connectAndSync(String token, String username, int sgv) throws Exception {
+        complete(token, connect(token, username), "code-" + username).andExpect(status().isOk());
+        java.time.Instant at = java.time.Instant.now().minusSeconds(300).truncatedTo(java.time.temporal.ChronoUnit.SECONDS);
+        when(bridge.sync(eq(username), org.mockito.ArgumentMatchers.any(), anyString(), anyString(),
+                org.mockito.ArgumentMatchers.any())).thenReturn(new com.repocare.backend.sensor.medtronic.bridge
+                .CareLinkSyncResult(java.util.List.of(new com.repocare.backend.sensor.medtronic.bridge.CareLinkReading(
+                        "medtronic_carelink", sgv, "Flat", at, "sg-" + at.toEpochMilli())), null, false, "NGP_BLE",
+                        "OK", null, false, at));
+        mockMvc.perform(post(BASE + "/sync").header("Authorization", token))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control", "no-store"))
+                .andExpect(jsonPath("$.data.result").value("SUCCESS"))
+                .andExpect(jsonPath("$.data.added").value(1));
+    }
+
+    @Test
+    void glucoseRoutesRequireAFirebaseToken() throws Exception {
+        mockMvc.perform(post(BASE + "/sync")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get(BASE + "/glucose/latest")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get(BASE + "/glucose").param("period", "3h")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get(BASE + "/glucose/latest").header("Authorization", "Bearer bad-token"))
+                .andExpect(status().isUnauthorized());
+        verifyNoInteractions(bridge);
+    }
+
+    @Test
+    void syncedReadingsAreReadableOnlyByTheirOwner() throws Exception {
+        connectAndSync(TOKEN_A, "user.a", 123);
+        connectAndSync(TOKEN_B, "user.b", 234);
+
+        mockMvc.perform(get(BASE + "/glucose/latest").header("Authorization", TOKEN_A))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control", "no-store"))
+                .andExpect(jsonPath("$.data.source").value("MEDTRONIC"))
+                .andExpect(jsonPath("$.data.reading.value").value(123.0))
+                .andExpect(jsonPath("$.data.reading.unit").value("mg/dL"))
+                .andExpect(jsonPath("$.data.reading.direction").value("Flat"))
+                .andExpect(jsonPath("$.data.stale").value(false))
+                .andExpect(content().string(not(containsString("234"))))
+                .andExpect(content().string(not(containsString("user.a"))))
+                .andExpect(content().string(not(containsString("access-A"))));
+        mockMvc.perform(get(BASE + "/glucose").param("period", "3h").header("Authorization", TOKEN_B))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.period").value("3h"))
+                .andExpect(jsonPath("$.data.readings.length()").value(1))
+                .andExpect(jsonPath("$.data.readings[0].value").value(234.0))
+                .andExpect(jsonPath("$.data.statistics.count").value(1))
+                .andExpect(content().string(not(containsString("123"))));
+    }
+
+    @Test
+    void anUnsupportedPeriodIs422() throws Exception {
+        mockMvc.perform(get(BASE + "/glucose").param("period", "7d").header("Authorization", TOKEN_A))
+                .andExpect(status().isUnprocessableEntity());
+    }
+
+    @Test
+    void aRepeatedManualSyncIs429WithRetryAfter() throws Exception {
+        connectAndSync(TOKEN_A, "user.a", 123);
+
+        mockMvc.perform(post(BASE + "/sync").header("Authorization", TOKEN_A))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(header().exists("Retry-After"));
+    }
+
+    @Test
+    void syncWithoutAConnectionIs409() throws Exception {
+        mockMvc.perform(post(BASE + "/sync").header("Authorization", TOKEN_A))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.errors[0].message").value("NOT_CONNECTED"));
+        verifyNoInteractions(bridge);
+    }
+
+    @Test
+    void medtronicReadsWorkWhileGoogleHealthIsDisabled() throws Exception {
+        // This context runs with the Google Health flag at its default (off): the generic reads do not exist...
+        mockMvc.perform(get("/api/v1/sensor-readings/samples").param("dataType", "blood-glucose")
+                        .param("source", "MEDTRONIC").header("Authorization", TOKEN_A))
+                .andExpect(status().isNotFound());
+        // ...but Medtronic's own read routes do.
+        mockMvc.perform(get(BASE + "/glucose/latest").header("Authorization", TOKEN_A))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.reading").doesNotExist())
+                .andExpect(jsonPath("$.data.stale").value(true));
     }
 
     @Test

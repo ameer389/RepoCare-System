@@ -79,6 +79,8 @@ repocare:
     bridge-read-timeout: ${REPOCARE_MEDTRONIC_BRIDGE_READ_TIMEOUT:100s}
     # Local demo/dev only: exposes POST .../connect/complete. Keep false in any shared deployment.
     manual-completion-enabled: ${REPOCARE_MEDTRONIC_MANUAL_COMPLETION_ENABLED:false}
+    # Minimum time between two sync attempts per user (CareLink rate limits); faster requests get 429.
+    manual-sync-min-interval: ${REPOCARE_MEDTRONIC_MANUAL_SYNC_MIN_INTERVAL:60s}
 
 server:
   port: ${PORT:8080}

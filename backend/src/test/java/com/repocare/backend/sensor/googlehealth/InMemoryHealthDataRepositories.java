@@ -25,6 +25,13 @@ final class InMemoryHealthDataRepositories {
         int writes;
 
         @Override
+        public com.repocare.backend.firebase.repository.HealthSampleMerge.Result mergeSamples(
+                com.repocare.backend.firebase.repository.HealthSampleMerge merge) {
+            // Google Health replaces whole windows; a call here would mean its sync started merging by mistake.
+            throw new UnsupportedOperationException("Google Health does not merge samples");
+        }
+
+        @Override
         public void replaceBuckets(String uid, String source, String dataType, Instant windowStart, Instant windowEnd,
                 List<HealthSampleBucketDocument> newBuckets) {
             buckets.values().removeIf(bucket -> bucket.uid().equals(uid) && bucket.source().equals(source)

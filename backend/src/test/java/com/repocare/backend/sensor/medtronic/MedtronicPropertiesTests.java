@@ -49,6 +49,28 @@ class MedtronicPropertiesTests {
     }
 
     @Test
+    void springBootCanBindThePropertiesDespiteTheConvenienceConstructor() {
+        // Regression: a second constructor without @ConstructorBinding made the whole application fail to start.
+        var source = new org.springframework.boot.context.properties.source.MapConfigurationPropertySource(
+                java.util.Map.of("repocare.medtronic.enabled", "true",
+                        "repocare.medtronic.manual-sync-min-interval", "90s",
+                        "repocare.medtronic.bridge-read-timeout", "120s"));
+
+        MedtronicProperties bound = new org.springframework.boot.context.properties.bind.Binder(source)
+                .bind("repocare.medtronic", MedtronicProperties.class).get();
+
+        assertThat(bound.enabled()).isTrue();
+        assertThat(bound.manualSyncMinInterval()).isEqualTo(Duration.ofSeconds(90));
+        assertThat(bound.bridgeReadTimeout()).isEqualTo(Duration.ofSeconds(120));
+        assertThat(bound.region()).isEqualTo("EU");
+    }
+
+    @Test
+    void theManualSyncIntervalDefaultsToSixtySeconds() {
+        assertThat(props(null, null, null, null).manualSyncMinInterval()).isEqualTo(Duration.ofSeconds(60));
+    }
+
+    @Test
     void toStringRedactsSecrets() {
         assertThat(MedtronicTestSupport.properties().toString())
                 .doesNotContain(MedtronicTestSupport.BRIDGE_TOKEN, "QEFCQ0RF");

@@ -14,6 +14,15 @@ public interface HealthSampleRepository {
             List<HealthSampleBucketDocument> buckets);
 
     /**
+     * Atomically merges points into one bucket (all of its parts) in a single transaction: the union of stored and
+     * incoming points keyed by timestamp, the incoming value winning on an exact-timestamp collision. Points outside
+     * the incoming set are always kept — this NEVER deletes a reading, unlike {@link #replaceBuckets}. Aggregates are
+     * recomputed over the merged points and parts are re-split at {@link HealthSampleBucketDocument#MAX_POINTS}.
+     * Re-merging the same points is a no-op that writes nothing. Concurrent merges are serialized by the transaction.
+     */
+    HealthSampleMerge.Result mergeSamples(HealthSampleMerge merge);
+
+    /**
      * Buckets overlapping {@code [from, to)}, ordered by {@code bucketStart}. With {@code summariesOnly}, the sample
      * arrays are not transferred.
      */

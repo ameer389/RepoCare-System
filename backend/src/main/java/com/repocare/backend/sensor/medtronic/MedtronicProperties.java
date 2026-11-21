@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.boot.context.properties.bind.ConstructorBinding;
 
 /**
  * Medtronic CareLink integration settings. Secrets come from environment variables only (see {@code application.yml}).
@@ -17,6 +18,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  *                                for a state this user started. Off by default: no end-user client can capture
  *                                CareLink's native redirect, so the route exists only for local demo/dev setups
  *                                until the Milestone 6 emulator capture calls the service directly.
+ * @param manualSyncMinInterval   minimum time between two sync attempts for one user (default 60 s)
  */
 @ConfigurationProperties(prefix = "repocare.medtronic")
 public record MedtronicProperties(
@@ -30,12 +32,25 @@ public record MedtronicProperties(
         Duration stateTtl,
         Duration bridgeConnectTimeout,
         Duration bridgeReadTimeout,
-        boolean manualCompletionEnabled
+        boolean manualCompletionEnabled,
+        Duration manualSyncMinInterval
 ) {
+
+    public MedtronicProperties(boolean enabled, String bridgeUrl, String bridgeToken, String tokenKeys,
+            String tokenActiveKeyId, String region, String countryCode, Duration stateTtl,
+            Duration bridgeConnectTimeout, Duration bridgeReadTimeout, boolean manualCompletionEnabled) {
+        this(enabled, bridgeUrl, bridgeToken, tokenKeys, tokenActiveKeyId, region, countryCode, stateTtl,
+                bridgeConnectTimeout, bridgeReadTimeout, manualCompletionEnabled, null);
+    }
 
     static final int MIN_BRIDGE_TOKEN_LENGTH = 32;
     private static final Set<String> LOOPBACK_HOSTS = Set.of("127.0.0.1", "localhost", "[::1]", "::1");
 
+    /**
+     * The binding constructor. Explicit because the record also has a convenience constructor: without this, Spring
+     * Boot cannot choose and the application fails to start even with Medtronic disabled.
+     */
+    @ConstructorBinding
     public MedtronicProperties {
         bridgeUrl = defaultIfBlank(bridgeUrl, "http://127.0.0.1:4100");
         region = defaultIfBlank(region, "EU").toUpperCase(Locale.ROOT);
@@ -45,6 +60,8 @@ public record MedtronicProperties(
         // Must exceed the bridge's own upstream deadline (90 s by default) so the bridge can always return a
         // session it refreshed before failing; see shared/api-contracts/carelink-bridge.md.
         bridgeReadTimeout = durationOrDefault(bridgeReadTimeout, Duration.ofSeconds(100));
+        // CareLink limits request rates; a manual sync faster than this is refused with 429 + Retry-After.
+        manualSyncMinInterval = durationOrDefault(manualSyncMinInterval, Duration.ofSeconds(60));
     }
 
     /** Fails fast with the names (never the values) of missing or unsafe settings when the integration is enabled. */

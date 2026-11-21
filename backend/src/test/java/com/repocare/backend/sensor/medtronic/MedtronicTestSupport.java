@@ -8,6 +8,10 @@ import com.repocare.backend.firebase.document.ProviderConnectionDocument;
 import com.repocare.backend.firebase.document.ProviderConnectionDocument.DataDeletionState;
 import com.repocare.backend.firebase.document.ProviderConnectionDocument.MetricSyncState;
 import com.repocare.backend.firebase.document.ProviderConnectionDocument.PairedWearable;
+import com.repocare.backend.firebase.document.HealthSampleBucketDocument;
+import com.repocare.backend.firebase.repository.HealthSampleMerge;
+import com.repocare.backend.firebase.repository.HealthSampleMerger;
+import com.repocare.backend.firebase.repository.HealthSampleRepository;
 import com.repocare.backend.firebase.repository.OAuthStateRepository;
 import com.repocare.backend.firebase.repository.ProviderConnectionRepository;
 import com.repocare.backend.sensor.medtronic.bridge.CareLinkSession;
@@ -72,6 +76,66 @@ final class MedtronicTestSupport {
         return new ProviderConnectionDocument(uid, MedtronicSessionCodec.PROVIDER,
                 ProviderConnectionDocument.STATUS_CONNECTED, null, null, null, null, null, null, null, null, null,
                 null, NOW.minusSeconds(3600), null, NOW.minusSeconds(3600), NOW.minusSeconds(3600), sealed);
+    }
+
+    /**
+     * In-memory {@code healthSamples}. {@code mergeSamples} runs the production {@link HealthSampleMerger} under a
+     * lock (standing in for the Firestore transaction); queries are scoped exactly like the Firestore repository.
+     */
+    static class InMemorySamples implements HealthSampleRepository {
+
+        final Map<String, HealthSampleBucketDocument> buckets = new java.util.TreeMap<>();
+        int documentWrites;
+
+        @Override
+        public synchronized HealthSampleMerge.Result mergeSamples(HealthSampleMerge merge) {
+            HealthSampleMerger.validate(merge);
+            List<HealthSampleBucketDocument> stored = new java.util.ArrayList<>();
+            for (int part = 1; buckets.containsKey(HealthSampleMerger.partId(merge.documentId(), part)); part++) {
+                stored.add(buckets.get(HealthSampleMerger.partId(merge.documentId(), part)));
+            }
+            HealthSampleMerger.Plan plan = HealthSampleMerger.plan(merge, stored);
+            plan.writes().forEach(bucket -> buckets.put(bucket.documentId(), bucket));
+            plan.deletes().forEach(buckets::remove);
+            documentWrites += plan.writes().size() + plan.deletes().size();
+            return plan.result();
+        }
+
+        @Override
+        public synchronized void replaceBuckets(String uid, String source, String dataType, Instant windowStart,
+                Instant windowEnd, List<HealthSampleBucketDocument> replacement) {
+            buckets.values().removeIf(b -> b.uid().equals(uid) && b.source().equals(source)
+                    && b.dataType().equals(dataType) && !b.bucketStart().isBefore(windowStart)
+                    && b.bucketStart().isBefore(windowEnd));
+            replacement.forEach(b -> buckets.put(b.documentId(), b));
+        }
+
+        @Override
+        public synchronized List<HealthSampleBucketDocument> findBuckets(String uid, String source, String dataType,
+                Instant from, Instant to, boolean summariesOnly) {
+            return buckets.values().stream()
+                    .filter(b -> b.uid().equals(uid) && b.source().equals(source) && b.dataType().equals(dataType))
+                    .filter(b -> !b.bucketStart().isBefore(from.minus(Duration.ofDays(1)))
+                            && b.bucketStart().isBefore(to))
+                    .filter(b -> b.bucketEnd() == null || b.bucketEnd().isAfter(from))
+                    .sorted(java.util.Comparator.comparing(HealthSampleBucketDocument::bucketStart)
+                            .thenComparingInt(HealthSampleBucketDocument::part))
+                    .toList();
+        }
+
+        @Override
+        public synchronized int deleteBySource(String uid, String source, int limit) {
+            throw new UnsupportedOperationException("Medtronic never deletes stored readings");
+        }
+    }
+
+    /** A Google Health glucose bucket for the same user and day: must never be touched by Medtronic. */
+    static HealthSampleBucketDocument googleHealthGlucose(String uid, Instant bucketStart, double value) {
+        return new HealthSampleBucketDocument(uid + "_GOOGLE_HEALTH_blood-glucose_"
+                + java.time.format.DateTimeFormatter.ofPattern("yyyyMMddHH").withZone(ZoneOffset.UTC).format(bucketStart),
+                uid, "GOOGLE_HEALTH", "blood-glucose", "mg/dL", "MANUAL", bucketStart, bucketStart.plus(Duration.ofDays(1)),
+                "P1D", null, 1, List.of(3600L), List.of(value), null, null, 1, value, value, value, null, List.of(),
+                bucketStart, 1);
     }
 
     /** A clock the test can move. */
@@ -245,10 +309,21 @@ final class MedtronicTestSupport {
                     ProviderConnectionDocument.STATUS_DISCONNECTED.equals(status) ? now : c.disconnectedAt(), null));
         }
 
+        /** Merge semantics like Firestore: only this metric key changes; the session and status are untouched. */
         @Override
-        public void updateMetricState(String uid, String provider, String metricKey, MetricSyncState state,
-                Instant now) {
-            throw new UnsupportedOperationException();
+        public synchronized void updateMetricState(String uid, String provider, String metricKey,
+                MetricSyncState state, Instant now) {
+            ProviderConnectionDocument c = connections.get(key(uid, provider));
+            if (c == null) {
+                c = new ProviderConnectionDocument(uid, provider, null, null, null, null, null, null, null, null,
+                        null, null, null, null, null, null, null);
+            }
+            Map<String, MetricSyncState> metrics = new java.util.LinkedHashMap<>(c.metrics());
+            metrics.put(metricKey, state);
+            put(new ProviderConnectionDocument(c.uid(), c.provider(), c.status(), c.providerUserId(),
+                    c.legacyUserId(), c.grantedScopes(), null, c.pairedWearables(), metrics, c.lastSyncAt(),
+                    c.lastSyncResult(), c.statusReason(), c.dataDeletion(), c.connectedAt(), c.disconnectedAt(),
+                    c.createdAt(), c.updatedAt(), c.encryptedSession()));
         }
 
         @Override
@@ -256,10 +331,20 @@ final class MedtronicTestSupport {
             throw new UnsupportedOperationException();
         }
 
+        /** Merge semantics like Firestore: a null {@code lastSyncAt} keeps the previous one. */
         @Override
-        public void updateSyncSummary(String uid, String provider, Instant lastSyncAt, String lastSyncResult,
-                List<PairedWearable> pairedWearables, Instant now) {
-            throw new UnsupportedOperationException();
+        public synchronized void updateSyncSummary(String uid, String provider, Instant lastSyncAt,
+                String lastSyncResult, List<PairedWearable> pairedWearables, Instant now) {
+            ProviderConnectionDocument c = connections.get(key(uid, provider));
+            if (c == null) {
+                return;
+            }
+            put(new ProviderConnectionDocument(c.uid(), c.provider(), c.status(), c.providerUserId(),
+                    c.legacyUserId(), c.grantedScopes(), null,
+                    pairedWearables != null ? pairedWearables : c.pairedWearables(), c.metrics(),
+                    lastSyncAt != null ? lastSyncAt : c.lastSyncAt(), lastSyncResult, c.statusReason(),
+                    c.dataDeletion(), c.connectedAt(), c.disconnectedAt(), c.createdAt(), c.updatedAt(),
+                    c.encryptedSession()));
         }
 
         @Override

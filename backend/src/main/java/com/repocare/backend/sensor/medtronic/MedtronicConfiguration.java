@@ -1,6 +1,7 @@
 package com.repocare.backend.sensor.medtronic;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.repocare.backend.firebase.repository.HealthSampleRepository;
 import com.repocare.backend.firebase.repository.OAuthStateRepository;
 import com.repocare.backend.firebase.repository.ProviderConnectionRepository;
 import com.repocare.backend.sensor.medtronic.bridge.CareLinkBridgeClient;
@@ -68,6 +69,17 @@ class MedtronicConfiguration {
     ) {
         return new MedtronicOAuthService(properties, bridge, codec, stateRepository, connectionRepository,
                 new SecureRandom(), Clock.systemUTC());
+    }
+
+    @Bean
+    MedtronicGlucoseService medtronicGlucoseService(
+            MedtronicConnectionService connectionService,
+            ProviderConnectionRepository connectionRepository,
+            HealthSampleRepository sampleRepository,
+            MedtronicProperties properties
+    ) {
+        return new MedtronicGlucoseService(connectionService, connectionRepository, sampleRepository, properties,
+                Clock.systemUTC());
     }
 
     @Bean
