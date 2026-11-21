@@ -50,8 +50,7 @@ class RequestLoggingFilterIntegrationTests {
     private static final Pattern UUID_PATTERN =
             Pattern.compile("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}");
     private static final String TOKEN = "tok-Zq81-distinctive-firebase-token";
-    private static final String CHAT_SENTINEL = "PURPLE-ARMADILLO-7731 my hemoglobin was 13.2";
-
+    private static final String CHAT_SENTINEL = "PURPLE-ARMADILLO-7731 my hemoglobin was 87.65";
     @Autowired
     private MockMvc mockMvc;
 
@@ -168,7 +167,7 @@ class RequestLoggingFilterIntegrationTests {
         assertThat(out).contains("Request failed with 500: com.repocare.backend.ai.AiProviderException "
                 + "reason=TEMPORARY_FAILURE");
         assertThat(out).containsPattern("POST /api/v1/ai-chat/sessions/session-1/messages -> 500");
-        assertThat(out).doesNotContain(TOKEN, "PURPLE-ARMADILLO", "13.2", "Bearer");
+        assertThat(out).doesNotContain(TOKEN, "PURPLE-ARMADILLO", "87.65", "Bearer");
     }
 
     @Test
