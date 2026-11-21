@@ -24,4 +24,13 @@ class InMemoryOAuthStateRepository implements OAuthStateRepository {
         }
         return Optional.of(state);
     }
+
+    @Override
+    public Optional<OAuthStateDocument> consumeOwned(String stateHash, String uid, String provider, Instant now) {
+        OAuthStateDocument state = states.get(stateHash);
+        if (state == null || !uid.equals(state.uid()) || !provider.equals(state.provider())) {
+            return Optional.empty();
+        }
+        return consume(stateHash, now);
+    }
 }

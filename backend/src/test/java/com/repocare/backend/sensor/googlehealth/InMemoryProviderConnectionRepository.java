@@ -69,6 +69,35 @@ class InMemoryProviderConnectionRepository implements ProviderConnectionReposito
     }
 
     @Override
+    public boolean replaceEncryptedSession(String uid, String provider, EncryptedValue expected,
+            EncryptedValue replacement, Instant now) {
+        // Google Health never stores a sealed session, so there is never a matching value to replace.
+        return false;
+    }
+
+    @Override
+    public boolean markNotConnectedIfSessionMatches(String uid, String provider, EncryptedValue expected,
+            String status, String reason, Instant now) {
+        // Same reasoning: no sealed session ever matches for Google Health.
+        return false;
+    }
+
+    @Override
+    public boolean saveConnectedIfNotSuperseded(ProviderConnectionDocument connection, Instant authorizationIssuedAt) {
+        ProviderConnectionDocument existing = connections.get(key(connection.uid(), connection.provider()));
+        if (existing != null && (isAfter(existing.connectedAt(), authorizationIssuedAt)
+                || isAfter(existing.disconnectedAt(), authorizationIssuedAt))) {
+            return false;
+        }
+        saveConnected(connection);
+        return true;
+    }
+
+    private static boolean isAfter(Instant event, Instant issuedAt) {
+        return event != null && issuedAt != null && event.isAfter(issuedAt);
+    }
+
+    @Override
     public void markNotConnected(String uid, String provider, String status, String reason, Instant now) {
         ProviderConnectionDocument current = connections.get(key(uid, provider));
         if (current == null) {

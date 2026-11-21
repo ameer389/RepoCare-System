@@ -7,6 +7,10 @@ import java.util.Map;
 /**
  * Backend-only connection between a RepoCare user and an external health-data provider (for example Google Health).
  * Document ID: {@code {uid}_{provider}}.
+ *
+ * <p>{@code encryptedRefreshToken} holds a single OAuth refresh token (Google Health). {@code encryptedSession} holds
+ * a provider's complete sealed session when one token is not enough to keep access (Medtronic CareLink: access and
+ * refresh tokens, client id, token URL, plus the account username). A provider uses one or the other, never both.
  */
 public record ProviderConnectionDocument(
         String uid,
@@ -25,7 +29,8 @@ public record ProviderConnectionDocument(
         Instant connectedAt,
         Instant disconnectedAt,
         Instant createdAt,
-        Instant updatedAt
+        Instant updatedAt,
+        EncryptedValue encryptedSession
 ) {
 
     public static final String STATUS_CONNECTED = "CONNECTED";
@@ -36,6 +41,31 @@ public record ProviderConnectionDocument(
         grantedScopes = grantedScopes == null ? List.of() : List.copyOf(grantedScopes);
         pairedWearables = pairedWearables == null ? List.of() : List.copyOf(pairedWearables);
         metrics = metrics == null ? Map.of() : Map.copyOf(metrics);
+    }
+
+    /** Refresh-token providers (Google Health): no sealed session. */
+    public ProviderConnectionDocument(
+            String uid,
+            String provider,
+            String status,
+            String providerUserId,
+            String legacyUserId,
+            List<String> grantedScopes,
+            EncryptedValue encryptedRefreshToken,
+            List<PairedWearable> pairedWearables,
+            Map<String, MetricSyncState> metrics,
+            Instant lastSyncAt,
+            String lastSyncResult,
+            String statusReason,
+            DataDeletionState dataDeletion,
+            Instant connectedAt,
+            Instant disconnectedAt,
+            Instant createdAt,
+            Instant updatedAt
+    ) {
+        this(uid, provider, status, providerUserId, legacyUserId, grantedScopes, encryptedRefreshToken, pairedWearables,
+                metrics, lastSyncAt, lastSyncResult, statusReason, dataDeletion, connectedAt, disconnectedAt, createdAt,
+                updatedAt, null);
     }
 
     public boolean isConnected() {

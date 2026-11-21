@@ -59,6 +59,23 @@ repocare:
     sync-time-budget: ${REPOCARE_GOOGLE_HEALTH_SYNC_TIME_BUDGET:20s}
     # Off by default (design G16): while false, no Google Health data reaches sensorReadings, the Dashboard, or AI.
     latest-readings-enabled: ${REPOCARE_GOOGLE_HEALTH_LATEST_READINGS_ENABLED:false}
+  # Medtronic CareLink via the internal CareLink Bridge (carelink-bridge/). Off by default; when off, no Medtronic
+  # bean or route exists. Keys are independent of Google Health's.
+  medtronic:
+    enabled: ${REPOCARE_MEDTRONIC_ENABLED:false}
+    bridge-url: ${REPOCARE_MEDTRONIC_BRIDGE_URL:http://127.0.0.1:4100}
+    # Must equal the bridge's CARELINK_BRIDGE_SECRET (32+ characters).
+    bridge-token: ${REPOCARE_MEDTRONIC_BRIDGE_TOKEN:}
+    token-keys: ${REPOCARE_MEDTRONIC_TOKEN_KEYS:}
+    token-active-key-id: ${REPOCARE_MEDTRONIC_TOKEN_ACTIVE_KEY_ID:}
+    region: ${REPOCARE_MEDTRONIC_REGION:EU}
+    country-code: ${REPOCARE_MEDTRONIC_COUNTRY_CODE:sa}
+    state-ttl: ${REPOCARE_MEDTRONIC_STATE_TTL:10m}
+    bridge-connect-timeout: ${REPOCARE_MEDTRONIC_BRIDGE_CONNECT_TIMEOUT:5s}
+    # Must exceed the bridge's CARELINK_BRIDGE_UPSTREAM_DEADLINE_MS (90s) so a refreshed session is never lost.
+    bridge-read-timeout: ${REPOCARE_MEDTRONIC_BRIDGE_READ_TIMEOUT:100s}
+    # Local demo/dev only: exposes POST .../connect/complete. Keep false in any shared deployment.
+    manual-completion-enabled: ${REPOCARE_MEDTRONIC_MANUAL_COMPLETION_ENABLED:false}
 
 server:
   port: ${PORT:8080}

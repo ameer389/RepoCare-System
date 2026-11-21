@@ -32,7 +32,30 @@ public interface ProviderConnectionRepository {
 
     void updateRefreshToken(String uid, String provider, EncryptedValue refreshToken, Instant now);
 
-    /** Sets a non-connected status and deletes the stored refresh token. */
+    /**
+     * Compare-and-set for a sealed provider session (Medtronic). Writes {@code replacement} only if the connection is
+     * still {@code CONNECTED} and still holds exactly {@code expected}; returns whether it wrote. A refresh that
+     * finishes after a disconnect or a newer reconnect therefore can never restore or overwrite a session.
+     */
+    boolean replaceEncryptedSession(String uid, String provider, EncryptedValue expected, EncryptedValue replacement,
+            Instant now);
+
+    /**
+     * Atomic conditional {@link #markNotConnected}: applies only if the connection is still {@code CONNECTED} and still
+     * holds exactly {@code expected}; returns whether it wrote. A stale failure signal for an old session therefore
+     * cannot override a newer reconnect, a disconnect, or a session rotation that happened meanwhile.
+     */
+    boolean markNotConnectedIfSessionMatches(String uid, String provider, EncryptedValue expected, String status,
+            String reason, Instant now);
+
+    /**
+     * Atomic {@link #saveConnected} for an authorization issued at {@code authorizationIssuedAt}: writes only if no
+     * connect or disconnect happened after that instant. A slow completion of an older attempt can therefore neither
+     * undo a later disconnect nor replace a newer reconnect. Returns whether it wrote.
+     */
+    boolean saveConnectedIfNotSuperseded(ProviderConnectionDocument connection, Instant authorizationIssuedAt);
+
+    /** Sets a non-connected status and deletes the stored refresh token and sealed session. */
     void markNotConnected(String uid, String provider, String status, String reason, Instant now);
 
     void updateMetricState(String uid, String provider, String metricKey, MetricSyncState state, Instant now);

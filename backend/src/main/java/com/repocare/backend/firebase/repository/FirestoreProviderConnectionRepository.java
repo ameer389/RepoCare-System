@@ -65,18 +65,7 @@ public class FirestoreProviderConnectionRepository implements ProviderConnection
 
     @Override
     public void saveConnected(ProviderConnectionDocument connection) {
-        Map<String, Object> data = new LinkedHashMap<>();
-        data.put("uid", connection.uid());
-        data.put("provider", connection.provider());
-        data.put("status", connection.status());
-        data.put("statusReason", null);
-        data.put("providerUserId", connection.providerUserId());
-        data.put("legacyUserId", connection.legacyUserId());
-        data.put("grantedScopes", connection.grantedScopes());
-        data.put("encryptedRefreshToken", encrypted(connection.encryptedRefreshToken()));
-        data.put("connectedAt", timestamp(connection.connectedAt()));
-        data.put("disconnectedAt", null);
-        data.put("updatedAt", timestamp(connection.updatedAt()));
+        Map<String, Object> data = connectedData(connection);
         DocumentReference reference = reference(connection.uid(), connection.provider());
         await(firestore.runTransaction(transaction -> {
             DocumentSnapshot existing = transaction.get(reference).get();
@@ -86,6 +75,53 @@ public class FirestoreProviderConnectionRepository implements ProviderConnection
             transaction.set(reference, data, SetOptions.merge());
             return null;
         }), "Failed to save provider connection.");
+    }
+
+    @Override
+    public boolean saveConnectedIfNotSuperseded(ProviderConnectionDocument connection, Instant authorizationIssuedAt) {
+        Map<String, Object> data = connectedData(connection);
+        DocumentReference reference = reference(connection.uid(), connection.provider());
+        return await(firestore.runTransaction(transaction -> {
+            DocumentSnapshot existing = transaction.get(reference).get();
+            if (existing.exists()) {
+                if (!connection.uid().equals(existing.getString("uid"))) {
+                    return false;
+                }
+                Instant connectedAt = toInstant(existing.get("connectedAt"));
+                Instant disconnectedAt = toInstant(existing.get("disconnectedAt"));
+                if (isAfter(connectedAt, authorizationIssuedAt) || isAfter(disconnectedAt, authorizationIssuedAt)) {
+                    return false;
+                }
+            } else {
+                data.put("createdAt", timestamp(connection.createdAt()));
+            }
+            transaction.set(reference, data, SetOptions.merge());
+            return true;
+        }), "Failed to save provider connection.");
+    }
+
+    private static boolean isAfter(Instant event, Instant issuedAt) {
+        return event != null && issuedAt != null && event.isAfter(issuedAt);
+    }
+
+    private static Map<String, Object> connectedData(ProviderConnectionDocument connection) {
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("uid", connection.uid());
+        data.put("provider", connection.provider());
+        data.put("status", connection.status());
+        data.put("statusReason", null);
+        data.put("providerUserId", connection.providerUserId());
+        data.put("legacyUserId", connection.legacyUserId());
+        data.put("grantedScopes", connection.grantedScopes());
+        data.put("encryptedRefreshToken", encrypted(connection.encryptedRefreshToken()));
+        if (connection.encryptedSession() != null) {
+            // Only session-based providers (Medtronic) write it, so Google Health documents keep their exact shape.
+            data.put("encryptedSession", encrypted(connection.encryptedSession()));
+        }
+        data.put("connectedAt", timestamp(connection.connectedAt()));
+        data.put("disconnectedAt", null);
+        data.put("updatedAt", timestamp(connection.updatedAt()));
+        return data;
     }
 
     @Override
@@ -131,19 +167,67 @@ public class FirestoreProviderConnectionRepository implements ProviderConnection
     }
 
     @Override
+    public boolean replaceEncryptedSession(
+            String uid,
+            String provider,
+            EncryptedValue expected,
+            EncryptedValue replacement,
+            Instant now
+    ) {
+        DocumentReference reference = reference(uid, provider);
+        return await(firestore.runTransaction(transaction -> {
+            DocumentSnapshot snapshot = transaction.get(reference).get();
+            if (!snapshot.exists() || !uid.equals(snapshot.getString("uid"))
+                    || !ProviderConnectionDocument.STATUS_CONNECTED.equals(snapshot.getString("status"))
+                    || !Objects.equals(expected, toEncrypted(snapshot.get("encryptedSession")))) {
+                return false;
+            }
+            Map<String, Object> data = new LinkedHashMap<>();
+            data.put("encryptedSession", encrypted(replacement));
+            data.put("updatedAt", timestamp(now));
+            transaction.set(reference, data, SetOptions.merge());
+            return true;
+        }), "Failed to update provider session.");
+    }
+
+    @Override
+    public boolean markNotConnectedIfSessionMatches(String uid, String provider, EncryptedValue expected,
+            String status, String reason, Instant now) {
+        DocumentReference reference = reference(uid, provider);
+        return await(firestore.runTransaction(transaction -> {
+            DocumentSnapshot snapshot = transaction.get(reference).get();
+            if (!snapshot.exists() || !uid.equals(snapshot.getString("uid"))
+                    || !ProviderConnectionDocument.STATUS_CONNECTED.equals(snapshot.getString("status"))
+                    || !Objects.equals(expected, toEncrypted(snapshot.get("encryptedSession")))) {
+                return false;
+            }
+            transaction.set(reference, notConnectedData(uid, provider, status, reason, now), SetOptions.merge());
+            return true;
+        }), "Failed to update provider connection status.");
+    }
+
+    @Override
     public void markNotConnected(String uid, String provider, String status, String reason, Instant now) {
+        merge(uid, provider, notConnectedData(uid, provider, status, reason, now),
+                "Failed to update provider connection status.");
+    }
+
+    private static Map<String, Object> notConnectedData(String uid, String provider, String status, String reason,
+            Instant now) {
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("uid", uid);
         data.put("provider", provider);
         data.put("status", status);
         data.put("statusReason", reason);
         data.put("encryptedRefreshToken", FieldValue.delete());
+        // Deleting an absent field is a no-op, so this is harmless for refresh-token providers.
+        data.put("encryptedSession", FieldValue.delete());
         data.put("syncLease", FieldValue.delete());
         if (ProviderConnectionDocument.STATUS_DISCONNECTED.equals(status)) {
             data.put("disconnectedAt", timestamp(now));
         }
         data.put("updatedAt", timestamp(now));
-        merge(uid, provider, data, "Failed to update provider connection status.");
+        return data;
     }
 
     @Override
@@ -309,6 +393,7 @@ public class FirestoreProviderConnectionRepository implements ProviderConnection
                 toInstant(data.get("connectedAt")),
                 toInstant(data.get("disconnectedAt")),
                 toInstant(data.get("createdAt")),
-                toInstant(data.get("updatedAt")));
+                toInstant(data.get("updatedAt")),
+                toEncrypted(data.get("encryptedSession")));
     }
 }
