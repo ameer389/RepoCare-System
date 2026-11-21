@@ -116,12 +116,6 @@ class DashboardBottomNavigation extends ConsumerWidget {
 
     context.go(route);
   }
-
-  static void _comingSoon(BuildContext context) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(AppLocalizations.of(context).comingSoon)),
-    );
-  }
 }
 
 class _BottomNavItem extends StatelessWidget {
