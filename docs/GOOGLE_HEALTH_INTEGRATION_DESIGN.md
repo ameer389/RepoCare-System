@@ -2,8 +2,9 @@
 
 **Date:** 2026-11-12
 **Owner:** Abdullah (Devices / Google Health integration). Shared contract changes are coordinated with the Backend owner.
-**Status:** APPROVED (2026-11-12) — documentation only. Remaining items in §14 belong to later milestones or other
-owners. Nothing in this document is implemented yet.
+**Status:** APPROVED (2026-11-12); **IMPLEMENTED** on `feature/google-health-integration` (M4–M6). On 2026-11-21 the
+storage and OAuth details in this document were updated to match the code; §16 holds the implementation notes.
+Remaining items in §14 belong to later milestones or other owners.
 **Branch:** `feature/google-health-integration`
 **Related:** `docs/ARCHITECTURE.md`, `docs/FIREBASE_STRUCTURE.md`, `docs/DEPLOYMENT.md`,
 `shared/api-contracts/devices.md`, `shared/api-contracts/sensor-readings.md`, `shared/domain/sensor-readings.md`
@@ -244,20 +245,20 @@ consent screen are marked `NOT_GRANTED`.
 1. **Connect** — `POST /api/v1/devices/google-health/connect` (Firebase-authenticated).
    - `state` = 32 random bytes (base64url); PKCE `code_verifier` + S256 `code_challenge` (confirm acceptance by the
      web client in M4).
-   - Store `oauthStates/{sha256(state)}`: `uid`, encrypted `codeVerifier`, `createdAt`, `expiresAt` (+10 min),
-     `consumedAt = null`. Only the hash of `state` is stored.
+   - Store `oauthStates/{sha256(state)}`: `uid`, encrypted `codeVerifier` (associated data `uid:GOOGLE_HEALTH:pkce`), `createdAt`, `expiresAt` (+10 min).
+     Only the hash of `state` is stored.
    - Return `authorizationUrl` with `client_id`, `redirect_uri`, `response_type=code`, the three scopes,
      `access_type=offline`, `include_granted_scopes=true`, `prompt=consent`, `state`, `code_challenge`.
 2. **Consent** — Flutter opens the URL in the system browser (Custom Tab / SFSafariViewController), never a WebView.
 3. **Callback** — `GET /api/v1/devices/google-health/callback` (public route).
-   - Reject if `sha256(state)` is missing, expired, or consumed; mark consumed in a transaction (single use).
+   - Reject if `sha256(state)` is missing, expired, or consumed; delete the document in the same transaction (single use; consumed states are not kept).
    - If Google returned `error` (user denied) → redirect with `result=denied`.
    - Exchange the code with `code_verifier`; require a `refresh_token`.
    - `GET /v4/users/me/identity`; on `ACCOUNT_NOT_LINKED` store nothing and redirect with `result=account_not_linked`.
-   - One Google Health account per RepoCare user and vice versa: `providerAccountLinks/GOOGLE_HEALTH_{healthUserId}`
+   - One Google Health account per RepoCare user and vice versa: `providerAccountLinks/GOOGLE_HEALTH_{providerUserId}`
      is created in a transaction; if it belongs to another `uid`, revoke the new token and redirect with
      `result=already_linked`.
-   - Encrypt and store the refresh token, granted scopes, and `healthUserId` in `providerConnections`.
+   - Encrypt and store the refresh token, granted scopes, and `providerUserId` (Google's `healthUserId`) in `providerConnections`.
    - Start the bounded initial backfill (§9.2) and redirect `302` to `repocare://devices/google-health?result=connected`.
    - **No tokens, codes, or identifiers in the redirect URL.**
 4. Flutter confirms with `GET /status`; it never trusts the deep link alone.
@@ -277,7 +278,7 @@ The existing Google Cloud OAuth client is reused; no cloud settings are changed 
 
 ### 7.4 Token storage and lifecycle
 
-- **Refresh token:** AES-256-GCM (random 12-byte IV, 128-bit tag); associated data `uid + ":GOOGLE_HEALTH"` so a
+- **Refresh token:** AES-256-GCM (random 12-byte IV, 128-bit tag); associated data `uid:GOOGLE_HEALTH:refresh-token` so a
   ciphertext cannot be moved to another user; stored with `keyId`.
 - **Keys (development, decided):** Render environment secrets — `REPOCARE_GOOGLE_HEALTH_TOKEN_KEYS`
   (`keyId:base64(32 bytes)` entries) and `REPOCARE_GOOGLE_HEALTH_TOKEN_ACTIVE_KEY_ID`. Rotation: add a key, switch the
@@ -285,8 +286,9 @@ The existing Google Cloud OAuth client is reused; no cloud settings are changed 
 - **Access token:** obtained by refresh at the start of each sync, held in memory for the request only.
 - **Refresh failures:** `invalid_grant` (revoked, expired, evicted, 7-day Testing-mode expiry) → connection
   `NEEDS_REAUTH`, tokens deleted, Flutter shows "Reconnect". A Health API `401` → refresh once, retry once.
-- **Logging:** never log tokens, codes, state, or health values; log `uid`, a hash of `healthUserId`, data type,
-  counts, and HTTP status.
+- **Logging:** never log tokens, codes, state, or health values. Google Health logs only the Firebase `uid` (through
+  MDC, as the rest of the backend does), the error class, HTTP status, reason, and counts. It never logs
+  `providerUserId` or Google's `healthUserId`, hashed or not.
 
 ### 7.5 Disconnect and data deletion (G15)
 
@@ -334,18 +336,23 @@ listed in `FIREBASE_STRUCTURE.md` and `CODE_CONVENTIONS.md` once approved. Exist
 ### 8.1 `providerConnections` (new, backend-only) — doc `{uid}_GOOGLE_HEALTH`
 
 ```text
-uid, provider = GOOGLE_HEALTH, status (CONNECTED | NEEDS_REAUTH | DISCONNECTED | ERROR)
-healthUserId, legacyUserId, grantedScopes[]
+uid, provider = GOOGLE_HEALTH, status (CONNECTED | NEEDS_REAUTH | DISCONNECTED), statusReason
+providerUserId (Google's healthUserId), legacyUserId, grantedScopes[]
 encryptedRefreshToken { keyId, iv, ciphertext }      // never returned by any API
 pairedWearables[] { displayName, deviceType, batteryLevel, lastSyncTime }   // provider metadata, not devices records
-metrics { <metricKey>: { availability, family, syncedThrough, lastAttemptAt, lastSuccessAt, lastError } }
+metrics { <metricKey>: { availability, sourceFamily, syncedThrough, reconciledThrough, lastAttemptAt, lastSuccessAt,
+                        lastError, lastPointCount } }
 syncLease { owner, expiresAt }
-dataDeletion { status (NONE | RUNNING | DONE | FAILED), requestedAt, completedAt }
+dataDeletion { status (NONE | RUNNING | DONE | FAILED), requestedAt, completedAt, deletedDocuments }
 lastSyncAt, lastSyncResult, connectedAt, disconnectedAt, createdAt, updatedAt
 ```
 
+Stored connection `status` values are `CONNECTED`, `NEEDS_REAUTH`, and `DISCONNECTED`. The status API returns
+`NOT_CONNECTED` when no connection document exists or its status is empty; that value is never stored. `ERROR` is not a
+connection status. It appears only as a metric availability value.
+
 `availability`: `UNKNOWN`, `HAS_DATA`, `NO_DATA`, `NOT_GRANTED`, `UNSUPPORTED`, `ERROR`.
-`providerAccountLinks/GOOGLE_HEALTH_{healthUserId}` → `{ uid }` enforces one account per user (transactional create;
+`providerAccountLinks/GOOGLE_HEALTH_{providerUserId}` → `{ uid, provider, providerUserId, createdAt }` enforces one account per user (transactional create;
 deleted on disconnect). The same two collections serve Medtronic later (`provider = MEDTRONIC`).
 
 **Relation to `devices` (G5):** v1 creates **no `devices` record** for Google Health and adds no device type, so the
@@ -355,9 +362,11 @@ Summary's connected devices) is a Backend-owner decision (§14).
 
 ### 8.2 `oauthStates` (new, backend-only, short-lived)
 
-`{sha256(state)}` → `uid, provider, encryptedCodeVerifier, createdAt, expiresAt, consumedAt`.
-Consumed and expired documents are deleted by the backend; a Firestore TTL policy on `expiresAt` is recommended as a
-safety net (console setting, owner action).
+`{sha256(state)}` → `uid, provider, encryptedCodeVerifier, createdAt, expiresAt`. The PKCE verifier is encrypted with
+associated data `uid:GOOGLE_HEALTH:pkce`.
+A consumed state is deleted in the same transaction that validates it, so no `consumedAt` field is stored. Expired
+states that were never used are not deleted by application code. Their cleanup relies on a Firestore TTL policy on
+`expiresAt`, a console setting owned by the backend owner and listed in the deployment checklist (`docs/DEPLOYMENT.md`).
 
 ### 8.3 `healthSamples` (new) — full-resolution history in readable buckets (G6)
 
@@ -366,11 +375,13 @@ arrays** — plain Firestore types, readable in the console, decoded with no cus
 
 ```text
 doc ID: {uid}_{source}_{dataType}_{bucketStartUtc yyyyMMddHH}[_p{n}]
-uid, source (GOOGLE_HEALTH | REPOCARE_BAND | MEDTRONIC), dataType, unit, origin
+uid, source (GOOGLE_HEALTH | REPOCARE_BAND | MEDTRONIC), dataType, unit,
+origin (WEARABLE | PHONE | MANUAL | DERIVED | OTHER, or MIXED when points in one bucket have different origins)
 bucketStart, bucketEnd (UTC Timestamps), bucketSize (PT1H | P1D), utcOffset
 t[]   offset in seconds from bucketStart (int)
 v[]   value (number)
 d[]   duration in seconds (interval types only, e.g. steps per minute)
+o[]   origin of each point (present only when the bucket's origin is MIXED)
 pointCount, min, max, avg, sum (sum for additive types)     // summaries for range views
 provenance[] { platform, deviceDisplayName, recordingMethod }
 part (1..n), syncedAt, schemaVersion
@@ -388,7 +399,7 @@ part (1..n), syncedAt, schemaVersion
   limit even if a data type is denser than documented.
 - **Index entries:** each array element creates an index entry. A full heart-rate bucket has ~7,200–10,800 entries,
   under Firestore's 40,000-per-document limit, but they are useless for queries and add write latency. Recommended:
-  single-field index **exemptions** for `t`, `v`, `d`, `provenance` on `healthSamples` (console setting, owner
+  single-field index **exemptions** for `t`, `v`, `d`, `o`, `provenance` on `healthSamples` (console setting, owner
   action). The design is correct without them.
 - **Idempotency:** each sync rebuilds a bucket from the API response for that window and overwrites the document(s);
   edits and deletions inside the window are reflected, and re-running a sync yields the same documents.
@@ -408,7 +419,7 @@ part (1..n), syncedAt, schemaVersion
 ```text
 doc ID: {uid}_{source}_{metric}_{yyyy-MM-dd}
 uid, source, metric (catalog key), date (provider civil date), utcOffset, origin
-value, unit, values { avg?, min?, max?, … }
+value, unit, values { avg?, min?, max?, … }, labels { … }   // labels: short string annotations
 isFinal (true once date < today − lookback), syncedAt, schemaVersion
 ```
 
@@ -422,12 +433,16 @@ uid, source, sessionType (SLEEP | EXERCISE), externalId, origin
 startTime, endTime, utcOffset, durationMinutes, providerUpdatedAt
 summary { sleep: totalMinutes, stages{deep, light, rem, awake}, efficiency, isMainSleep, isNap
           exercise: activityType, calories, distanceMeters, steps, avgHeartRate }
+labels { … }                                             // short string annotations
 stages[] { stage, startOffsetSeconds, durationSeconds }   // bounded by one night
 provenance { platform, deviceDisplayName, recordingMethod }
 syncedAt, schemaVersion
 ```
 
 `sessionType` is open for `ECG` and `IRN` when those scopes are approved later.
+
+External ids are sanitized before use in the document ID: any character other than a letter, digit, `_`, or `-` becomes
+`_`. When the provider gives no external id, the start time in epoch seconds is used.
 
 ### 8.6 `sensorReadings` (existing) — constant-size "latest" documents (G9)
 
@@ -707,7 +722,7 @@ Contract: `shared/api-contracts/google-health.md`. Differences from the design t
 | Error classification | `INVALID_DATA_POINT_FILTER` is our request bug. | Recorded as `ERROR` (metric in `failedMetrics`, retried next sync); never `UNSUPPORTED`, never triggers the all-sources fallback. States written earlier after such an error (`UNSUPPORTED` / `all-sources`) are retried immediately with the wearables family. |
 | Provenance | Wearable points: `platform=FITBIT`, `device.displayName="Fitbit Air"`, `recordingMethod` `PASSIVELY_MEASURED` or `DERIVED`; `device.formFactor` is often absent. Weight and height entries: `recordingMethod=MANUAL`. | `MANUAL` is always origin `MANUAL`, never `WEARABLE`. Exercise and weight/height stay on all sources and keep their own origin. |
 | Paired devices | `GET /users/me/pairedDevices` exists but needs `googlehealth.settings.readonly`, which RepoCare does not request (403 `ACCESS_TOKEN_SCOPE_INSUFFICIENT`). | Kept optional and non-fatal; decision: no extra scope for now. The device name is available from each data point's provenance. |
-| Indexes | Created in `repocare-dev`: the three in §8.7 plus `healthSessions` `uid`, `source`, `sessionType`, `startTime` **ASC**, used by the sync's session replacement query. | — |
+| Indexes | Created in `repocare-dev`: the four composite indexes in §8.7, including `healthSessions` `uid`, `source`, `sessionType`, `startTime` **ASC** (used by the sync's session replacement query). | — |
 
 ### 16.2 Flutter (M6)
 

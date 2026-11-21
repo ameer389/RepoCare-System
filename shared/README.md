@@ -398,6 +398,13 @@ healthAlerts
 chatSessions
 mayoKnowledgeChunks
 healthSummary
+providerConnections        (Google Health; backend-only)
+providerAccountLinks       (Google Health; backend-only)
+oauthStates                (Google Health; backend-only, short-lived)
+healthSamples              (Google Health; backend-only)
+healthDailyMetrics         (Google Health; backend-only)
+healthSessions             (Google Health; backend-only)
+mayoCorpusMigrationBuilds  (operator tool output only; not app data)
 ```
 
 `gateways` is reserved for optional/future gateway support. Trends has no collection in v1; it is computed from source data. FCM notification registrations are a bounded embedded list in `users/{uid}`, not a separate collection.

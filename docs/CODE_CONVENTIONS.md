@@ -137,6 +137,13 @@ healthAlerts
 chatSessions
 mayoKnowledgeChunks
 healthSummary
+providerConnections        (Google Health; backend-only)
+providerAccountLinks       (Google Health; backend-only)
+oauthStates                (Google Health; backend-only, short-lived)
+healthSamples              (Google Health; backend-only)
+healthDailyMetrics         (Google Health; backend-only)
+healthSessions             (Google Health; backend-only)
+mayoCorpusMigrationBuilds  (operator tool output only; not app data)
 ```
 
 Do not use snake_case collection names.

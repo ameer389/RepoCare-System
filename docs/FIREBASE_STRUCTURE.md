@@ -101,6 +101,13 @@ healthAlerts
 chatSessions
 mayoKnowledgeChunks
 healthSummary
+providerConnections   (Google Health; backend-only)
+providerAccountLinks  (Google Health; backend-only)
+oauthStates           (Google Health; backend-only, short-lived)
+healthSamples         (Google Health; backend-only)
+healthDailyMetrics    (Google Health; backend-only)
+healthSessions        (Google Health; backend-only)
+mayoCorpusMigrationBuilds   (operator tool output only; not app data)
 ```
 
 `gateways` is reserved for optional/future gateway integration. There is no `trends` collection in v1; Trends is computed from source data. Notification registrations are embedded in `users/{uid}` and do not have a separate collection.
@@ -854,6 +861,225 @@ Rules:
 - Do not create a separate Health Score history collection unless a later active implementation proves embedding unsafe.
 
 ---
+
+---
+
+# Google Health Collections
+
+The six collections below back the Google Health integration (Devices feature). All of them are backend-only: Flutter never reads or writes them, and the backend exposes only DTOs through `/devices/google-health/*` and `/sensor-readings/daily|samples|sessions`.
+
+The full design, decisions, and rationale are in [GOOGLE_HEALTH_INTEGRATION_DESIGN.md](GOOGLE_HEALTH_INTEGRATION_DESIGN.md) (§8 Firestore design, §16 implementation notes). Repository classes live in `firebase/repository/`, document records in `firebase/document/`.
+
+Common rules for these collections:
+
+- Every document is owned by one user and carries `uid`, except `mayoCorpusMigrationBuilds`, which has no user owner.
+- Health values are stored as plain, readable fields. Only refresh tokens and PKCE verifiers are encrypted (see below).
+- Composite indexes are created in the Firebase console, not in this repository. Required indexes are listed in the design (§8.7).
+- No TTL policy is configured by the code. See each section.
+
+## providerConnections
+
+Backend-only link between a RepoCare user and an external health-data provider. Currently only `GOOGLE_HEALTH`.
+
+Document ID: `{uid}_{provider}` (for example `{uid}_GOOGLE_HEALTH`).
+
+Example fields:
+
+```text
+uid
+provider                  GOOGLE_HEALTH
+status                    CONNECTED | NEEDS_REAUTH | DISCONNECTED
+statusReason
+providerUserId            provider's stable account id
+legacyUserId
+grantedScopes[]
+encryptedRefreshToken     { keyId, iv, ciphertext }
+pairedWearables[]         { displayName, deviceType, batteryLevel, lastSyncTime }
+metrics                   map: <metricKey> -> { availability, sourceFamily, syncedThrough, reconciledThrough,
+                          lastAttemptAt, lastSuccessAt, lastError, lastPointCount }
+syncLease                 { owner, expiresAt }
+dataDeletion              { status, requestedAt, completedAt, deletedDocuments }
+lastSyncAt
+lastSyncResult
+connectedAt
+disconnectedAt
+createdAt
+updatedAt
+```
+
+Availability values (`metrics.<key>.availability`): `UNKNOWN`, `HAS_DATA`, `NO_DATA`, `NOT_GRANTED`, `UNSUPPORTED`, `ERROR`.
+
+Data deletion status values: `NONE`, `RUNNING`, `DONE`, `FAILED`.
+
+Rules:
+
+- The refresh token is the only secret here. It is encrypted with AES-256-GCM under a backend key ID, and its associated data binds it to the user and provider. The ciphertext is removed on disconnect and on `NEEDS_REAUTH`. It is never returned by any API.
+- `syncLease` serializes synchronization per user. It expires after a short period and is removed on disconnect.
+- Partial updates touch only the fields they own, so a sync running concurrently cannot restore a token removed by a disconnect.
+- Indexes: none needed. All access is by document ID.
+- TTL: none.
+
+## providerAccountLinks
+
+Enforces one Google Health account per RepoCare user, and one RepoCare user per Google Health account.
+
+Document ID: `{provider}_{providerUserId}` (for example `GOOGLE_HEALTH_{providerUserId}`).
+
+Example fields:
+
+```text
+uid
+provider
+providerUserId
+createdAt
+```
+
+Rules:
+
+- Created in a transaction during the OAuth callback. If the account is already linked to another `uid`, the new authorization is rejected.
+- Deleted on disconnect, and only if it belongs to the same `uid`.
+- Not encrypted. The provider user id appears in the document ID, so this collection stays backend-only.
+- Indexes: none needed. TTL: none.
+
+## oauthStates
+
+Short-lived, single-use state for the Google Health connect and callback flow.
+
+Document ID: SHA-256 hex digest of the OAuth `state` value. The raw state is never stored.
+
+Example fields:
+
+```text
+uid
+provider                  GOOGLE_HEALTH
+encryptedCodeVerifier     { keyId, iv, ciphertext }   // PKCE verifier
+createdAt
+expiresAt                 // createdAt + state TTL (default 10 minutes)
+```
+
+Rules:
+
+- The PKCE verifier is encrypted with AES-256-GCM. Its associated data binds it to the user and the PKCE purpose.
+- The callback consumes the state in a transaction and deletes the document. A state can be used only once.
+- A consumed state is deleted in the same transaction that validates it; no `consumedAt` field is stored.
+- Expired states that were never used are removed only by a Firestore TTL policy on `expiresAt`. That policy is a console setting owned by the backend owner, listed in the deployment checklist (`docs/DEPLOYMENT.md`).
+- Indexes: none needed. TTL: required (console policy on `expiresAt`).
+
+## healthSamples
+
+Full-resolution Google Health samples, stored as one document per data type, user, source, and time bucket (design G6). Each document holds parallel numeric arrays instead of one document per sample.
+
+Document ID: `{uid}_{source}_{dataType}_{bucketStartUtc yyyyMMddHH}`, with `_p{n}` for additional parts when a bucket is dense (for example `{uid}_GOOGLE_HEALTH_heart-rate_2026111508_p2`).
+
+Example fields:
+
+```text
+uid
+source                    GOOGLE_HEALTH
+dataType                  for example heart-rate, steps, oxygen-saturation
+unit
+origin                    WEARABLE | PHONE | MANUAL | DERIVED | OTHER | MIXED
+bucketStart, bucketEnd    UTC timestamps
+bucketSize                PT1H | P1D
+utcOffset
+part                      1..n
+t[]                       offset in seconds from bucketStart
+v[]                       value
+d[]                       duration in seconds (interval types only)
+o[]                       per-point origin (present only when origins are mixed)
+pointCount, min, max, avg, sum
+provenance[]              { platform, deviceDisplayName, recordingMethod }
+syncedAt
+schemaVersion
+```
+
+Rules:
+
+- A document holds at most 4,000 points. Denser buckets continue in `_p2`, `_p3`, and so on.
+- A sync rebuilds each bucket from the provider response for its window, so re-running a sync overwrites the same documents and never appends duplicates.
+- Stored values are not encrypted. Access is backend-only.
+- Indexes (console): `uid` ASC, `source` ASC, `dataType` ASC, `bucketStart` ASC. Single-field index exemptions for `t`, `v`, `d`, `o`, and `provenance` are console settings, listed in the deployment checklist (`docs/DEPLOYMENT.md`).
+- TTL: none. Full resolution is kept (see the design §8.3 for a possible later compaction).
+- Deleted by Google Health data deletion (all `source = GOOGLE_HEALTH` documents for the user) and replaced within the sync window.
+
+## healthDailyMetrics
+
+One daily value set per user, source, metric, and civil day.
+
+Document ID: `{uid}_{source}_{metric}_{yyyy-MM-dd}` (metric is the catalog key). The `date` field is stored as the provider's civil date string.
+
+Example fields:
+
+```text
+uid
+source                    GOOGLE_HEALTH
+metric                    catalog key, for example resting_heart_rate
+date                      yyyy-MM-dd (user's local day as reported by the provider)
+utcOffset
+origin
+value
+unit
+values                    map of numeric summaries, for example avg, min, max
+labels                    map of short string labels
+isFinal                   true once the day is older than the re-fetch lookback
+syncedAt
+schemaVersion
+```
+
+Rules:
+
+- Daily values are upserted. A day that the provider later deletes stays until the user deletes Google Health data.
+- Trends applies its Asia/Riyadh rule when it reads these values.
+- Indexes (console): `uid` ASC, `source` ASC, `metric` ASC, `date` ASC.
+- Encryption: none. TTL: none.
+- Deleted by Google Health data deletion.
+
+## healthSessions
+
+Sleep and exercise sessions from Google Health.
+
+Document ID: `{uid}_{source}_{sessionType}_{externalId}`. When the provider gives no external id, the start time in epoch seconds is used. The external id is sanitized: any character outside letters, digits, `_`, and `-` is replaced with `_`.
+
+Example fields:
+
+```text
+uid
+source                    GOOGLE_HEALTH
+sessionType               SLEEP | EXERCISE
+externalId
+origin
+startTime, endTime        UTC timestamps
+utcOffset
+durationMinutes
+providerUpdatedAt
+summary                   map; sleep: totalMinutes, stages, efficiency, isMainSleep, isNap;
+                          exercise: activityType, calories, distanceMeters, steps, avgHeartRate
+labels                    map of short string labels
+stages[]                  { stage, startOffsetSeconds, durationSeconds }
+provenance                { platform, deviceDisplayName, recordingMethod }
+syncedAt
+schemaVersion
+```
+
+Rules:
+
+- A sync replaces the sessions in its window: sessions the provider no longer returns are deleted, which handles edited timestamps.
+- Indexes (console): `uid` ASC, `source` ASC, `sessionType` ASC, `startTime` DESC (range reads), and `uid` ASC, `source` ASC, `sessionType` ASC, `startTime` ASC (sync replacement).
+- Encryption: none. TTL: none.
+- Deleted by Google Health data deletion.
+
+## mayoCorpusMigrationBuilds
+
+Operator tool output. It is not app data.
+
+This collection is the state ledger for the Mayo blue-green migration command (`MayoBlueGreenMigrationCommand`). It records one corpus build: source and target collection, embedding identity, counters, state, timestamps, and failure category. The single ledger document is named after the target collection (`mayoKnowledgeChunks_r2`).
+
+Rules:
+
+- Written and read only by the operator-run migration command. No API, Flutter, or RAG code path uses it.
+- It has no user owner and contains no user health data.
+- It stores a per-run owner token that acts as a run lock, not as a credential.
+- Not part of normal deployment. See `DEPLOYMENT.md` and `mayoKnowledgeChunks` above.
 
 # Firebase Storage
 
