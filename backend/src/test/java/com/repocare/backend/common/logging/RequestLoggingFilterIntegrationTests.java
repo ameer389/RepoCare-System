@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.never;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -12,6 +14,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.google.cloud.firestore.Firestore;
 import com.repocare.backend.ai.AiProvider;
 import com.repocare.backend.ai.AiProviderException;
+import com.repocare.backend.ai.knowledge.mayo.MayoSourceDocument;
+import com.repocare.backend.ai.knowledge.mayo.persistence.MayoKnowledgeSearchResult;
 import com.repocare.backend.ai.retrieval.RetrievalManager;
 import com.repocare.backend.ai.retrieval.RetrievalMode;
 import com.repocare.backend.ai.retrieval.RetrievalResult;
@@ -153,7 +157,10 @@ class RequestLoggingFilterIntegrationTests {
         when(chatSessionRepository.findByUidAndSessionId("uid-log-1", "session-1")).thenReturn(Optional.of(
                 new ChatSessionDocument("session-1", "uid-log-1", "session-1", "Chat", Instant.EPOCH, Instant.EPOCH,
                         List.of(), List.of())));
-        when(retrievalManager.retrieve(any())).thenReturn(new RetrievalResult(RetrievalMode.NONE, List.of(), List.of()));
+        // D2 requires approved evidence for medical generation; keep this test on the provider-failure path.
+        when(retrievalManager.retrieve(any())).thenReturn(new RetrievalResult(RetrievalMode.MAYO_ONLY, List.of(), List.of(
+                new MayoKnowledgeSearchResult("synthetic-chunk", "MAYO", MayoSourceDocument.STANDARD, "v1", "HGB",
+                        "Hemoglobin", "Interpretation", 1, 1, 1, "HGB", "CBC", "Synthetic hemoglobin reference.", "hash", 0.5))));
         when(aiProvider.generateText(any(), any())).thenThrow(new AiProviderException(
                 AiProviderException.Reason.TEMPORARY_FAILURE, "The AI provider is temporarily unavailable."));
 
@@ -168,6 +175,8 @@ class RequestLoggingFilterIntegrationTests {
                 + "reason=TEMPORARY_FAILURE");
         assertThat(out).containsPattern("POST /api/v1/ai-chat/sessions/session-1/messages -> 500");
         assertThat(out).doesNotContain(TOKEN, "PURPLE-ARMADILLO", "87.65", "Bearer");
+        verify(aiProvider).generateText(any(), any());
+        verify(chatSessionRepository, never()).appendExchange(any(), any(), any(), any());
     }
 
     @Test

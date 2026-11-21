@@ -80,11 +80,14 @@ class LatestReportRoutingTests {
     }
 
     @Test
-    void broadLatestExplanationWithExplicitReportKeepsItsScopeAndClarifies() {
-        when(personal.retrieveMedicalReport(OWNER, "attached-report")).thenReturn(
-                RetrievedPersonalContext.available("MEDICAL_REPORT", "attached-report", "Synthetic", "synthetic"));
-        assertThatThrownBy(() -> manager.retrieve(request("Explain my latest report", "MEDICAL_REPORT", "attached-report")))
-                .isInstanceOf(IntentClarificationRequiredException.class);
+    void broadLatestExplanationSummarizesOnlyTheExplicitlyAttachedReport() {
+        var context = RetrievedPersonalContext.available("MEDICAL_REPORT", "attached-report", "Synthetic",
+                new MedicalReportContext("attached-report", "Synthetic", "CBC", "COMPLETED", null, List.of()));
+        when(personal.retrieveMedicalReport(OWNER, "attached-report")).thenReturn(context);
+        var result = manager.retrieve(request("Explain my latest report", "MEDICAL_REPORT", "attached-report"));
+        assertThat(result.mode()).isEqualTo(RetrievalMode.PERSONAL_ONLY);
+        assertThat(result.questionDecision().purpose()).isEqualTo("FULL_REPORT_SUMMARY");
+        assertThat(result.personalContexts()).containsExactly(context);
         verify(personal).retrieveMedicalReport(OWNER, "attached-report");
         verifyNoMoreInteractions(personal);
         verifyNoInteractions(embedding, mayo);

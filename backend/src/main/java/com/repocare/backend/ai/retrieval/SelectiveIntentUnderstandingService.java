@@ -72,6 +72,12 @@ final class SelectiveIntentUnderstandingService {
              preparation, specimen, reference-value, or general-medical question when a canonical biomarker,
              broadMedicalTopic, or retrievalConcept identifies the medical subject. Set it false for clarification
              and PERSONAL_FACT. The booleans and concept fields are semantic observations, never execution commands.
+             When the backend indicates an attached MEDICAL_REPORT, use FULL_REPORT_SUMMARY for a request to
+             explain, understand, or review that report's results as a whole, including conversational or dialect
+             wording. This intent requires personalRequested=true, mayoRequested=false, empty canonicalBiomarkers,
+             null broadMedicalTopic and retrievalConcept, and all other flags false. Do not use it for a specific
+             biomarker, a direct stored-fact request, an unrelated topic, or an unclear request for help. An attachment
+             supplies the resource, not the user's intent. Ask for clarification when the requested task is unclear.
             """;
 
     private final AiProvider provider;
@@ -93,12 +99,18 @@ final class SelectiveIntentUnderstandingService {
 
     Outcome understand(String question, MedicalQuestionProfile deterministic, boolean authorizedContextHint,
             RetrievalMode deterministicMode) {
-        if (!enabled || !shouldActivate(question, deterministic, authorizedContextHint, deterministicMode)) {
+        return understand(question, deterministic, authorizedContextHint, deterministicMode, false);
+    }
+
+    Outcome understand(String question, MedicalQuestionProfile deterministic, boolean authorizedContextHint,
+            RetrievalMode deterministicMode, boolean attachedReport) {
+        if (!enabled || !shouldActivate(question, deterministic, authorizedContextHint, deterministicMode, attachedReport)) {
             return Outcome.bypassed(deterministic);
         }
         String output;
         try {
-            output = provider.generateText(SYSTEM_PROMPT, prompt(minimize(question), authorizedContextHint));
+            output = provider.generateText(SYSTEM_PROMPT, prompt(minimize(question), authorizedContextHint)
+                    + "\nAttached resource type: " + (attachedReport ? "MEDICAL_REPORT" : "none") + ".");
         } catch (AiProviderException providerFailure) {
             return rejected(deterministic, authorizedContextHint,
                     providerDiagnostic(providerFailure));
@@ -114,10 +126,10 @@ final class SelectiveIntentUnderstandingService {
                     rejected.diagnostic());
         }
         try {
-            Validated proposed = validate(parsed.node(), deterministic, authorizedContextHint);
+            Validated proposed = validate(parsed.node(), deterministic, authorizedContextHint, attachedReport);
             MedicalQuestionProfile profile = MedicalQuestionProfile.fromValidated(question,
                     proposed.canonicalBiomarkers(), proposed.intent().retrievalIntent(), proposed.personalRequested(),
-                    proposed.queryConcept(), proposed.comparison());
+                    proposed.queryConcept(), proposed.comparison(), proposed.intent() == Intent.FULL_REPORT_SUMMARY);
             return new Outcome(true, true, false, proposed.requiresClarification(), profile,
                     proposed.personalRequested(), proposed.mayoRequested(),
                     Diagnostic.accepted(proposed.intent(), parsed.normalization()));
@@ -242,6 +254,11 @@ final class SelectiveIntentUnderstandingService {
 
     static boolean shouldActivate(String question, MedicalQuestionProfile profile, boolean authorizedContextHint,
             RetrievalMode deterministicMode) {
+        return shouldActivate(question, profile, authorizedContextHint, deterministicMode, false);
+    }
+
+    private static boolean shouldActivate(String question, MedicalQuestionProfile profile, boolean authorizedContextHint,
+            RetrievalMode deterministicMode, boolean attachedReport) {
         String normalized = question == null ? "" : question.strip();
         if (OBVIOUS_CONVERSATION.matcher(normalized).matches()
                 || CLEAR_NONMEDICAL.matcher(normalized).find()
@@ -250,6 +267,10 @@ final class SelectiveIntentUnderstandingService {
         }
         if (profile.materiallyAmbiguous() || profile.refersToPreviousContext()) return true;
         if (deterministicMode == RetrievalMode.NONE) return true;
+
+        // PERSONAL_ONLY describes a data dependency, not confidence in the requested task.
+        if (attachedReport && profile.topicIds().isEmpty() && profile.personalSource() == null
+                && profile.purpose() != MedicalQuestionProfile.Purpose.STORED_FACT) return true;
 
         boolean personal = profile.personal() || authorizedContextHint;
         boolean mayoRoute = deterministicMode == RetrievalMode.MAYO_ONLY
@@ -271,7 +292,8 @@ final class SelectiveIntentUnderstandingService {
         return deterministicMode != expected;
     }
 
-    private Validated validate(JsonNode root, MedicalQuestionProfile deterministic, boolean contextHint) {
+    private Validated validate(JsonNode root, MedicalQuestionProfile deterministic, boolean contextHint,
+            boolean attachedReport) {
         if (root == null || !root.isObject()) throw reject(ValidationStage.SCHEMA_VALIDATION,
                 RejectionReason.ROOT_NOT_OBJECT, null);
         Set<String> names = new LinkedHashSet<>();
@@ -325,6 +347,16 @@ final class SelectiveIntentUnderstandingService {
         String retrieval = nullableConcept(root.get("retrievalConcept"), "retrievalConcept", intent);
 
         boolean backendPersonalRequired = deterministic.personal() || contextHint;
+        if (intent == Intent.FULL_REPORT_SUMMARY) {
+            if (!attachedReport || !contextHint || !personal || mayo || comparison || previous || ambiguity
+                    || clarification || !biomarkers.isEmpty() || !deterministic.topicIds().isEmpty()
+                    || deterministic.personalSource() != null
+                    || deterministic.purpose() == MedicalQuestionProfile.Purpose.STORED_FACT
+                    || deterministic.purpose() == MedicalQuestionProfile.Purpose.TEST_REQUIREMENTS
+                    || broad != null || retrieval != null) throw reject(ValidationStage.SEMANTIC_VALIDATION,
+                            RejectionReason.INVALID_RETRIEVAL_FLAGS, "intent", intent);
+            return new Validated(intent, Set.of(), null, true, false, false, false, false, null);
+        }
         if (personal && !backendPersonalRequired) throw reject(ValidationStage.SEMANTIC_VALIDATION,
                 RejectionReason.UNAUTHORIZED_PERSONAL_ESCALATION, "personalRequested", intent);
         if (intent == Intent.COMPARISON && !comparison) throw reject(ValidationStage.SEMANTIC_VALIDATION,
@@ -460,7 +492,7 @@ final class SelectiveIntentUnderstandingService {
 
     enum Intent {
         DEFINITION, CLINICAL_INTERPRETATION, COMPARISON, PREPARATION, SPECIMEN_REQUIREMENTS,
-        REFERENCE_VALUES, PERSONAL_FACT, GENERAL_MEDICAL;
+        REFERENCE_VALUES, PERSONAL_FACT, GENERAL_MEDICAL, FULL_REPORT_SUMMARY;
 
         MedicalQuestionProfile.Intent retrievalIntent() {
             return switch (this) {
@@ -470,6 +502,7 @@ final class SelectiveIntentUnderstandingService {
                 case SPECIMEN_REQUIREMENTS -> MedicalQuestionProfile.Intent.SPECIMEN;
                 case REFERENCE_VALUES -> MedicalQuestionProfile.Intent.REFERENCE;
                 case PERSONAL_FACT, GENERAL_MEDICAL -> MedicalQuestionProfile.Intent.GENERAL;
+                case FULL_REPORT_SUMMARY -> MedicalQuestionProfile.Intent.INTERPRETATION;
             };
         }
 

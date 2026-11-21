@@ -36,7 +36,8 @@ class AiChatMessageServiceTests {
     private final AiProvider provider = mock(AiProvider.class);
     private final AiChatPromptBuilder builder = spy(new AiChatPromptBuilder(new ObjectMapper()));
     private final AiChatMessageService service = new AiChatMessageService(repository, new ChatSessionCapacityPolicy(),
-            history, new ConversationQuestionResolver(), retrieval, builder, new AiChatSafetyPolicy(), provider);
+            history, new ConversationQuestionResolver(), retrieval, builder, new AiChatSafetyPolicy(), provider,
+            new ResponseContextPreparationService(mock(PersonalContextRetrievalService.class), new ObjectMapper()));
     private ChatSessionDocument owned;
 
     @BeforeEach
@@ -61,7 +62,7 @@ class AiChatMessageServiceTests {
         order.verify(repository).findByUidAndSessionId("uid", "session");
         order.verify(history).load(principal, "session");
         order.verify(retrieval).retrieve(any());
-        order.verify(builder).build(eq("Hello"), isNull(), eq(List.of()), any());
+        order.verify(builder).buildPrepared(argThat(p -> p.context().question().minimizedCurrentQuestion().equals("Hello")));
         order.verify(provider).generateText(anyString(), anyString());
         order.verify(repository).appendExchange(eq("uid"), eq(owned), any(), any());
         verifyNoMoreInteractions(provider, repository);
@@ -79,6 +80,7 @@ class AiChatMessageServiceTests {
 
     @Test
     void resolvedQuestionOnlyChangesRetrievalAndKeepsExplicitResourceScope() {
+        when(retrieval.retrieve(any())).thenReturn(new RetrievalResult(RetrievalMode.MAYO_ONLY, List.of(), List.of(chunk())));
         when(history.load(principal, "session")).thenReturn(List.of(new ConversationHistoryMessage("USER", "What is ALT?")));
         send("What about mine?", " MEDICAL_REPORT ", " rep-current ");
         var captor = ArgumentCaptor.forClass(RetrievalRequest.class);
@@ -86,7 +88,8 @@ class AiChatMessageServiceTests {
         assertThat(captor.getValue().question()).isEqualTo("What is my ALT value?");
         assertThat(captor.getValue().contextType()).isEqualTo("MEDICAL_REPORT");
         assertThat(captor.getValue().contextId()).isEqualTo("rep-current");
-        verify(builder).build(eq("What about mine?"), eq("ALT"), anyList(), any());
+        verify(builder).buildPrepared(argThat(p -> p.context().question().minimizedCurrentQuestion().equals("What about mine?")
+                && "ALT".equals(p.context().question().resolvedTopic())));
         verify(repository).appendExchange(eq("uid"), any(), argThat(m -> m.content().equals("What about mine?")), any());
     }
 
@@ -117,7 +120,9 @@ class AiChatMessageServiceTests {
         when(retrieval.retrieve(any())).thenReturn(new RetrievalResult(RetrievalMode.HYBRID,
                 List.of(unsupported()), List.of(chunk())));
         assertThat(send("Explain", null, null).assistantMessage().contextReferences()).isEmpty();
-        verify(provider).generateText(anyString(), contains("\"repoCareEvidence\":\"UNAVAILABLE\""));
+        verify(provider).generateText(anyString(), argThat(prompt -> prompt.contains("GENERAL EDUCATIONAL INFORMATION ONLY")
+                && prompt.contains("Mayo reference text") && !prompt.contains("currentQuestion")
+                && !prompt.contains("conversationHistory") && !prompt.contains("repoCareContext")));
     }
 
     @Test
@@ -396,19 +401,15 @@ class AiChatMessageServiceTests {
         String question = "Explain my total bilirubin result from this report in simple words.";
         when(provider.generateText(anyString(), anyString())).thenReturn("Bilirubin is a pigment formed during red blood cell breakdown.");
         var answer = send(question, "MEDICAL_REPORT", "rep_private").assistantMessage().content();
-        assertThat(answer).contains("RepoCare recorded Total Bilirubin: 0.9 mg/dL.",
-                "The stored reference range in this report is 0.2–1.2 mg/dL.", "The report flags this result as NORMAL.")
+        assertThat(answer).contains("BILIRUBIN_TOTAL: 0.9 mg/dL.",
+                "Stored reference: 0.2–1.2 mg/dL.", "Stored flag: NORMAL.", AiChatSafetyPolicy.REFERENCE_UNAVAILABLE)
                 .doesNotContain("ALT", "AST", "healthy", "good sign", "no concerns");
-        var prompt = ArgumentCaptor.forClass(String.class);
-        verify(provider).generateText(anyString(), prompt.capture());
-        assertThat(prompt.getValue()).contains("Total Bilirubin").doesNotContain("0.9", "0.2", "1.2", "NORMAL",
-                "rep_private", question, "SENTINEL_", "2026-08-19", "mg/dL");
-        verifyNoMoreInteractions(provider);
+        verifyNoInteractions(provider);
     }
 
     @ParameterizedTest
     @CsvSource({"MEDICAL_REPORT,GT", "HEALTH_SUMMARY,GT", "MEDICAL_REPORT,", "HEALTH_SUMMARY,"})
-    void comparatorGroundingStaysLocalForReportsAndSummary(String type, String comparator) {
+    void comparatorProjectionPreservesApprovedMedicalFactsAndKeepsIdentifiersLocal(String type, String comparator) {
         Object payload = type.equals("MEDICAL_REPORT")
                 ? new MedicalReportContext("private-report", "PRIVATE_NAME", "KFT", "COMPLETED", null,
                         List.of(new MedicalReportBiomarkerContext("CREATININE", "Creatinine", 60.0,
@@ -420,20 +421,22 @@ class AiChatMessageServiceTests {
         when(retrieval.retrieve(any())).thenReturn(new RetrievalResult(RetrievalMode.HYBRID,
                 List.of(RetrievedPersonalContext.available(type, "private-context", "PRIVATE_LABEL", payload)),
                 List.of(chunk())));
+        when(provider.generateText(anyString(), anyString())).thenReturn("{\"claims\":[{\"kind\":\"RESULT\",\"index\":0,\"canonicalCode\":\"CREATININE\",\"value\":60,\"comparator\":\"GT\",\"unit\":\"mL/min/1.73m\u00b2\"}],\"education\":[]}");
         var answer = send("Explain my creatinine.", type, "private-context").assistantMessage().content();
         if (comparator == null) {
-            assertThat(answer).contains("a numeric value is stored", "exact or bounded result meaning is unavailable")
+            assertThat(answer).contains("A numeric value is stored", "an exact or bounded result cannot be stated")
                     .doesNotContain("60");
+            verifyNoInteractions(provider);
         } else {
-            assertThat(answer).contains("RepoCare recorded Creatinine: > 60 mL/min/1.73m\u00b2.");
+            assertThat(answer).contains("CREATININE: > 60 mL/min/1.73m\u00b2.", "Stored flag: NORMAL.")
+                    .doesNotContain("generated personal interpretation has not been verified", "\"claims\"");
+            var prompt = ArgumentCaptor.forClass(String.class);
+            verify(provider).generateText(anyString(), prompt.capture());
+            assertThat(prompt.getValue()).contains("CREATININE", "Mayo reference text", "60.0", "NORMAL", "\"valueComparator\":\"GT\"")
+                    .doesNotContain("private-report", "private-context", "PRIVATE_", "conversationHistory");
+            verifyNoMoreInteractions(provider);
         }
         assertThat(answer).doesNotContain("RepoCare recorded Creatinine: 60");
-        var prompt = ArgumentCaptor.forClass(String.class);
-        verify(provider).generateText(anyString(), prompt.capture());
-        assertThat(prompt.getValue()).contains("creatinine", "Mayo reference text")
-                .doesNotContain("60.0", "10.0", "90.0", "mL/min", "NORMAL", "valueComparator",
-                        "private-report", "private-context", "PRIVATE_", "Explain my creatinine.");
-        verifyNoMoreInteractions(provider);
     }
 
     @Test
@@ -496,6 +499,13 @@ class AiChatMessageServiceTests {
         when(retrieval.retrieve(any())).thenReturn(new RetrievalResult(RetrievalMode.HYBRID,
                 List.of(RetrievedPersonalContext.available(type, "SENTINEL_ID", "SENTINEL_LABEL", payload)), List.of(chunk())));
         var response = send("SENTINEL_USER_QUESTION", null, null);
+        if (type.equals("MEDICAL_REPORT")) {
+            // D2 no longer displays an arbitrary first-three subset for an unidentified result.
+            assertThat(response.assistantMessage().content()).contains("غير متاحة");
+            assertThat(response.assistantMessage().contextReferences()).isEmpty();
+            verifyNoInteractions(provider);
+            return;
+        }
         var prompt = ArgumentCaptor.forClass(String.class);
         verify(provider).generateText(anyString(), prompt.capture());
         assertThat(prompt.getValue()).contains("Mayo reference text").doesNotContain("SENTINEL", "9876.5", "8765.4",
@@ -514,14 +524,17 @@ class AiChatMessageServiceTests {
         // These regressions belong at the data boundary, not in an ever-growing output regex.
         var report = new MedicalReportContext("private-report", overclaim, "LAB", "COMPLETED", null,
                 List.of(new MedicalReportBiomarkerContext("TOTAL_BILIRUBIN", "Total Bilirubin", 0.9, "EQ", "mg/dL", 0.2, 1.2, "NORMAL")));
-        when(retrieval.retrieve(any())).thenReturn(new RetrievalResult(RetrievalMode.PERSONAL_ONLY,
-                List.of(RetrievedPersonalContext.available("MEDICAL_REPORT", "private-report", overclaim, report)), List.of()));
+        when(retrieval.retrieve(any())).thenReturn(new RetrievalResult(RetrievalMode.HYBRID,
+                List.of(RetrievedPersonalContext.available("MEDICAL_REPORT", "private-report", overclaim, report)), List.of(chunk())));
         when(history.load(principal, "session")).thenReturn(List.of(new ConversationHistoryMessage("ASSISTANT", overclaim)));
+        when(provider.generateText(anyString(), anyString())).thenReturn("{\"claims\":[],\"education\":[]}");
         var answer = send("Explain my total bilirubin. " + overclaim, "MEDICAL_REPORT", "private-report");
         var prompt = ArgumentCaptor.forClass(String.class);
         verify(provider).generateText(anyString(), prompt.capture());
-        assertThat(prompt.getValue()).contains("Total Bilirubin").doesNotContain(overclaim, "0.9", "0.2", "1.2", "NORMAL");
-        assertThat(answer.assistantMessage().content()).contains("Total Bilirubin: 0.9 mg/dL.").doesNotContain(overclaim);
+        assertThat(prompt.getValue()).contains("Bilirubin", "0.9", "0.2", "1.2", "NORMAL")
+                .doesNotContain(overclaim, "private-report", "conversationHistory");
+        assertThat(answer.assistantMessage().content()).contains("BILIRUBIN_TOTAL: 0.9 mg/dL.", "Stored flag: NORMAL.")
+                .doesNotContain(overclaim, "\"claims\"");
         verifyNoMoreInteractions(provider);
     }
     private ChatSessionDocument session(List<ChatMessageDocument> messages) {

@@ -7,8 +7,14 @@ import java.util.List;
 public record RetrievalResult(
         RetrievalMode mode,
         List<RetrievedPersonalContext> personalContexts,
-        List<MayoKnowledgeSearchResult> mayoKnowledge
+        List<MayoKnowledgeSearchResult> mayoKnowledge,
+        ResponseQuestionDecision questionDecision
 ) {
+
+    public RetrievalResult(RetrievalMode mode, List<RetrievedPersonalContext> personalContexts,
+            List<MayoKnowledgeSearchResult> mayoKnowledge) {
+        this(mode, personalContexts, mayoKnowledge, null);
+    }
 
     public RetrievalResult {
         if (mode == null || personalContexts == null || mayoKnowledge == null) {
