@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mobile/core/routing/app_router.dart';
+import 'package:mobile/features/ai_chat/presentation/controllers/chat_controller.dart';
 import 'package:mobile/features/profile/presentation/providers/profile_providers.dart';
 import 'package:mobile/features/reports/data/datasources/reports_remote_datasource.dart';
 import 'package:mobile/features/reports/data/models/get_medical_report_response.dart';
@@ -354,18 +355,70 @@ void main() {
     },
   );
 
-  testWidgets('Ask about this shows Coming soon', (tester) async {
-    await _pumpBiomarkerDetails(tester, report: _completedReport());
-
-    final button = find.byKey(const ValueKey('ask-about-this-button'));
-    await tester.scrollUntilVisible(button, 300);
-    await tester.drag(find.byType(ListView), const Offset(0, -220));
-    await tester.pumpAndSettle();
-    await tester.tap(button);
-    await tester.pump();
-
-    expect(find.text('Coming soon'), findsOneWidget);
-  });
+  testWidgets(
+    'Ask about this carries the selected insight and report into chat',
+    (tester) async {
+      ChatLaunchIntent? launched;
+      final report = _completedReport();
+      final router = GoRouter(
+        initialLocation: AppRoutes.reportBiomarkerDetails(
+          report.reportId,
+          'HGB',
+        ),
+        routes: [
+          GoRoute(
+            path: AppRoutes.reportBiomarkerDetailsPath,
+            builder: (_, state) => BiomarkerDetailsPage(
+              reportId: state.pathParameters['reportId']!,
+              biomarkerCode: state.pathParameters['biomarkerCode']!,
+            ),
+          ),
+          GoRoute(
+            path: AppRoutes.aiChat,
+            builder: (_, state) {
+              launched = state.extra as ChatLaunchIntent;
+              return const Scaffold(body: Text('Chat destination'));
+            },
+          ),
+        ],
+      );
+      await tester.pumpWidget(
+        _app(
+          repository: _WidgetReportsRepository(
+            report: report,
+            insightResult: _insight(
+              findings: [
+                {
+                  'biomarkerCode': 'HGB',
+                  'displayName': 'Hemoglobin',
+                  'flag': 'HIGH',
+                  'message': 'Hemoglobin is above the reference range.',
+                },
+              ],
+            ),
+          ),
+          router: router,
+        ),
+      );
+      await tester.pumpAndSettle();
+      final button = find.byKey(const ValueKey('ask-about-this-button'));
+      await tester.scrollUntilVisible(button, 300);
+      await tester.drag(find.byType(ListView), const Offset(0, -220));
+      await tester.pumpAndSettle();
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      expect(find.text('Chat destination'), findsOneWidget);
+      expect(launched!.reportId, report.reportId);
+      expect(launched!.biomarkerCode, 'HGB');
+      expect(launched!.contextType, 'REPORT_INSIGHT');
+      expect(launched!.contextId, report.reportId);
+      expect(launched!.insightText, 'Hemoglobin is above the reference range.');
+      expect(
+        launched!.question,
+        contains('Hemoglobin is above the reference range.'),
+      );
+    },
+  );
 
   testWidgets('unknown biomarker code shows clean error state', (tester) async {
     await _pumpBiomarkerDetails(
@@ -823,15 +876,45 @@ void main() {
     );
   });
 
-  testWidgets('Ask RepoCare AI shows Coming soon', (tester) async {
-    await _pumpDetails(tester, report: _completedReport());
-
+  testWidgets('Ask RepoCare AI opens report-context chat', (tester) async {
+    ChatLaunchIntent? launched;
+    final report = _completedReport();
+    final router = GoRouter(
+      initialLocation: AppRoutes.reportDetails(report.reportId),
+      routes: [
+        GoRoute(
+          path: AppRoutes.reportDetailsPath,
+          builder: (_, state) =>
+              ReportDetailsPage(reportId: state.pathParameters['reportId']!),
+        ),
+        GoRoute(
+          path: AppRoutes.aiChat,
+          builder: (_, state) {
+            launched = state.extra as ChatLaunchIntent;
+            return const Scaffold(body: Text('Chat destination'));
+          },
+        ),
+      ],
+    );
+    await tester.pumpWidget(
+      _app(
+        repository: _WidgetReportsRepository(
+          report: report,
+          insightResult: _insight(),
+        ),
+        router: router,
+      ),
+    );
+    await tester.pumpAndSettle();
     final button = find.byKey(const ValueKey('ask-repocare-ai-button'));
     await tester.scrollUntilVisible(button, 300);
+    await tester.drag(find.byType(ListView), const Offset(0, -220));
+    await tester.pumpAndSettle();
     await tester.tap(button);
-    await tester.pump();
-
-    expect(find.text('Coming soon'), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(find.text('Chat destination'), findsOneWidget);
+    expect(launched!.contextType, 'MEDICAL_REPORT');
+    expect(launched!.contextId, report.reportId);
   });
 }
 

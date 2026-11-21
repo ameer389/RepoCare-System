@@ -42,7 +42,7 @@ class QuickActionsSection extends StatelessWidget {
                 icon: Icons.chat_bubble_outline_rounded,
                 iconColor: const Color(0xFF7C4DFF),
                 iconBackground: const Color(0xFFF1E9FF),
-                onTap: () => _comingSoon(context),
+                onTap: () => context.push(AppRoutes.aiChat),
               ),
             ),
             const SizedBox(width: AppSpacing.sm),

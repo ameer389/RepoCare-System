@@ -3127,6 +3127,222 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Reconnect Google Health'**
   String get googleHealthReconnect;
+
+  /// No description provided for @chatSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your health data and trusted medical knowledge'**
+  String get chatSubtitle;
+
+  /// No description provided for @chatNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New Chat'**
+  String get chatNew;
+
+  /// No description provided for @chatHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat History'**
+  String get chatHistory;
+
+  /// No description provided for @chatHistorySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your previous conversations with repoCare'**
+  String get chatHistorySubtitle;
+
+  /// No description provided for @chatConversationCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} conversations'**
+  String chatConversationCount(String count);
+
+  /// No description provided for @chatTimestampToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today, {time}'**
+  String chatTimestampToday(String time);
+
+  /// No description provided for @chatTimestampYesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday, {time}'**
+  String chatTimestampYesterday(String time);
+
+  /// No description provided for @chatDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete conversation'**
+  String get chatDelete;
+
+  /// No description provided for @chatConfirmDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this conversation permanently?'**
+  String get chatConfirmDelete;
+
+  /// No description provided for @chatDeleteFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not delete the conversation.'**
+  String get chatDeleteFailed;
+
+  /// No description provided for @chatSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get chatSend;
+
+  /// No description provided for @chatTyping.
+  ///
+  /// In en, this message translates to:
+  /// **'repoCare is preparing a response...'**
+  String get chatTyping;
+
+  /// No description provided for @chatPlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask about your health data...'**
+  String get chatPlaceholder;
+
+  /// No description provided for @chatEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'What would you like to ask?'**
+  String get chatEmpty;
+
+  /// No description provided for @chatNoHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'No previous conversations yet.'**
+  String get chatNoHistory;
+
+  /// No description provided for @chatHistoryError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load conversations.'**
+  String get chatHistoryError;
+
+  /// No description provided for @chatUntitled.
+  ///
+  /// In en, this message translates to:
+  /// **'New chat'**
+  String get chatUntitled;
+
+  /// No description provided for @chatSources.
+  ///
+  /// In en, this message translates to:
+  /// **'Sources from your data'**
+  String get chatSources;
+
+  /// No description provided for @chatSuggested.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggested'**
+  String get chatSuggested;
+
+  /// No description provided for @chatSuggestionReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Explain my latest report'**
+  String get chatSuggestionReport;
+
+  /// No description provided for @chatSuggestionScore.
+  ///
+  /// In en, this message translates to:
+  /// **'What does my Health Score mean?'**
+  String get chatSuggestionScore;
+
+  /// No description provided for @chatSuggestionHemoglobin.
+  ///
+  /// In en, this message translates to:
+  /// **'What is hemoglobin?'**
+  String get chatSuggestionHemoglobin;
+
+  /// No description provided for @chatCharacters.
+  ///
+  /// In en, this message translates to:
+  /// **'Characters'**
+  String get chatCharacters;
+
+  /// No description provided for @chatCheckStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Check conversation status'**
+  String get chatCheckStatus;
+
+  /// No description provided for @chatAuthError.
+  ///
+  /// In en, this message translates to:
+  /// **'Your session expired. Please sign in again.'**
+  String get chatAuthError;
+
+  /// No description provided for @chatMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'This conversation is no longer available.'**
+  String get chatMissing;
+
+  /// No description provided for @chatValidation.
+  ///
+  /// In en, this message translates to:
+  /// **'Please review your question and try again.'**
+  String get chatValidation;
+
+  /// No description provided for @chatCapacity.
+  ///
+  /// In en, this message translates to:
+  /// **'This conversation is full. Start a new chat.'**
+  String get chatCapacity;
+
+  /// No description provided for @chatGenerationError.
+  ///
+  /// In en, this message translates to:
+  /// **'repoCare could not generate a response. Please try again.'**
+  String get chatGenerationError;
+
+  /// No description provided for @chatTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'The response is taking longer than expected. Check the conversation before trying again.'**
+  String get chatTimeout;
+
+  /// No description provided for @chatNetworkError.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection lost. Check the conversation before trying again.'**
+  String get chatNetworkError;
+
+  /// No description provided for @chatUnknownError.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong. Your question is saved here for recovery.'**
+  String get chatUnknownError;
+
+  /// No description provided for @chatDisclaimer.
+  ///
+  /// In en, this message translates to:
+  /// **'Educational information only. For medical advice, consult a clinician.'**
+  String get chatDisclaimer;
+
+  /// No description provided for @chatInsightQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Please explain the following information about {biomarker} from my medical report in more detail: {insight}'**
+  String chatInsightQuestion(String biomarker, String insight);
+
+  /// No description provided for @chatBiomarkerQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Please explain {biomarker} in my medical report in more detail.'**
+  String chatBiomarkerQuestion(String biomarker);
+
+  /// No description provided for @chatReportQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Please explain the insights in this medical report in more detail.'**
+  String get chatReportQuestion;
 }
 
 class _AppLocalizationsDelegate

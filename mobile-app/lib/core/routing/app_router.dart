@@ -2,6 +2,9 @@ import 'package:go_router/go_router.dart';
 
 import '../lifecycle/route_lifecycle_listener.dart';
 import '../../features/alerts/presentation/pages/alerts_page.dart';
+import '../../features/ai_chat/presentation/pages/ai_chat_page.dart';
+import '../../features/ai_chat/presentation/pages/chat_history_page.dart';
+import '../../features/ai_chat/presentation/controllers/chat_controller.dart';
 import '../../features/authentication/presentation/pages/consent_page.dart';
 import '../../features/authentication/presentation/pages/login_page.dart';
 import '../../features/authentication/presentation/pages/register_account_page.dart';
@@ -34,6 +37,11 @@ abstract final class AppRoutes {
   static const dashboard = '/dashboard';
   static const healthScoreDetails = '/health-score';
   static const alerts = '/alerts';
+  static const aiChat = '/ai-chat';
+  static const aiChatHistory = '/ai-chat/history';
+  static const aiChatSessionPath = '/ai-chat/sessions/:sessionId';
+  static String aiChatSession(String id) =>
+      '/ai-chat/sessions/${Uri.encodeComponent(id)}';
   static const reports = '/reports';
   static const trends = '/trends';
   static const trendDetailsPath = '/trends/:trendId';
@@ -92,6 +100,23 @@ final GoRouter appRouter = GoRouter(
           AlertsPage(highlightAlertId: state.uri.queryParameters['alertId']),
     ),
     GoRoute(path: AppRoutes.reports, builder: (_, _) => const ReportsPage()),
+    GoRoute(
+      path: AppRoutes.aiChat,
+      builder: (_, state) => AiChatPage(
+        intent: state.extra is ChatLaunchIntent
+            ? state.extra as ChatLaunchIntent
+            : null,
+      ),
+    ),
+    GoRoute(
+      path: AppRoutes.aiChatHistory,
+      builder: (_, _) => const ChatHistoryPage(),
+    ),
+    GoRoute(
+      path: AppRoutes.aiChatSessionPath,
+      builder: (_, state) =>
+          AiChatPage(sessionId: state.pathParameters['sessionId']),
+    ),
     GoRoute(path: AppRoutes.trends, builder: (_, _) => const TrendsPage()),
     GoRoute(
       path: AppRoutes.trendDetailsPath,
