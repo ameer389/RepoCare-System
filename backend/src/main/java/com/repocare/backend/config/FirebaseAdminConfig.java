@@ -1,6 +1,5 @@
 package com.repocare.backend.config;
 
-import com.google.auth.oauth2.GoogleCredentials;
 import com.google.cloud.firestore.Firestore;
 import com.google.cloud.storage.Bucket;
 import com.google.firebase.FirebaseApp;
@@ -21,18 +20,21 @@ import org.springframework.util.StringUtils;
 public class FirebaseAdminConfig {
 
     @Bean
-    FirebaseApp firebaseApp(@Value("${repocare.firebase.storage-bucket:}") String storageBucket) {
+    FirebaseApp firebaseApp(
+            @Value("${repocare.firebase.storage-bucket:}") String storageBucket,
+            @Value("${repocare.firebase.credentials-path:}") String credentialsPath
+    ) {
         try {
             return FirebaseApp.getInstance();
         } catch (IllegalStateException exception) {
-            return initializeDefaultFirebaseApp(storageBucket);
+            return initializeDefaultFirebaseApp(storageBucket, credentialsPath);
         }
     }
 
-    private FirebaseApp initializeDefaultFirebaseApp(String storageBucket) {
+    private FirebaseApp initializeDefaultFirebaseApp(String storageBucket, String credentialsPath) {
         try {
             FirebaseOptions.Builder optionsBuilder = FirebaseOptions.builder()
-                    .setCredentials(GoogleCredentials.getApplicationDefault());
+                    .setCredentials(FirebaseCredentialsLoader.load(credentialsPath));
             if (StringUtils.hasText(storageBucket)) {
                 optionsBuilder.setStorageBucket(storageBucket);
             }
@@ -41,7 +43,7 @@ public class FirebaseAdminConfig {
             return FirebaseApp.initializeApp(options);
         } catch (IOException exception) {
             throw new IllegalStateException(
-                    "Firebase Admin credentials could not be loaded. Set GOOGLE_APPLICATION_CREDENTIALS outside the repository.",
+                    "Firebase Admin credentials could not be loaded. Set GOOGLE_APPLICATION_CREDENTIALS or REPOCARE_FIREBASE_CREDENTIALS_PATH outside the repository.",
                     exception);
         }
     }

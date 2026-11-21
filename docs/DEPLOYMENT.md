@@ -146,6 +146,8 @@ REPOCARE_AI_INTENT_ENABLED
 REPOCARE_MAYO_COLLECTION
 ```
 
+`REPOCARE_FIREBASE_CREDENTIALS_PATH` is a local-development variable (see `docs/LOCAL_DEVELOPMENT.md`). Leave it unset on Render, which keeps using `GOOGLE_APPLICATION_CREDENTIALS` above. Render does not read `backend/.env`.
+
 `REPOCARE_AI_INTENT_ENABLED` defaults to `false`. Leave it unset (or `false`) unless AI-assisted intent understanding is intentionally enabled.
 
 `REPOCARE_MAYO_COLLECTION` selects the Firestore collection used for Mayo knowledge retrieval:

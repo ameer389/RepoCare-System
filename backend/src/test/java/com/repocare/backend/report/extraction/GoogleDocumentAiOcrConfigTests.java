@@ -27,7 +27,7 @@ class GoogleDocumentAiOcrConfigTests {
                 "pretrained-ocr-v2.1-2024-08-07");
 
         assertThat(new GoogleDocumentAiOcrConfig()
-                .documentProcessorServiceSettings(properties)
+                .documentProcessorServiceSettings(properties, "")
                 .getEndpoint())
                 .isEqualTo("eu-documentai.googleapis.com:443");
     }

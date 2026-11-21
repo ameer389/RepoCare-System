@@ -35,6 +35,9 @@ repocare:
       shutdown-wait-timeout: ${REPOCARE_MEDICAL_REPORT_SHUTDOWN_WAIT_TIMEOUT:30s}
   firebase:
     storage-bucket: ${FIREBASE_STORAGE_BUCKET:}
+    # Optional local-development path to a Firebase Admin service-account JSON outside the repository.
+    # Empty = Google Application Default Credentials (GOOGLE_APPLICATION_CREDENTIALS). Never log the file content.
+    credentials-path: ${REPOCARE_FIREBASE_CREDENTIALS_PATH:}
   ai:
     intent-understanding:
       enabled: ${REPOCARE_AI_INTENT_ENABLED:false}
@@ -80,3 +83,11 @@ management:
   endpoint:
     health:
       show-details: never
+---
+# Local development only: optional backend/.env (resolved relative to the working directory, so start from backend/).
+# Gated off the test profile so a developer's local .env cannot change test behaviour. Missing file = no change.
+spring:
+  config:
+    activate:
+      on-profile: "!test"
+    import: optional:file:.env[.properties]
