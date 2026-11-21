@@ -18,6 +18,26 @@ Developers do not need to install Maven globally because the backend includes Ma
 
 Docker is not required for normal Backend or AI local development. Docker is used only for Render deployment packaging.
 
+## Local Configuration File (`backend/.env`)
+
+Instead of typing environment variables in every terminal, put them in a local file:
+
+```powershell
+Copy-Item backend\.env.example backend\.env
+```
+
+Then fill in the values you need. The template lists every variable the backend reads, with a one-line comment on whether it is required and what its default is.
+
+Rules:
+
+- `backend/.env` is git-ignored. Never commit it, screenshot it, or paste it into chats or issues. `backend/.env.example` is the only env file that is tracked.
+- The file is resolved relative to the working directory, so start the backend from `backend/` (as with `.\mvnw.cmd spring-boot:run`). Starting from the repository root silently ignores it.
+- It is not loaded under the `test` profile, so tests behave exactly as before.
+- A missing file is not an error. The backend then uses only the shell environment.
+- Format: `KEY=value`, one per line, no quotes. An empty value overrides the default, which is why defaulted variables stay commented out in the template.
+- Only Spring-configured settings are read from `.env`. `GOOGLE_APPLICATION_CREDENTIALS` and the Mayo and test tools are read from the OS environment only (see the bottom of `.env.example`).
+- Render does not use this file. Render keeps its environment variables and secret files in the dashboard.
+
 ## Firebase Credentials
 
 Authorized Backend and AI developers may receive a Firebase Dev service-account credential through a private team-approved channel.
@@ -29,13 +49,18 @@ The credential file must:
 - Never be shared publicly.
 - Never be given to Flutter, Hardware, or QA developers.
 
-The backend uses Google Application Default Credentials. For local development, set `GOOGLE_APPLICATION_CREDENTIALS` to a secure path outside the repository.
+The backend uses Google Application Default Credentials for Firebase Admin, unless a credentials file is set. Keep the file outside the repository and choose one of these two ways to point the backend at it:
+
+- Recommended: set `REPOCARE_FIREBASE_CREDENTIALS_PATH` to the file's full path in `backend/.env`. The backend reads that file directly for Firebase Admin and Document AI.
+- Alternative: set `GOOGLE_APPLICATION_CREDENTIALS` in your shell before starting the backend (example below). This is the Application Default Credentials path that Render uses too.
+
+`GOOGLE_APPLICATION_CREDENTIALS` in `backend/.env` has no effect, because Google's libraries read it only from the OS environment.
 
 This credential exists only so an authorized developer's local Spring Boot process can access Firebase Dev through normal backend infrastructure.
 
 AI modules, AI provider adapters, RAG/retrieval code, and prompt code must never receive Firebase Admin credentials, use Firebase Admin SDK directly, or bypass backend repositories/services.
 
-Windows PowerShell example:
+Windows PowerShell alternative (shell environment, for the current terminal only):
 
 ```powershell
 $env:GOOGLE_APPLICATION_CREDENTIALS="C:\secure-path\repocare-dev-service-account.json"
@@ -65,7 +90,7 @@ Rules:
 - Never commit the values.
 - Never log the values.
 - Never put them in screenshots, chats, issue trackers, or documentation examples.
-- Local developers provide them through their shell, IDE, or other private environment configuration.
+- Local developers provide them in `backend/.env` (see Local Configuration File above), or through their shell or IDE environment configuration.
 - Flutter must never receive them.
 - Gemini is used only for embeddings and semantic retrieval, not AI Chat answer generation.
 
@@ -87,7 +112,7 @@ http://localhost:8080
 
 ## Commands
 
-Run these commands from `backend/`.
+Run these commands from `backend/`. Starting from `backend/` is also what makes `backend/.env` load.
 
 Compile:
 
@@ -152,9 +177,9 @@ RepoCare architecture rules still apply:
 
 ## Troubleshooting
 
-`GOOGLE_APPLICATION_CREDENTIALS` missing:
+Credentials missing:
 
-Set the environment variable in your shell before starting the backend. The value must point to an authorized Firebase Dev service-account JSON file outside the repository.
+Set `REPOCARE_FIREBASE_CREDENTIALS_PATH` in `backend/.env`, or `GOOGLE_APPLICATION_CREDENTIALS` in your shell before starting the backend. Either must point to an authorized Firebase Dev service-account JSON file outside the repository. If you set the `.env` value but the backend still reports missing credentials, check that you started it from `backend/`.
 
 Invalid credential path:
 

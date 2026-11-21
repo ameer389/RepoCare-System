@@ -1,5 +1,7 @@
 package com.repocare.backend.aichat;
 
+import com.repocare.backend.ai.retrieval.ResponseContextPreparationService;
+
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
@@ -51,8 +53,8 @@ class AiChatMessagePrivacyIntegrationTests {
                 historicalRefs);
         when(repository.findByUidAndSessionId(principal.uid(), "session")).thenReturn(Optional.of(owned));
         var context = RetrievedPersonalContext.available("MEDICAL_REPORT", "rep_current", "Current report",
-                new MedicalReportContext("rep_current", "Structured personal payload sentinel", "LAB", "PROCESSED", null,
-                        List.of(new MedicalReportBiomarkerContext("creatinine", "Creatinine", 9876.5, "mg/dL", null, null, "HIGH"))));
+                new MedicalReportContext("rep_current", "Structured personal payload sentinel", "LAB", "COMPLETED", null,
+                        List.of(new MedicalReportBiomarkerContext("creatinine", "Creatinine", 9876.5, "EQ", "mg/dL", null, null, "HIGH"))));
         when(personal.retrieveMedicalReport(principal, "rep_current")).thenReturn(context);
         when(embedding.embed(anyString())).thenReturn(new EmbeddingResult("fake", 1, new double[] {1}));
         when(vectors.findNearest(any(), eq(12))).thenReturn(List.of(referenceChunk()));
@@ -66,7 +68,7 @@ class AiChatMessagePrivacyIntegrationTests {
         var service = new AiChatMessageService(repository, new ChatSessionCapacityPolicy(),
                 new ConversationHistoryService(repository), new ConversationQuestionResolver(),
                 new HybridRetrievalManager(personal, embedding, vectors), new AiChatPromptBuilder(new ObjectMapper()),
-                new AiChatSafetyPolicy(), provider);
+                new AiChatSafetyPolicy(), provider, new ResponseContextPreparationService(personal, new ObjectMapper()));
         var response = service.sendMessage(principal, "session", new SendChatMessageRequest(current, "MEDICAL_REPORT", "rep_current"));
         if (embeds) {
             var captured = ArgumentCaptor.forClass(String.class);
@@ -81,13 +83,22 @@ class AiChatMessagePrivacyIntegrationTests {
         verify(personal).retrieveMedicalReport(principal, "rep_current");
         assertThat(response.userMessage().content()).isEqualTo(current);
         assertThat(response.userMessage().contextReferences()).isEmpty();
-        assertThat(response.assistantMessage().contextReferences()).extracting(r -> r.contextId()).containsExactly("rep_current");
-        var providerPrompt = ArgumentCaptor.forClass(String.class);
-        verify(provider).generateText(anyString(), providerPrompt.capture());
-        assertThat(providerPrompt.getValue()).doesNotContain(priorSentence, current, "2.1", "9876.5",
-                "Structured personal payload sentinel", "rep_current", "rep_secret_123", "secret-reference-label",
-                "Previous assistant", "999", "HIGH", "conversationHistory", "repoCareContext");
-        verifyNoMoreInteractions(provider);
+        if (current.equals("Is mine high?") || current.equals("What does that mean?")) {
+            assertThat(response.assistantMessage().contextReferences()).extracting(r -> r.contextId()).containsExactly("rep_current");
+            var providerPrompt = ArgumentCaptor.forClass(String.class);
+            verify(provider).generateText(anyString(), providerPrompt.capture());
+            // Processed relevant facts are now approved; history, raw payload metadata and IDs remain forbidden.
+            assertThat(providerPrompt.getValue()).contains("CREATININE", "9876.5", "\"valueComparator\":\"EQ\"", "HIGH")
+                    .doesNotContain(priorSentence, "2.1", "Structured personal payload sentinel", "rep_current", "rep_secret_123",
+                            "secret-reference-label", "Previous assistant", "999", "secret-uid", "secret-email", "conversationHistory");
+            verifyNoMoreInteractions(provider);
+        } else {
+            // Missing requested measurements and simple verified lookups no longer require generation.
+            verifyNoInteractions(provider);
+            if (current.equals("What about mine?"))
+                assertThat(response.assistantMessage().contextReferences()).extracting(r -> r.contextId()).containsExactly("rep_current");
+            else assertThat(response.assistantMessage().contextReferences()).isEmpty();
+        }
     }
     @ParameterizedTest
     @CsvSource(delimiter = '|', value = {

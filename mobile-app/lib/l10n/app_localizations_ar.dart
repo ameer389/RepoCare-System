@@ -1619,4 +1619,127 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get googleHealthReconnect => 'إعادة ربط Google Health';
+
+  @override
+  String get chatSubtitle => 'بياناتك الصحية ومعرفة طبية موثوقة';
+
+  @override
+  String get chatNew => 'محادثة جديدة';
+
+  @override
+  String get chatHistory => 'سجل المحادثات';
+
+  @override
+  String get chatHistorySubtitle => 'محادثاتك السابقة مع repoCare';
+
+  @override
+  String chatConversationCount(String count) {
+    return '$count محادثات';
+  }
+
+  @override
+  String chatTimestampToday(String time) {
+    return 'اليوم، $time';
+  }
+
+  @override
+  String chatTimestampYesterday(String time) {
+    return 'أمس، $time';
+  }
+
+  @override
+  String get chatDelete => 'حذف المحادثة';
+
+  @override
+  String get chatConfirmDelete => 'هل تريد حذف هذه المحادثة نهائياً؟';
+
+  @override
+  String get chatDeleteFailed => 'تعذر حذف المحادثة.';
+
+  @override
+  String get chatSend => 'إرسال';
+
+  @override
+  String get chatTyping => 'يعد repoCare رداً...';
+
+  @override
+  String get chatPlaceholder => 'اسأل عن بياناتك الصحية...';
+
+  @override
+  String get chatEmpty => 'ماذا تود أن تسأل؟';
+
+  @override
+  String get chatNoHistory => 'لا توجد محادثات سابقة.';
+
+  @override
+  String get chatHistoryError => 'تعذر تحميل المحادثات.';
+
+  @override
+  String get chatUntitled => 'محادثة جديدة';
+
+  @override
+  String get chatSources => 'مصادر من بياناتك';
+
+  @override
+  String get chatSuggested => 'أسئلة مقترحة';
+
+  @override
+  String get chatSuggestionReport => 'اشرح لي آخر تقرير';
+
+  @override
+  String get chatSuggestionScore => 'ماذا تعني نتيجتي الصحية؟';
+
+  @override
+  String get chatSuggestionHemoglobin => 'ما هو الهيموغلوبين؟';
+
+  @override
+  String get chatCharacters => 'الأحرف';
+
+  @override
+  String get chatCheckStatus => 'تحقق من حالة المحادثة';
+
+  @override
+  String get chatAuthError =>
+      'انتهت جلسة تسجيل الدخول. يرجى تسجيل الدخول مجدداً.';
+
+  @override
+  String get chatMissing => 'هذه المحادثة لم تعد متاحة.';
+
+  @override
+  String get chatValidation => 'راجع سؤالك وحاول مجدداً.';
+
+  @override
+  String get chatCapacity =>
+      'بلغت هذه المحادثة الحد الأقصى. ابدأ محادثة جديدة.';
+
+  @override
+  String get chatGenerationError => 'تعذر على repoCare إنشاء رد. حاول مجدداً.';
+
+  @override
+  String get chatTimeout =>
+      'استغرق الرد وقتاً أطول من المتوقع. تحقق من المحادثة قبل المحاولة مجدداً.';
+
+  @override
+  String get chatNetworkError =>
+      'انقطع الاتصال. تحقق من المحادثة قبل المحاولة مجدداً.';
+
+  @override
+  String get chatUnknownError => 'حدث خطأ. تم الاحتفاظ بسؤالك هنا لاستعادته.';
+
+  @override
+  String get chatDisclaimer =>
+      'معلومات تعليمية فقط. استشر طبيباً للحصول على نصيحة طبية.';
+
+  @override
+  String chatInsightQuestion(String biomarker, String insight) {
+    return 'اشرح لي بشكل أوسع المعلومة التالية عن $biomarker الموجودة في تقريري الطبي: $insight';
+  }
+
+  @override
+  String chatBiomarkerQuestion(String biomarker) {
+    return 'اشرح لي $biomarker الموجود في تقريري الطبي بشكل أوسع.';
+  }
+
+  @override
+  String get chatReportQuestion => 'اشرح لي نتائج هذا التقرير الطبي بشكل أوسع.';
 }

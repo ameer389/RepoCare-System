@@ -14,7 +14,7 @@ final class MedicalQuestionProfile {
     enum Intent { DEFINITION, INTERPRETATION, PREPARATION, SPECIMEN, REFERENCE, GENERAL }
 
     // Question purpose is separate from personal-source authorization and Mayo evidence intent.
-    enum Purpose { STORED_FACT, EXPLANATION, INTERPRETATION, TEST_REQUIREMENTS, UNSPECIFIED }
+    enum Purpose { STORED_FACT, EXPLANATION, INTERPRETATION, TEST_REQUIREMENTS, UNSPECIFIED, FULL_REPORT_SUMMARY }
 
     private static final Pattern FACT_REQUEST = Pattern.compile(
             "^(?:what (?:is|are|was|were|s)|show(?: me)?|list|give me|tell me|how much|how many)\\b.*"
@@ -84,10 +84,11 @@ final class MedicalQuestionProfile {
     private final boolean comparison;
     private final Set<String> canonicalCodes;
     private final boolean identityAmbiguous;
+    private final boolean reportSummary;
 
     private MedicalQuestionProfile(String normalized, Set<String> topicIds, Intent intent,
             boolean personal, String specimen, String broadMedicalTopic, boolean comparison, Set<String> canonicalCodes,
-            boolean identityAmbiguous) {
+            boolean identityAmbiguous, boolean reportSummary) {
         this.normalized = normalized;
         this.topicIds = java.util.Collections.unmodifiableSet(new LinkedHashSet<>(topicIds));
         this.intent = intent;
@@ -97,6 +98,7 @@ final class MedicalQuestionProfile {
         this.comparison = comparison;
         this.canonicalCodes = java.util.Collections.unmodifiableSet(new LinkedHashSet<>(canonicalCodes));
         this.identityAmbiguous = identityAmbiguous;
+        this.reportSummary = reportSummary;
     }
 
     static MedicalQuestionProfile analyze(String question) {
@@ -139,16 +141,21 @@ final class MedicalQuestionProfile {
         boolean personal = PERSONAL.matcher(normalized).find() || normalized.matches(".*(?:وزني|طولي|عمري|درجتي الصحية|حالتي الصحية|الهيلث سكور|جهازي|تنبيهات صحية|اخر قراءة|اخر تقرير).*")
                 || (!identities.codes().isEmpty() && ARABIC_FACT.matcher(normalized).find());
         return new MedicalQuestionProfile(normalized, topics, intent, personal, specimen,
-                null, comparison, identities.codes(), identities.ambiguous());
+                null, comparison, identities.codes(), identities.ambiguous(), false);
     }
 
     static MedicalQuestionProfile fromValidated(String question, Set<String> canonicalBiomarkers, Intent intent,
             boolean personal, String broadMedicalTopic, boolean comparison) {
+        return fromValidated(question, canonicalBiomarkers, intent, personal, broadMedicalTopic, comparison, false);
+    }
+
+    static MedicalQuestionProfile fromValidated(String question, Set<String> canonicalBiomarkers, Intent intent,
+            boolean personal, String broadMedicalTopic, boolean comparison, boolean reportSummary) {
         Set<String> topics = new LinkedHashSet<>();
         canonicalBiomarkers.stream().map(MedicalQuestionProfile::retrievalIdentity).forEach(topics::add);
         String normalized = ChatBiomarkerLexicon.normalize(question);
         return new MedicalQuestionProfile(normalized, topics, intent, personal, null,
-                blankToNull(broadMedicalTopic), comparison, canonicalBiomarkers, ChatBiomarkerLexicon.match(question).ambiguous());
+                blankToNull(broadMedicalTopic), comparison, canonicalBiomarkers, ChatBiomarkerLexicon.match(question).ambiguous(), reportSummary);
     }
 
     Set<String> canonicalBiomarkers() { return canonicalCodes; }
@@ -164,10 +171,38 @@ final class MedicalQuestionProfile {
     boolean latestReportWording() { return normalized.contains("اخر تقرير") || normalized.contains("اخر تحليل") || normalized.contains("اخر فحص"); }
     boolean explanationRequested() { return EXPLICIT_EXPLANATION.matcher(normalized).find(); }
 
+    boolean fullReportSummaryRequested() {
+        return fullReportSummaryRequested(false);
+    }
+
+    // An attached report supplies the scope; an explicit explanation need not also say "entire".
+    // Reuse the existing action/subject recognition, while keeping specific subjects out.
+    boolean attachedReportSummaryRequested() {
+        return topicIds.isEmpty() && personalSource() == null && !identityAmbiguous
+                && purpose() != Purpose.TEST_REQUIREMENTS && fullReportSummaryRequested(true);
+    }
+
+    private boolean fullReportSummaryRequested(boolean attached) {
+        if (normalized.matches(".*(?:\\b(?:not|dont|never)\\b|لا تلخص|لا تشرح|بدون تلخيص).*")) return false;
+        return normalized.matches(".*(?:\\b(?:summarize|summarise)\\b|\\b(?:give|provide|show) me (?:a |the )?summary\\b|لخص|اعطني ملخص).*" )
+                && normalized.matches(".*(?:\\breport\\b|تقرير|تقريري|تحليلي).*" )
+                || normalized.matches(".*(?:\\b(?:explain|interpret)\\b|اشرح|فسر).*" )
+                && (attached || normalized.matches(".*(?:\\b(?:full|whole|entire|complete)\\b|كامل|بالكامل|كله).*" ))
+                && normalized.matches(".*(?:\\breport\\b|تقرير|تقريري|تحليلي).*" );
+    }
+
+    boolean explicitLatestReportSummary() {
+        return fullReportSummaryRequested() && (latestReportWording()
+                || normalized.matches(".*\\b(?:latest|last|most recent) (?:completed )?(?:medical |lab |blood )?report\\b.*")
+                || normalized.contains("تقريري الاخير")
+                || normalized.matches(".*(?:اخر تقرير|اخر تحليل)(?: طبي)?.*"));
+    }
+
     boolean medical() { return !topicIds.isEmpty() || personalSource() != null || broadMedicalTopic != null || MEDICAL_WORDING.matcher(normalized).find(); }
     boolean personal() { return personal; }
     Intent intent() { return intent; }
     Purpose purpose() {
+        if (reportSummary) return Purpose.FULL_REPORT_SUMMARY;
         if (intent == Intent.PREPARATION || intent == Intent.SPECIMEN || intent == Intent.REFERENCE) {
             return Purpose.TEST_REQUIREMENTS;
         }

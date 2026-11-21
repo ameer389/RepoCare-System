@@ -146,6 +146,8 @@ REPOCARE_AI_INTENT_ENABLED
 REPOCARE_MAYO_COLLECTION
 ```
 
+`REPOCARE_FIREBASE_CREDENTIALS_PATH` is a local-development variable (see `docs/LOCAL_DEVELOPMENT.md`). Leave it unset on Render, which keeps using `GOOGLE_APPLICATION_CREDENTIALS` above. Render does not read `backend/.env`.
+
 `REPOCARE_AI_INTENT_ENABLED` defaults to `false`. Leave it unset (or `false`) unless AI-assisted intent understanding is intentionally enabled.
 
 `REPOCARE_MAYO_COLLECTION` selects the Firestore collection used for Mayo knowledge retrieval:
@@ -224,6 +226,19 @@ main
 ```
 
 Auto Deploy should only be enabled after the first manually triggered deployment is successfully verified.
+
+## Firestore Console Checklist (Google Health)
+
+These settings live in the Firebase console, not in this repository. The backend owner applies them to each Firebase project (`repocare-dev` and production) before `REPOCARE_GOOGLE_HEALTH_ENABLED` is turned on. Full design: `docs/GOOGLE_HEALTH_INTEGRATION_DESIGN.md` §8.
+
+- [ ] **TTL policy** on collection `oauthStates`, field `expiresAt`. Expired states that were never used are removed only by this policy.
+- [ ] **Composite indexes**, all starting with `uid` ASC, `source` ASC:
+  - `healthSamples`: `dataType` ASC, `bucketStart` ASC
+  - `healthDailyMetrics`: `metric` ASC, `date` ASC
+  - `healthSessions`: `sessionType` ASC, `startTime` DESC (range reads)
+  - `healthSessions`: `sessionType` ASC, `startTime` ASC (sync replacement)
+- [ ] **Single-field index exemptions** on `healthSamples` for `t`, `v`, `d`, `o`, and `provenance`. These arrays are not queried, and exempting them reduces write cost.
+- [ ] Confirm each index shows as enabled before turning the feature flag on.
 
 ## Rollback
 

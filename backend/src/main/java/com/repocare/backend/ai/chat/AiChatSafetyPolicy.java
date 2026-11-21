@@ -9,6 +9,9 @@ import org.springframework.stereotype.Component;
 @Component
 public class AiChatSafetyPolicy {
 
+    /** UTF-16 code units in the complete prepared-personal envelope, including whitespace and fences. */
+    public static final int MAX_PREPARED_PERSONAL_ENVELOPE_CHARACTERS = 131_072;
+
     // Rejections are logged by reason category only, never with response content.
     private static final Logger LOGGER = LoggerFactory.getLogger(AiChatSafetyPolicy.class);
 
@@ -53,7 +56,8 @@ public class AiChatSafetyPolicy {
             Pattern.CASE_INSENSITIVE);
 
     // Narrow high-confidence safeguards, not a complete medical safety classifier.
-    private static final String SENTENCE_START = "(?:^|[.!?]\\s+)\\h*(?:(?:[-*â€¢]|\\d+[.)])\\h+)?";
+    // Following bullets/words cannot start with whitespace; avoid repartitioning adjacent whitespace runs.
+    private static final String SENTENCE_START = "(?:^|[.!?]\\s++)\\h*+(?:(?:[-*â€¢]|\\d+[.)])\\h+)?";
     private static final String INSTRUCTION_START = SENTENCE_START
             + "(?:please\\s+)?(?:you (?:should|must|need to)\\s+)?";
     private static final String MEDICATION = "(?:medications?|medicines?|insulin|metformin|aspirin|warfarin|antibiotics)";
@@ -105,17 +109,31 @@ public class AiChatSafetyPolicy {
     }
 
     public ResponseDecision validateGeneratedResponse(String response) {
-        if (response == null || response.isBlank()) {
+        return validateResponse(response, 8000, false);
+    }
+
+    public ResponseDecision validatePreparedPersonalEnvelope(String response) {
+        return validateResponse(response, MAX_PREPARED_PERSONAL_ENVELOPE_CHARACTERS, true);
+    }
+
+    private ResponseDecision validateResponse(String response, int maximumCharacters, boolean includeOuterWhitespace) {
+        if (response == null) {
             LOGGER.warn("AI response rejected: reason=BLANK");
             throw invalidResponse();
         }
 
-        String content = response.strip();
+        String content = includeOuterWhitespace ? response : response.strip();
 
-        if (content.length() > 8000) {
+        // Bound internal envelopes before scanning, trimming or decoding them.
+        if (content.length() > maximumCharacters) {
             LOGGER.warn("AI response rejected: reason=TOO_LONG length={}", content.length());
             throw invalidResponse();
         }
+        if (content.isBlank()) {
+            LOGGER.warn("AI response rejected: reason=BLANK");
+            throw invalidResponse();
+        }
+        content = content.strip();
         if (INTERNAL_LEAK.matcher(content).find()) {
             LOGGER.warn("AI response rejected: reason=INTERNAL_LEAK");
             throw invalidResponse();

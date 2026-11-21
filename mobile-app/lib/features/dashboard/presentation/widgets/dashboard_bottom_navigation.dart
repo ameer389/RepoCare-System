@@ -71,7 +71,11 @@ class DashboardBottomNavigation extends ConsumerWidget {
             icon: Icons.chat_bubble_outline_rounded,
             activeIcon: Icons.chat_bubble_rounded,
             isActive: activeTab == DashboardBottomNavTab.ask,
-            onTap: () => _comingSoon(context),
+            onTap: () => _goIfInactive(
+              context,
+              DashboardBottomNavTab.ask,
+              AppRoutes.aiChat,
+            ),
           ),
           _BottomNavItem(
             label: l10n.devices,
@@ -111,12 +115,6 @@ class DashboardBottomNavigation extends ConsumerWidget {
     }
 
     context.go(route);
-  }
-
-  static void _comingSoon(BuildContext context) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(AppLocalizations.of(context).comingSoon)),
-    );
   }
 }
 

@@ -55,6 +55,7 @@ dependencies:
   pretty_dio_logger: ^1.4.0
   flutter_pdfview: ^1.4.5
   url_launcher: ^6.3.3
+  flutter_markdown_plus: ^1.0.12
 
 dev_dependencies:
   flutter_test:

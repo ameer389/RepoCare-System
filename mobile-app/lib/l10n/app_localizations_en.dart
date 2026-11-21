@@ -1624,4 +1624,128 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get googleHealthReconnect => 'Reconnect Google Health';
+
+  @override
+  String get chatSubtitle => 'Your health data and trusted medical knowledge';
+
+  @override
+  String get chatNew => 'New Chat';
+
+  @override
+  String get chatHistory => 'Chat History';
+
+  @override
+  String get chatHistorySubtitle => 'Your previous conversations with repoCare';
+
+  @override
+  String chatConversationCount(String count) {
+    return '$count conversations';
+  }
+
+  @override
+  String chatTimestampToday(String time) {
+    return 'Today, $time';
+  }
+
+  @override
+  String chatTimestampYesterday(String time) {
+    return 'Yesterday, $time';
+  }
+
+  @override
+  String get chatDelete => 'Delete conversation';
+
+  @override
+  String get chatConfirmDelete => 'Delete this conversation permanently?';
+
+  @override
+  String get chatDeleteFailed => 'Could not delete the conversation.';
+
+  @override
+  String get chatSend => 'Send';
+
+  @override
+  String get chatTyping => 'repoCare is preparing a response...';
+
+  @override
+  String get chatPlaceholder => 'Ask about your health data...';
+
+  @override
+  String get chatEmpty => 'What would you like to ask?';
+
+  @override
+  String get chatNoHistory => 'No previous conversations yet.';
+
+  @override
+  String get chatHistoryError => 'Could not load conversations.';
+
+  @override
+  String get chatUntitled => 'New chat';
+
+  @override
+  String get chatSources => 'Sources from your data';
+
+  @override
+  String get chatSuggested => 'Suggested';
+
+  @override
+  String get chatSuggestionReport => 'Explain my latest report';
+
+  @override
+  String get chatSuggestionScore => 'What does my Health Score mean?';
+
+  @override
+  String get chatSuggestionHemoglobin => 'What is hemoglobin?';
+
+  @override
+  String get chatCharacters => 'Characters';
+
+  @override
+  String get chatCheckStatus => 'Check conversation status';
+
+  @override
+  String get chatAuthError => 'Your session expired. Please sign in again.';
+
+  @override
+  String get chatMissing => 'This conversation is no longer available.';
+
+  @override
+  String get chatValidation => 'Please review your question and try again.';
+
+  @override
+  String get chatCapacity => 'This conversation is full. Start a new chat.';
+
+  @override
+  String get chatGenerationError =>
+      'repoCare could not generate a response. Please try again.';
+
+  @override
+  String get chatTimeout =>
+      'The response is taking longer than expected. Check the conversation before trying again.';
+
+  @override
+  String get chatNetworkError =>
+      'Connection lost. Check the conversation before trying again.';
+
+  @override
+  String get chatUnknownError =>
+      'Something went wrong. Your question is saved here for recovery.';
+
+  @override
+  String get chatDisclaimer =>
+      'Educational information only. For medical advice, consult a clinician.';
+
+  @override
+  String chatInsightQuestion(String biomarker, String insight) {
+    return 'Please explain the following information about $biomarker from my medical report in more detail: $insight';
+  }
+
+  @override
+  String chatBiomarkerQuestion(String biomarker) {
+    return 'Please explain $biomarker in my medical report in more detail.';
+  }
+
+  @override
+  String get chatReportQuestion =>
+      'Please explain the insights in this medical report in more detail.';
 }

@@ -141,8 +141,18 @@ public class HybridRetrievalManager implements RetrievalManager {
         }
         String personalHint = GENERAL.equals(request.contextType()) ? null : request.contextType();
         DeterministicPlan deterministicPlan = deterministicPlan(question, deterministicProfile, personalHint);
+        if (clearlyNonmedical(question)) return new RetrievalResult(RetrievalMode.NONE, List.of(), List.of(),
+                ResponseQuestionDecision.from(deterministicProfile));
+        boolean attachedReport = MEDICAL_REPORT.equals(personalHint) && deterministicPlan.contextDependency();
+        if (attachedReport && deterministicProfile.attachedReportSummaryRequested()) {
+            var summary = MedicalQuestionProfile.fromValidated(request.question(), java.util.Set.of(),
+                    MedicalQuestionProfile.Intent.INTERPRETATION, true, null, false, true);
+            return new RetrievalResult(RetrievalMode.PERSONAL_ONLY,
+                    List.of(personalRetrieval.retrieveMedicalReport(request.principal(), request.contextId())),
+                    List.of(), ResponseQuestionDecision.from(summary));
+        }
         var semantic = intentUnderstanding.understand(request.question(), deterministicProfile,
-                deterministicPlan.contextDependency(), deterministicPlan.mode());
+                deterministicPlan.contextDependency(), deterministicPlan.mode(), attachedReport);
         if (semantic.requiresClarification()) throw new IntentClarificationRequiredException();
         MedicalQuestionProfile profile = semantic.profile();
         boolean personal = semantic.accepted() ? semantic.personalRequested() : deterministicPlan.personal();
@@ -183,13 +193,14 @@ public class HybridRetrievalManager implements RetrievalManager {
                 : List.of();
         boolean broadLatestReport = (LATEST_REPORT.matcher(question).find() || deterministicProfile.latestReportWording())
                 && personalContexts.stream().anyMatch(context -> MEDICAL_REPORT.equals(context.contextType()));
-        if ((latestReport || broadLatestReport) && deterministicProfile.topicIds().isEmpty()) {
+        if ((latestReport || broadLatestReport) && deterministicProfile.topicIds().isEmpty()
+                && profile.purpose() != MedicalQuestionProfile.Purpose.FULL_REPORT_SUMMARY) {
             // Report resolution is authorized, but a broad request cannot justify selecting arbitrary biomarkers.
             throw new IntentClarificationRequiredException();
         }
         List<MayoKnowledgeSearchResult> mayoKnowledge = mayo ? retrieveMayo(profile) : List.of();
         RetrievalMode mode = mode(personal, mayo);
-        return new RetrievalResult(mode, personalContexts, mayoKnowledge);
+        return new RetrievalResult(mode, personalContexts, mayoKnowledge, ResponseQuestionDecision.from(profile));
     }
 
     private DeterministicPlan deterministicPlan(String question, MedicalQuestionProfile profile,
@@ -203,7 +214,7 @@ public class HybridRetrievalManager implements RetrievalManager {
         // independently establishes a clearly unrelated nonmedical subject.
         boolean contextDependency = personalHint != null && !CLEAR_NONMEDICAL.matcher(question).find();
         boolean personal = contextDependency || (personalTopic && personalQuestion);
-        if (CLEAR_NONMEDICAL.matcher(question).find() || question.matches(".*(?:برمجة|جافا|طقس|شنطة|راتبي|ايجار).*")) {
+        if (clearlyNonmedical(question)) {
             return new DeterministicPlan(false, false, RetrievalMode.NONE, false);
         }
         boolean clinicalHint = MEDICAL_REPORT.equals(personalHint) || REPORT_INSIGHT.equals(personalHint)
@@ -236,6 +247,11 @@ public class HybridRetrievalManager implements RetrievalManager {
         return personal
                 ? (mayo ? RetrievalMode.HYBRID : RetrievalMode.PERSONAL_ONLY)
                 : (mayo ? RetrievalMode.MAYO_ONLY : RetrievalMode.NONE);
+    }
+
+    private boolean clearlyNonmedical(String question) {
+        return CLEAR_NONMEDICAL.matcher(question).find()
+                || question.matches(".*(?:برمجة|جافا|طقس|شنطة|راتبي|ايجار).*");
     }
 
     // One minimized source per request. Exact report/insight IDs can only come from validated hints.

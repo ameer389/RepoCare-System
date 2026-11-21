@@ -22,6 +22,7 @@ firebase-debug.log
 !.github/**/*.json
 *.env
 .env*
+!backend/.env.example
 
 # Reviewed public Mayo regression fixtures (no credentials or personal data)
 !backend/src/test/resources/ai/mayo-retrieval-closure-source.json

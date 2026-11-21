@@ -24,6 +24,13 @@ public final class ChatBiomarkerLexicon {
 
     public static Set<String> codes() { return Collections.unmodifiableSet(NAMES.keySet()); }
 
+    /** A whole, unambiguous label only; never a mention embedded in educational prose. */
+    static String exactLabelCode(String label) {
+        String normalized = normalize(label);
+        return ALIASES.stream().filter(a -> a.text().equals(normalized) && a.codes().size() == 1)
+                .map(a -> a.codes().iterator().next()).findFirst().orElse(null);
+    }
+
     public static boolean personalWording(String question) {
         String text = normalize(question);
         return Pattern.compile("\\b(?:my|mine)\\b|عندي|نتيجتي|نتائجي|تحليلي|حقي").matcher(text).find()

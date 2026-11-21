@@ -18,6 +18,7 @@ class AnthropicAiConfiguration {
     private static final Duration READ_TIMEOUT = Duration.ofSeconds(30);
     // Headroom for concise chat explanations across languages; other consumers keep the shared default.
     static final int CHAT_MAX_TOKENS = 1024;
+    static final int FULL_REPORT_MAX_TOKENS = 16_384;
 
     @Bean
     @Primary
@@ -32,6 +33,13 @@ class AnthropicAiConfiguration {
             RestClient.Builder restClientBuilder,
             @Value("${ANTHROPIC_API_KEY:}") String apiKey) {
         return provider(restClientBuilder, apiKey, CHAT_MAX_TOKENS);
+    }
+
+    @Bean
+    AiProvider aiFullReportProvider(
+            RestClient.Builder restClientBuilder,
+            @Value("${ANTHROPIC_API_KEY:}") String apiKey) {
+        return provider(restClientBuilder, apiKey, FULL_REPORT_MAX_TOKENS);
     }
 
     private AiProvider provider(RestClient.Builder restClientBuilder, String apiKey, int maxTokens) {

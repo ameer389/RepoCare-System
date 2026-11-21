@@ -13,6 +13,7 @@ import '../../../../core/theme/app_shadows.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../../ai_chat/presentation/controllers/chat_controller.dart';
 import '../../../dashboard/presentation/widgets/dashboard_bottom_navigation.dart';
 import '../../data/models/biomarker_response.dart';
 import '../../data/models/get_medical_report_response.dart';
@@ -254,6 +255,7 @@ class _BiomarkerDetailsContent extends StatelessWidget {
         _BiomarkerDetailsValueCard(biomarker: biomarker),
         const SizedBox(height: AppSpacing.md),
         _WhyThisMattersCard(
+          reportId: report.reportId,
           biomarker: biomarker,
           insightStatus: insightStatus,
           finding: finding,
@@ -637,21 +639,30 @@ class _BiomarkerInfoTile extends StatelessWidget {
   }
 }
 
-class _WhyThisMattersCard extends StatelessWidget {
+class _WhyThisMattersCard extends StatefulWidget {
   const _WhyThisMattersCard({
+    required this.reportId,
     required this.biomarker,
     required this.insightStatus,
     this.finding,
   });
 
+  final String reportId;
   final BiomarkerResponse biomarker;
   final ReportInsightStatus insightStatus;
   final AbnormalFindingResponse? finding;
 
   @override
+  State<_WhyThisMattersCard> createState() => _WhyThisMattersCardState();
+}
+
+class _WhyThisMattersCardState extends State<_WhyThisMattersCard> {
+  bool _opening = false;
+
+  @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final message = finding?.message.trim();
+    final message = widget.finding?.message.trim();
 
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
@@ -684,7 +695,7 @@ class _WhyThisMattersCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: AppSpacing.sm),
-          if (insightStatus == ReportInsightStatus.loading)
+          if (widget.insightStatus == ReportInsightStatus.loading)
             const LinearProgressIndicator(minHeight: 3)
           else
             Text(
@@ -701,7 +712,40 @@ class _WhyThisMattersCard extends StatelessWidget {
           const SizedBox(height: AppSpacing.md),
           FilledButton.icon(
             key: const ValueKey('ask-about-this-button'),
-            onPressed: () => _comingSoon(context),
+            onPressed: _opening
+                ? null
+                : () async {
+                    setState(() => _opening = true);
+                    final insightText = message != null && message.isNotEmpty
+                        ? message
+                        : null;
+                    final name = widget.biomarker.displayName.isNotEmpty
+                        ? widget.biomarker.displayName
+                        : widget.biomarker.code;
+                    final detailed = insightText == null
+                        ? null
+                        : l10n.chatInsightQuestion(name, insightText);
+                    final usableInsight =
+                        detailed != null && detailed.length <= 4000;
+                    final intent = ChatLaunchIntent(
+                      question: usableInsight
+                          ? detailed
+                          : l10n.chatBiomarkerQuestion(name),
+                      contextType: usableInsight
+                          ? 'REPORT_INSIGHT'
+                          : 'MEDICAL_REPORT',
+                      contextId: widget.reportId,
+                      reportId: widget.reportId,
+                      biomarkerCode: widget.biomarker.code,
+                      biomarkerName: name,
+                      insightText: usableInsight ? insightText : null,
+                    );
+                    try {
+                      await context.push(AppRoutes.aiChat, extra: intent);
+                    } finally {
+                      if (mounted) setState(() => _opening = false);
+                    }
+                  },
             style: FilledButton.styleFrom(
               backgroundColor: AppColors.blue,
               foregroundColor: Colors.white,
@@ -757,6 +801,7 @@ class _ReportDetailsContent extends ConsumerWidget {
           _DetectedPanelsCard(report: state.report),
           const SizedBox(height: AppSpacing.md),
           _InsightSection(
+            reportId: state.report.reportId,
             status: state.insightStatus,
             insight: state.insight,
             biomarkerCodes: state.report.biomarkers.map((e) => e.code).toSet(),
@@ -1606,11 +1651,13 @@ class _FlagBadge extends StatelessWidget {
 
 class _InsightSection extends StatelessWidget {
   const _InsightSection({
+    required this.reportId,
     required this.status,
     required this.biomarkerCodes,
     this.insight,
   });
 
+  final String reportId;
   final ReportInsightStatus status;
   final ReportInsightResponse? insight;
   final Set<String> biomarkerCodes;
@@ -1666,7 +1713,7 @@ class _InsightSection extends StatelessWidget {
               ),
             ),
           const SizedBox(height: AppSpacing.md),
-          const _AskRepoCareAiButton(),
+          _AskRepoCareAiButton(reportId: reportId),
         ],
       ),
     );
@@ -1763,7 +1810,8 @@ class _RiskBadge extends StatelessWidget {
 }
 
 class _AskRepoCareAiButton extends StatelessWidget {
-  const _AskRepoCareAiButton();
+  const _AskRepoCareAiButton({required this.reportId});
+  final String reportId;
 
   @override
   Widget build(BuildContext context) {
@@ -1773,7 +1821,17 @@ class _AskRepoCareAiButton extends StatelessWidget {
       height: 42,
       child: FilledButton.icon(
         key: const ValueKey('ask-repocare-ai-button'),
-        onPressed: () => _comingSoon(context),
+        onPressed: () => context.push(
+          AppRoutes.aiChat,
+          extra: ChatLaunchIntent(
+            question: l10n.chatReportQuestion,
+            contextType: 'MEDICAL_REPORT',
+            contextId: reportId,
+            reportId: reportId,
+            biomarkerCode: '',
+            biomarkerName: '',
+          ),
+        ),
         style: FilledButton.styleFrom(
           backgroundColor: AppColors.blue,
           foregroundColor: Colors.white,

@@ -215,3 +215,106 @@ cutover, and the cutover was never done afterwards. Production therefore kept re
 - **Observed:** personal answers end with "does not apply to any individual's specific health status or test
   results", while the same reply contains the user's own stored facts.
 - **Effect:** the reply contradicts itself. Related to F7 (wording shown to the user).
+
+## D4 bounded-result uncertainty — 2026-10-27
+
+**Verified defect:** live generated prose dropped a measurement comparator and used unsupported
+reference comparisons, including another marker's threshold. Correct backend results later in
+the answer did not make those earlier statements correct.
+
+**Bounded correction:** AI presentation checks available LT/LTE/GT/GTE results with null stored
+flags and well-formed resolved references. It calls the existing pure report-domain comparator
+calculator read-only, solely to detect an inconclusive relationship. It never assigns or persists
+a flag. Strict/inclusive endpoints and RANGE references are covered by focused tests.
+Each qualifying measurement gets one compact Arabic/English uncertainty explanation using its
+own prepared display name, value, comparator, unit and reference, with specific professional
+follow-up guidance. Recognized result sentences and directly associated conclusions are replaced;
+unrelated generated education remains. Complete structured results remain backend-authoritative.
+
+**Recognition limits:** presentation recognizes a bounded sentence/label grammar and existing
+unambiguous biomarker aliases, including limited mixed Arabic/Latin label normalization.
+Unsupported paraphrases, unfamiliar measurement/unit formatting, conclusions separated from their
+antecedent, and statements not confidently attributable to one record can escape correction.
+A multi-biomarker sentence is not rewritten by guessing which record it describes. When a named
+result sentence includes inseparable dependent clauses, the supported path replaces that sentence
+as a unit; other sentences are preserved. Educational examples outside this result grammar remain
+untouched; this is not a semantic detector of every hypothetical example.
+
+**Residual risk and delivery boundary:** an unrecognized patient-specific assertion may still
+contradict authoritative facts even when the correct uncertainty notice is present. The notice is
+not evidence that all generated prose was verified. Known covered contradictions have final-answer
+mock-provider regressions; real-provider confirmation remains required. User-visible factual
+contradictions are safety-critical and prevent a claim of production medical reliability until
+reviewed and resolved or explicitly handled by the team's release criteria. Structured claim
+validation, ownership/privacy, medical safety filtering and provider truncation rejection remain
+mandatory; none guarantees arbitrary prose correctness.
+
+The agreed next step is broader acceptance testing and recording residual cases, not an automatic
+cycle of speculative regex additions or a new semantic validation pipeline.
+
+## D4 - Prepared personal response budget correction - 2026-11-21
+
+### Implemented corrections
+
+- Strengthened the prepared personal prompt to distinguish measurement
+  comparators from stored flags, preserve record identity and units,
+  and restrict unsupported patient-specific clinical conclusions.
+- Separated the internal structured JSON envelope budget from the
+  final user-visible response budget.
+- Internal envelope limit: 131,072 UTF-16 code units.
+- Final displayed response limit: unchanged at 8,000 UTF-16 code units.
+- Provider token budgets, models and request counts remain unchanged.
+- Preserved structured numeric validation, index recovery, complete
+  authoritative results, privacy safeguards and fallback behavior.
+- Corrected excessive regex backtracking in the shared safety policy.
+
+### Automated verification
+
+- Baseline: 2,094 passing tests.
+- Post-correction: 2,137 passing tests.
+- 43 additional regression tests.
+- Zero failures, errors or skipped tests with debug=false.
+- Verified internal and final output boundaries, malformed input,
+  numeric fidelity, privacy, safety and resource handling.
+
+### Targeted real-provider verification
+
+| Scenario | Duration | Technical outcome |
+| --- | --- | --- |
+| MIXED English | 15.59 s | Passed with narrative limitations |
+| MIXED Arabic | 18.94 s | Passed with narrative limitations |
+| KFT English | 23.98 s | Passed with narrative limitations |
+
+All three requests returned successful natural explanations with
+complete authoritative results and no numeric fallback or HTTP 500.
+
+The previously observed TOO_LONG failures did not recur in these
+targeted requests. Earlier accepted scenarios were not all repeated
+after this correction.
+
+### Deferred limitations
+
+1. Lipid Profile: unsupported narrative comparisons involving bounded
+   measurements and inconclusive reference relationships can escape
+   presentation correction.
+
+2. Generated clinical prose: patient-specific conclusions concerning
+   organ function or glucose control can exceed the available evidence,
+   even when stored numerical results are rendered correctly.
+
+3. Missing measurements: generated prose may incorrectly describe
+   unavailable stored values as tests that were not performed.
+
+4. Structured claim validation does not guarantee semantic correctness
+   of every statement in the natural explanation.
+
+### Delivery boundary
+
+The targeted technical integration gate passed. These results do not
+constitute final clinical safety acceptance or production readiness.
+
+The remaining narrative limitations must be communicated to the team
+and addressed before final medical reliability approval.
+
+Full repository regression testing and post-rebase verification
+remain required before pushing to main.
