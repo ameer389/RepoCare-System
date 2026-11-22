@@ -48,12 +48,12 @@ This means newest meal analyses appear first.
       "detectedFoods": [
         {
           "name": "Grilled chicken",
-          "confidence": 0.91
+          "confidence": null
         }
       ],
       "estimatedCalories": 620,
       "nutritionSummary": "This meal appears to contain protein and carbohydrates.",
-      "riskLevel": "MEDIUM",
+      "riskLevel": "UNKNOWN",
       "createdAt": "2026-07-04T12:15:00Z",
       "updatedAt": "2026-07-04T12:15:00Z"
     }
@@ -88,12 +88,12 @@ This means newest meal analyses appear first.
         "detectedFoods": [
           {
             "name": "Grilled chicken",
-            "confidence": 0.91
+            "confidence": null
           }
         ],
         "estimatedCalories": 620,
         "nutritionSummary": "This meal appears to contain protein and carbohydrates.",
-        "riskLevel": "MEDIUM",
+        "riskLevel": "UNKNOWN",
         "createdAt": "2026-07-04T12:15:00Z",
         "updatedAt": "2026-07-04T12:15:00Z"
       }

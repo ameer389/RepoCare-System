@@ -8,7 +8,7 @@ Flutter sends this request to the backend only.
 
 Flutter must never upload the image directly to Firebase Storage.
 
-The backend validates the image, stores it, analyzes it, and returns a structured informational result.
+The backend validates and analyzes the image, stores it with the result, and returns a structured informational response.
 
 ---
 
@@ -53,12 +53,12 @@ notes: Homemade meal
 The backend validates:
 
 - Firebase ID Token.
-- Image existence.
-- Image file type.
-- Image file size.
+- Exactly one non-empty image.
+- Image file signature (JPEG, PNG, or WebP).
+- Image file size of at most 5 MiB.
 - Image readability.
-- Optional meal name length.
-- Optional notes length.
+- Optional meal name length of at most 200 characters.
+- Optional notes length of at most 2000 characters.
 
 ---
 

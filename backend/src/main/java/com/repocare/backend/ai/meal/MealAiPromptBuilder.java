@@ -7,6 +7,11 @@ public final class MealAiPromptBuilder {
     }
 
     public static String systemPrompt() {
+        return systemPrompt(false);
+    }
+
+    static String systemPrompt(boolean arabicSummary) {
+        String summaryLanguage = arabicSummary ? "Arabic" : "English";
         return """
                 You analyze meal photographs for informational nutrition summaries.
 
@@ -64,7 +69,7 @@ public final class MealAiPromptBuilder {
                     {"name": "Food name", "confidence": null}
                   ],
                   "estimatedCalories": null,
-                  "nutritionSummary": "Brief summary in English.",
+                  "nutritionSummary": "Brief summary in %s.",
                   "riskLevel": "UNKNOWN"
                 }
 
@@ -74,7 +79,7 @@ public final class MealAiPromptBuilder {
                 - Food names must be non-empty strings.
                 - Set confidence to null. Do not invent calibrated scores.
                 - estimatedCalories must be a non-negative integer or null.
-                - nutritionSummary must be brief, non-empty, and informational.
+                - nutritionSummary must be brief, non-empty, and informational, written in %s.
                 - riskLevel must always be UNKNOWN because no approved
                   risk assessment criteria have been supplied.
                 - If no food is visible or identifiable, return FAILED with
@@ -88,7 +93,7 @@ public final class MealAiPromptBuilder {
                 - Do not write explanations or reasoning outside the JSON object.
                 - Use JSON null, not the strings "null" or "unknown".
                 - Ensure all JSON strings are properly escaped.
-                """;
+                """.formatted(summaryLanguage, summaryLanguage);
     }
 
     public static String userPrompt() {

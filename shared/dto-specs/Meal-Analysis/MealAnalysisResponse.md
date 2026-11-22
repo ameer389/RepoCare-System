@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Represents a completed meal analysis result returned to Flutter.
+Represents a completed or failed meal analysis result returned to Flutter.
 
 This DTO is used to display detected foods, estimated calories, nutrition summary, and informational risk level.
 
@@ -29,7 +29,7 @@ GET /api/v1/meals/{mealId}
 | detectedFoods | List<DetectedFoodResponse> | No | Foods detected from the meal image. |
 | estimatedCalories | Integer | Yes | Estimated total calories. |
 | nutritionSummary | String | No | User-facing nutrition summary. |
-| riskLevel | String | No | Informational risk level. |
+| riskLevel | String | No | Always UNKNOWN in the current implementation. |
 | createdAt | Instant | No | Timestamp when the meal analysis was created. |
 | updatedAt | Instant | No | Timestamp when the meal analysis was last updated. |
 
@@ -48,12 +48,7 @@ For the current prototype, meal analysis is handled as a direct request-response
 
 # Risk Level Values
 
-Possible values:
-
-- LOW
-- MEDIUM
-- HIGH
-- UNKNOWN
+The current implementation always returns `UNKNOWN`.
 
 Risk level is informational only.
 
@@ -71,16 +66,16 @@ It is not a medical diagnosis.
   "detectedFoods": [
     {
       "name": "Grilled chicken",
-      "confidence": 0.91
+      "confidence": null
     },
     {
       "name": "Rice",
-      "confidence": 0.87
+      "confidence": null
     }
   ],
   "estimatedCalories": 620,
   "nutritionSummary": "This meal appears to contain protein and carbohydrates. Portion size may affect the calorie estimate.",
-  "riskLevel": "MEDIUM",
+  "riskLevel": "UNKNOWN",
   "createdAt": "2026-07-04T12:15:00Z",
   "updatedAt": "2026-07-04T12:15:00Z"
 }

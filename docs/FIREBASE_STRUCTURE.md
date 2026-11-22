@@ -414,14 +414,7 @@ COMPLETED
 FAILED
 ```
 
-Risk level values:
-
-```text
-LOW
-MEDIUM
-HIGH
-UNKNOWN
-```
+Risk level is always `UNKNOWN`. Each detected food has `confidence: null`.
 
 Rules:
 
