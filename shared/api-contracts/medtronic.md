@@ -7,7 +7,8 @@
   `POST .../connect/complete`, which is off by default. The emulator capture that calls it server-side arrives in
   Milestone 6.
 - Manual sync into `healthSamples`, latest reading, and history with statistics: `IMPLEMENTED` (Milestone 3).
-- Background sync: `NOT STARTED` (Milestone 4).
+- Server-owned background sync: `IMPLEMENTED` (Milestone 4). It is behind `REPOCARE_MEDTRONIC_SCHEDULER_ENABLED`, which
+  defaults to `false`.
 - Everything is behind `REPOCARE_MEDTRONIC_ENABLED` (default `false`). When it is off, none of these routes exist.
 - Backend ↔ bridge contract: `shared/api-contracts/carelink-bridge.md`.
 
@@ -172,7 +173,9 @@ These read routes depend only on `REPOCARE_MEDTRONIC_ENABLED`. They work whateve
 | 401 | — | The Firebase token is missing or invalid. |
 | 409 | `NOT_CONNECTED` / `NEEDS_REAUTH` / `SESSION_UNREADABLE` | Reconnect is required. |
 | 422 | field errors | Validation failed. This includes a `password` field being sent, or an unsupported `period`. |
-| 429 | — | A manual sync was requested again within the minimum interval. See `Retry-After`. |
+| 429 | — | A manual or scheduled sync started within the minimum interval. See `Retry-After`. |
+| 409 | `SYNC_IN_PROGRESS` | Another sync for this user holds the lease. It may be a background run. |
+| 409 | `SYNC_SUPERSEDED` | The connection changed (disconnect, reconnect, or the lease was taken over) during the sync. Nothing was stored; try again. |
 | 502 | — | CareLink or bridge failure. The message is safe to show. |
 | 503 | — | The bridge is unreachable or timed out. Retry later. |
 
@@ -226,6 +229,66 @@ These read routes depend only on `REPOCARE_MEDTRONIC_ENABLED`. They work whateve
 - Sync checkpoints are kept on `providerConnections/{uid}_MEDTRONIC`: `metrics.blood-glucose` (availability,
   `syncedThrough`, `lastAttemptAt`, `lastSuccessAt`, `lastError`, `lastPointCount`), plus `lastSyncAt` and
   `lastSyncResult`.
+
+# Background synchronization (backend only)
+
+The Spring Boot backend syncs every `CONNECTED` user about every 5 minutes, **whether or not any app is open**. Flutter
+and the bridge never schedule anything.
+
+- **Flags:** the scheduler runs only when both `REPOCARE_MEDTRONIC_ENABLED=true` and
+  `REPOCARE_MEDTRONIC_SCHEDULER_ENABLED=true` are set.
+- **Settings and defaults:**
+
+  | Variable | Default |
+  |---|---|
+  | `…_SCHEDULER_TICK_INTERVAL` | `60s` |
+  | `…_SCHEDULER_SYNC_INTERVAL` | `5m` (±10% jitter) |
+  | `…_SCHEDULER_BATCH_SIZE` | `25` |
+  | `…_SCHEDULER_CONCURRENCY` | `4` |
+  | `…_SCHEDULER_LEASE_DURATION` | `3m` |
+  | `…_SCHEDULER_MAX_BACKOFF` | `60m` |
+  | `…_SCHEDULER_RUN_BUDGET` | `4m` |
+
+  Unsafe values are refused at startup, for example a lease shorter than the bridge read timeout plus 30 s.
+- **Picking users:** each tick runs one query for due users: `provider == MEDTRONIC`, `status == CONNECTED`,
+  `nextSyncAt <= now`, ordered by `nextSyncAt`, limited to the batch size, and returning `uid` only.
+  - **This needs a Firestore composite index** on `providerConnections`: `provider` ASC, `status` ASC, `nextSyncAt` ASC.
+    It is created in the console, like the other indexes. Without it the tick logs `QUERY_FAILED` and syncs nobody.
+- **Per-user lease.** Manual and scheduled syncs share one lease, so they never run together for the same user, even
+  across several backend instances.
+  - It is acquired in a Firestore transaction that, in one step, checks the user is `CONNECTED` with a session, checks
+    no other unexpired lease exists, enforces the 60 s gap since the last attempt, and issues a strictly increasing
+    **fencing token**.
+  - No transaction is held open during the CareLink call.
+  - Before writing, the lease is renewed. This extends it and lets a lost lease stop early, but it is **not** the
+    guarantee on its own.
+  - **Each glucose bucket merge re-checks the lease inside its own Firestore transaction.** That transaction reads
+    `providerConnections/{uid}_MEDTRONIC` and commits only if the same owner still holds the same token, the lease is
+    unexpired, and the connection is `CONNECTED` with a session.
+    - Firestore tracks that read, so a concurrent disconnect, reconnect, reauth or lease takeover forces a retry, and
+      the retry rejects.
+    - A stale worker therefore cannot write readings, even when it loses the lease after its renew.
+  - The outcome is then recorded and the lease released in one transaction, only by the same owner with the same
+    token. A stale worker writes no outcome either.
+  - **Session rotation is fenced by the session, not by the lease.** A refreshed CareLink session is saved with
+    compare-and-set before readings, as in M2:
+    - it commits only while the stored session is still exactly the one the worker used, and the connection is still
+      `CONNECTED`;
+    - so it can never overwrite a newer session or bring back a disconnected connection;
+    - it *is* kept when nothing newer exists, even after the worker's lease expired, because CareLink has already
+      rotated the refresh token, and discarding the new one could force the user to reauthenticate.
+- **Backoff.** After a success the next sync is one interval later. After a failure the delay is the interval × 2ⁿ⁻¹,
+  capped at the maximum, with jitter:
+  - rate limiting (`429`) waits twice as long;
+  - permanent errors (bridge rejected our secret or request, unreadable session) wait the maximum straight away;
+  - CareLink's reauth signal sets `NEEDS_REAUTH`, which stops scheduling until the user reconnects. There is no retry
+    loop.
+
+  Connecting or reconnecting makes the user due immediately and resets backoff. All this state is stored in Firestore
+  (`nextSyncAt`, `syncFailureCount`, `lastSyncAttemptAt`, `syncLease`, `syncLeaseSequence`), so a restart resumes where
+  it stopped.
+- **Hosting limitation.** Background sync runs only while the backend process runs. A host that sleeps or stops, such
+  as a Render free instance that spins down when idle, does not sync until it is woken. The bridge must be running too.
 
 # Onboarding limitation
 

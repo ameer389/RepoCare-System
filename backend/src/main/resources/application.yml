@@ -81,6 +81,19 @@ repocare:
     manual-completion-enabled: ${REPOCARE_MEDTRONIC_MANUAL_COMPLETION_ENABLED:false}
     # Minimum time between two sync attempts per user (CareLink rate limits); faster requests get 429.
     manual-sync-min-interval: ${REPOCARE_MEDTRONIC_MANUAL_SYNC_MIN_INTERVAL:60s}
+    # Server-owned background sync (Milestone 4). Off by default. Needs the Firestore composite index
+    # providerConnections (provider ASC, status ASC, nextSyncAt ASC). Runs only while this backend process runs:
+    # a sleeping or stopped host (for example a Render free instance) does not sync.
+    scheduler:
+      enabled: ${REPOCARE_MEDTRONIC_SCHEDULER_ENABLED:false}
+      tick-interval: ${REPOCARE_MEDTRONIC_SCHEDULER_TICK_INTERVAL:60s}
+      sync-interval: ${REPOCARE_MEDTRONIC_SCHEDULER_SYNC_INTERVAL:5m}
+      batch-size: ${REPOCARE_MEDTRONIC_SCHEDULER_BATCH_SIZE:25}
+      concurrency: ${REPOCARE_MEDTRONIC_SCHEDULER_CONCURRENCY:4}
+      # Must outlive one bridge call (bridge read timeout 100s + 30s); validated at startup.
+      lease-duration: ${REPOCARE_MEDTRONIC_SCHEDULER_LEASE_DURATION:3m}
+      max-backoff: ${REPOCARE_MEDTRONIC_SCHEDULER_MAX_BACKOFF:60m}
+      run-budget: ${REPOCARE_MEDTRONIC_SCHEDULER_RUN_BUDGET:4m}
 
 server:
   port: ${PORT:8080}

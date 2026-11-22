@@ -30,7 +30,8 @@ public record ProviderConnectionDocument(
         Instant disconnectedAt,
         Instant createdAt,
         Instant updatedAt,
-        EncryptedValue encryptedSession
+        EncryptedValue encryptedSession,
+        SyncSchedule syncSchedule
 ) {
 
     public static final String STATUS_CONNECTED = "CONNECTED";
@@ -41,6 +42,32 @@ public record ProviderConnectionDocument(
         grantedScopes = grantedScopes == null ? List.of() : List.copyOf(grantedScopes);
         pairedWearables = pairedWearables == null ? List.of() : List.copyOf(pairedWearables);
         metrics = metrics == null ? Map.of() : Map.copyOf(metrics);
+    }
+
+    /** Session-based providers without server-side scheduling state (Medtronic before M4, and tests). */
+    public ProviderConnectionDocument(
+            String uid,
+            String provider,
+            String status,
+            String providerUserId,
+            String legacyUserId,
+            List<String> grantedScopes,
+            EncryptedValue encryptedRefreshToken,
+            List<PairedWearable> pairedWearables,
+            Map<String, MetricSyncState> metrics,
+            Instant lastSyncAt,
+            String lastSyncResult,
+            String statusReason,
+            DataDeletionState dataDeletion,
+            Instant connectedAt,
+            Instant disconnectedAt,
+            Instant createdAt,
+            Instant updatedAt,
+            EncryptedValue encryptedSession
+    ) {
+        this(uid, provider, status, providerUserId, legacyUserId, grantedScopes, encryptedRefreshToken, pairedWearables,
+                metrics, lastSyncAt, lastSyncResult, statusReason, dataDeletion, connectedAt, disconnectedAt, createdAt,
+                updatedAt, encryptedSession, null);
     }
 
     /** Refresh-token providers (Google Health): no sealed session. */
@@ -65,7 +92,27 @@ public record ProviderConnectionDocument(
     ) {
         this(uid, provider, status, providerUserId, legacyUserId, grantedScopes, encryptedRefreshToken, pairedWearables,
                 metrics, lastSyncAt, lastSyncResult, statusReason, dataDeletion, connectedAt, disconnectedAt, createdAt,
-                updatedAt, null);
+                updatedAt, null, null);
+    }
+
+    /**
+     * Server-owned background sync state (Medtronic). Absent for providers without a scheduler (Google Health).
+     *
+     * @param nextSyncAt      when the scheduler should next sync this user; top-level {@code nextSyncAt} in Firestore
+     * @param failureCount    consecutive failed attempts, driving exponential backoff; reset by success or reconnect
+     * @param lastAttemptAt   when the last sync attempt (manual or scheduled) acquired the lease; drives the throttle
+     * @param leaseOwner      current sync lease holder, or {@code null}
+     * @param leaseExpiresAt  current lease expiry, or {@code null}
+     * @param leaseToken      fencing token of the current lease; strictly increasing per connection
+     */
+    public record SyncSchedule(
+            Instant nextSyncAt,
+            long failureCount,
+            Instant lastAttemptAt,
+            String leaseOwner,
+            Instant leaseExpiresAt,
+            Long leaseToken
+    ) {
     }
 
     public boolean isConnected() {

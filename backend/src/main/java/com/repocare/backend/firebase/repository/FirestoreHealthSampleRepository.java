@@ -12,11 +12,13 @@ import static com.repocare.backend.firebase.repository.FirestoreValues.toMap;
 import static com.repocare.backend.firebase.repository.FirestoreValues.toStringList;
 
 import com.google.cloud.firestore.CollectionReference;
+import com.google.cloud.firestore.DocumentReference;
 import com.google.cloud.firestore.DocumentSnapshot;
 import com.google.cloud.firestore.Firestore;
 import com.google.cloud.firestore.Query;
 import com.google.cloud.firestore.QueryDocumentSnapshot;
 import com.google.cloud.firestore.WriteBatch;
+import com.repocare.backend.firebase.FirestorePersistenceException;
 import com.repocare.backend.firebase.document.DataProvenance;
 import com.repocare.backend.firebase.document.HealthSampleBucketDocument;
 import com.repocare.backend.firebase.document.HealthSampleBucketDocument.LatestTrend;
@@ -82,6 +84,55 @@ public class FirestoreHealthSampleRepository implements HealthSampleRepository {
         HealthSampleMerger.validate(merge);
         return await(firestore.runTransaction(transaction -> {
             // Every read precedes every write, as Firestore transactions require: all existing parts of the bucket.
+            List<HealthSampleBucketDocument> stored = new ArrayList<>();
+            for (int part = 1; part <= MAX_MERGE_PARTS; part++) {
+                DocumentSnapshot snapshot = transaction.get(
+                        collection().document(HealthSampleMerger.partId(merge.documentId(), part))).get();
+                if (!snapshot.exists()) {
+                    break;
+                }
+                stored.add(toDocument(snapshot));
+            }
+            HealthSampleMerger.Plan plan = HealthSampleMerger.plan(merge, stored);
+            for (HealthSampleBucketDocument bucket : plan.writes()) {
+                transaction.set(collection().document(bucket.documentId()), toData(bucket));
+            }
+            for (String partId : plan.deletes()) {
+                transaction.delete(collection().document(partId));
+            }
+            return plan.result();
+        }), "Failed to merge health samples.");
+    }
+
+    @Override
+    public HealthSampleMerge.Result mergeSamplesUnderLease(HealthSampleMerge merge, ProviderSyncLease.Guard guard) {
+        HealthSampleMerger.validate(merge);
+        DocumentReference connection =
+                FirestoreProviderConnectionRepository.connectionReference(firestore, merge.uid(), guard.provider());
+        try {
+            return guardedMerge(merge, guard, connection);
+        } catch (FirestorePersistenceException failure) {
+            // The SDK delivers an exception thrown inside the transaction as the failed future's cause; surface a
+            // rejected lease as such rather than as a storage error.
+            for (Throwable cause = failure.getCause(); cause != null; cause = cause.getCause()) {
+                if (cause instanceof ProviderSyncLease.LeaseNotHeldException leaseLost) {
+                    throw leaseLost;
+                }
+            }
+            throw failure;
+        }
+    }
+
+    private HealthSampleMerge.Result guardedMerge(HealthSampleMerge merge, ProviderSyncLease.Guard guard,
+            DocumentReference connection) {
+        return await(firestore.runTransaction(transaction -> {
+            // Read the lease INSIDE this transaction (before any write). Firestore tracks this read: if the connection
+            // document changes before commit (disconnect, reconnect, takeover), the transaction is retried and this
+            // check runs again against the new state, so a stale worker can never commit.
+            DocumentSnapshot lease = transaction.get(connection).get();
+            if (!FirestoreProviderConnectionRepository.leaseValid(lease, merge.uid(), guard)) {
+                throw new ProviderSyncLease.LeaseNotHeldException();
+            }
             List<HealthSampleBucketDocument> stored = new ArrayList<>();
             for (int part = 1; part <= MAX_MERGE_PARTS; part++) {
                 DocumentSnapshot snapshot = transaction.get(

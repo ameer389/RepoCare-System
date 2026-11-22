@@ -66,6 +66,59 @@ class MedtronicPropertiesTests {
     }
 
     @Test
+    void theSchedulerIsOffByDefaultWithSafeDefaults() {
+        MedtronicProperties.Scheduler scheduler = props(null, null, null, null).scheduler();
+        assertThat(scheduler.enabled()).isFalse();
+        assertThat(scheduler.syncInterval()).isEqualTo(Duration.ofMinutes(5));
+        assertThat(scheduler.tickInterval()).isEqualTo(Duration.ofSeconds(60));
+        assertThat(scheduler.batchSize()).isEqualTo(25);
+        assertThat(scheduler.concurrency()).isEqualTo(4);
+        assertThat(scheduler.leaseDuration()).isEqualTo(Duration.ofMinutes(3));
+        assertThat(scheduler.maxBackoff()).isEqualTo(Duration.ofMinutes(60));
+    }
+
+    @Test
+    void anEnabledSchedulerWithALeaseShorterThanOneBridgeCallIsRefused() {
+        MedtronicProperties tooShort = new MedtronicProperties(true, "http://127.0.0.1:4100",
+                MedtronicTestSupport.BRIDGE_TOKEN, MedtronicTestSupport.KEY_ONE, "m1", "EU", "sa", null, null,
+                Duration.ofSeconds(100), false, null, new MedtronicProperties.Scheduler(true, null, null, null, null,
+                Duration.ofSeconds(90), null, null));
+
+        assertThatThrownBy(tooShort::validateForUse)
+                .hasMessageContaining("REPOCARE_MEDTRONIC_SCHEDULER_LEASE_DURATION");
+    }
+
+    @Test
+    void anEnabledSchedulerRejectsUnsafeIntervalsAndSizes() {
+        MedtronicProperties unsafe = new MedtronicProperties(true, "http://127.0.0.1:4100",
+                MedtronicTestSupport.BRIDGE_TOKEN, MedtronicTestSupport.KEY_ONE, "m1", "EU", "sa", null, null, null,
+                false, null, new MedtronicProperties.Scheduler(true, null, Duration.ofSeconds(30), 9_999, 99, null,
+                Duration.ofSeconds(10), null));
+
+        assertThatThrownBy(unsafe::validateForUse)
+                .hasMessageContaining("SYNC_INTERVAL")
+                .hasMessageContaining("BATCH_SIZE")
+                .hasMessageContaining("CONCURRENCY")
+                .hasMessageContaining("MAX_BACKOFF");
+    }
+
+    @Test
+    void theSchedulerBlockBindsFromConfiguration() {
+        var source = new org.springframework.boot.context.properties.source.MapConfigurationPropertySource(
+                java.util.Map.of("repocare.medtronic.scheduler.enabled", "true",
+                        "repocare.medtronic.scheduler.sync-interval", "7m",
+                        "repocare.medtronic.scheduler.batch-size", "10"));
+
+        MedtronicProperties bound = new org.springframework.boot.context.properties.bind.Binder(source)
+                .bind("repocare.medtronic", MedtronicProperties.class).get();
+
+        assertThat(bound.scheduler().enabled()).isTrue();
+        assertThat(bound.scheduler().syncInterval()).isEqualTo(Duration.ofMinutes(7));
+        assertThat(bound.scheduler().batchSize()).isEqualTo(10);
+        assertThat(bound.scheduler().leaseDuration()).isEqualTo(Duration.ofMinutes(3));
+    }
+
+    @Test
     void theManualSyncIntervalDefaultsToSixtySeconds() {
         assertThat(props(null, null, null, null).manualSyncMinInterval()).isEqualTo(Duration.ofSeconds(60));
     }

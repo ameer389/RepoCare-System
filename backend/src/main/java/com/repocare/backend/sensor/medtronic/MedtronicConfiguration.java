@@ -7,7 +7,10 @@ import com.repocare.backend.firebase.repository.ProviderConnectionRepository;
 import com.repocare.backend.sensor.medtronic.bridge.CareLinkBridgeClient;
 import java.net.http.HttpClient;
 import java.security.SecureRandom;
+import io.micrometer.core.instrument.MeterRegistry;
 import java.time.Clock;
+import java.util.SplittableRandom;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -76,10 +79,27 @@ class MedtronicConfiguration {
             MedtronicConnectionService connectionService,
             ProviderConnectionRepository connectionRepository,
             HealthSampleRepository sampleRepository,
-            MedtronicProperties properties
+            MedtronicProperties properties,
+            ObjectProvider<MeterRegistry> meterRegistry
     ) {
         return new MedtronicGlucoseService(connectionService, connectionRepository, sampleRepository, properties,
-                Clock.systemUTC());
+                Clock.systemUTC(), new SplittableRandom(), meterRegistry.getIfAvailable());
+    }
+
+    /**
+     * Background sync. Exists only when BOTH {@code repocare.medtronic.enabled} and
+     * {@code repocare.medtronic.scheduler.enabled} are true; starts and stops with the application context.
+     */
+    @Bean(initMethod = "start", destroyMethod = "stop")
+    @ConditionalOnProperty(prefix = "repocare.medtronic.scheduler", name = "enabled", havingValue = "true")
+    MedtronicSyncScheduler medtronicSyncScheduler(
+            MedtronicGlucoseService glucoseService,
+            ProviderConnectionRepository connectionRepository,
+            MedtronicProperties properties
+    ) {
+        properties.validateForUse();
+        return new MedtronicSyncScheduler(glucoseService, connectionRepository, properties.scheduler(),
+                Clock.systemUTC(), new SplittableRandom());
     }
 
     @Bean

@@ -13,6 +13,7 @@ import com.repocare.backend.firebase.repository.HealthSampleMerge;
 import com.repocare.backend.firebase.repository.HealthSampleMerger;
 import com.repocare.backend.firebase.repository.HealthSampleRepository;
 import com.repocare.backend.firebase.repository.OAuthStateRepository;
+import com.repocare.backend.firebase.repository.ProviderSyncLease;
 import com.repocare.backend.firebase.repository.ProviderConnectionRepository;
 import com.repocare.backend.sensor.medtronic.bridge.CareLinkSession;
 import java.security.SecureRandom;
@@ -86,6 +87,33 @@ final class MedtronicTestSupport {
 
         final Map<String, HealthSampleBucketDocument> buckets = new java.util.TreeMap<>();
         int documentWrites;
+        /** The connections whose lease a guarded merge checks (the Firestore transaction reads that document). */
+        private final InMemoryConnections connections;
+
+        InMemorySamples() {
+            this(null);
+        }
+
+        InMemorySamples(InMemoryConnections connections) {
+            this.connections = connections;
+        }
+
+        /**
+         * Lease check and merge under BOTH locks (connections, then samples — no other path takes them in reverse),
+         * standing in for the single Firestore transaction that reads the lease and writes the bucket.
+         */
+        @Override
+        public HealthSampleMerge.Result mergeSamplesUnderLease(HealthSampleMerge merge, ProviderSyncLease.Guard guard) {
+            if (connections == null) {
+                throw new IllegalStateException("InMemorySamples needs its InMemoryConnections for guarded merges");
+            }
+            synchronized (connections) {
+                if (!connections.leaseValid(merge.uid(), guard)) {
+                    throw new ProviderSyncLease.LeaseNotHeldException();
+                }
+                return mergeSamples(merge);
+            }
+        }
 
         @Override
         public synchronized HealthSampleMerge.Result mergeSamples(HealthSampleMerge merge) {
@@ -204,7 +232,7 @@ final class MedtronicTestSupport {
      * Mirrors the Firestore repository's semantics for the fields Medtronic uses, including encryptedSession,
      * the compare-and-set update, and markNotConnected deleting the session while keeping everything else.
      */
-    static final class InMemoryConnections implements ProviderConnectionRepository {
+    static class InMemoryConnections implements ProviderConnectionRepository {
 
         final Map<String, ProviderConnectionDocument> connections = new HashMap<>();
 
@@ -222,7 +250,143 @@ final class MedtronicTestSupport {
 
         @Override
         public synchronized Optional<ProviderConnectionDocument> find(String uid, String provider) {
-            return Optional.ofNullable(connections.get(key(uid, provider))).filter(c -> uid.equals(c.uid()));
+            return Optional.ofNullable(connections.get(key(uid, provider))).filter(c -> uid.equals(c.uid()))
+                    .map(c -> withSchedule(c, schedules.get(key(uid, provider))));
+        }
+
+        // ---- fenced sync lease + schedule, stored like the Firestore top-level fields ------------------------
+
+        /** Mutable per-connection scheduling state (Firestore: nextSyncAt, syncLease, syncLeaseSequence, ...). */
+        static final class Schedule {
+            Instant nextSyncAt;
+            long failureCount;
+            Instant lastAttemptAt;
+            String leaseOwner;
+            Instant leaseExpiresAt;
+            Long leaseToken;
+            long sequence;
+        }
+
+        final Map<String, Schedule> schedules = new HashMap<>();
+
+        synchronized Schedule schedule(String uid) {
+            return schedules.computeIfAbsent(key(uid, MedtronicSessionCodec.PROVIDER), ignored -> new Schedule());
+        }
+
+        private static ProviderConnectionDocument withSchedule(ProviderConnectionDocument c, Schedule s) {
+            if (s == null) {
+                return c;
+            }
+            return new ProviderConnectionDocument(c.uid(), c.provider(), c.status(), c.providerUserId(),
+                    c.legacyUserId(), c.grantedScopes(), c.encryptedRefreshToken(), c.pairedWearables(), c.metrics(),
+                    c.lastSyncAt(), c.lastSyncResult(), c.statusReason(), c.dataDeletion(), c.connectedAt(),
+                    c.disconnectedAt(), c.createdAt(), c.updatedAt(), c.encryptedSession(),
+                    new ProviderConnectionDocument.SyncSchedule(s.nextSyncAt, s.failureCount, s.lastAttemptAt,
+                            s.leaseOwner, s.leaseExpiresAt, s.leaseToken));
+        }
+
+        @Override
+        public synchronized ProviderSyncLease.Attempt acquireSyncLease(String uid, String provider, String owner,
+                Instant now, Instant expiresAt, Duration minAttemptGap) {
+            ProviderConnectionDocument c = connections.get(key(uid, provider));
+            if (c == null || !uid.equals(c.uid()) || !ProviderConnectionDocument.STATUS_CONNECTED.equals(c.status())
+                    || c.encryptedSession() == null) {
+                return ProviderSyncLease.Attempt.of(ProviderSyncLease.Status.NOT_ELIGIBLE);
+            }
+            Schedule s = schedules.computeIfAbsent(key(uid, provider), ignored -> new Schedule());
+            if (s.leaseExpiresAt != null && s.leaseExpiresAt.isAfter(now)) {
+                return ProviderSyncLease.Attempt.of(ProviderSyncLease.Status.HELD);
+            }
+            if (s.lastAttemptAt != null && minAttemptGap != null) {
+                Duration since = Duration.between(s.lastAttemptAt, now);
+                if (!since.isNegative() && since.compareTo(minAttemptGap) < 0) {
+                    return ProviderSyncLease.Attempt.throttled(minAttemptGap.minus(since));
+                }
+            }
+            s.sequence++;
+            s.leaseOwner = owner;
+            s.leaseExpiresAt = expiresAt;
+            s.leaseToken = s.sequence;
+            s.lastAttemptAt = now;
+            return ProviderSyncLease.Attempt.acquired(s.sequence);
+        }
+
+        /** Same rule as FirestoreProviderConnectionRepository.leaseValid. */
+        synchronized boolean leaseValid(String uid, ProviderSyncLease.Guard guard) {
+            ProviderConnectionDocument c = connections.get(key(uid, guard.provider()));
+            Schedule s = schedules.get(key(uid, guard.provider()));
+            return c != null && ProviderConnectionDocument.STATUS_CONNECTED.equals(c.status())
+                    && c.encryptedSession() != null && holds(uid, guard.provider(), guard.owner(), guard.token())
+                    && s.leaseExpiresAt != null && s.leaseExpiresAt.isAfter(guard.now());
+        }
+
+        private boolean holds(String uid, String provider, String owner, long token) {
+            Schedule s = schedules.get(key(uid, provider));
+            return s != null && owner.equals(s.leaseOwner) && s.leaseToken != null && s.leaseToken == token;
+        }
+
+        @Override
+        public synchronized boolean renewSyncLease(String uid, String provider, String owner, long token, Instant now,
+                Instant expiresAt) {
+            Schedule s = schedules.get(key(uid, provider));
+            if (!holds(uid, provider, owner, token) || s.leaseExpiresAt == null || !s.leaseExpiresAt.isAfter(now)) {
+                return false;
+            }
+            s.leaseExpiresAt = expiresAt;
+            return true;
+        }
+
+        @Override
+        public synchronized boolean completeSync(String uid, String provider, String owner, long token,
+                ProviderSyncLease.Completion completion) {
+            if (!holds(uid, provider, owner, token)) {
+                return false;
+            }
+            if (completion.metric() != null) {
+                updateMetricState(uid, provider, completion.metricKey(), completion.metric(), completion.now());
+            }
+            updateSyncSummary(uid, provider, completion.lastSyncAt(), completion.lastSyncResult(), null,
+                    completion.now());
+            Schedule s = schedules.get(key(uid, provider));
+            s.nextSyncAt = completion.nextSyncAt();
+            s.failureCount = completion.failureCount();
+            s.leaseOwner = null;
+            s.leaseExpiresAt = null;
+            s.leaseToken = null;
+            return true;
+        }
+
+        @Override
+        public synchronized void releaseSyncLease(String uid, String provider, String owner, long token) {
+            if (holds(uid, provider, owner, token)) {
+                Schedule s = schedules.get(key(uid, provider));
+                s.leaseOwner = null;
+                s.leaseExpiresAt = null;
+                s.leaseToken = null;
+            }
+        }
+
+        @Override
+        public synchronized void scheduleSync(String uid, String provider, Instant at, Instant now) {
+            Schedule s = schedules.computeIfAbsent(key(uid, provider), ignored -> new Schedule());
+            s.nextSyncAt = at;
+            s.failureCount = 0;
+        }
+
+        /** Same filter and order as the Firestore query (provider, status == CONNECTED, nextSyncAt <= now). */
+        @Override
+        public synchronized List<String> findDueSyncs(String provider, Instant now, int limit) {
+            return connections.values().stream()
+                    .filter(c -> provider.equals(c.provider())
+                            && ProviderConnectionDocument.STATUS_CONNECTED.equals(c.status()))
+                    .filter(c -> {
+                        Schedule s = schedules.get(key(c.uid(), c.provider()));
+                        return s != null && s.nextSyncAt != null && !s.nextSyncAt.isAfter(now);
+                    })
+                    .sorted(java.util.Comparator.comparing(c -> schedules.get(key(c.uid(), c.provider())).nextSyncAt))
+                    .limit(limit)
+                    .map(ProviderConnectionDocument::uid)
+                    .toList();
         }
 
         @Override
@@ -307,6 +471,13 @@ final class MedtronicTestSupport {
             }
             put(copy(c, status, reason,
                     ProviderConnectionDocument.STATUS_DISCONNECTED.equals(status) ? now : c.disconnectedAt(), null));
+            // Like Firestore: syncLease is deleted; nextSyncAt, failure count and the token sequence remain.
+            Schedule s = schedules.get(key(uid, provider));
+            if (s != null) {
+                s.leaseOwner = null;
+                s.leaseExpiresAt = null;
+                s.leaseToken = null;
+            }
         }
 
         /** Merge semantics like Firestore: only this metric key changes; the session and status are untouched. */

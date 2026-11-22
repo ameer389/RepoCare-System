@@ -77,8 +77,8 @@ class MedtronicHttpBoundaryTests {
 
         @Bean
         @Primary
-        MedtronicTestSupport.InMemorySamples inMemorySamples() {
-            return new MedtronicTestSupport.InMemorySamples();
+        MedtronicTestSupport.InMemorySamples inMemorySamples(MedtronicTestSupport.InMemoryConnections connections) {
+            return new MedtronicTestSupport.InMemorySamples(connections);
         }
     }
 
@@ -125,6 +125,7 @@ class MedtronicHttpBoundaryTests {
     void setUp() {
         states.states.clear();
         connections.connections.clear();
+        connections.schedules.clear();
         samples.buckets.clear();
         when(tokenVerifier.verify("token-a"))
                 .thenReturn(new AuthenticatedFirebasePrincipal("uid-a", "a@example.com", "A", true));

@@ -78,6 +78,47 @@ class MedtronicFeatureFlagTests {
         }
     }
 
+    /** The scheduler flag alone does nothing while the Medtronic integration itself is off. */
+    @Nested
+    @SpringBootTest(properties = "repocare.medtronic.scheduler.enabled=true")
+    @AutoConfigureMockMvc
+    @ActiveProfiles("test")
+    class SchedulerFlagWithoutMedtronic extends Base {
+
+        @Test
+        void noSchedulerExists() {
+            assertThat(context.getBeanNamesForType(MedtronicSyncScheduler.class)).isEmpty();
+            assertThat(context.getBeanNamesForType(MedtronicGlucoseService.class)).isEmpty();
+        }
+    }
+
+    /** Both flags on: the scheduler bean exists (1 h tick so no tick runs against the mocked Firestore here). */
+    @Nested
+    @SpringBootTest(properties = {
+            "repocare.medtronic.enabled=true",
+            "repocare.medtronic.scheduler.enabled=true",
+            "repocare.medtronic.scheduler.tick-interval=1h",
+            "repocare.medtronic.bridge-token=" + MedtronicTestSupport.BRIDGE_TOKEN,
+            "repocare.medtronic.token-keys=" + MedtronicTestSupport.KEY_ONE,
+            "repocare.medtronic.token-active-key-id=m1"
+    })
+    @AutoConfigureMockMvc
+    @ActiveProfiles("test")
+    class SchedulerEnabled extends Base {
+
+        @MockitoBean
+        CareLinkBridgeClient bridge;
+
+        @Test
+        void theSchedulerExistsWithItsConfiguredSettings() {
+            assertThat(context.getBeanNamesForType(MedtronicSyncScheduler.class)).hasSize(1);
+            MedtronicProperties properties = context.getBean(MedtronicProperties.class);
+            assertThat(properties.scheduler().enabled()).isTrue();
+            assertThat(properties.scheduler().syncInterval()).isEqualTo(java.time.Duration.ofMinutes(5));
+            assertThat(properties.scheduler().leaseDuration()).isEqualTo(java.time.Duration.ofMinutes(3));
+        }
+    }
+
     /** Enabled, but manual completion left at its default (off): the code-accepting route does not exist. */
     @Nested
     @SpringBootTest(properties = {
@@ -92,6 +133,12 @@ class MedtronicFeatureFlagTests {
 
         @MockitoBean
         CareLinkBridgeClient bridge;
+
+        @Test
+        void theBackgroundSchedulerIsOffByDefault() {
+            assertThat(context.getBeanNamesForType(MedtronicGlucoseService.class)).hasSize(1);
+            assertThat(context.getBeanNamesForType(MedtronicSyncScheduler.class)).isEmpty();
+        }
 
         @Test
         void theCompletionRouteIsAbsentByDefault() throws Exception {

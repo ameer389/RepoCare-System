@@ -32,6 +32,13 @@ final class InMemoryHealthDataRepositories {
         }
 
         @Override
+        public com.repocare.backend.firebase.repository.HealthSampleMerge.Result mergeSamplesUnderLease(
+                com.repocare.backend.firebase.repository.HealthSampleMerge merge,
+                com.repocare.backend.firebase.repository.ProviderSyncLease.Guard guard) {
+            throw new UnsupportedOperationException("Google Health does not merge samples");
+        }
+
+        @Override
         public void replaceBuckets(String uid, String source, String dataType, Instant windowStart, Instant windowEnd,
                 List<HealthSampleBucketDocument> newBuckets) {
             buckets.values().removeIf(bucket -> bucket.uid().equals(uid) && bucket.source().equals(source)

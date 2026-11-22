@@ -7,7 +7,9 @@ import com.repocare.backend.firebase.document.ProviderConnectionDocument.MetricS
 import com.repocare.backend.firebase.repository.HealthSampleMerge;
 import com.repocare.backend.firebase.repository.HealthSampleRepository;
 import com.repocare.backend.firebase.repository.ProviderConnectionRepository;
+import com.repocare.backend.firebase.repository.ProviderSyncLease;
 import com.repocare.backend.sensor.medtronic.MedtronicConnectionService.FetchResult;
+import io.micrometer.core.instrument.MeterRegistry;
 import com.repocare.backend.sensor.medtronic.bridge.CareLinkBridgeException;
 import com.repocare.backend.sensor.medtronic.dto.MedtronicGlucoseResponses.GlucoseHistoryResponse;
 import com.repocare.backend.sensor.medtronic.dto.MedtronicGlucoseResponses.GlucoseReadingResponse;
@@ -22,6 +24,10 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.SplittableRandom;
+import java.util.UUID;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.random.RandomGenerator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -56,6 +62,11 @@ public class MedtronicGlucoseService {
     private final HealthSampleRepository sampleRepository;
     private final MedtronicProperties properties;
     private final Clock clock;
+    private final RandomGenerator random;
+    private final MeterRegistry meterRegistry;
+    /** Distinguishes this process in lease owners, so a restarted instance never mistakes an old lease for its own. */
+    private final String instanceId = UUID.randomUUID().toString();
+    private final AtomicLong runCounter = new AtomicLong();
 
     public MedtronicGlucoseService(
             MedtronicConnectionService connectionService,
@@ -64,108 +75,321 @@ public class MedtronicGlucoseService {
             MedtronicProperties properties,
             Clock clock
     ) {
+        this(connectionService, connectionRepository, sampleRepository, properties, clock, new SplittableRandom(),
+                null);
+    }
+
+    /**
+     * @param random        jitter source (inject a seeded one for deterministic tests)
+     * @param meterRegistry optional; counters carry trigger and outcome only, never a uid or a value
+     */
+    public MedtronicGlucoseService(
+            MedtronicConnectionService connectionService,
+            ProviderConnectionRepository connectionRepository,
+            HealthSampleRepository sampleRepository,
+            MedtronicProperties properties,
+            Clock clock,
+            RandomGenerator random,
+            MeterRegistry meterRegistry
+    ) {
         this.connectionService = connectionService;
         this.connectionRepository = connectionRepository;
         this.sampleRepository = sampleRepository;
         this.properties = properties;
         this.clock = clock;
+        this.random = random;
+        this.meterRegistry = meterRegistry;
     }
 
     // ==== sync ==================================================================================================
 
+    /** Who started a sync. Both go through the same fenced lease, so they can never run at once for one user. */
+    public enum Trigger { MANUAL, SCHEDULED }
+
+    /** What one scheduled attempt did, for scheduler logs and metrics (no health data). */
+    public enum RunOutcome { SYNCED, SKIPPED_NOT_ELIGIBLE, SKIPPED_IN_PROGRESS, SKIPPED_THROTTLED, FAILED, LOST_LEASE }
+
+    /** The scheduler view of one user attempt. {@code code} is a classified error code or {@code null}. */
+    public record ScheduledRun(RunOutcome outcome, String code) {
+    }
+
+    /** The lease was taken over (expired and re-issued), or removed by a disconnect or reauth, mid-sync. */
+    static final class LostLeaseException extends RuntimeException {
+        LostLeaseException() {
+            super("Medtronic sync lease was lost; nothing was written.");
+        }
+    }
+
+    /** Manual sync: refused with 409 SYNC_IN_PROGRESS while another sync holds the lease, 429 within the gap. */
     public MedtronicSyncResponse sync(String uid) {
         Instant now = clock.instant();
-        ProviderConnectionDocument connection = connectionRepository.find(uid, PROVIDER).orElse(null);
-        MetricSyncState previous = connection == null ? null : connection.metrics().get(MedtronicGlucoseMapper.DATA_TYPE);
-        if (previous != null && previous.lastAttemptAt() != null) {
-            Duration since = Duration.between(previous.lastAttemptAt(), now);
-            if (!since.isNegative() && since.compareTo(properties.manualSyncMinInterval()) < 0) {
-                throw new MedtronicThrottledException(properties.manualSyncMinInterval().minus(since));
+        String owner = newOwner();
+        ProviderSyncLease.Attempt attempt = connectionRepository.acquireSyncLease(uid, PROVIDER, owner, now,
+                now.plus(leaseDuration()), properties.manualSyncMinInterval());
+        switch (attempt.status()) {
+            case NOT_ELIGIBLE -> throw notEligible(uid);
+            case HELD -> throw new MedtronicConflictException("A Medtronic sync is already running.", "SYNC_IN_PROGRESS");
+            case THROTTLED -> throw new MedtronicThrottledException(attempt.retryAfter());
+            case ACQUIRED -> {
+                // handled below
             }
         }
-        boolean connected = connection != null
-                && ProviderConnectionDocument.STATUS_CONNECTED.equals(connection.status())
-                && connection.encryptedSession() != null;
-        if (connected) {
-            // Recorded before contacting CareLink, so repeated failures are throttled too.
-            writeMetric(uid, previous, now, null, null, null, now);
+        try {
+            MedtronicSyncResponse response = run(uid, owner, attempt.token(), now);
+            count(Trigger.MANUAL, RunOutcome.SYNCED);
+            return response;
+        } catch (LostLeaseException lost) {
+            count(Trigger.MANUAL, RunOutcome.LOST_LEASE);
+            throw new MedtronicConflictException("Medtronic changed during the sync. Please try again.",
+                    "SYNC_SUPERSEDED");
+        } catch (RuntimeException failure) {
+            count(Trigger.MANUAL, RunOutcome.FAILED);
+            throw failure;
         }
+    }
+
+    /** Scheduled sync of one due user. Never throws: every outcome is classified for the scheduler. */
+    public ScheduledRun runScheduled(String uid) {
+        Instant now = clock.instant();
+        String owner = newOwner();
+        ProviderSyncLease.Attempt attempt;
+        try {
+            attempt = connectionRepository.acquireSyncLease(uid, PROVIDER, owner, now, now.plus(leaseDuration()),
+                    properties.manualSyncMinInterval());
+        } catch (RuntimeException exception) {
+            return counted(new ScheduledRun(RunOutcome.FAILED, "LEASE_ERROR"));
+        }
+        switch (attempt.status()) {
+            case NOT_ELIGIBLE -> {
+                return counted(new ScheduledRun(RunOutcome.SKIPPED_NOT_ELIGIBLE, null));
+            }
+            case HELD -> {
+                return counted(new ScheduledRun(RunOutcome.SKIPPED_IN_PROGRESS, null));
+            }
+            case THROTTLED -> {
+                return counted(new ScheduledRun(RunOutcome.SKIPPED_THROTTLED, null));
+            }
+            case ACQUIRED -> {
+                // handled below
+            }
+        }
+        try {
+            run(uid, owner, attempt.token(), now);
+            return counted(new ScheduledRun(RunOutcome.SYNCED, null));
+        } catch (LostLeaseException lost) {
+            return counted(new ScheduledRun(RunOutcome.LOST_LEASE, null));
+        } catch (CareLinkBridgeException exception) {
+            return counted(new ScheduledRun(RunOutcome.FAILED, exception.code()));
+        } catch (MedtronicConflictException exception) {
+            return counted(new ScheduledRun(RunOutcome.FAILED, exception.reason()));
+        } catch (RuntimeException exception) {
+            return counted(new ScheduledRun(RunOutcome.FAILED, "INTERNAL_ERROR"));
+        }
+    }
+
+    /**
+     * One fenced sync. The Firestore lease transaction is already committed: no transaction is open while CareLink is
+     * called. Order of effects:
+     * <ol>
+     *   <li>fetch (the M2 service persists a refreshed session by compare-and-set BEFORE returning);</li>
+     *   <li>renew the lease: if it was lost, stop and write no reading;</li>
+     *   <li>merge readings (M3, fetch-start ordered);</li>
+     *   <li>record the outcome and release the lease in one fenced transaction.</li>
+     * </ol>
+     * Every failure path also records its outcome (fenced) so backoff survives a restart.
+     */
+    private MedtronicSyncResponse run(String uid, String owner, long token, Instant start) {
+        ProviderConnectionDocument connection = connectionRepository.find(uid, PROVIDER).orElse(null);
+        MetricSyncState previous = connection == null ? null : connection.metrics().get(MedtronicGlucoseMapper.DATA_TYPE);
+        long failures = connection == null || connection.syncSchedule() == null
+                ? 0 : connection.syncSchedule().failureCount();
 
         FetchResult fetched;
         try {
-            fetched = connectionService.fetchLatestReadings(uid, null);   // throws 409 when not connected
+            fetched = connectionService.fetchLatestReadings(uid, null);
         } catch (CareLinkBridgeException exception) {
-            recordFailure(uid, previous, now, exception.code(), now);
+            completeFailure(uid, owner, token, previous, failures, start, exception.code(), delayKind(exception));
+            throw exception;
+        } catch (MedtronicConflictException exception) {
+            completeFailure(uid, owner, token, previous, failures, start, exception.reason(), DelayKind.PERMANENT);
             throw exception;
         }
 
-        // syncedAt = `now`, captured BEFORE the CareLink fetch: it orders this fetch against any concurrent or
+        // syncedAt = start, captured BEFORE the CareLink fetch: it orders this fetch against any concurrent or
         // late-committing one (CareLink has no per-reading revision), see HealthSampleMerger.
         MedtronicGlucoseMapper.Mapped mapped = MedtronicGlucoseMapper.map(uid, fetched.readings(),
-                fetched.deviceFamily(), now, now);
+                fetched.deviceFamily(), start, start);
+        // Renew first: extends the lease for the writes and lets a lost lease abort early. It is NOT the guarantee —
+        // the lease can still be lost after this commits, so every bucket merge re-checks it in its own transaction.
+        Instant beforeWrites = clock.instant();
+        if (!connectionRepository.renewSyncLease(uid, PROVIDER, owner, token, beforeWrites,
+                beforeWrites.plus(leaseDuration()))) {
+            LOGGER.info("Medtronic sync for uid={} lost its lease before writing; nothing was stored", uid);
+            throw new LostLeaseException();
+        }
+
         int added = 0;
         int updated = 0;
         int unchanged = 0;
         int staleSkipped = 0;
         try {
             for (HealthSampleMerge merge : mapped.merges()) {
-                HealthSampleMerge.Result result = sampleRepository.mergeSamples(merge);
+                HealthSampleMerge.Result result = sampleRepository.mergeSamplesUnderLease(merge,
+                        new ProviderSyncLease.Guard(PROVIDER, owner, token, clock.instant()));
                 added += result.added();
                 updated += result.updated();
                 unchanged += result.unchanged();
                 staleSkipped += result.staleSkipped();
             }
+        } catch (ProviderSyncLease.LeaseNotHeldException lost) {
+            // Lost between renew and this commit (disconnect, reconnect, takeover). This bucket was not written; any
+            // earlier bucket committed while the lease was still valid. No outcome is recorded: it is not ours to write.
+            LOGGER.info("Medtronic sync for uid={} lost its lease while writing; the remaining readings were not stored",
+                    uid);
+            throw new LostLeaseException();
         } catch (RuntimeException exception) {
             // Buckets already merged stay merged; the next sync re-merges the rest idempotently.
-            recordFailure(uid, previous, now, "STORAGE_ERROR", now);
+            completeFailure(uid, owner, token, previous, failures, start, "STORAGE_ERROR", DelayKind.TRANSIENT);
             throw exception;
         }
 
         String result = fetched.upstreamStale() ? "UPSTREAM_STALE"
                 : mapped.accepted() == 0 ? "NO_DATA"
                 : added + updated > 0 ? "SUCCESS" : "NO_NEW_DATA";
-        Instant syncedThrough = latest(previous == null ? null : previous.syncedThrough(), mapped.newest());
-        writeMetric(uid, previous, now, now, null, new Counts(mapped.accepted(), syncedThrough), now);
-        connectionRepository.updateSyncSummary(uid, PROVIDER, now, result, null, now);
+        Instant now = clock.instant();
+        MetricSyncState metric = metric(previous, start, start, null, mapped.accepted(),
+                latest(previous == null ? null : previous.syncedThrough(), mapped.newest()));
+        boolean recorded = connectionRepository.completeSync(uid, PROVIDER, owner, token,
+                new ProviderSyncLease.Completion(MedtronicGlucoseMapper.DATA_TYPE, metric, start, result,
+                        nextAfterSuccess(now), 0, now));
+        if (!recorded) {
+            LOGGER.info("Medtronic sync for uid={} finished after losing its lease; outcome not recorded", uid);
+        }
         LOGGER.info("Medtronic sync for uid={}: result={} received={} accepted={} rejected={} added={} updated={}"
                         + " staleSkipped={}",
                 uid, result, mapped.received(), mapped.accepted(), mapped.rejected(), added, updated, staleSkipped);
         return new MedtronicSyncResponse(result, mapped.received(), mapped.accepted(), mapped.rejected(), added,
-                updated, unchanged, staleSkipped, mapped.newest(), now);
+                updated, unchanged, staleSkipped, mapped.newest(), start);
     }
 
-    private record Counts(long accepted, Instant syncedThrough) {
+    /** How long to wait before the next attempt after a failure. */
+    enum DelayKind { TRANSIENT, RATE_LIMITED, PERMANENT }
+
+    static DelayKind delayKind(CareLinkBridgeException exception) {
+        if (exception.kind() == CareLinkBridgeException.Kind.BRIDGE_AUTH_REJECTED
+                || exception.kind() == CareLinkBridgeException.Kind.BAD_REQUEST) {
+            return DelayKind.PERMANENT;   // our configuration or request is wrong: retrying soon cannot help
+        }
+        if ("CARELINK_RATE_LIMITED".equals(exception.code())) {
+            return DelayKind.RATE_LIMITED;
+        }
+        if (exception.kind() == CareLinkBridgeException.Kind.CARELINK && !exception.retryable()) {
+            return DelayKind.PERMANENT;
+        }
+        return DelayKind.TRANSIENT;       // unavailable, timeout, 5xx, malformed
     }
 
-    private void writeMetric(String uid, MetricSyncState previous, Instant attemptAt, Instant successAt,
-            String error, Counts counts, Instant now) {
-        String availability = counts == null
-                ? (previous == null ? "UNKNOWN" : previous.availability())
-                : counts.accepted() > 0 ? "HAS_DATA"
-                : previous != null && "HAS_DATA".equals(previous.availability()) ? "HAS_DATA" : "NO_DATA";
+    private void completeFailure(String uid, String owner, long token, MetricSyncState previous, long failures,
+            Instant start, String code, DelayKind kind) {
+        try {
+            Instant now = clock.instant();
+            long newFailures = failures + 1;
+            boolean recorded = connectionRepository.completeSync(uid, PROVIDER, owner, token,
+                    new ProviderSyncLease.Completion(MedtronicGlucoseMapper.DATA_TYPE,
+                            metric(previous, start, null, code, null, null), null, "FAILED_" + code,
+                            nextAfterFailure(now, newFailures, kind), newFailures, now));
+            if (!recorded) {
+                // Disconnect or reauth removed the lease (NEEDS_REAUTH already explains itself), or a newer worker
+                // owns it. Either way the newer state must not be overwritten.
+                LOGGER.info("Medtronic sync failure for uid={} not recorded: lease no longer held", uid);
+            }
+        } catch (RuntimeException ignored) {
+            // Bookkeeping must never mask the original failure; the lease simply expires.
+        }
+        LOGGER.info("Medtronic sync failed for uid={}: code={}", uid, code);
+    }
+
+    /** Success: one interval later, plus or minus 10% so users connected together do not stay in one burst. */
+    Instant nextAfterSuccess(Instant now) {
+        return now.plus(jittered(properties.scheduler().syncInterval()));
+    }
+
+    /** Failure: capped exponential backoff with 10% jitter; permanent errors wait the maximum straight away. */
+    Instant nextAfterFailure(Instant now, long failureCount, DelayKind kind) {
+        Duration interval = properties.scheduler().syncInterval();
+        Duration max = properties.scheduler().maxBackoff();
+        Duration delay;
+        if (kind == DelayKind.PERMANENT) {
+            delay = max;
+        } else {
+            int exponent = (int) Math.min(Math.max(failureCount - 1, 0), 20);
+            delay = interval.multipliedBy(1L << exponent);
+            if (kind == DelayKind.RATE_LIMITED) {
+                delay = delay.multipliedBy(2);
+            }
+            if (delay.compareTo(max) > 0) {
+                delay = max;
+            }
+        }
+        return now.plus(jittered(delay));
+    }
+
+    private Duration jittered(Duration base) {
+        double factor = 0.9 + 0.2 * random.nextDouble();
+        return Duration.ofMillis(Math.max(1, Math.round(base.toMillis() * factor)));
+    }
+
+    private Duration leaseDuration() {
+        return properties.scheduler().leaseDuration();
+    }
+
+    private String newOwner() {
+        return instanceId + "-" + runCounter.incrementAndGet();
+    }
+
+    private MedtronicConflictException notEligible(String uid) {
+        boolean needsReauth = connectionRepository.find(uid, PROVIDER)
+                .map(c -> ProviderConnectionDocument.STATUS_NEEDS_REAUTH.equals(c.status())
+                        || (ProviderConnectionDocument.STATUS_CONNECTED.equals(c.status())
+                        && c.encryptedSession() == null))
+                .orElse(false);
+        return needsReauth
+                ? new MedtronicConflictException("Medtronic needs to be reconnected.", "NEEDS_REAUTH")
+                : new MedtronicConflictException("Medtronic is not connected.", "NOT_CONNECTED");
+    }
+
+    private static MetricSyncState metric(MetricSyncState previous, Instant attemptAt, Instant successAt,
+            String error, Integer accepted, Instant syncedThrough) {
+        String availability;
         if (error != null) {
             availability = previous == null ? "ERROR" : previous.availability();
+        } else if (accepted != null && accepted > 0) {
+            availability = "HAS_DATA";
+        } else {
+            availability = previous != null && "HAS_DATA".equals(previous.availability()) ? "HAS_DATA" : "NO_DATA";
         }
-        connectionRepository.updateMetricState(uid, PROVIDER, MedtronicGlucoseMapper.DATA_TYPE, new MetricSyncState(
+        return new MetricSyncState(
                 availability,
                 "medtronic-carelink",
-                counts != null ? counts.syncedThrough() : previous == null ? null : previous.syncedThrough(),
+                syncedThrough != null ? syncedThrough : previous == null ? null : previous.syncedThrough(),
                 attemptAt,
                 successAt != null ? successAt : previous == null ? null : previous.lastSuccessAt(),
                 error,
                 // Boxed on purpose: a primitive branch would unbox the null branch and throw.
-                counts != null ? Long.valueOf(counts.accepted()) : previous == null ? null : previous.lastPointCount(),
-                null), now);
+                accepted != null ? Long.valueOf(accepted) : previous == null ? null : previous.lastPointCount(),
+                null);
     }
 
-    private void recordFailure(String uid, MetricSyncState previous, Instant attemptAt, String code, Instant now) {
-        try {
-            writeMetric(uid, previous, attemptAt, null, code, null, now);
-            connectionRepository.updateSyncSummary(uid, PROVIDER, null, "FAILED_" + code, null, now);
-        } catch (RuntimeException ignored) {
-            // Bookkeeping must never mask the original failure.
+    private void count(Trigger trigger, RunOutcome outcome) {
+        if (meterRegistry != null) {
+            meterRegistry.counter("repocare.medtronic.sync", "trigger", trigger.name(), "outcome", outcome.name())
+                    .increment();
         }
-        LOGGER.info("Medtronic sync failed for uid={}: code={}", uid, code);
+    }
+
+    private ScheduledRun counted(ScheduledRun run) {
+        count(Trigger.SCHEDULED, run.outcome());
+        return run;
     }
 
     private static Instant latest(Instant a, Instant b) {

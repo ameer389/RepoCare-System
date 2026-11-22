@@ -44,7 +44,7 @@ class MedtronicGlucoseServiceTests {
 
     private final MedtronicSessionCodec codec = MedtronicTestSupport.codec();
     private final InMemoryConnections connections = new InMemoryConnections();
-    private final InMemorySamples samples = new InMemorySamples();
+    private final InMemorySamples samples = new InMemorySamples(connections);
     private final MutableClock clock = new MutableClock(NOW);
     private final ExecutorService pool = Executors.newFixedThreadPool(4);
     private CareLinkBridgeClient bridge;
@@ -155,42 +155,72 @@ class MedtronicGlucoseServiceTests {
     }
 
     @Test
-    void aLateCommittingStaleSyncCannotOverwriteANewerCorrectedReading() throws Exception {
+    void aSecondManualSyncWhileOneIsRunningIsRefusedWithoutContactingCareLink() throws Exception {
         connect("uid-a", "A");
-        MedtronicProperties fast = new MedtronicProperties(true, "http://127.0.0.1:4100",
-                MedtronicTestSupport.BRIDGE_TOKEN, MedtronicTestSupport.KEY_ONE, "m1", "EU", "sa", null, null, null,
-                false, Duration.ofMillis(1));
+        CountDownLatch inFlight = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        when(bridge.sync(anyString(), any(), anyString(), anyString(), any())).thenAnswer(invocation -> {
+            inFlight.countDown();
+            assertThat(release.await(10, TimeUnit.SECONDS)).isTrue();
+            return result(List.of(reading(5, 120, null)), null, false);
+        });
+
+        Future<MedtronicSyncResponse> first = pool.submit(() -> service.sync("uid-a"));
+        assertThat(inFlight.await(10, TimeUnit.SECONDS)).isTrue();
+        clock.advance(Duration.ofSeconds(90));   // past the 60 s throttle: only the lease can refuse it
+
+        assertThatThrownBy(() -> service.sync("uid-a"))
+                .isInstanceOfSatisfying(MedtronicConflictException.class,
+                        e -> assertThat(e.reason()).isEqualTo("SYNC_IN_PROGRESS"));
+        release.countDown();
+        assertThat(first.get(10, TimeUnit.SECONDS).added()).isEqualTo(1);
+        org.mockito.Mockito.verify(bridge, org.mockito.Mockito.times(1))
+                .sync(anyString(), any(), anyString(), anyString(), any());
+    }
+
+    @Test
+    void aWorkerThatOutlivesItsLeaseCannotOverwriteTheNewerWorkersCorrection() throws Exception {
+        connect("uid-a", "A");
         MedtronicConnectionService connectionService = new MedtronicConnectionService(connections, bridge, codec, clock);
-        MedtronicGlucoseService slow = new MedtronicGlucoseService(connectionService, connections, samples, fast, clock);
-        MedtronicGlucoseService quick = new MedtronicGlucoseService(connectionService, connections, samples, fast, clock);
+        MedtronicGlucoseService slow = new MedtronicGlucoseService(connectionService, connections, samples,
+                MedtronicTestSupport.properties(), clock);
+        MedtronicGlucoseService quick = new MedtronicGlucoseService(connectionService, connections, samples,
+                MedtronicTestSupport.properties(), clock);
         Instant reading = NOW.minus(Duration.ofMinutes(5));
         CountDownLatch staleFetched = new CountDownLatch(1);
         CountDownLatch newerCommitted = new CountDownLatch(1);
         when(bridge.sync(anyString(), any(), anyString(), anyString(), any())).thenAnswer(invocation -> {
             if (staleFetched.getCount() == 1) {
-                // Sync A: fetched first, sees the original 120, then is delayed until B has committed.
+                // Worker A: fetched first (original 120), then hangs past its 3-minute lease.
                 staleFetched.countDown();
                 assertThat(newerCommitted.await(10, TimeUnit.SECONDS)).isTrue();
                 return result(List.of(new CareLinkReading("medtronic_carelink", 120, "Flat", reading, "sg-1")),
                         null, false);
             }
-            // Sync B: started later, sees CareLink's corrected 125.
+            // Worker B: took over the expired lease and sees CareLink's corrected 125.
             return result(List.of(new CareLinkReading("medtronic_carelink", 125, "SingleUp", reading, "sg-1")),
                     null, false);
         });
 
-        Future<MedtronicSyncResponse> a = pool.submit(() -> slow.sync("uid-a"));
+        Future<Throwable> a = pool.submit(() -> {
+            try {
+                slow.sync("uid-a");
+                return null;
+            } catch (RuntimeException exception) {
+                return exception;
+            }
+        });
         assertThat(staleFetched.await(10, TimeUnit.SECONDS)).isTrue();
-        clock.advance(Duration.ofSeconds(5));
+        clock.advance(Duration.ofMinutes(4));    // A's lease (3 min) has expired
         MedtronicSyncResponse b = quick.sync("uid-a");
         newerCommitted.countDown();
-        MedtronicSyncResponse late = a.get(10, TimeUnit.SECONDS);
 
         assertThat(b.added()).isEqualTo(1);
-        assertThat(late.staleSkipped()).isEqualTo(1);
-        assertThat(late.updated()).isZero();
+        assertThat(a.get(10, TimeUnit.SECONDS)).isInstanceOfSatisfying(MedtronicConflictException.class,
+                e -> assertThat(e.reason()).isEqualTo("SYNC_SUPERSEDED"));
         assertThat(storedValues("uid-a")).containsExactly(125.0);
         assertThat(service.latest("uid-a").reading().direction()).isEqualTo("SingleUp");
+        assertThat(connections.get("uid-a").lastSyncResult()).as("B's outcome stands").isEqualTo("SUCCESS");
     }
 
     @Test
@@ -343,7 +373,10 @@ class MedtronicGlucoseServiceTests {
 
         assertThat(samples.buckets).isEmpty();
         assertThat(connections.get("uid-a").status()).isEqualTo("NEEDS_REAUTH");
-        assertThat(connections.get("uid-a").lastSyncResult()).isEqualTo("FAILED_CARELINK_REAUTH_REQUIRED");
+        // The reauth transition atomically removed the sync lease, so this worker may no longer write an outcome;
+        // the status reason itself records why.
+        assertThat(connections.get("uid-a").statusReason()).isEqualTo("CARELINK_REAUTH_REQUIRED");
+        assertThat(connections.find("uid-a", "MEDTRONIC").orElseThrow().syncSchedule().leaseOwner()).isNull();
     }
 
     @Test
@@ -353,7 +386,7 @@ class MedtronicGlucoseServiceTests {
                 .thenReturn(result(List.of(reading(5, 120, null)), MedtronicTestSupport.session("NEW"), false));
         MedtronicGlucoseService failing = new MedtronicGlucoseService(
                 new MedtronicConnectionService(connections, bridge, codec, clock), connections,
-                new InMemorySamples() {
+                new InMemorySamples(connections) {
                     @Override
                     public synchronized com.repocare.backend.firebase.repository.HealthSampleMerge.Result mergeSamples(
                             com.repocare.backend.firebase.repository.HealthSampleMerge merge) {

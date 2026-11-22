@@ -5,6 +5,7 @@ import com.repocare.backend.firebase.document.ProviderConnectionDocument;
 import com.repocare.backend.firebase.document.ProviderConnectionDocument.DataDeletionState;
 import com.repocare.backend.firebase.document.ProviderConnectionDocument.MetricSyncState;
 import com.repocare.backend.firebase.document.ProviderConnectionDocument.PairedWearable;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -71,6 +72,38 @@ public interface ProviderConnectionRepository {
             Instant now);
 
     void updateDataDeletion(String uid, String provider, DataDeletionState state, Instant now);
+
+    // ---- fenced server-owned sync lease (Medtronic). Google Health uses acquireLease/releaseLease below. -------
+
+    /**
+     * Atomically, in one transaction: checks the connection is {@code CONNECTED} with a session, that no other owner
+     * holds an unexpired lease, and that the previous attempt started at least {@code minAttemptGap} ago; then issues
+     * a lease with a strictly increasing fencing token and records {@code now} as the attempt time.
+     */
+    ProviderSyncLease.Attempt acquireSyncLease(String uid, String provider, String owner, Instant now,
+            Instant expiresAt, Duration minAttemptGap);
+
+    /** Extends the lease only if {@code owner} still holds token {@code token} and it has not expired at {@code now}. */
+    boolean renewSyncLease(String uid, String provider, String owner, long token, Instant now, Instant expiresAt);
+
+    /**
+     * Records a finished sync and releases the lease in one transaction, only if {@code owner}/{@code token} still
+     * hold it. Returns {@code false} (writing nothing) for a stale worker whose lease expired and was re-issued, or
+     * whose lease was removed by a disconnect or reauth.
+     */
+    boolean completeSync(String uid, String provider, String owner, long token, ProviderSyncLease.Completion completion);
+
+    /** Releases the lease without recording an outcome, only if {@code owner}/{@code token} still hold it. */
+    void releaseSyncLease(String uid, String provider, String owner, long token);
+
+    /** Makes a (re)connected user due at {@code at} and resets backoff. */
+    void scheduleSync(String uid, String provider, Instant at, Instant now);
+
+    /**
+     * Uids of {@code CONNECTED} connections of {@code provider} due at {@code now} ({@code nextSyncAt <= now}), oldest
+     * due first, at most {@code limit}. Requires the composite index {@code provider, status, nextSyncAt}.
+     */
+    java.util.List<String> findDueSyncs(String provider, Instant now, int limit);
 
     /** Acquires the per-user sync lease unless another owner holds an unexpired lease. */
     boolean acquireLease(String uid, String provider, String owner, Instant now, Instant expiresAt);

@@ -23,6 +23,16 @@ public interface HealthSampleRepository {
     HealthSampleMerge.Result mergeSamples(HealthSampleMerge merge);
 
     /**
+     * {@link #mergeSamples}, fenced: the SAME transaction also reads the owner's {@code providerConnections} document
+     * and commits only if {@code guard} still holds the sync lease (owner, token, unexpired) and the connection is
+     * {@code CONNECTED} with a session. Because the connection document is read transactionally, a concurrent
+     * disconnect, reconnect or lease takeover forces a retry, and the retry rejects. Nothing is written on rejection.
+     *
+     * @throws ProviderSyncLease.LeaseNotHeldException when the guard fails
+     */
+    HealthSampleMerge.Result mergeSamplesUnderLease(HealthSampleMerge merge, ProviderSyncLease.Guard guard);
+
+    /**
      * Buckets overlapping {@code [from, to)}, ordered by {@code bucketStart}. With {@code summariesOnly}, the sample
      * arrays are not transferred.
      */

@@ -183,6 +183,15 @@ public class MedtronicOAuthService {
                     "This Medtronic sign-in was replaced by a newer connection change. Please connect again.",
                     MedtronicAuthorizationException.SUPERSEDED);
         }
+        try {
+            // Due immediately, backoff reset: Firestore range queries skip documents without nextSyncAt, so a new or
+            // reconnected user would otherwise never be picked up by the background scheduler.
+            connectionRepository.scheduleSync(uid, PROVIDER, now, now);
+        } catch (RuntimeException exception) {
+            // The connection itself is saved; a manual sync still works and sets the next due time.
+            LOGGER.warn("Medtronic connected for uid={} but scheduling failed: {}", uid,
+                    exception.getClass().getSimpleName());
+        }
         LOGGER.info("Medtronic connected for uid={}", uid);
     }
 
