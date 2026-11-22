@@ -1,17 +1,26 @@
 package com.repocare.backend.sensor;
 
 import com.repocare.backend.common.exception.InvalidFilterException;
+import com.repocare.backend.common.exception.ResourceNotFoundException;
+import com.repocare.backend.firebase.document.DeviceDocument;
 import com.repocare.backend.firebase.document.SensorReadingDocument;
+import com.repocare.backend.firebase.repository.DeviceReadRepository;
 import com.repocare.backend.firebase.repository.SensorReadingReadRepository;
+import com.repocare.backend.firebase.repository.SensorReadingSubmissionRepository;
 import com.repocare.backend.security.AuthenticatedFirebasePrincipal;
 import com.repocare.backend.sensor.dto.GetLatestSensorReadingsResponse;
 import com.repocare.backend.sensor.dto.GetSensorReadingsResponse;
 import com.repocare.backend.sensor.dto.SensorReadingResponse;
+import com.repocare.backend.sensor.dto.SubmitSensorReadingRequest;
+import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -19,12 +28,46 @@ public class SensorReadingService {
 
     private static final int DEFAULT_LIMIT = 50;
     private static final int MAX_LIMIT = 200;
-    private static final Set<String> READING_TYPES = Set.of("heartRate", "spo2", "stressLevel", "glucose");
+    // The shared reading types and their normalized units (shared/domain/sensor-readings.md).
+    private static final Map<String, String> NORMALIZED_UNITS = Map.of(
+            "heartRate", "bpm",
+            "spo2", "percent",
+            "bodyTemperature", "celsius",
+            "stressLevel", "score",
+            "glucose", "mg/dL");
+    private static final Set<String> READING_TYPES = NORMALIZED_UNITS.keySet();
+    // Flutter BLE and manual test are the only sources this endpoint accepts. Gateway readings use hardware ingestion.
+    private static final Set<String> SUBMISSION_SOURCES = Set.of("FLUTTER_BLE", "MANUAL_TEST");
+    private static final Duration MAX_FUTURE_SKEW = Duration.ofMinutes(5);
+    private static final Duration MAX_AGE = Duration.ofDays(7);
+    private static final String QUALITY_VALID = "VALID";
+    private static final String QUALITY_SUSPECT = "SUSPECT";
+    private static final String QUALITY_UNKNOWN = "UNKNOWN";
 
     private final SensorReadingReadRepository sensorReadingReadRepository;
+    private final DeviceReadRepository deviceReadRepository;
+    private final SensorReadingSubmissionRepository sensorReadingSubmissionRepository;
+    private final Clock clock;
 
-    public SensorReadingService(SensorReadingReadRepository sensorReadingReadRepository) {
+    @Autowired
+    public SensorReadingService(
+            SensorReadingReadRepository sensorReadingReadRepository,
+            DeviceReadRepository deviceReadRepository,
+            SensorReadingSubmissionRepository sensorReadingSubmissionRepository
+    ) {
+        this(sensorReadingReadRepository, deviceReadRepository, sensorReadingSubmissionRepository, Clock.systemUTC());
+    }
+
+    SensorReadingService(
+            SensorReadingReadRepository sensorReadingReadRepository,
+            DeviceReadRepository deviceReadRepository,
+            SensorReadingSubmissionRepository sensorReadingSubmissionRepository,
+            Clock clock
+    ) {
         this.sensorReadingReadRepository = sensorReadingReadRepository;
+        this.deviceReadRepository = deviceReadRepository;
+        this.sensorReadingSubmissionRepository = sensorReadingSubmissionRepository;
+        this.clock = clock;
     }
 
     public GetSensorReadingsResponse getReadings(
@@ -62,10 +105,89 @@ public class SensorReadingService {
         return new GetLatestSensorReadingsResponse(List.copyOf(latestByDeviceAndType.values()));
     }
 
+    public SensorReadingResponse submitReading(
+            AuthenticatedFirebasePrincipal principal,
+            SubmitSensorReadingRequest request
+    ) {
+        validateSubmissionSource(request.source());
+        validateReadingType(request.readingType());
+        validateUnit(request.readingType(), request.unit());
+        validateValue(request.value());
+        Instant now = clock.instant();
+        validateRecordedAt(request.recordedAt(), now);
+
+        String uid = principal.uid();
+        // Looked up by uid and deviceId together, so another user's device is reported as not found.
+        DeviceDocument device = deviceReadRepository.findByUidAndDeviceId(uid, request.deviceId())
+                .orElseThrow(() -> new ResourceNotFoundException("Device not found."));
+
+        String readingId = "reading_" + UUID.randomUUID();
+        SensorReadingDocument reading = new SensorReadingDocument(
+                readingId,
+                uid,
+                readingId,
+                device.deviceId(),
+                device.deviceName(),
+                request.readingType(),
+                request.value(),
+                NORMALIZED_UNITS.get(request.readingType()),
+                evaluateQuality(request.readingType(), request.value()),
+                request.source(),
+                request.recordedAt(),
+                now,
+                null);
+        // One atomic batch: the reading and the device sync state are saved together or not at all.
+        sensorReadingSubmissionRepository.saveReadingAndMarkDeviceSynced(reading, device.firestoreDocumentId(), now);
+        return toResponse(reading);
+    }
+
     private void validateReadingType(String readingType) {
         if (readingType != null && !READING_TYPES.contains(readingType)) {
             throw new InvalidFilterException("readingType", "Reading type is not supported.");
         }
+    }
+
+    private void validateSubmissionSource(String source) {
+        if (!SUBMISSION_SOURCES.contains(source)) {
+            throw new InvalidFilterException("source", "Source is not allowed for sensor reading submission.");
+        }
+    }
+
+    private void validateUnit(String readingType, String unit) {
+        String expectedUnit = NORMALIZED_UNITS.get(readingType);
+        if (!expectedUnit.equals(unit)) {
+            throw new InvalidFilterException("unit", "Unit must be " + expectedUnit + " for " + readingType + ".");
+        }
+    }
+
+    private void validateValue(Double value) {
+        if (value == null || !Double.isFinite(value) || value <= 0) {
+            throw new InvalidFilterException("value", "Value must be a finite number greater than zero.");
+        }
+    }
+
+    private void validateRecordedAt(Instant recordedAt, Instant now) {
+        if (recordedAt.isAfter(now.plus(MAX_FUTURE_SKEW))) {
+            throw new InvalidFilterException("recordedAt",
+                    "Recorded timestamp must not be more than 5 minutes in the future.");
+        }
+        if (recordedAt.isBefore(now.minus(MAX_AGE))) {
+            throw new InvalidFilterException("recordedAt", "Recorded timestamp must be within the last 7 days.");
+        }
+    }
+
+    // Backend-owned thresholds for BLE readings. Bounds are inclusive. Other reading types are not evaluated yet.
+    private String evaluateQuality(String readingType, double value) {
+        return switch (readingType) {
+            case "heartRate" -> withinRange(value, 25, 250);
+            case "spo2" -> withinRange(value, 70, 100);
+            case "bodyTemperature" -> withinRange(value, 30, 43);
+            default -> QUALITY_UNKNOWN;
+        };
+    }
+
+    private String withinRange(double value, double min, double max) {
+        return value >= min && value <= max ? QUALITY_VALID : QUALITY_SUSPECT;
     }
 
     private int boundedLimit(Integer limit) {

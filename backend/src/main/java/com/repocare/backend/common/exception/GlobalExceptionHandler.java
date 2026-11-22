@@ -6,6 +6,7 @@ import com.repocare.backend.ai.embedding.EmbeddingProviderException;
 import com.repocare.backend.aichat.AiChatValidationException;
 import com.repocare.backend.common.response.ApiError;
 import com.repocare.backend.common.response.ApiResponse;
+import com.repocare.backend.device.DeviceAlreadyRegisteredException;
 import com.repocare.backend.firebase.FirestorePersistenceException;
 import com.repocare.backend.notification.NotificationRegistrationValidationException;
 import com.repocare.backend.report.MedicalReportPayloadTooLargeException;
@@ -82,6 +83,14 @@ public class GlobalExceptionHandler {
         logClientError(HttpStatus.NOT_FOUND, exception);
         return ResponseEntity
                 .status(HttpStatus.NOT_FOUND)
+                .body(ApiResponse.failure(exception.getMessage(), null));
+    }
+
+    @ExceptionHandler(DeviceAlreadyRegisteredException.class)
+    ResponseEntity<ApiResponse<Void>> handleDeviceAlreadyRegistered(DeviceAlreadyRegisteredException exception) {
+        logClientError(HttpStatus.CONFLICT, exception);
+        return ResponseEntity
+                .status(HttpStatus.CONFLICT)
                 .body(ApiResponse.failure(exception.getMessage(), null));
     }
 

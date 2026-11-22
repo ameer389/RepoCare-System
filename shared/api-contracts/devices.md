@@ -3,7 +3,9 @@
 ## Implementation status
 
 - Device list/detail `GET` endpoints: `IMPLEMENTED`.
-- Registration and unlink endpoints: `CONTRACTED / NOT YET IMPLEMENTED`.
+- `POST /api/v1/devices/register`: `IMPLEMENTED`.
+- Known limitation (accepted for the prototype): the duplicate check (same `deviceType` + `connectionSource` for the user) is read-then-write, not transactional, so two simultaneous registrations can both succeed.
+- `DELETE /api/v1/devices/{deviceId}` (unlink): `CONTRACTED / NOT YET IMPLEMENTED`.
 
 ## Overview
 

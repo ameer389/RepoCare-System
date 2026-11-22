@@ -2,7 +2,7 @@
 
 ## Status
 
-The read APIs are `IMPLEMENTED`. Flutter BLE submission, registration lifecycle, normalization, and daily downstream processing are `CONTRACTED / NOT YET IMPLEMENTED`. Gateway ingestion is `FUTURE / OPTIONAL`.
+The read APIs, Flutter BLE submission (`POST /api/v1/sensor-readings`, with validation, unit normalization, and backend quality), and device registration (`POST /api/v1/devices/register`) are `IMPLEMENTED`. Device unlink and daily downstream processing are `CONTRACTED / NOT YET IMPLEMENTED`. Gateway ingestion is `FUTURE / OPTIONAL`.
 
 ## Current hardware
 
@@ -109,7 +109,19 @@ INVALID
 UNKNOWN
 ```
 
-Backend owns quality. Exact quality thresholds are implementation-time Sensor Readings work. `INVALID` readings must not be used as valid Health Summary, Trends, Alert-rule, or AI evidence.
+Backend owns quality; Flutter never sends or overrides it. For readings submitted through `POST /api/v1/sensor-readings`, the backend assigns quality from these thresholds (bounds inclusive):
+
+| Reading type | `VALID` range | Outside the range |
+| --- | --- | --- |
+| `heartRate` | 25–250 bpm | `SUSPECT` |
+| `spo2` | 70–100 percent | `SUSPECT` |
+| `bodyTemperature` | 30–43 celsius | `SUSPECT` |
+| `stressLevel` | not evaluated | `UNKNOWN` |
+| `glucose` | not evaluated | `UNKNOWN` |
+
+`bodyTemperature` is wrist body/skin temperature from the band's AS6221 sensor, not core body temperature, which is why its `VALID` range is wider than a core-temperature range.
+
+`SUSPECT` readings are still stored. A value that is not a finite number greater than zero is rejected with `422` and never stored, so the submission path does not assign `INVALID`. `INVALID` readings must not be used as valid Health Summary, Trends, Alert-rule, or AI evidence.
 
 ## Storage and downstream processing
 

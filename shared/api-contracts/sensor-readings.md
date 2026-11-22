@@ -3,8 +3,8 @@
 ## Implementation status
 
 - `GET /api/v1/sensor-readings` and `/latest`: `IMPLEMENTED` read endpoints.
-- `POST /api/v1/sensor-readings`: `CONTRACTED / NOT YET IMPLEMENTED`.
-- Validation, normalization, quality thresholds, and processed daily aggregation: implementation-time Sensor Readings work.
+- `POST /api/v1/sensor-readings`: `IMPLEMENTED`.
+- Processed daily aggregation: implementation-time Sensor Readings work, not yet implemented.
 
 ## Overview
 

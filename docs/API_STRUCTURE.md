@@ -365,7 +365,7 @@ DELETE /api/v1/meals/{mealId}
 
 ## Devices
 
-`GET ENDPOINTS IMPLEMENTED`; registration and unlink are contracted/not yet implemented.
+`GET ENDPOINTS IMPLEMENTED`; `POST /register` `IMPLEMENTED`; unlink is contracted/not yet implemented.
 
 ```text
 GET /api/v1/devices
@@ -376,7 +376,7 @@ DELETE /api/v1/devices/{deviceId}
 
 ## Sensor Readings
 
-`GET ENDPOINTS IMPLEMENTED`; `POST` and processing workflow are contracted/not yet implemented.
+`GET ENDPOINTS IMPLEMENTED`; `POST` `IMPLEMENTED`; processed daily aggregation is contracted/not yet implemented.
 
 ```text
 GET /api/v1/sensor-readings/latest

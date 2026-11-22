@@ -26,8 +26,8 @@ This is a status dashboard, not a contract. `shared/` remains the cross-team sou
 | Health Summary | `IMPLEMENTED` (compute on read) | `GET /api/v1/health-summary` calls `HealthSummaryGenerationService.rebuild(uid)`: Heart Health Score V1 with `scoreBasis`, Overall Status with `attentionItems`, the 24-month evidence window, deterministic `latestSummary`, active alerts (`UNREAD`/`READ`), and versioned daily score history, persisted in one write. Failure returns the last persisted snapshot or the empty state. Sensor/Device fields stay empty/null until their sources exist. |
 | Health Alerts | `READ + STATUS + MEDICAL REPORT PRODUCER + BACKEND FCM IMPLEMENTED` | Generic persisted create-if-absent, Medical Report lifecycle integration, and best-effort MEDIUM/HIGH FCM delivery are implemented; LOW remains in-app only. Future source triggers and Flutter notification UI remain. Health Summary reads active alerts on each computation, so no cache synchronization is needed. |
 | Notification Registration | `IMPLEMENTED` | Authenticated PUT/DELETE manages a bounded embedded list in `users/{uid}`; definitive FCM `UNREGISTERED` triggers conditional cleanup. Ambiguous failures retain registrations; no new collection. |
-| Devices | `READ API IMPLEMENTED`; registration/unlink incomplete | RepoCare Band over Flutter BLE is the primary prototype boundary. |
-| Sensor Readings | `READ API IMPLEMENTED`; submission/normalization/daily processing incomplete | Backend owns quality and processed downstream data. |
+| Devices | `READ + REGISTER API IMPLEMENTED`; unlink incomplete | RepoCare Band over Flutter BLE is the primary prototype boundary. Registration rejects duplicate type+source with 409. |
+| Sensor Readings | `READ + SUBMIT API IMPLEMENTED`; daily processing incomplete | `POST` validates, normalizes, assigns backend quality, and updates the device sync state. Backend owns quality and processed downstream data. |
 | Hardware gateway ingestion | `FUTURE / OPTIONAL` | Contract retained as an alternative; it is not the primary prototype path. |
 | AI Chat / RAG | `BACKEND INTEGRATED INTO MAIN`; live end-to-end verification done; Flutter AI Chat UI not built | Backend AI Chat + RAG (provider, hybrid retrieval, sessions) is merged into `main` and AI-team owned. Live end-to-end verification was done locally and on Render on 2026-10-08; the Mayo r2 cutover was verified on 2026-10-10 (see `docs/AI_CHAT_LIVE_INTEGRATION_FINDINGS.md`). The Flutter AI Chat UI has not been built. Health Summary and Medical Reports `valueComparator` values are propagated into AI context; a missing comparator stays null, never EQ. |
 | Meal Analysis | `PROVISIONAL / NOT YET IMPLEMENTED` | Backend boundary is defined; provider/model/workflow details remain AI-team pending. |
@@ -63,12 +63,12 @@ Medical Reports v1 is closed. Preserve:
 - AI Health Summary context rendering (AI team): `scoreBasis` and `attentionItems` (Health Summary) and `panelType` and `referenceRule` (Medical Reports) are carried in the AI context records but not yet rendered; render them, and ensure AI does not treat `healthScore == null` as `INCOMPLETE` (comparator propagation is done for Medical Reports and Health Summary; missing stays null, never EQ).
 - Report Insights V1 Flutter update (Abdulmalik): remove the risk badge and `riskLevel`, show `biomarkerExplanations` and `sourceAttribution`, and send `Accept-Language: ar` when the app is in Arabic.
 - Integrate the Flutter notification client, permission handling, and navigation before claiming end-to-end device notification UX.
-- Implement Sensor Reading submission/validation/normalization and processed daily points.
+- Implement processed daily points for Sensor Readings.
 - Read the Health Summary score history in Trends to produce `healthScoreTrend` (same `scoreVersion` only).
 
 ## Deferred implementation details
 
-- Sensor validation thresholds and daily aggregation method.
+- Sensor daily aggregation method.
 - Trend tolerance registry or evidence research beyond the conservative fallback.
 - Profile completeness rule, Device lifecycle alert hooks, Sensor stale duration/trigger, and Meal Analysis alert trigger.
 - Meal Analysis provider/model/workflow.

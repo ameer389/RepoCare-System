@@ -25,6 +25,13 @@ public class FirestoreSensorReadingWriteRepository implements SensorReadingWrite
 
     @Override
     public void upsert(SensorReadingDocument reading, Map<String, Object> metadata) {
+        await(firestore.collection(COLLECTION_NAME).document(reading.firestoreDocumentId())
+                        .set(toFirestoreData(reading, metadata)),
+                "Failed to write sensor reading.");
+    }
+
+    /** The single {@code sensorReadings} field mapping, shared with {@link FirestoreSensorReadingSubmissionRepository}. */
+    static Map<String, Object> toFirestoreData(SensorReadingDocument reading, Map<String, Object> metadata) {
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("uid", reading.uid());
         data.put("readingId", reading.readingId());
@@ -40,8 +47,7 @@ public class FirestoreSensorReadingWriteRepository implements SensorReadingWrite
         data.put("syncBatchId", reading.syncBatchId());
         data.put("metadata", metadata);
         data.put("createdAt", timestamp(reading.receivedAt()));
-        await(firestore.collection(COLLECTION_NAME).document(reading.firestoreDocumentId()).set(data),
-                "Failed to write sensor reading.");
+        return data;
     }
 
     @Override
