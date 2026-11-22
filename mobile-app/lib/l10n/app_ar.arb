@@ -584,7 +584,7 @@
   "medtronicUsernameInvalid": "أدخل اسم مستخدم CareLink.",
   "medtronicContinue": "متابعة",
   "medtronicSignInStarted": "تم فتح صفحة تسجيل الدخول في Medtronic. لا يظهر Medtronic متصلًا في RepoCare إلا بعد تأكيد الربط.",
-  "medtronicConnectingHint": "أكمل تسجيل الدخول في صفحة Medtronic، ثم عد إلى RepoCare.",
+  "medtronicConnectingHint": "أكمل تسجيل الدخول في صفحة Medtronic. يعود RepoCare إلى هنا تلقائيًا بعد تأكيد الربط. وإن لم يحدث ذلك، أغلق صفحة Medtronic للعودة.",
   "medtronicConnectedNotice": "تم ربط Medtronic.",
   "medtronicConnectFailed": "تعذّر بدء تسجيل الدخول إلى Medtronic. حاول مرة أخرى.",
   "medtronicBrowserUnavailable": "تعذّر فتح المتصفح. حاول مرة أخرى.",
@@ -661,5 +661,6 @@
   "medtronicFirstSyncPendingHint": "يجلب RepoCare قراءاتك من Medtronic. يستغرق ذلك عادةً دقيقة تقريبًا.",
   "medtronicFirstSyncSlow": "تستغرق قراءاتك الأولى وقتًا أطول من المعتاد. اضغط «مزامنة الآن» للمحاولة مرة أخرى.",
   "medtronicFirstSyncManual": "اضغط «مزامنة الآن» لجلب قراءاتك الأولى.",
-  "medtronicSyncManualOnly": "المزامنة التلقائية متوقفة. تُحدَّث القراءات فقط عند الضغط على «مزامنة الآن»."
+  "medtronicSyncManualOnly": "المزامنة التلقائية متوقفة. تُحدَّث القراءات فقط عند الضغط على «مزامنة الآن».",
+  "medtronicSignInNotCompleted": "لم يكتمل تسجيل الدخول إلى Medtronic في الوقت المحدد، لذلك لم يتغير شيء. يمكنك المحاولة مرة أخرى."
 }

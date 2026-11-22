@@ -621,6 +621,41 @@ void main() {
     });
   });
 
+  testWidgets('after a confirmed sign-in the screen shows Connected and RepoCare returns once', (tester) async {
+    await tall(tester);
+    var returns = 0;
+    final extra = [
+      medtronicSignInWatchProvider.overrideWithValue(
+        const MedtronicSignInWatch(interval: Duration(milliseconds: 100), maxChecks: 20),
+      ),
+      medtronicReturnToAppProvider.overrideWithValue(() async {
+        returns++;
+        return true;
+      }),
+    ];
+    await tester.pumpWidget(app(extra: extra));
+    await tester.pumpAndSettle();
+
+    await tap(tester, 'device-primary-action');
+    await tester.enterText(find.byKey(const ValueKey('medtronic-username-field')), 'patient@example.com');
+    await tapAndPump(tester, 'medtronic-connect-continue');
+    expect(opened, hasLength(1));
+    expect(returns, 0);
+    expect(find.text('Medtronic is connected.'), findsNothing);
+
+    // The backend completes the sign-in (emulator capture) and stores the connection.
+    connectedWithData();
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await tester.pump();
+
+    expect(find.byKey(const ValueKey('medtronic-connected')), findsOneWidget);
+    expect(find.text('Medtronic is connected.'), findsOneWidget);
+    expect(returns, 1);
+    expect(opened, hasLength(1));
+  });
+
   group('chart gaps', () {
     GlucoseReading at(int minute) => GlucoseReading(
       recordedAt: medtronicTestNow.add(Duration(minutes: minute)),

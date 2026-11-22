@@ -346,14 +346,22 @@ Flow, with `REPOCARE_MEDTRONIC_ENABLED=true` and `REPOCARE_MEDTRONIC_EMULATOR_CA
 2. The backend starts the authorization as usual (state and PKCE verifier stay in the backend) and starts watching the
    emulator's Chrome for that user and that state: `adb forward tcp:<port> localabstract:chrome_devtools_remote`
    (loopback only), then CDP on `ws://127.0.0.1:<port>/devtools/page/*`.
-3. The app opens the returned sign-in page in Chrome. The user signs in on Medtronic's page (password, CAPTCHA and MFA
-   are handled by Medtronic; nothing is typed, read or automated by RepoCare).
+3. The app opens the returned sign-in page in a Chrome Custom Tab (the real browser, inside RepoCare's own task; never
+   an embedded WebView, and the external browser when Custom Tabs are unavailable). The user signs in on Medtronic's
+   page (password, CAPTCHA and MFA are handled by Medtronic; nothing is typed, read or automated by RepoCare).
 4. The redirect is read from `Network.responseReceivedExtraInfo` (`location` of the 3xx), with
    `Network.requestWillBeSent`/`responseReceived` as fallbacks. Only a redirect whose `state` equals this flow's state is
    accepted. The backend then calls `completeAuthorization(uid, state, code)` in-process, which checks that the state
    belongs to this uid, is unexpired and unused, and exchanges the code with the PKCE verifier. The code never crosses an
    HTTP request and is never logged, stored or returned.
-5. The app sees `CONNECTED` from `GET /status` when the user returns to it.
+5. Return to the app. While the page is open, the app checks `GET /status` (status only) every 2 s. As soon as it
+   reports `CONNECTED` with a `connectedAt` different from before the sign-in (so an old connection never counts), the
+   app shows the connected screen and brings itself to the front once, closing the Custom Tab it opened. It never
+   returns before the backend confirms, never reopens the browser, and stops watching when the user comes back on their
+   own, when the signed-in account changes, or when the sign-in expires (then: "not completed, nothing changed").
+   Failed, cancelled, superseded or another account's attempts never produce `CONNECTED` for this account, so they
+   never trigger a return. If Android refuses the return (background launch limits), the user closes the Medtronic
+   page and lands on the same screen.
 
 A new `/connect` replaces the user's pending watch. A watch ends on completion, on state expiry
 (`REPOCARE_MEDTRONIC_STATE_TTL`) or on shutdown. An `error` redirect (sign-in cancelled or denied) ends it without
@@ -369,6 +377,19 @@ Limitations:
   Render) or with physical phones; never enable it on a shared deployment.
 - One emulator means one person signing in at a time. Concurrent flows are separated by state, but they share one
   Chrome.
+- Automatic return works where completion works, so today only in this emulator demo. **Verified with a real
+  CareLink sign-in on the Android 13 emulator:** the sign-in opened as a Chrome Custom Tab inside RepoCare's task, the
+  backend completed the connection, RepoCare came back to the Medtronic screen about 2 s later with no user action,
+  and the Custom Tab was dismissed (removed from the task, not just hidden). The manual fallback (closing the tab with
+  ✕ or Back) returns to the same screen; verified with a synthetic redirect.
+- **Android 14 and later are not verified yet.** Their background activity limits may refuse the automatic return;
+  the manual close still works.
+- **Real-device CareLink onboarding remains unsupported:** the redirect capture is emulator-only, so on a physical
+  phone the sign-in cannot complete and there is nothing to return from.
+- The app needs the `android.support.customtabs.action.CustomTabsService` query in its manifest (Android 11+ package
+  visibility); without it, it falls back to the external browser, which the return cannot close.
+- On a physical phone with Medtronic's own app installed, Chrome may hand the redirect to that app instead. RepoCare
+  never registers Medtronic's scheme.
 - Fast redirects: besides polling for tabs, the backend holds a browser-level DevTools session with
   `Target.setAutoAttach` (`waitForDebuggerOnStart`), so Chrome pauses each new tab until its network is observed. A tab
   that redirects the moment it opens (for example a silent CareLink sign-in from an existing Chrome session) is

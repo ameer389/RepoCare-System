@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -26,11 +27,54 @@ final medtronicRepositoryProvider = Provider<MedtronicRepository>((ref) {
   return MedtronicRepository(ref.watch(medtronicRemoteDatasourceProvider));
 });
 
-// Opens Medtronic's sign-in page in the system browser, never an in-app
-// WebView. Overridable in tests.
+// Opens Medtronic's sign-in page in a Chrome Custom Tab: the real browser
+// (the user signs in on Medtronic's own page; RepoCare never sees it), shown in
+// RepoCare's own task so RepoCare can come back to the front once the
+// connection is confirmed. Never an embedded WebView: without Custom Tabs it
+// falls back to the external browser. Overridable in tests.
 final medtronicBrowserLauncherProvider = Provider<Future<bool> Function(Uri)>(
-  (ref) =>
-      (uri) => launchUrl(uri, mode: LaunchMode.externalApplication),
+  (ref) => (uri) async {
+    final customTab = await supportsLaunchMode(LaunchMode.inAppBrowserView);
+    return launchUrl(
+      uri,
+      mode: customTab ? LaunchMode.inAppBrowserView : LaunchMode.externalApplication,
+    );
+  },
+);
+
+// Brings RepoCare back to the front after a confirmed Medtronic connection,
+// closing the Custom Tab RepoCare opened (MainActivity, Android). Returns false
+// where it is unavailable or refused (other platforms, background launch
+// limits): the user then closes the tab to come back. Overridable in tests.
+const _appForegroundChannel = MethodChannel('com.repocare.mobile/app_foreground');
+
+final medtronicReturnToAppProvider = Provider<Future<bool> Function()>(
+  (ref) => () async {
+    try {
+      return await _appForegroundChannel.invokeMethod<bool>('returnToApp') ?? false;
+    } on PlatformException {
+      return false;
+    } on MissingPluginException {
+      return false;
+    }
+  },
+);
+
+// While Medtronic's sign-in page is open: check the status (status only) every
+// [interval] for the new connection, at most [maxChecks] times (10 minutes, the
+// sign-in's own lifetime). Overridable in tests.
+class MedtronicSignInWatch {
+  const MedtronicSignInWatch({
+    this.interval = const Duration(seconds: 2),
+    this.maxChecks = 300,
+  });
+
+  final Duration interval;
+  final int maxChecks;
+}
+
+final medtronicSignInWatchProvider = Provider<MedtronicSignInWatch>(
+  (ref) => const MedtronicSignInWatch(),
 );
 
 // Overridable clock for deterministic tests (data age, chart axes).

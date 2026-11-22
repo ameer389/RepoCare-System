@@ -37,6 +37,9 @@ enum MedtronicNotice {
   // The request was refused because the signed-in account changed while it
   // was being sent; nothing was done.
   accountChanged,
+  // The sign-in page was open until the sign-in expired, and no connection
+  // was confirmed.
+  signInNotCompleted,
 }
 
 class MedtronicState {
@@ -130,6 +133,14 @@ class MedtronicController extends AsyncNotifier<MedtronicState> {
 
   bool _refreshInFlight = false;
 
+  // Sign-in watch (Medtronic's page open): one timer at most, one status
+  // request at a time.
+  Timer? _signInTimer;
+  int _signInChecks = 0;
+  bool _signInInFlight = false;
+  DateTime? _signInPreviousConnectedAt;
+  DateTime? _signInExpiresAt;
+
   // First-sync polling: one timer at most, one status request at a time.
   Timer? _firstSyncTimer;
   int _firstSyncAttempts = 0;
@@ -140,6 +151,7 @@ class MedtronicController extends AsyncNotifier<MedtronicState> {
     // Polling follows the state: it runs only while a first sync is pending,
     // and never outlives this instance (sign-out, account switch, screen closed).
     ref.onDispose(_stopFirstSyncPolling);
+    ref.onDispose(_stopSignInWatch);
     listenSelf((_, next) => _followFirstSync(next.asData?.value));
     if (!_stillFor(account)) {
       throw const MedtronicException(MedtronicErrorKind.sessionExpired);
@@ -158,6 +170,94 @@ class MedtronicController extends AsyncNotifier<MedtronicState> {
     _firstSyncAttempts = 0;
     final polling = ref.read(medtronicFirstSyncPollingProvider);
     _firstSyncTimer = Timer.periodic(polling.interval, (_) => _pollFirstSync());
+  }
+
+  // Watches for the connection this sign-in creates. Only a CONNECTED status
+  // with a connectedAt different from the one before the sign-in counts; then
+  // the screen shows it and RepoCare returns to the front, once. Stops when the
+  // user comes back by themselves (connecting ends), on account change, or when
+  // the sign-in expires. Never reopens the browser.
+  void _watchSignIn(DateTime? previousConnectedAt, DateTime? expiresAt) {
+    _stopSignInWatch();
+    _signInPreviousConnectedAt = previousConnectedAt;
+    _signInExpiresAt = expiresAt;
+    _signInChecks = 0;
+    final watch = ref.read(medtronicSignInWatchProvider);
+    _signInTimer = Timer.periodic(watch.interval, (_) => _checkSignIn());
+  }
+
+  void _stopSignInWatch() {
+    _signInTimer?.cancel();
+    _signInTimer = null;
+  }
+
+  bool _isNewConnection(MedtronicStatus status) =>
+      status.status == MedtronicConnectionStatus.connected &&
+      status.connectedAt != null &&
+      status.connectedAt != _signInPreviousConnectedAt;
+
+  Future<void> _checkSignIn() async {
+    final uid = _uid;
+    if (!_stillFor(uid)) {
+      _stopSignInWatch();
+      return;
+    }
+    final current = state.asData?.value;
+    if (current == null || !current.connecting) {
+      _stopSignInWatch(); // the user came back: the normal refresh takes over
+      return;
+    }
+    if (_signInInFlight || _refreshInFlight) {
+      return;
+    }
+    _signInInFlight = true;
+    _signInChecks++;
+    try {
+      MedtronicStatus? status;
+      try {
+        status = await ref.read(medtronicRepositoryProvider).getStatus(uid!);
+      } catch (_) {
+        status = null; // a failed check counts; keep watching
+      }
+      if (!_stillFor(uid)) {
+        _stopSignInWatch();
+        return;
+      }
+      final latest = state.asData?.value;
+      if (latest == null || !latest.connecting) {
+        _stopSignInWatch();
+        return;
+      }
+      if (status != null && _isNewConnection(status)) {
+        _stopSignInWatch();
+        MedtronicState loaded;
+        try {
+          loaded = await _load(latest.period);
+        } catch (_) {
+          loaded = latest.copyWith(status: status);
+        }
+        if (!_stillFor(uid)) {
+          return;
+        }
+        state = AsyncData(
+          loaded.copyWith(connecting: false, notice: MedtronicNotice.connected),
+        );
+        _invalidateHubStatus();
+        // Only now, after the backend confirmed the connection.
+        await ref.read(medtronicReturnToAppProvider)();
+        return;
+      }
+      final expiresAt = _signInExpiresAt;
+      final expired = expiresAt != null && ref.read(medtronicClockProvider)().isAfter(expiresAt);
+      if (expired || _signInChecks >= ref.read(medtronicSignInWatchProvider).maxChecks) {
+        _stopSignInWatch();
+        state = AsyncData(
+          latest.copyWith(connecting: false, notice: MedtronicNotice.signInNotCompleted),
+        );
+      }
+    } finally {
+      _signInInFlight = false;
+    }
   }
 
   void _stopFirstSyncPolling() {
@@ -354,10 +454,12 @@ class MedtronicController extends AsyncNotifier<MedtronicState> {
 
     MedtronicNotice notice;
     var opened = false;
+    DateTime? expiresAt;
     try {
       final authorization = await ref
           .read(medtronicRepositoryProvider)
           .connect(uid!, username);
+      expiresAt = authorization.expiresAt;
       if (!authorization.isMedtronicSignInPage) {
         notice = MedtronicNotice.connectFailed;
       } else {
@@ -380,6 +482,11 @@ class MedtronicController extends AsyncNotifier<MedtronicState> {
     // While the browser is open, Connect stays disabled (no duplicate
     // sign-ins); it is re-enabled when the app resumes.
     state = AsyncData(latest.copyWith(connecting: opened, notice: notice));
+    if (opened) {
+      _watchSignIn(current.status.connectedAt, expiresAt);
+    } else {
+      _stopSignInWatch();
+    }
   }
 
   // Stops access. Stored glucose history stays readable.

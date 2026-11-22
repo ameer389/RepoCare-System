@@ -63,5 +63,10 @@
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
         </intent>
+        <!-- Lets url_launcher see the browser's Custom Tabs service (Android 11+ package visibility), so the
+             Medtronic sign-in opens as a Chrome Custom Tab inside RepoCare instead of a separate browser. -->
+        <intent>
+            <action android:name="android.support.customtabs.action.CustomTabsService"/>
+        </intent>
     </queries>
 </manifest>

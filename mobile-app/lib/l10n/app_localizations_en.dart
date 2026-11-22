@@ -1778,7 +1778,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get medtronicConnectingHint =>
-      'Finish signing in on Medtronic\'s page, then return to RepoCare.';
+      'Finish signing in on Medtronic\'s page. RepoCare comes back here by itself once the connection is confirmed. If it doesn\'t, close the Medtronic page to return.';
 
   @override
   String get medtronicConnectedNotice => 'Medtronic is connected.';
@@ -2090,4 +2090,8 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get medtronicSyncManualOnly =>
       'Automatic sync is off. Readings update only when you tap Sync now.';
+
+  @override
+  String get medtronicSignInNotCompleted =>
+      'The Medtronic sign-in was not completed in time, so nothing changed. You can try again.';
 }

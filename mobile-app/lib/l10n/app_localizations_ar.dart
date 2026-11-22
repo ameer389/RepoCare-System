@@ -1772,7 +1772,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get medtronicConnectingHint =>
-      'أكمل تسجيل الدخول في صفحة Medtronic، ثم عد إلى RepoCare.';
+      'أكمل تسجيل الدخول في صفحة Medtronic. يعود RepoCare إلى هنا تلقائيًا بعد تأكيد الربط. وإن لم يحدث ذلك، أغلق صفحة Medtronic للعودة.';
 
   @override
   String get medtronicConnectedNotice => 'تم ربط Medtronic.';
@@ -2088,4 +2088,8 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get medtronicSyncManualOnly =>
       'المزامنة التلقائية متوقفة. تُحدَّث القراءات فقط عند الضغط على «مزامنة الآن».';
+
+  @override
+  String get medtronicSignInNotCompleted =>
+      'لم يكتمل تسجيل الدخول إلى Medtronic في الوقت المحدد، لذلك لم يتغير شيء. يمكنك المحاولة مرة أخرى.';
 }

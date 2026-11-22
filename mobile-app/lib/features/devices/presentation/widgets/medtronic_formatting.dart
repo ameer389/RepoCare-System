@@ -90,6 +90,7 @@ String medtronicNoticeMessage(MedtronicNotice notice, AppLocalizations l10n) {
     MedtronicNotice.disconnected => l10n.medtronicDisconnectedNotice,
     MedtronicNotice.disconnectFailed => l10n.medtronicDisconnectFailed,
     MedtronicNotice.accountChanged => l10n.medtronicAccountChanged,
+    MedtronicNotice.signInNotCompleted => l10n.medtronicSignInNotCompleted,
   };
 }
 

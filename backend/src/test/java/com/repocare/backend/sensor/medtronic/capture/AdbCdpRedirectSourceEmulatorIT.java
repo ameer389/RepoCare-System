@@ -40,7 +40,18 @@ class AdbCdpRedirectSourceEmulatorIT {
         assertThat(captureVia("/redirect")).isEqualTo(SYNTHETIC);
     }
 
+    /** The app opens CareLink in a Chrome Custom Tab: the capture must work there too, including the fast case. */
+    @Test
+    void capturesRedirectsInsideAChromeCustomTab() throws Exception {
+        assertThat(captureVia("/start", true)).isEqualTo(SYNTHETIC);
+        assertThat(captureVia("/redirect", true)).isEqualTo(SYNTHETIC);
+    }
+
     private String captureVia(String path) throws Exception {
+        return captureVia(path, false);
+    }
+
+    private String captureVia(String path, boolean customTab) throws Exception {
         String adb = System.getProperty("medtronic.emulator.adb", "adb");
         HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         // Like a real sign-in page, /start stays open for a while (here 5 s) before the redirect happens.
@@ -69,8 +80,11 @@ class AdbCdpRedirectSourceEmulatorIT {
             try (CdpRedirectSource.Watch ignored = source.watch(captured::complete)) {
                 Thread.sleep(3000); // the watch is live before the app opens the page, as in the real flow
                 // 10.0.2.2 is the host machine's loopback as seen from the emulator.
+                // The session extra is what makes Chrome open the page as a Custom Tab.
                 adb(adb, "shell", "am start -a android.intent.action.VIEW -d 'http://10.0.2.2:"
-                        + server.getAddress().getPort() + path + "' com.android.chrome");
+                        + server.getAddress().getPort() + path + "'"
+                        + (customTab ? " --es android.support.customtabs.extra.SESSION it" : "")
+                        + " com.android.chrome");
                 String url = captured.get(30, TimeUnit.SECONDS);
                 assertThat(CareLinkRedirect.parse(url).orElseThrow().state()).isEqualTo("synthetic-state");
                 return url;

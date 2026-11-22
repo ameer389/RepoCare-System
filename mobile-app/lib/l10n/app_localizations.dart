@@ -3395,7 +3395,7 @@ abstract class AppLocalizations {
   /// No description provided for @medtronicConnectingHint.
   ///
   /// In en, this message translates to:
-  /// **'Finish signing in on Medtronic\'s page, then return to RepoCare.'**
+  /// **'Finish signing in on Medtronic\'s page. RepoCare comes back here by itself once the connection is confirmed. If it doesn\'t, close the Medtronic page to return.'**
   String get medtronicConnectingHint;
 
   /// No description provided for @medtronicConnectedNotice.
@@ -3859,6 +3859,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Automatic sync is off. Readings update only when you tap Sync now.'**
   String get medtronicSyncManualOnly;
+
+  /// No description provided for @medtronicSignInNotCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'The Medtronic sign-in was not completed in time, so nothing changed. You can try again.'**
+  String get medtronicSignInNotCompleted;
 }
 
 class _AppLocalizationsDelegate
