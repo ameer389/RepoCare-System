@@ -118,7 +118,7 @@ Health Summary may use processed data from the following sources.
 | `medicalReports` | `COMPLETED` reports, structured biomarkers, panel types, flags, comparators, report dates. |
 | `healthAlerts` | Active informational alerts (dashboard copy only). |
 | `sensorReadings` | Processed readings and sync information, once the Sensor feature owns validated processed data. |
-| `devices` | Connected device summary, once the Devices feature owns device state. |
+| `devices` | `connectedDevices` and `lastSensorSync` (see Connected Devices Summary). Dashboard device fields only. |
 | `mealAnalyses` | Nutrition summaries, only if/when Meal Analysis becomes an approved Health Summary source. |
 
 ## V1 practical sources
@@ -128,8 +128,9 @@ The first implementation relies on:
 - Profile
 - Medical Reports
 - Health Alerts
+- Devices (only for `connectedDevices` and `lastSensorSync`)
 
-Sensor, Device, and Meal fields stay in the contract and projection, but remain empty/null until their source feature owns validated processed data.
+`connectedDevices` and `lastSensorSync` come from the `devices` collection. Sensor-derived summaries and Meal fields stay in the contract and projection, but remain empty/null until their source feature owns validated processed data.
 
 The Heart Health Score and Overall Status do not use the same inputs. See the sections below.
 
@@ -759,7 +760,12 @@ Examples:
 
 Device identity/pairing belongs to Devices; reading processing belongs to Sensor Readings. Optional hardware transport details stay outside Health Summary.
 
-Health Summary only stores dashboard-friendly device summary. In V1 `connectedDevices = []` and `lastSensorSync = null` until those source features own validated data.
+Health Summary only stores dashboard-friendly device summary, computed from the user's `devices` documents on each read:
+
+- `connectedDevices`: every device of the user whose status is `CONNECTED`, `SYNCED`, or `LOW_BATTERY`. `DISCONNECTED` and `UNKNOWN` devices are left out. Sorted by `lastSyncAt` descending, devices that never synced last. Each item carries `deviceId`, `deviceName`, `lastSyncAt`, and `status`.
+- `lastSensorSync`: the latest `lastSyncAt` among those connected devices, or `null` when none has synced.
+- Devices never affect `healthScore`, `scoreBasis`, `overallStatus`, `attentionItems`, or `latestSummary`.
+- Only the `devices` collection is read. Google Health provider connections are not a Health Summary device source.
 
 Connected-device summaries reuse the Devices status values `CONNECTED`, `SYNCED`, `DISCONNECTED`, `LOW_BATTERY`, and `UNKNOWN`; Health Summary must not invent a separate status enum.
 
@@ -864,7 +870,7 @@ persist snapshot + today's history item
 return the snapshot
 ```
 
-- Source features (Profile, Medical Reports, Health Alerts, and future Sensor/Device/Meal features) do not call Health Summary. Their committed data is picked up on the next read.
+- Source features (Profile, Medical Reports, Health Alerts, Devices, and future Sensor/Meal features) do not call Health Summary. Their committed data is picked up on the next read.
 - AI context uses the same computation path, not a stale stored copy (see Relationship With RAG).
 - Concurrent reads on the same day: last write wins. The same-day history item is replaced, so repeated computation is idempotent.
 - No event bus, queue, complex async orchestration, separate aggregation service, or public rebuild endpoint is required.
@@ -883,7 +889,7 @@ return the snapshot
 
 # Empty State
 
-The empty state is what the computation produces for a user with no profile data and no `COMPLETED` reports. It is also returned when computation fails and no snapshot exists; in that case `lastUpdated = null`.
+The empty state is what the computation produces for a user with no profile data, no `COMPLETED` reports, and no connected devices (a user with connected devices gets the same values except `connectedDevices` and `lastSensorSync`). It is also returned when computation fails and no snapshot exists; in that case `lastUpdated = null`.
 
 ```text
 healthScore       = null
@@ -1030,7 +1036,7 @@ AI responses must remain non-diagnostic.
 | Medical Reports | Provides completed biomarkers, panel types, flags, comparators, and report dates. |
 | Health Alerts | Provides active informational alerts (dashboard copy). |
 | Sensor Readings | Future: provides processed readings and sync status. |
-| Devices | Future: provides device summary. |
+| Devices | Provides `connectedDevices` and `lastSensorSync` from the `devices` collection. |
 | Meal Analysis | Future: may provide nutrition summaries if approved as a source. |
 | Trends | Consumes versioned Health Score history. |
 | AI Module | May consume Health Summary as high-level RAG context through the same computation path. |

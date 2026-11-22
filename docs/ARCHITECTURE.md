@@ -544,11 +544,11 @@ V1 uses processed data from:
 - Health profile
 - Medical reports (`COMPLETED` only)
 - Health alerts
+- Devices (`connectedDevices` and `lastSensorSync` only; never the score or status)
 
 Target sources that stay empty/null until their features own validated processed data:
 
-- Sensor readings
-- Devices
+- Sensor readings (sensor-derived summaries)
 - Meal analyses
 
 Flow:

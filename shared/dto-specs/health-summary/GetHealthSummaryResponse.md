@@ -6,7 +6,7 @@ Represents the dashboard-ready health summary returned for the authenticated use
 
 This DTO is used by Flutter to display the Home Dashboard summary without scanning multiple feature endpoints.
 
-The response is computed by backend services on each read, using processed data from profile, medical reports, and health alerts in V1. Sensor readings, devices, and meal analyses are target sources that stay empty/null until their features own validated processed data. Report Insights is not a Health Summary source.
+The response is computed by backend services on each read, using processed data from profile, medical reports, and health alerts in V1. `connectedDevices` and `lastSensorSync` come from the user's `devices` collection (devices with status `CONNECTED`, `SYNCED`, or `LOW_BATTERY`). Sensor-derived summaries and meal analyses are target sources that stay empty/null until their features own validated processed data. Report Insights is not a Health Summary source.
 
 This DTO is informational only and must not be treated as a medical diagnosis.
 

@@ -4,6 +4,8 @@ import com.repocare.backend.common.time.RepoCareTime;
 import com.repocare.backend.firebase.document.AttentionItemDocument;
 import com.repocare.backend.firebase.document.BiomarkerDocument;
 import com.repocare.backend.firebase.document.BiomarkerHighlightDocument;
+import com.repocare.backend.firebase.document.ConnectedDeviceSummaryDocument;
+import com.repocare.backend.firebase.document.DeviceDocument;
 import com.repocare.backend.firebase.document.HealthAlertDocument;
 import com.repocare.backend.firebase.document.HealthAlertSummaryDocument;
 import com.repocare.backend.firebase.document.HealthProfileDocument;
@@ -11,6 +13,7 @@ import com.repocare.backend.firebase.document.HealthSummaryDocument;
 import com.repocare.backend.firebase.document.MedicalReportDocument;
 import com.repocare.backend.firebase.document.ScoreBasisItemDocument;
 import com.repocare.backend.firebase.document.ScoreHistoryItemDocument;
+import com.repocare.backend.firebase.repository.DeviceReadRepository;
 import com.repocare.backend.firebase.repository.HealthAlertReadRepository;
 import com.repocare.backend.firebase.repository.HealthProfileRepository;
 import com.repocare.backend.firebase.repository.HealthSummaryReadRepository;
@@ -36,7 +39,9 @@ import com.repocare.backend.healthsummary.summary.LatestSummaryWriter;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -53,9 +58,13 @@ public class HealthSummaryGenerationService {
     /** Active alerts: the same alerts as the default GET /api/v1/alerts view (DISMISSED hidden). */
     static final Set<String> ACTIVE_ALERT_STATUSES = Set.of("UNREAD", "READ");
 
+    /** Devices statuses shown as connected. DISCONNECTED and UNKNOWN are left out. Reuses the Devices values. */
+    static final Set<String> CONNECTED_DEVICE_STATUSES = Set.of("CONNECTED", "SYNCED", "LOW_BATTERY");
+
     private final HealthProfileRepository healthProfileRepository;
     private final MedicalReportReadRepository medicalReportReadRepository;
     private final HealthAlertReadRepository healthAlertReadRepository;
+    private final DeviceReadRepository deviceReadRepository;
     private final HealthSummaryReadRepository healthSummaryReadRepository;
     private final HealthSummaryWriteRepository healthSummaryWriteRepository;
     private final Clock clock;
@@ -65,10 +74,11 @@ public class HealthSummaryGenerationService {
             HealthProfileRepository healthProfileRepository,
             MedicalReportReadRepository medicalReportReadRepository,
             HealthAlertReadRepository healthAlertReadRepository,
+            DeviceReadRepository deviceReadRepository,
             HealthSummaryReadRepository healthSummaryReadRepository,
             HealthSummaryWriteRepository healthSummaryWriteRepository
     ) {
-        this(healthProfileRepository, medicalReportReadRepository, healthAlertReadRepository,
+        this(healthProfileRepository, medicalReportReadRepository, healthAlertReadRepository, deviceReadRepository,
                 healthSummaryReadRepository, healthSummaryWriteRepository, Clock.systemUTC());
     }
 
@@ -76,6 +86,7 @@ public class HealthSummaryGenerationService {
             HealthProfileRepository healthProfileRepository,
             MedicalReportReadRepository medicalReportReadRepository,
             HealthAlertReadRepository healthAlertReadRepository,
+            DeviceReadRepository deviceReadRepository,
             HealthSummaryReadRepository healthSummaryReadRepository,
             HealthSummaryWriteRepository healthSummaryWriteRepository,
             Clock clock
@@ -83,6 +94,7 @@ public class HealthSummaryGenerationService {
         this.healthProfileRepository = healthProfileRepository;
         this.medicalReportReadRepository = medicalReportReadRepository;
         this.healthAlertReadRepository = healthAlertReadRepository;
+        this.deviceReadRepository = deviceReadRepository;
         this.healthSummaryReadRepository = healthSummaryReadRepository;
         this.healthSummaryWriteRepository = healthSummaryWriteRepository;
         this.clock = clock;
@@ -98,6 +110,14 @@ public class HealthSummaryGenerationService {
                 .filter(alert -> alert.status() != null && ACTIVE_ALERT_STATUSES.contains(alert.status()))
                 .map(HealthSummaryGenerationService::toAlertSummary)
                 .toList();
+        // Devices only fill the dashboard device fields. They never feed the score, status, or attention items.
+        List<ConnectedDeviceSummaryDocument> connectedDevices = connectedDevices(
+                deviceReadRepository.findByUidOrderByUpdatedAtDesc(uid));
+        Instant lastSensorSync = connectedDevices.stream()
+                .map(ConnectedDeviceSummaryDocument::lastSyncAt)
+                .filter(Objects::nonNull)
+                .max(Comparator.naturalOrder())
+                .orElse(null);
         List<ScoreHistoryItemDocument> previousHistory = healthSummaryReadRepository.findByUid(uid)
                 .map(HealthSummaryDocument::scoreHistory)
                 .orElse(List.of());
@@ -127,12 +147,29 @@ public class HealthSummaryGenerationService {
                 latestReport.reportDate(),
                 latestReport.biomarkers().stream().map(HealthSummaryGenerationService::toHighlight).toList(),
                 activeAlerts,
-                List.of(),
-                null,
+                connectedDevices,
+                lastSensorSync,
                 ScoreHistory.update(previousHistory, today, score.healthScore()),
                 now);
         healthSummaryWriteRepository.replace(document);
         return HealthSummaryResponseMapper.toResponse(document);
+    }
+
+    /**
+     * Connected devices, most recently synced first. Devices that never synced come last. The sort is stable, so ties
+     * keep the repository's updatedAt-descending order.
+     */
+    static List<ConnectedDeviceSummaryDocument> connectedDevices(List<DeviceDocument> devices) {
+        return devices.stream()
+                .filter(device -> device.status() != null && CONNECTED_DEVICE_STATUSES.contains(device.status()))
+                .sorted(Comparator.comparing(DeviceDocument::lastSyncAt,
+                        Comparator.nullsLast(Comparator.reverseOrder())))
+                .map(device -> new ConnectedDeviceSummaryDocument(
+                        device.deviceId(),
+                        device.deviceName(),
+                        device.lastSyncAt(),
+                        device.status()))
+                .toList();
     }
 
     private static EvidenceReport toEvidenceReport(MedicalReportDocument report) {

@@ -20,6 +20,8 @@ import com.repocare.backend.firebase.document.HealthAlertDocument;
 import com.repocare.backend.firebase.document.HealthSummaryDocument;
 import com.repocare.backend.firebase.document.MedicalReportDocument;
 import com.repocare.backend.firebase.document.ScoreHistoryItemDocument;
+import com.repocare.backend.firebase.document.DeviceDocument;
+import com.repocare.backend.firebase.repository.DeviceReadRepository;
 import com.repocare.backend.firebase.repository.HealthAlertReadRepository;
 import com.repocare.backend.firebase.repository.HealthProfileRepository;
 import com.repocare.backend.firebase.repository.HealthSummaryReadRepository;
@@ -27,6 +29,7 @@ import com.repocare.backend.firebase.repository.HealthSummaryWriteRepository;
 import com.repocare.backend.firebase.repository.MedicalReportReadRepository;
 import com.repocare.backend.healthsummary.dto.AttentionItemResponse;
 import com.repocare.backend.healthsummary.dto.BiomarkerHighlightResponse;
+import com.repocare.backend.healthsummary.dto.ConnectedDeviceSummaryResponse;
 import com.repocare.backend.healthsummary.dto.GetHealthSummaryResponse;
 import com.repocare.backend.healthsummary.dto.HealthAlertSummaryResponse;
 import com.repocare.backend.healthsummary.dto.ScoreBasisItemResponse;
@@ -49,6 +52,8 @@ class HealthSummaryGenerationServiceTests {
     private final HealthProfileRepository profiles = mock(HealthProfileRepository.class);
     private final MedicalReportReadRepository reports = mock(MedicalReportReadRepository.class);
     private final HealthAlertReadRepository alerts = mock(HealthAlertReadRepository.class);
+    // Unstubbed, this mock returns an empty device list, so existing scenarios keep connectedDevices = [].
+    private final DeviceReadRepository devices = mock(DeviceReadRepository.class);
     private final HealthSummaryReadRepository summaries = mock(HealthSummaryReadRepository.class);
     private final HealthSummaryWriteRepository writer = mock(HealthSummaryWriteRepository.class);
 
@@ -227,6 +232,136 @@ class HealthSummaryGenerationServiceTests {
                 .containsExactly(LocalDate.parse("2026-10-11"));
     }
 
+    @Test
+    void noDevicesKeepsConnectedDevicesEmptyAndLastSensorSyncNull() {
+        givenS4();
+        when(devices.findByUidOrderByUpdatedAtDesc(UID)).thenReturn(List.of());
+
+        GetHealthSummaryResponse response = service(NOW).rebuild(UID);
+
+        assertThat(response.connectedDevices()).isEmpty();
+        assertThat(response.lastSensorSync()).isNull();
+        assertThat(persisted().connectedDevices()).isEmpty();
+        verify(devices).findByUidOrderByUpdatedAtDesc(UID);
+    }
+
+    @Test
+    void connectedDevicesKeepsOnlyConnectedSyncedAndLowBatteryStatuses() {
+        givenS4();
+        when(devices.findByUidOrderByUpdatedAtDesc(UID)).thenReturn(List.of(
+                device("dev-connected", "CONNECTED", NOW.minusSeconds(100)),
+                device("dev-synced", "SYNCED", NOW.minusSeconds(200)),
+                device("dev-low", "LOW_BATTERY", NOW.minusSeconds(300)),
+                device("dev-disconnected", "DISCONNECTED", NOW.minusSeconds(400)),
+                device("dev-unknown", "UNKNOWN", NOW.minusSeconds(500)),
+                device("dev-null-status", null, NOW.minusSeconds(600))));
+
+        GetHealthSummaryResponse response = service(NOW).rebuild(UID);
+
+        assertThat(response.connectedDevices())
+                .extracting(ConnectedDeviceSummaryResponse::deviceId, ConnectedDeviceSummaryResponse::status)
+                .containsExactly(
+                        tuple("dev-connected", "CONNECTED"),
+                        tuple("dev-synced", "SYNCED"),
+                        tuple("dev-low", "LOW_BATTERY"));
+    }
+
+    @Test
+    void connectedDevicesAreOrderedByLastSyncAtDescendingWithNeverSyncedLast() {
+        givenS4();
+        Instant older = NOW.minusSeconds(7200);
+        Instant newest = NOW.minusSeconds(60);
+        // Repository order (updatedAt desc) deliberately differs from the expected lastSyncAt order.
+        when(devices.findByUidOrderByUpdatedAtDesc(UID)).thenReturn(List.of(
+                device("dev-never", "CONNECTED", null),
+                device("dev-older", "SYNCED", older),
+                device("dev-newest", "SYNCED", newest)));
+
+        GetHealthSummaryResponse response = service(NOW).rebuild(UID);
+
+        assertThat(response.connectedDevices()).containsExactly(
+                new ConnectedDeviceSummaryResponse("dev-newest", "Device dev-newest", newest, "SYNCED"),
+                new ConnectedDeviceSummaryResponse("dev-older", "Device dev-older", older, "SYNCED"),
+                new ConnectedDeviceSummaryResponse("dev-never", "Device dev-never", null, "CONNECTED"));
+        assertThat(persisted().connectedDevices())
+                .extracting(device -> device.deviceId())
+                .containsExactly("dev-newest", "dev-older", "dev-never");
+    }
+
+    @Test
+    void lastSensorSyncIsTheLatestSyncAmongConnectedDevicesOnly() {
+        givenS4();
+        Instant latestConnected = NOW.minusSeconds(600);
+        when(devices.findByUidOrderByUpdatedAtDesc(UID)).thenReturn(List.of(
+                // Newest sync of all, but DISCONNECTED, so it must not count.
+                device("dev-disconnected", "DISCONNECTED", NOW.minusSeconds(10)),
+                device("dev-a", "SYNCED", NOW.minusSeconds(3600)),
+                device("dev-b", "LOW_BATTERY", latestConnected),
+                device("dev-never", "CONNECTED", null)));
+
+        GetHealthSummaryResponse response = service(NOW).rebuild(UID);
+
+        assertThat(response.lastSensorSync()).isEqualTo(latestConnected);
+        assertThat(persisted().lastSensorSync()).isEqualTo(latestConnected);
+    }
+
+    @Test
+    void lastSensorSyncIsNullWhenNoConnectedDeviceHasSynced() {
+        givenS4();
+        when(devices.findByUidOrderByUpdatedAtDesc(UID)).thenReturn(List.of(
+                device("dev-new", "CONNECTED", null),
+                device("dev-off", "DISCONNECTED", NOW.minusSeconds(60))));
+
+        GetHealthSummaryResponse response = service(NOW).rebuild(UID);
+
+        assertThat(response.connectedDevices()).extracting(ConnectedDeviceSummaryResponse::deviceId)
+                .containsExactly("dev-new");
+        assertThat(response.lastSensorSync()).isNull();
+    }
+
+    @Test
+    void devicesNeverChangeScoreStatusAttentionItemsOrSummaryText() {
+        givenS4();
+        GetHealthSummaryResponse withoutDevices = service(NOW).rebuild(UID);
+
+        when(devices.findByUidOrderByUpdatedAtDesc(UID)).thenReturn(List.of(
+                device("dev-low", "LOW_BATTERY", NOW.minusSeconds(86_400 * 30L)),
+                device("dev-off", "DISCONNECTED", NOW.minusSeconds(86_400 * 30L)),
+                device("dev-unknown", "UNKNOWN", null)));
+        GetHealthSummaryResponse withDevices = service(NOW).rebuild(UID);
+
+        assertThat(withDevices.connectedDevices()).hasSize(1);
+        assertThat(withDevices.healthScore()).isEqualTo(withoutDevices.healthScore()).isEqualTo(100);
+        assertThat(withDevices.scoreBasis()).isEqualTo(withoutDevices.scoreBasis());
+        assertThat(withDevices.overallStatus()).isEqualTo(withoutDevices.overallStatus());
+        assertThat(withDevices.attentionItems()).isEqualTo(withoutDevices.attentionItems());
+        assertThat(withDevices.latestSummary()).isEqualTo(withoutDevices.latestSummary());
+        assertThat(withDevices.activeAlerts()).isEqualTo(withoutDevices.activeAlerts());
+    }
+
+    @Test
+    void devicesWithoutReportsOrProfileStayIncompleteWithNoAttentionItems() {
+        when(profiles.findByUid(UID)).thenReturn(Optional.empty());
+        when(reports.findByUidOrderByUploadedAtDesc(UID)).thenReturn(List.of());
+        when(alerts.findByUid(UID)).thenReturn(List.of());
+        when(summaries.findByUid(UID)).thenReturn(Optional.empty());
+        when(devices.findByUidOrderByUpdatedAtDesc(UID)).thenReturn(List.of(
+                device("dev-low", "LOW_BATTERY", NOW.minusSeconds(60))));
+
+        GetHealthSummaryResponse response = service(NOW).rebuild(UID);
+
+        assertThat(response.healthScore()).isNull();
+        assertThat(response.overallStatus()).isEqualTo("INCOMPLETE");
+        assertThat(response.attentionItems()).isEmpty();
+        assertThat(response.connectedDevices()).extracting(ConnectedDeviceSummaryResponse::deviceId)
+                .containsExactly("dev-low");
+    }
+
+    private static DeviceDocument device(String deviceId, String status, Instant lastSyncAt) {
+        return new DeviceDocument(deviceId, UID, deviceId, "Device " + deviceId, "REPOCARE_BAND", "FLUTTER_BLE",
+                null, status, 80, lastSyncAt, NOW.minusSeconds(86_400 * 60L), NOW.minusSeconds(30));
+    }
+
     /** Kit S4: default profile, LIPID_NORMAL, GLUCOSE_NORMAL, CBC_3_FLAGS uploaded today in that order. */
     private void givenS4(HealthAlertDocument... activeAlerts) {
         when(profiles.findByUid(UID)).thenReturn(Optional.of(profile(UID)));
@@ -251,7 +386,7 @@ class HealthSummaryGenerationServiceTests {
     }
 
     private HealthSummaryGenerationService service(Instant now) {
-        return new HealthSummaryGenerationService(profiles, reports, alerts, summaries, writer,
+        return new HealthSummaryGenerationService(profiles, reports, alerts, devices, summaries, writer,
                 Clock.fixed(now, ZoneOffset.UTC));
     }
 }

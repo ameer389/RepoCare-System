@@ -31,6 +31,7 @@ import com.repocare.backend.firebase.document.ReferenceSource;
 import com.repocare.backend.firebase.document.ScoreBasisItemDocument;
 import com.repocare.backend.firebase.document.ScoreHistoryItemDocument;
 import com.repocare.backend.firebase.document.ValueComparator;
+import com.repocare.backend.firebase.repository.DeviceReadRepository;
 import com.repocare.backend.firebase.repository.HealthAlertReadRepository;
 import com.repocare.backend.firebase.repository.HealthProfileRepository;
 import com.repocare.backend.firebase.repository.HealthSummaryReadRepository;
@@ -231,6 +232,10 @@ class HealthSummaryHttpBoundaryTests {
 
     @MockitoBean
     private HealthAlertReadRepository healthAlertReadRepository;
+
+    // Unstubbed, it returns no devices, so the contract examples keep connectedDevices = [] and lastSensorSync = null.
+    @MockitoBean
+    private DeviceReadRepository deviceReadRepository;
 
     @MockitoBean
     private HealthSummaryReadRepository healthSummaryReadRepository;

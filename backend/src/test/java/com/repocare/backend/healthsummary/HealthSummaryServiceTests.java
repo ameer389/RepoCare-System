@@ -25,6 +25,7 @@ import com.repocare.backend.firebase.document.MedicalReportDocument;
 import com.repocare.backend.firebase.document.ScoreBasisItemDocument;
 import com.repocare.backend.firebase.document.ScoreHistoryItemDocument;
 import com.repocare.backend.firebase.document.ValueComparator;
+import com.repocare.backend.firebase.repository.DeviceReadRepository;
 import com.repocare.backend.firebase.repository.HealthAlertReadRepository;
 import com.repocare.backend.firebase.repository.HealthProfileRepository;
 import com.repocare.backend.firebase.repository.HealthSummaryReadRepository;
@@ -65,7 +66,8 @@ class HealthSummaryServiceTests {
     private final HealthSummaryReadRepository summaries = mock(HealthSummaryReadRepository.class);
     private final HealthSummaryWriteRepository writer = mock(HealthSummaryWriteRepository.class);
     private final HealthSummaryService service = new HealthSummaryService(
-            new HealthSummaryGenerationService(profiles, reports, alerts, summaries, writer,
+            new HealthSummaryGenerationService(profiles, reports, alerts, mock(DeviceReadRepository.class), summaries,
+                    writer,
                     Clock.fixed(NOW, ZoneOffset.UTC)),
             summaries);
 
