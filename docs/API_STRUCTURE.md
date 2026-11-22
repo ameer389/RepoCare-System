@@ -376,7 +376,7 @@ DELETE /api/v1/devices/{deviceId}
 
 ## Sensor Readings
 
-`GET ENDPOINTS IMPLEMENTED`; `POST` `IMPLEMENTED`; processed daily aggregation is contracted/not yet implemented.
+`GET ENDPOINTS IMPLEMENTED`; `POST` `IMPLEMENTED`; processed daily aggregation `IMPLEMENTED` as a compute-on-read source for Trends (no endpoint).
 
 ```text
 GET /api/v1/sensor-readings/latest
@@ -406,7 +406,7 @@ DELETE /api/v1/ai-chat/sessions/{sessionId}
 
 ## Trends
 
-`BIOMARKER V1 IMPLEMENTED`; SENSOR trends await processed daily Sensor Readings, and `healthScoreTrend` is null until Trends reads the Health Summary score history.
+`BIOMARKER V1 IMPLEMENTED`; `SENSOR IMPLEMENTED` (compute-on-read daily averages of `VALID` readings); `healthScoreTrend` is null until Trends reads the Health Summary score history.
 
 ```text
 GET /api/v1/trends

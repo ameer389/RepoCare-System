@@ -661,6 +661,8 @@ Backend stores the image, analyzes it, returns detected foods, estimated calorie
 
 ## Devices
 
+List, detail, and register (`POST /api/v1/devices/register`) implemented; unlink (`DELETE /api/v1/devices/{deviceId}`) is contracted/not yet implemented.
+
 Manages connected devices and external data sources.
 
 Devices may represent BLE sensors, gateway-linked sensors, or optional external API sources.
@@ -668,6 +670,8 @@ Devices may represent BLE sensors, gateway-linked sensors, or optional external 
 ---
 
 ## Sensor Readings
+
+Read endpoints and reading submission (`POST /api/v1/sensor-readings`) implemented.
 
 Provides latest and historical sensor readings.
 
@@ -701,7 +705,7 @@ It is informational and non-diagnostic.
 
 ## Trends
 
-`CONTRACTED / NOT YET IMPLEMENTED`
+`BIOMARKER` and `SENSOR` trends implemented; `HEALTH_SCORE` (`healthScoreTrend`) is not yet implemented.
 
 Shows time-based health patterns such as biomarker trends, sensor trends, and health score trends.
 

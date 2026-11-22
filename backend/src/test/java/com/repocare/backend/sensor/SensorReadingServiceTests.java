@@ -3,6 +3,7 @@ package com.repocare.backend.sensor;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
@@ -24,8 +25,10 @@ import com.repocare.backend.sensor.dto.SubmitSensorReadingRequest;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -304,6 +307,79 @@ class SensorReadingServiceTests {
                 .hasMessage("Device not found.");
 
         verify(submissionRepository, never()).saveReadingAndMarkDeviceSynced(any(), any(), any());
+    }
+
+    @Test
+    void dailyAveragesDefaultToTheLast30RiyadhDaysAndReadOnlyTheThreeTrendTypes() {
+        // NOW is 13:00 on 2026-11-22 in Riyadh, so the window is 2026-10-24..2026-11-22 Riyadh time.
+        Instant windowStart = Instant.parse("2026-10-23T21:00:00Z");
+        Instant windowEnd = Instant.parse("2026-11-22T21:00:00Z").minusNanos(1);
+
+        Map<String, List<SensorDailyPoint>> result = service.getDailyAverages("uid-123", null, null);
+
+        assertThat(result).containsOnlyKeys("heartRate", "spo2", "bodyTemperature");
+        assertThat(result.keySet()).containsExactly("heartRate", "spo2", "bodyTemperature");
+        for (String readingType : List.of("heartRate", "spo2", "bodyTemperature")) {
+            verify(repository).findByUid("uid-123", null, readingType, windowStart, windowEnd, 2000);
+        }
+        verify(repository, never()).findByUid(any(), any(), eq("stressLevel"), any(), any(), anyInt());
+        verify(repository, never()).findByUid(any(), any(), eq("glucose"), any(), any(), anyInt());
+    }
+
+    @Test
+    void dailyAveragesUseInclusiveRiyadhDayBoundsForAnExplicitWindow() {
+        service.getDailyAverages("uid-123", LocalDate.of(2026, 7, 1), LocalDate.of(2026, 7, 3));
+
+        verify(repository).findByUid("uid-123", null, "heartRate",
+                Instant.parse("2026-06-30T21:00:00Z"), Instant.parse("2026-07-03T21:00:00Z").minusNanos(1), 2000);
+    }
+
+    @Test
+    void dailyAveragesWithOnlyToUseThe30DaysEndingOnTo() {
+        service.getDailyAverages("uid-123", null, LocalDate.of(2026, 7, 30));
+
+        verify(repository).findByUid("uid-123", null, "spo2",
+                Instant.parse("2026-06-30T21:00:00Z"), Instant.parse("2026-07-30T21:00:00Z").minusNanos(1), 2000);
+    }
+
+    @Test
+    void dailyAveragesWithFromAfterTodayAndNoToReadNothing() {
+        Map<String, List<SensorDailyPoint>> result =
+                service.getDailyAverages("uid-123", LocalDate.of(2026, 12, 1), null);
+
+        assertThat(result.values()).allMatch(List::isEmpty);
+        verifyNoInteractions(repository);
+    }
+
+    @Test
+    void dailyAveragesAggregateValidReadingsAndDropTheOldestDayWhenTheReadCapIsHit() {
+        List<SensorReadingDocument> capped = new java.util.ArrayList<>();
+        for (int index = 0; index < 1000; index++) {
+            capped.add(sensorReading("heartRate", 70.0, "2026-11-21T09:00:00Z"));
+            capped.add(sensorReading("heartRate", 60.0, "2026-11-20T09:00:00Z"));
+        }
+        when(repository.findByUid(eq("uid-123"), any(), eq("heartRate"), any(), any(), eq(2000))).thenReturn(capped);
+        when(repository.findByUid(eq("uid-123"), any(), eq("spo2"), any(), any(), eq(2000))).thenReturn(List.of(
+                sensorReading("spo2", 96.0, "2026-11-20T09:00:00Z"),
+                sensorReading("spo2", 98.0, "2026-11-21T09:00:00Z"),
+                sensorReading("spo2", 97.0, "2026-11-21T10:00:00Z")));
+
+        Map<String, List<SensorDailyPoint>> result = service.getDailyAverages("uid-123", null, null);
+
+        // heartRate hit the 2000 cap, so 2026-11-20 may be partial and is dropped.
+        assertThat(result.get("heartRate")).containsExactly(
+                new SensorDailyPoint("heartRate", LocalDate.of(2026, 11, 21), 70.0, "bpm", 1000));
+        assertThat(result.get("spo2")).containsExactly(
+                new SensorDailyPoint("spo2", LocalDate.of(2026, 11, 20), 96.0, "percent", 1),
+                new SensorDailyPoint("spo2", LocalDate.of(2026, 11, 21), 97.5, "percent", 2));
+        assertThat(result.get("bodyTemperature")).isEmpty();
+    }
+
+    private SensorReadingDocument sensorReading(String readingType, double value, String recordedAt) {
+        String unit = Map.of("heartRate", "bpm", "spo2", "percent", "bodyTemperature", "celsius").get(readingType);
+        Instant at = Instant.parse(recordedAt);
+        return new SensorReadingDocument("r", "uid-123", "r", "dev-1", "RepoCare Band", readingType, value, unit,
+                "VALID", "FLUTTER_BLE", at, at, null);
     }
 
     private SubmitSensorReadingRequest submit(

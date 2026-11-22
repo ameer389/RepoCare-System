@@ -2,6 +2,7 @@ package com.repocare.backend.sensor;
 
 import com.repocare.backend.common.exception.InvalidFilterException;
 import com.repocare.backend.common.exception.ResourceNotFoundException;
+import com.repocare.backend.common.time.RepoCareTime;
 import com.repocare.backend.firebase.document.DeviceDocument;
 import com.repocare.backend.firebase.document.SensorReadingDocument;
 import com.repocare.backend.firebase.repository.DeviceReadRepository;
@@ -15,6 +16,7 @@ import com.repocare.backend.sensor.dto.SubmitSensorReadingRequest;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -43,6 +45,16 @@ public class SensorReadingService {
     private static final String QUALITY_VALID = "VALID";
     private static final String QUALITY_SUSPECT = "SUSPECT";
     private static final String QUALITY_UNKNOWN = "UNKNOWN";
+
+    /** Reading types that get processed daily points, in a fixed order. */
+    public static final List<String> DAILY_READING_TYPES = List.of("heartRate", "spo2", "bodyTemperature");
+    /** Window used when the caller gives no {@code from}: 30 Asia/Riyadh calendar days ending on {@code to}. */
+    static final int DEFAULT_DAILY_WINDOW_DAYS = 30;
+    /**
+     * Most readings read per reading type for one daily-average request. The read keeps the newest readings; when the
+     * cap is hit, the oldest, possibly partial, day is dropped instead of being averaged from incomplete data.
+     */
+    static final int DAILY_READ_LIMIT_PER_TYPE = 2000;
 
     private final SensorReadingReadRepository sensorReadingReadRepository;
     private final DeviceReadRepository deviceReadRepository;
@@ -103,6 +115,31 @@ public class SensorReadingService {
                         reading.deviceId() + ":" + reading.readingType(),
                         reading));
         return new GetLatestSensorReadingsResponse(List.copyOf(latestByDeviceAndType.values()));
+    }
+
+    /**
+     * Daily averages per reading type for {@link #DAILY_READING_TYPES}, computed on read from {@code sensorReadings}.
+     * {@code from} and {@code to} are inclusive Asia/Riyadh calendar days. {@code to} defaults to today and {@code from}
+     * to the {@link #DEFAULT_DAILY_WINDOW_DAYS}-day window ending on {@code to}. Every listed type is present in the
+     * result, with an empty list when it has no eligible days.
+     */
+    public Map<String, List<SensorDailyPoint>> getDailyAverages(String uid, LocalDate from, LocalDate to) {
+        LocalDate lastDay = to != null ? to : RepoCareTime.today(clock);
+        LocalDate firstDay = from != null ? from : lastDay.minusDays(DEFAULT_DAILY_WINDOW_DAYS - 1L);
+        Instant windowStart = firstDay.atStartOfDay(RepoCareTime.BUSINESS_ZONE).toInstant();
+        // The repository's upper bound is inclusive, so stop one nanosecond before the next day starts.
+        Instant windowEnd = lastDay.plusDays(1).atStartOfDay(RepoCareTime.BUSINESS_ZONE).toInstant().minusNanos(1);
+
+        Map<String, List<SensorDailyPoint>> pointsByType = new LinkedHashMap<>();
+        for (String readingType : DAILY_READING_TYPES) {
+            List<SensorReadingDocument> readings = firstDay.isAfter(lastDay)
+                    ? List.of()
+                    : sensorReadingReadRepository.findByUid(
+                            uid, null, readingType, windowStart, windowEnd, DAILY_READ_LIMIT_PER_TYPE);
+            pointsByType.put(readingType, SensorDailyAggregator.aggregate(readingType,
+                    NORMALIZED_UNITS.get(readingType), readings, readings.size() >= DAILY_READ_LIMIT_PER_TYPE));
+        }
+        return pointsByType;
     }
 
     public SensorReadingResponse submitReading(

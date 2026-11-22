@@ -13,6 +13,7 @@ import com.repocare.backend.firebase.document.MedicalReportDocument;
 import com.repocare.backend.firebase.document.ValueComparator;
 import com.repocare.backend.firebase.repository.MedicalReportReadRepository;
 import com.repocare.backend.security.AuthenticatedFirebasePrincipal;
+import com.repocare.backend.sensor.SensorReadingService;
 import com.repocare.backend.trend.dto.GetTrendsResponse;
 import com.repocare.backend.trend.dto.TrendPointResponse;
 import com.repocare.backend.trend.dto.TrendResponse;
@@ -33,8 +34,11 @@ class TrendServiceTests {
     private static final Instant GENERATED_AT = Instant.parse("2026-09-19T10:00:00Z");
 
     private final MedicalReportReadRepository repository = mock(MedicalReportReadRepository.class);
+    // Unstubbed, this returns no daily points, so the biomarker scenarios below run exactly as before.
+    private final SensorReadingService sensorReadingService = mock(SensorReadingService.class);
     private final TrendService service = new TrendService(
             repository,
+            sensorReadingService,
             new TrendDirectionCalculator(),
             Clock.fixed(GENERATED_AT, ZoneOffset.UTC)
     );

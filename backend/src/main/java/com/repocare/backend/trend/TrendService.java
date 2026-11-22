@@ -5,6 +5,8 @@ import com.repocare.backend.firebase.document.MedicalReportDocument;
 import com.repocare.backend.firebase.document.ValueComparator;
 import com.repocare.backend.firebase.repository.MedicalReportReadRepository;
 import com.repocare.backend.security.AuthenticatedFirebasePrincipal;
+import com.repocare.backend.sensor.SensorDailyPoint;
+import com.repocare.backend.sensor.SensorReadingService;
 import com.repocare.backend.trend.dto.GetTrendsResponse;
 import com.repocare.backend.trend.dto.TrendPointResponse;
 import com.repocare.backend.trend.dto.TrendResponse;
@@ -37,24 +39,37 @@ public class TrendService {
             .thenComparing(point -> point.response().value(), Comparator.nullsLast(Double::compareTo))
             .thenComparing(point -> point.response().flag(), Comparator.nullsLast(String::compareTo));
 
+    private static final String SENSOR_CATEGORY = "SENSOR";
+    // Point sourceType values are fixed by shared/dto-specs/Trends/TrendPointResponse.md.
+    private static final String SENSOR_READING_SOURCE = "SENSOR_READING";
+    private static final String SENSOR_POINT_QUALITY = "VALID";
+    private static final Map<String, String> SENSOR_TREND_NAMES = Map.of(
+            "heartRate", "Heart Rate",
+            "spo2", "Blood Oxygen (SpO2)",
+            "bodyTemperature", "Wrist Temperature");
+
     private final MedicalReportReadRepository medicalReportReadRepository;
+    private final SensorReadingService sensorReadingService;
     private final TrendDirectionCalculator directionCalculator;
     private final Clock clock;
 
     @Autowired
     public TrendService(
             MedicalReportReadRepository medicalReportReadRepository,
+            SensorReadingService sensorReadingService,
             TrendDirectionCalculator directionCalculator
     ) {
-        this(medicalReportReadRepository, directionCalculator, Clock.systemUTC());
+        this(medicalReportReadRepository, sensorReadingService, directionCalculator, Clock.systemUTC());
     }
 
     TrendService(
             MedicalReportReadRepository medicalReportReadRepository,
+            SensorReadingService sensorReadingService,
             TrendDirectionCalculator directionCalculator,
             Clock clock
     ) {
         this.medicalReportReadRepository = medicalReportReadRepository;
+        this.sensorReadingService = sensorReadingService;
         this.directionCalculator = directionCalculator;
         this.clock = clock;
     }
@@ -73,9 +88,83 @@ public class TrendService {
                 ? buildBiomarkerTrends(principal.uid(), from, to, limit)
                 : List.of();
 
-        // SENSOR requires a processed daily source; HEALTH_SCORE requires daily score history.
-        // Neither source exists yet, so their contract sections intentionally remain empty.
-        return new GetTrendsResponse(biomarkerTrends, List.of(), null, Instant.now(clock));
+        List<TrendResponse> sensorTrends = category == null || category == TrendCategory.SENSOR
+                ? buildSensorTrends(principal.uid(), from, to, limit)
+                : List.of();
+
+        // HEALTH_SCORE requires Trends to read the Health Summary score history; until then it stays null.
+        return new GetTrendsResponse(biomarkerTrends, sensorTrends, null, Instant.now(clock));
+    }
+
+    /** One SENSOR trend per reading type, from the daily averages owned by Sensor Readings. */
+    private List<TrendResponse> buildSensorTrends(String uid, LocalDate from, LocalDate to, Integer limit) {
+        Map<String, List<SensorDailyPoint>> dailyPoints = sensorReadingService.getDailyAverages(uid, from, to);
+        List<TrendResponse> trends = new ArrayList<>();
+        for (String readingType : SensorReadingService.DAILY_READING_TYPES) {
+            buildSensorTrend(readingType, dailyPoints.getOrDefault(readingType, List.of()), from, to, limit)
+                    .ifPresent(trends::add);
+        }
+        return List.copyOf(trends);
+    }
+
+    private java.util.Optional<TrendResponse> buildSensorTrend(
+            String readingType,
+            List<SensorDailyPoint> dailyPoints,
+            LocalDate from,
+            LocalDate to,
+            Integer limit
+    ) {
+        // Contract processing order: date filter, then the latest `limit` points, returned ascending.
+        List<SensorDailyPoint> ordered = dailyPoints.stream()
+                .filter(point -> isInRange(point.date(), from, to))
+                .sorted(Comparator.comparing(SensorDailyPoint::date))
+                .toList();
+        List<SensorDailyPoint> selected = ordered;
+        if (limit != null && ordered.size() > limit) {
+            selected = ordered.subList(ordered.size() - limit, ordered.size());
+        }
+        if (selected.size() < 2) {
+            return java.util.Optional.empty();
+        }
+
+        List<TrendPointResponse> points = selected.stream()
+                .map(point -> new TrendPointResponse(
+                        point.value(),
+                        point.unit(),
+                        point.date(),
+                        SENSOR_READING_SOURCE,
+                        null,
+                        null,
+                        SENSOR_POINT_QUALITY))
+                .toList();
+        // Two points always give UNKNOWN. Three or more use the generic mathematical fallback tolerance, with no
+        // sensor-specific or clinical thresholds.
+        TrendDirection direction = points.size() < 3
+                ? TrendDirection.UNKNOWN
+                : directionCalculator.calculate(points.stream().map(TrendPointResponse::value).toList());
+        String name = SENSOR_TREND_NAMES.get(readingType);
+
+        return java.util.Optional.of(new TrendResponse(
+                "sensor:" + readingType,
+                SENSOR_CATEGORY,
+                name,
+                readingType,
+                points.get(0).unit(),
+                direction.name(),
+                points,
+                createSensorSummary(name, points.size(), direction)));
+    }
+
+    private TrendSummaryResponse createSensorSummary(String name, int dayCount, TrendDirection direction) {
+        String base = "Daily average from your device readings over " + dayCount + " days.";
+        String movement = switch (direction) {
+            case INCREASING -> " The daily averages went up over this period.";
+            case DECREASING -> " The daily averages went down over this period.";
+            case STABLE -> " The daily averages stayed about the same over this period.";
+            case FLUCTUATING -> " The daily averages moved up and down over this period.";
+            case UNKNOWN -> " More days of readings are needed to show a direction.";
+        };
+        return new TrendSummaryResponse(name + " trend", base + movement);
     }
 
     private TrendCategory validate(String categoryValue, LocalDate from, LocalDate to, Integer limit) {

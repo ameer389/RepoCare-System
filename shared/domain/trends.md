@@ -3,7 +3,7 @@
 ## Status
 
 - `GET /api/v1/trends`: `IMPLEMENTED` on `main` for BIOMARKER v1 (deterministic backend aggregation, no AI, no Trends collection).
-- `SENSOR` trends return `[]` until processed daily Sensor Readings exist.
+- `SENSOR` trends: `IMPLEMENTED`, computed on read from daily averages of `VALID` `heartRate`, `spo2`, and `bodyTemperature` readings (see Sensor trends below).
 - `healthScoreTrend` returns `null` until Trends reads the Health Summary score history.
 
 Trends v1 is a downstream, read-only, computed, non-diagnostic feature. It consumes backend-processed source data and does not require AI or its own Firestore collection.
@@ -72,7 +72,20 @@ Trends consumes processed daily Sensor Reading points. Sensor Readings owns inge
 - Sensor-specific tolerances may be used when justified; otherwise use the conservative mathematical fallback.
 - Transport does not change Trends architecture.
 
-The exact daily aggregation/storage strategy remains Sensor Readings implementation-time work.
+Daily points are computed on read by Sensor Readings; there is no stored daily collection. The aggregation is defined in `shared/domain/sensor-readings.md` (Storage and downstream processing): the mean of each Asia/Riyadh day's `VALID` readings, rounded to one decimal, in the normalized unit.
+
+V1 sensor trends:
+
+| Reading type | `trendId` | `name` | `unit` |
+| --- | --- | --- | --- |
+| `heartRate` | `sensor:heartRate` | Heart Rate | `bpm` |
+| `spo2` | `sensor:spo2` | Blood Oxygen (SpO2) | `percent` |
+| `bodyTemperature` | `sensor:bodyTemperature` | Wrist Temperature | `celsius` |
+
+- `code` is the reading type. Each point has `sourceType = SENSOR_READING`, `sourceId = null`, `flag = null`, and `quality = VALID`.
+- Without `from`, the source window is the 30 Asia/Riyadh days ending on `to` (or today). `from`, `to`, and `limit` then follow the processing order under Filtering.
+- Direction uses the generic 5% mathematical fallback tolerance; no sensor-specific or clinical thresholds are defined.
+- The summary is deterministic and non-clinical: title `<name> trend`, message `Daily average from your device readings over N days.` followed by one neutral sentence about the direction.
 
 ## Health Score trends
 

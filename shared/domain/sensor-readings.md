@@ -2,7 +2,7 @@
 
 ## Status
 
-The read APIs, Flutter BLE submission (`POST /api/v1/sensor-readings`, with validation, unit normalization, and backend quality), and device registration (`POST /api/v1/devices/register`) are `IMPLEMENTED`. Device unlink and daily downstream processing are `CONTRACTED / NOT YET IMPLEMENTED`. Gateway ingestion is `FUTURE / OPTIONAL`.
+The read APIs, Flutter BLE submission (`POST /api/v1/sensor-readings`, with validation, unit normalization, and backend quality), and device registration (`POST /api/v1/devices/register`) are `IMPLEMENTED`. Processed daily points for Trends are `IMPLEMENTED`, computed on read. Device unlink is `CONTRACTED / NOT YET IMPLEMENTED`. Gateway ingestion is `FUTURE / OPTIONAL`.
 
 ## Current hardware
 
@@ -125,9 +125,17 @@ Backend owns quality; Flutter never sends or overrides it. For readings submitte
 
 ## Storage and downstream processing
 
-Avoid retaining an unbounded raw BLE stream forever. Backend storage must retain processed data sufficient for Latest, History, Trends, Alerts, Health Summary, and AI context. Exact aggregation, retention, and storage strategy is implementation-time work.
+Avoid retaining an unbounded raw BLE stream forever. Backend storage must retain processed data sufficient for Latest, History, Trends, Alerts, Health Summary, and AI context. The Trends daily aggregation is defined below; raw-reading retention and any stored-aggregate strategy remain implementation-time work.
 
-For Trends v1, Sensor Readings supplies processed daily points using Asia/Riyadh calendar days. The exact daily aggregation method is deferred to Sensor Readings implementation; Trends must not invent it.
+For Trends v1, Sensor Readings supplies processed daily points using Asia/Riyadh calendar days, computed on read (no stored daily collection):
+
+- Reading types: `heartRate`, `spo2`, and `bodyTemperature`.
+- Only `VALID` readings with the type's normalized unit count; `SUSPECT`, `INVALID`, and `UNKNOWN` are excluded.
+- The day is `recordedAt` converted to Asia/Riyadh. The daily value is the arithmetic mean of that day's eligible readings, rounded half-up to one decimal, in the normalized unit.
+- Read window: the requested `from`/`to` days, or the 30 days ending on `to` (or today) when `from` is not given.
+- At most 2,000 readings are read per type, newest first. When that cap is reached, the oldest day in the window may be incomplete, so it is dropped rather than averaged from partial data.
+
+Trends consumes these points and must not invent its own aggregation. Stored daily aggregates and raw-reading retention remain open.
 
 ## Security and safety
 

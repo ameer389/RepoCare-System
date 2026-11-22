@@ -4,7 +4,7 @@
 
 - `GET /api/v1/sensor-readings` and `/latest`: `IMPLEMENTED` read endpoints.
 - `POST /api/v1/sensor-readings`: `IMPLEMENTED`.
-- Processed daily aggregation: implementation-time Sensor Readings work, not yet implemented.
+- Processed daily aggregation: `IMPLEMENTED` as an internal, compute-on-read source for Trends (daily mean of `VALID` readings; see `shared/domain/sensor-readings.md`). No new endpoint.
 
 ## Overview
 
