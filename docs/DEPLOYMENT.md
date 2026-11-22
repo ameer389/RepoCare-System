@@ -240,6 +240,15 @@ These settings live in the Firebase console, not in this repository. The backend
 - [ ] **Single-field index exemptions** on `healthSamples` for `t`, `v`, `d`, `o`, and `provenance`. These arrays are not queried, and exempting them reduces write cost.
 - [ ] Confirm each index shows as enabled before turning the feature flag on.
 
+### Sensor readings
+
+Required whether or not Google Health is enabled. `FirestoreSensorReadingReadRepository` filters, orders, and limits `sensorReadings` in Firestore, so without these indexes the sensor reading list, `/latest`, Trends sensor trends, and AI sensor context fail (Firestore `FAILED_PRECONDITION`, returned as `500`). Create them, and confirm they are enabled, before deploying a backend version that includes the query change.
+
+- [ ] **Composite indexes** on `sensorReadings`:
+  - `uid` ASC, `recordedAt` DESC (no reading type filter)
+  - `uid` ASC, `readingType` ASC, `recordedAt` DESC (one reading type, and the per-type `/latest` queries)
+- [ ] No index on `deviceId` is needed: a device filter is applied in memory after a bounded over-fetch.
+
 ## Rollback
 
 If a deployment fails or causes a regression, use the previous successful Render deployment while the team fixes the issue locally and verifies tests before merging again.

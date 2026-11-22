@@ -272,39 +272,7 @@ class FirestoreReadRepositorySortingTests {
         verify(uidQuery, never()).orderBy(anyString(), any(Query.Direction.class));
     }
 
-    @Test
-    void sensorReadingsQueryByUidOnlyThenFilterSortAndLimitInJava() {
-        Firestore firestore = mock(Firestore.class);
-        CollectionReference collection = mock(CollectionReference.class);
-        Query uidQuery = mock(Query.class);
-        QuerySnapshot querySnapshot = mock(QuerySnapshot.class);
-        FirestoreSensorReadingReadRepository repository = new FirestoreSensorReadingReadRepository(firestore);
-
-        when(firestore.collection("sensorReadings")).thenReturn(collection);
-        when(collection.whereEqualTo("uid", UID)).thenReturn(uidQuery);
-        when(uidQuery.get()).thenReturn(ApiFutures.immediateFuture(querySnapshot));
-        List<QueryDocumentSnapshot> documents = List.of(
-                snapshot("old-spo2", readingData("old-spo2", "dev-1", "spo2", "2026-07-04T10:00:00Z")),
-                snapshot("heart", readingData("heart", "dev-1", "heartRate", "2026-07-04T12:00:00Z")),
-                snapshot("new-spo2", readingData("new-spo2", "dev-1", "spo2", "2026-07-04T11:00:00Z")),
-                snapshot("other-device", readingData("other-device", "dev-2", "spo2", "2026-07-04T13:00:00Z")));
-        when(querySnapshot.getDocuments()).thenReturn(documents);
-
-        var readings = repository.findByUid(
-                UID,
-                "dev-1",
-                "spo2",
-                Instant.parse("2026-07-04T09:00:00Z"),
-                Instant.parse("2026-07-04T12:00:00Z"),
-                1);
-
-        assertThat(readings).extracting("readingId").containsExactly("new-spo2");
-        verify(collection).whereEqualTo("uid", UID);
-        verify(uidQuery, never()).whereEqualTo(eq("deviceId"), any());
-        verify(uidQuery, never()).whereEqualTo(eq("readingType"), any());
-        verify(uidQuery, never()).orderBy(anyString(), any(Query.Direction.class));
-        verify(uidQuery, never()).limit(1);
-    }
+    // Sensor readings now query in Firestore; see FirestoreSensorReadingReadRepositoryTests.
 
     @Test
     void reportInsightCleanupDeletesOwnedInsightsForReportIdOnly() {
@@ -405,22 +373,6 @@ class FirestoreReadRepositorySortingTests {
         data.put("status", "SYNCED");
         data.put("createdAt", timestamp("2026-07-01T10:00:00Z"));
         data.put("updatedAt", timestamp(updatedAt));
-        return data;
-    }
-
-    private Map<String, Object> readingData(String readingId, String deviceId, String readingType, String recordedAt) {
-        Map<String, Object> data = new LinkedHashMap<>();
-        data.put("uid", UID);
-        data.put("readingId", readingId);
-        data.put("deviceId", deviceId);
-        data.put("deviceName", "Device");
-        data.put("readingType", readingType);
-        data.put("value", 97.0);
-        data.put("unit", "percent");
-        data.put("quality", "VALID");
-        data.put("source", "MANUAL_TEST");
-        data.put("recordedAt", timestamp(recordedAt));
-        data.put("receivedAt", timestamp(recordedAt));
         return data;
     }
 
