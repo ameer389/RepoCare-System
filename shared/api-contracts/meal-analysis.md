@@ -1,10 +1,5 @@
 # Meal Analysis API Contract
 
-## Status
-
-`PROVISIONAL / NOT YET IMPLEMENTED`
-
-Provider, model, and final workflow details remain AI-team pending. This contract locks only the backend boundary: Flutter uploads through the backend, the backend owns validation/storage/orchestration, and Flutter never calls an AI provider or Firebase Storage directly.
 
 ## Overview
 
@@ -85,16 +80,7 @@ If future analysis becomes long-running, a `PROCESSING` state may be added later
 
 # Risk Level Values
 
-Allowed values:
-
-| Risk Level | Description |
-|------------|-------------|
-| LOW | Meal appears generally low concern based on available analysis. |
-| MEDIUM | Meal may need moderate attention. |
-| HIGH | Meal may need higher attention based on available analysis. |
-| UNKNOWN | Risk could not be confidently estimated. |
-
-Risk level is informational only.
+The current API always returns `UNKNOWN`. Detected food confidence is always `null`.
 
 It is not a medical diagnosis.
 
@@ -148,6 +134,12 @@ shared/dto-specs/Meal-Analysis/AnalyzeMealRequest.md
 
 ---
 
+### Validation and Language
+
+Send exactly one non-empty image. The maximum image size is 5 MiB. The backend recognizes JPEG, PNG, and WebP by file signature. Optional `mealName` and `notes` have limits of 200 and 2000 characters respectively.
+
+The backend writes `nutritionSummary` in Arabic when the preferred `Accept-Language` language is Arabic. It uses English otherwise. History and details return the stored summary.
+
 ### Request Example
 
 ```text
@@ -182,16 +174,16 @@ Response:
     "detectedFoods": [
       {
         "name": "Grilled chicken",
-        "confidence": 0.91
+        "confidence": null
       },
       {
         "name": "Rice",
-        "confidence": 0.87
+        "confidence": null
       }
     ],
     "estimatedCalories": 620,
     "nutritionSummary": "This meal appears to contain protein and carbohydrates. Portion size may affect the calorie estimate.",
-    "riskLevel": "MEDIUM",
+    "riskLevel": "UNKNOWN",
     "createdAt": "2026-07-04T12:15:00Z",
     "updatedAt": "2026-07-04T12:15:00Z"
   },
@@ -216,8 +208,16 @@ shared/dto-specs/Meal-Analysis/MealAnalysisResponse.md
 | 401 | Authentication required. |
 | 413 | Uploaded image is too large. |
 | 415 | Unsupported image type. |
-| 422 | Validation or analysis failed. |
+| 422 | The analysis completed with status FAILED. The image and result are retained. |
 | 500 | Unexpected server error. |
+
+---
+
+### Analysis Failure Response
+
+An image that the analyzer cannot identify as a meal produces `422 Unprocessable Entity` with `success: false`, `message: "Meal analysis failed."`, and `errors: null`. The `data` field contains a `MealAnalysisResponse` with `status: "FAILED"`, an empty `detectedFoods` list, `estimatedCalories: null`, an informational `nutritionSummary`, and `riskLevel: "UNKNOWN"`. Use `mealId` to retrieve or delete the failed result.
+
+A provider exception returns the standard AI error response with HTTP `500`.
 
 ---
 
@@ -276,12 +276,12 @@ Response:
         "detectedFoods": [
           {
             "name": "Grilled chicken",
-            "confidence": 0.91
+            "confidence": null
           }
         ],
         "estimatedCalories": 620,
         "nutritionSummary": "This meal appears to contain protein and carbohydrates.",
-        "riskLevel": "MEDIUM",
+        "riskLevel": "UNKNOWN",
         "createdAt": "2026-07-04T12:15:00Z",
         "updatedAt": "2026-07-04T12:15:00Z"
       }
@@ -305,7 +305,6 @@ shared/dto-specs/Meal-Analysis/GetMealAnalysesResponse.md
 | Status | Description |
 |----------|-------------|
 | 401 | Authentication required. |
-| 403 | Unauthorized access. |
 | 500 | Unexpected server error. |
 
 ---
@@ -361,16 +360,16 @@ Response:
     "detectedFoods": [
       {
         "name": "Grilled chicken",
-        "confidence": 0.91
+        "confidence": null
       },
       {
         "name": "Rice",
-        "confidence": 0.87
+        "confidence": null
       }
     ],
     "estimatedCalories": 620,
     "nutritionSummary": "This meal appears to contain protein and carbohydrates. Portion size may affect the calorie estimate.",
-    "riskLevel": "MEDIUM",
+    "riskLevel": "UNKNOWN",
     "createdAt": "2026-07-04T12:15:00Z",
     "updatedAt": "2026-07-04T12:15:00Z"
   },
@@ -392,8 +391,7 @@ shared/dto-specs/Meal-Analysis/MealAnalysisResponse.md
 | Status | Description |
 |----------|-------------|
 | 401 | Authentication required. |
-| 403 | Unauthorized access. |
-| 404 | Meal analysis not found. |
+| 404 | The meal does not exist or belongs to another user. |
 | 500 | Unexpected server error. |
 
 ---
@@ -404,7 +402,7 @@ shared/dto-specs/Meal-Analysis/MealAnalysisResponse.md
 
 Deletes a meal analysis owned by the authenticated user.
 
-The backend deletes the Firestore record and may also delete the stored image from Firebase Storage.
+The backend deletes the original image from Firebase Storage and the meal analysis document from Firestore.
 
 ---
 
@@ -455,8 +453,7 @@ Response:
 | Status | Description |
 |----------|-------------|
 | 401 | Authentication required. |
-| 403 | Unauthorized access. |
-| 404 | Meal analysis not found. |
+| 404 | The meal does not exist or belongs to another user. |
 | 500 | Unexpected server error. |
 
 ---
@@ -513,12 +510,7 @@ The backend enforces the following rules:
 
 # Update Behavior
 
-After a meal analysis is completed, the backend may:
-
-- Store the result in `mealAnalyses`.
-- Make the stored result available to Health Summary, which reads approved sources on its next computation (Health Summary is computed on read; Meal Analysis does not call it).
-- After the future Meal Analysis alert integration is approved and implemented, invoke the catalog-ready `MEAL_HIGH_RISK` rule defined by Health Alerts. The current provisional workflow does not lock its trigger/model details.
-- Make the structured result available for AI RAG context.
+The backend stores both completed and failed analysis results in `mealAnalyses`.
 
 ---
 

@@ -78,6 +78,8 @@ Current generation provider configuration uses:
 ANTHROPIC_API_KEY
 ```
 
+Meal analysis uses one AI request by default. Set `MEAL_AI_REVIEW_ENABLED=true` in `backend/.env` to enable a second review request for completed analyses.
+
 Future Mayo RAG embedding support will require this variable when the RAG embedding implementation is enabled:
 
 ```text

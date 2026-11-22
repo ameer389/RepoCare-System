@@ -28,9 +28,18 @@ public final class ReviewedMealAiAnalyzer {
             String mediaType,
             String mealName,
             String notes) {
+        return analyze(imageBytes, mediaType, mealName, notes, false);
+    }
+
+    public MealAiResult analyze(
+            byte[] imageBytes,
+            String mediaType,
+            String mealName,
+            String notes,
+            boolean arabicSummary) {
 
         MealAiResult initial = initialAnalyzer.analyze(
-                imageBytes, mediaType, mealName, notes);
+                imageBytes, mediaType, mealName, notes, arabicSummary);
 
         // A failed image analysis does not trigger another paid request.
         if (initial.status() == MealAiResult.Status.FAILED) {
@@ -40,7 +49,7 @@ public final class ReviewedMealAiAnalyzer {
         String reviewPrompt = buildReviewPrompt(initial, mealName, notes);
 
         String reviewedResponse = visionProvider.generateFromImage(
-                MealAiPromptBuilder.systemPrompt(),
+                MealAiPromptBuilder.systemPrompt(arabicSummary),
                 reviewPrompt,
                 imageBytes,
                 mediaType);

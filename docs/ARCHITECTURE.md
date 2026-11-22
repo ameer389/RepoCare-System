@@ -711,11 +711,11 @@ Flutter uploads meal image through backend API
     ↓
 Backend validates image and user
     ↓
-Backend stores meal image in Firebase Storage
-    ↓
 Backend analyzes meal image
     ↓
-Backend stores structured meal analysis
+Backend stores meal image in Firebase Storage
+    ↓
+Backend stores the completed or failed analysis in Firestore
     ↓
 Backend returns detected foods, estimated calories, nutrition summary, and risk level
 ```
@@ -725,7 +725,7 @@ Rules:
 - Flutter does not upload meal images directly to Firebase Storage.
 - Flutter does not call AI providers directly.
 - Meal analysis is informational and non-diagnostic.
-- Calorie estimates are approximate.
+- Calorie estimates are approximate. Risk level is always `UNKNOWN` and detected food confidence is always `null`.
 
 ---
 

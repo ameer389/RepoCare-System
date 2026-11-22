@@ -27,6 +27,15 @@ public final class MealAiAnalyzer {
             String mediaType,
             String mealName,
             String notes) {
+        return analyze(imageBytes, mediaType, mealName, notes, false);
+    }
+
+    public MealAiResult analyze(
+            byte[] imageBytes,
+            String mediaType,
+            String mealName,
+            String notes,
+            boolean arabicSummary) {
 
         String name = validateText(mealName, 200, "mealName");
         String mealNotes = validateText(notes, 2000, "notes");
@@ -38,7 +47,7 @@ public final class MealAiAnalyzer {
         }
 
         String response = visionProvider.generateFromImage(
-                MealAiPromptBuilder.systemPrompt(),
+                MealAiPromptBuilder.systemPrompt(arabicSummary),
                 userPrompt,
                 imageBytes,
                 mediaType);

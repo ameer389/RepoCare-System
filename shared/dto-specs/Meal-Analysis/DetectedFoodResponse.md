@@ -24,7 +24,7 @@ GetMealAnalysesResponse
 | Field | Type | Nullable | Description |
 |-------|------|----------|-------------|
 | name | String | No | Detected food name. |
-| confidence | Decimal | Yes | Confidence score from 0.0 to 1.0. |
+| confidence | Decimal | Yes | Always null in the current implementation. |
 
 ---
 
@@ -33,7 +33,7 @@ GetMealAnalysesResponse
 ```json
 {
   "name": "Grilled chicken",
-  "confidence": 0.91
+  "confidence": null
 }
 ```
 
@@ -44,4 +44,4 @@ GetMealAnalysesResponse
 - Confidence is informational only.
 - Food detection may not be fully accurate.
 - Flutter should display detected foods as estimated results.
-- Backend owns food detection and confidence calculation.
+- The backend detects foods and returns null for confidence.

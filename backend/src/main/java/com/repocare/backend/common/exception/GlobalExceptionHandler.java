@@ -11,6 +11,7 @@ import com.repocare.backend.notification.NotificationRegistrationValidationExcep
 import com.repocare.backend.report.MedicalReportPayloadTooLargeException;
 import com.repocare.backend.report.MedicalReportValidationException;
 import com.repocare.backend.report.ReportFileStorageException;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
 import java.util.List;
 import org.slf4j.Logger;
@@ -22,6 +23,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.MultipartException;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -118,6 +120,19 @@ public class GlobalExceptionHandler {
         return ResponseEntity
                 .status(HttpStatus.PAYLOAD_TOO_LARGE)
                 .body(ApiResponse.failure("Uploaded file exceeds the maximum allowed size.", null));
+    }
+
+    @ExceptionHandler(MultipartException.class)
+    ResponseEntity<ApiResponse<Void>> handleMalformedMealUpload(
+            MultipartException exception, HttpServletRequest request
+    ) {
+        if (!"POST".equals(request.getMethod())
+                || !request.getRequestURI().equals(request.getContextPath() + "/api/v1/meals/analyze")) {
+            throw exception;
+        }
+        logClientError(HttpStatus.BAD_REQUEST, exception);
+        return ResponseEntity.badRequest().body(ApiResponse.failure("Validation failed.",
+                List.of(new ApiError("image", "Meal upload could not be read."))));
     }
 
     @ExceptionHandler(ReportFileStorageException.class)
