@@ -20,6 +20,10 @@ import '../../data/google_health_exception.dart';
 import '../../data/models/google_health_models.dart';
 import '../providers/google_health_providers.dart';
 import 'google_health_page.dart';
+import '../../data/medtronic_exception.dart';
+import '../../data/models/medtronic_models.dart';
+import '../providers/medtronic_providers.dart';
+import '../widgets/medtronic_formatting.dart';
 
 class DevicesPage extends ConsumerWidget {
   const DevicesPage({super.key});
@@ -36,10 +40,12 @@ class DevicesPage extends ConsumerWidget {
           : null,
       onVisibleAgain: () {
         ref.invalidate(googleHealthStatusProvider);
+        ref.invalidate(medtronicStatusProvider);
         unawaited(ref.read(devicesControllerProvider.notifier).refresh());
       },
       onResumed: () {
         ref.invalidate(googleHealthStatusProvider);
+        ref.invalidate(medtronicStatusProvider);
         unawaited(ref.read(devicesControllerProvider.notifier).refresh());
       },
       child: Scaffold(
@@ -90,10 +96,14 @@ class _DevicesContent extends ConsumerWidget {
     final loadedState = state;
     final retry = onRetry;
     final googleHealth = ref.watch(googleHealthStatusProvider);
+    final medtronic = ref.watch(
+      medtronicStatusProvider(ref.watch(medtronicAccountProvider)),
+    );
 
     return RefreshIndicator(
       onRefresh: () {
         ref.invalidate(googleHealthStatusProvider);
+        ref.invalidate(medtronicStatusProvider);
         return ref.read(devicesControllerProvider.notifier).refetch();
       },
       child: ListView(
@@ -112,14 +122,21 @@ class _DevicesContent extends ConsumerWidget {
               source: source,
               // Google Health is a provider connection, not a device record:
               // its status comes from its own endpoint.
-              status: source == DeviceSource.googleHealth
-                  ? _googleHealthStatus(googleHealth)
-                  : loadedState?.statusFor(source) ??
-                        DeviceSourceStatus.unavailable,
+              status: switch (source) {
+                DeviceSource.googleHealth => _googleHealthStatus(googleHealth),
+                // Medtronic is a provider connection too.
+                DeviceSource.medtronic => _medtronicStatus(medtronic),
+                _ =>
+                  loadedState?.statusFor(source) ??
+                      DeviceSourceStatus.unavailable,
+              },
               device: loadedState?.deviceFor(source),
-              lastSyncedAt: source == DeviceSource.googleHealth
-                  ? googleHealth.asData?.value.lastSyncAt
-                  : null,
+              lastSyncedAt: switch (source) {
+                DeviceSource.googleHealth =>
+                  googleHealth.asData?.value.lastSyncAt,
+                DeviceSource.medtronic => medtronic.asData?.value.lastSyncAt,
+                _ => null,
+              },
               onTap: () => context.push(_detailsRoute(source)),
             ),
             const SizedBox(height: AppSpacing.md),
@@ -149,6 +166,23 @@ class _DevicesContent extends ConsumerWidget {
     final error = value.asError?.error;
     if (error is GoogleHealthException &&
         error.kind == GoogleHealthErrorKind.notAvailable) {
+      return DeviceSourceStatus.notConnected;
+    }
+    return value.hasError
+        ? DeviceSourceStatus.unavailable
+        : DeviceSourceStatus.checking;
+  }
+
+  static DeviceSourceStatus _medtronicStatus(
+    AsyncValue<MedtronicStatus> value,
+  ) {
+    final status = value.asData?.value;
+    if (status != null) {
+      return medtronicSourceStatus(status);
+    }
+    final error = value.asError?.error;
+    if (error is MedtronicException &&
+        error.kind == MedtronicErrorKind.notAvailable) {
       return DeviceSourceStatus.notConnected;
     }
     return value.hasError

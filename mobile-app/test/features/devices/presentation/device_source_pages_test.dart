@@ -14,6 +14,7 @@ import 'package:mobile/features/profile/presentation/providers/profile_providers
 import 'package:mobile/l10n/app_localizations.dart';
 
 import '../google_health_fakes.dart';
+import '../medtronic_fakes.dart';
 
 void main() {
   testWidgets('Google Health page lists data types, notes availability, '
@@ -119,7 +120,14 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Link Medtronic account'), findsOneWidget);
-    _expectPrimaryActionDisabled(tester);
+    // Linking is implemented: the action is enabled for a not-connected account.
+    final button = tester.widget<FilledButton>(
+      find.descendant(
+        of: find.byKey(const ValueKey('device-primary-action')),
+        matching: find.byType(FilledButton),
+      ),
+    );
+    expect(button.onPressed, isNotNull);
   });
 
   testWidgets('Google Health is never shown as connected from other records', (
@@ -168,7 +176,7 @@ void main() {
     await _setSurface(tester);
     final repository = _FailOnceRepository();
 
-    await tester.pumpWidget(_app(const MedtronicPage(), repository));
+    await tester.pumpWidget(_app(const RepoCareBandPage(), repository));
     await tester.pumpAndSettle();
 
     expect(find.text('Unable to load device status.'), findsOneWidget);
@@ -272,6 +280,7 @@ Widget _app(
       profileOptionalDetailsBadgeProvider.overrideWith(
         (ref) => const AsyncValue.data(false),
       ),
+      ...medtronicOverrides(FakeMedtronicRepository()),
     ],
     child: MaterialApp(
       locale: locale,

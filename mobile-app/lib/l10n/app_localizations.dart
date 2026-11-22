@@ -3343,6 +3343,486 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Please explain the insights in this medical report in more detail.'**
   String get chatReportQuestion;
+
+  /// No description provided for @medtronicReconnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconnect Medtronic'**
+  String get medtronicReconnect;
+
+  /// No description provided for @medtronicUsernameTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect your Medtronic account'**
+  String get medtronicUsernameTitle;
+
+  /// No description provided for @medtronicUsernameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'CareLink username'**
+  String get medtronicUsernameLabel;
+
+  /// No description provided for @medtronicUsernameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the username you use for Medtronic CareLink.'**
+  String get medtronicUsernameHint;
+
+  /// No description provided for @medtronicPasswordNote.
+  ///
+  /// In en, this message translates to:
+  /// **'RepoCare never asks for your Medtronic password. You sign in on Medtronic\'s own page.'**
+  String get medtronicPasswordNote;
+
+  /// No description provided for @medtronicUsernameInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your CareLink username.'**
+  String get medtronicUsernameInvalid;
+
+  /// No description provided for @medtronicContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get medtronicContinue;
+
+  /// No description provided for @medtronicSignInStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'Medtronic\'s sign-in page is open. RepoCare shows Medtronic as connected only after the connection is confirmed.'**
+  String get medtronicSignInStarted;
+
+  /// No description provided for @medtronicConnectingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish signing in on Medtronic\'s page, then return to RepoCare.'**
+  String get medtronicConnectingHint;
+
+  /// No description provided for @medtronicConnectedNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Medtronic is connected.'**
+  String get medtronicConnectedNotice;
+
+  /// No description provided for @medtronicConnectFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The Medtronic sign-in could not be started. Please try again.'**
+  String get medtronicConnectFailed;
+
+  /// No description provided for @medtronicBrowserUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'The browser could not be opened. Please try again.'**
+  String get medtronicBrowserUnavailable;
+
+  /// No description provided for @medtronicSessionExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Your RepoCare session has expired. Please sign in again.'**
+  String get medtronicSessionExpired;
+
+  /// No description provided for @medtronicNetworkError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not reach RepoCare. Check your connection and try again.'**
+  String get medtronicNetworkError;
+
+  /// No description provided for @medtronicDisconnectedNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Medtronic is disconnected. Your stored readings are kept.'**
+  String get medtronicDisconnectedNotice;
+
+  /// No description provided for @medtronicDisconnectFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Medtronic could not be disconnected. Please try again.'**
+  String get medtronicDisconnectFailed;
+
+  /// No description provided for @medtronicNotAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Medtronic is not available on this server yet.'**
+  String get medtronicNotAvailable;
+
+  /// No description provided for @medtronicReconnectNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Medtronic needs you to sign in again. New readings are not synced until you reconnect. Your stored readings are kept.'**
+  String get medtronicReconnectNotice;
+
+  /// No description provided for @medtronicDisconnectedBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Medtronic is disconnected. New readings are not synced. Your stored readings are still shown.'**
+  String get medtronicDisconnectedBanner;
+
+  /// No description provided for @medtronicLatestTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Latest glucose'**
+  String get medtronicLatestTitle;
+
+  /// No description provided for @medtronicMeasuredAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Measured {time}'**
+  String medtronicMeasuredAt(String time);
+
+  /// No description provided for @medtronicAgeMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes, plural, =0{Just now} =1{1 minute ago} other{{minutes} minutes ago}}'**
+  String medtronicAgeMinutes(int minutes);
+
+  /// No description provided for @medtronicAgeHours.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours, plural, =1{1 hour ago} other{{hours} hours ago}}'**
+  String medtronicAgeHours(int hours);
+
+  /// No description provided for @medtronicStale.
+  ///
+  /// In en, this message translates to:
+  /// **'Not current'**
+  String get medtronicStale;
+
+  /// No description provided for @medtronicStaleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'This reading is more than 15 minutes old. It may not reflect your current glucose.'**
+  String get medtronicStaleHint;
+
+  /// No description provided for @medtronicNoReading.
+  ///
+  /// In en, this message translates to:
+  /// **'No glucose reading in the last 7 days.'**
+  String get medtronicNoReading;
+
+  /// No description provided for @medtronicReadingUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'The latest reading could not be loaded.'**
+  String get medtronicReadingUnavailable;
+
+  /// No description provided for @medtronicTrendRisingFast.
+  ///
+  /// In en, this message translates to:
+  /// **'Rising quickly'**
+  String get medtronicTrendRisingFast;
+
+  /// No description provided for @medtronicTrendRising.
+  ///
+  /// In en, this message translates to:
+  /// **'Rising'**
+  String get medtronicTrendRising;
+
+  /// No description provided for @medtronicTrendRisingSlowly.
+  ///
+  /// In en, this message translates to:
+  /// **'Rising slowly'**
+  String get medtronicTrendRisingSlowly;
+
+  /// No description provided for @medtronicTrendSteady.
+  ///
+  /// In en, this message translates to:
+  /// **'Steady'**
+  String get medtronicTrendSteady;
+
+  /// No description provided for @medtronicTrendFallingSlowly.
+  ///
+  /// In en, this message translates to:
+  /// **'Falling slowly'**
+  String get medtronicTrendFallingSlowly;
+
+  /// No description provided for @medtronicTrendFalling.
+  ///
+  /// In en, this message translates to:
+  /// **'Falling'**
+  String get medtronicTrendFalling;
+
+  /// No description provided for @medtronicTrendFallingFast.
+  ///
+  /// In en, this message translates to:
+  /// **'Falling quickly'**
+  String get medtronicTrendFallingFast;
+
+  /// No description provided for @medtronicTrendReported.
+  ///
+  /// In en, this message translates to:
+  /// **'Trend reported by Medtronic'**
+  String get medtronicTrendReported;
+
+  /// No description provided for @medtronicHistoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Glucose history'**
+  String get medtronicHistoryTitle;
+
+  /// No description provided for @medtronicPeriodHours.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours}h'**
+  String medtronicPeriodHours(int hours);
+
+  /// No description provided for @medtronicHistoryEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No readings in this period.'**
+  String get medtronicHistoryEmpty;
+
+  /// No description provided for @medtronicHistoryError.
+  ///
+  /// In en, this message translates to:
+  /// **'Readings could not be loaded.'**
+  String get medtronicHistoryError;
+
+  /// No description provided for @medtronicRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get medtronicRetry;
+
+  /// No description provided for @medtronicChartGapNote.
+  ///
+  /// In en, this message translates to:
+  /// **'A break in the line means no reading was received.'**
+  String get medtronicChartGapNote;
+
+  /// No description provided for @medtronicChartRangeNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The shaded band is 70–180 mg/dL.'**
+  String get medtronicChartRangeNote;
+
+  /// No description provided for @medtronicChartSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Glucose chart with {count} readings from {from} to {to}.'**
+  String medtronicChartSemantics(int count, String from, String to);
+
+  /// No description provided for @medtronicChartPointSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'{value} at {time}'**
+  String medtronicChartPointSemantics(String value, String time);
+
+  /// No description provided for @medtronicStatsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Statistics'**
+  String get medtronicStatsTitle;
+
+  /// No description provided for @medtronicStatsMin.
+  ///
+  /// In en, this message translates to:
+  /// **'Lowest'**
+  String get medtronicStatsMin;
+
+  /// No description provided for @medtronicStatsMax.
+  ///
+  /// In en, this message translates to:
+  /// **'Highest'**
+  String get medtronicStatsMax;
+
+  /// No description provided for @medtronicStatsAverage.
+  ///
+  /// In en, this message translates to:
+  /// **'Average'**
+  String get medtronicStatsAverage;
+
+  /// No description provided for @medtronicStatsBelow.
+  ///
+  /// In en, this message translates to:
+  /// **'Below {low}'**
+  String medtronicStatsBelow(int low);
+
+  /// No description provided for @medtronicStatsInRange.
+  ///
+  /// In en, this message translates to:
+  /// **'{low}–{high}'**
+  String medtronicStatsInRange(int low, int high);
+
+  /// No description provided for @medtronicStatsAbove.
+  ///
+  /// In en, this message translates to:
+  /// **'Above {high}'**
+  String medtronicStatsAbove(int high);
+
+  /// No description provided for @medtronicStatsRangeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Readings by range (mg/dL)'**
+  String get medtronicStatsRangeTitle;
+
+  /// No description provided for @medtronicStatsRangeNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Range percentages are estimated from the readings received, not measured over time.'**
+  String get medtronicStatsRangeNote;
+
+  /// No description provided for @medtronicStatsCoverage.
+  ///
+  /// In en, this message translates to:
+  /// **'Readings received: {percent}% of the expected 5-minute readings.'**
+  String medtronicStatsCoverage(String percent);
+
+  /// No description provided for @medtronicStatsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No statistics without readings.'**
+  String get medtronicStatsNone;
+
+  /// No description provided for @medtronicValueMgDl.
+  ///
+  /// In en, this message translates to:
+  /// **'{value} mg/dL'**
+  String medtronicValueMgDl(String value);
+
+  /// No description provided for @medtronicPercent.
+  ///
+  /// In en, this message translates to:
+  /// **'{value}%'**
+  String medtronicPercent(String value);
+
+  /// No description provided for @medtronicSyncTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Synchronization'**
+  String get medtronicSyncTitle;
+
+  /// No description provided for @medtronicSyncAutomatic.
+  ///
+  /// In en, this message translates to:
+  /// **'RepoCare syncs Medtronic automatically, about every 5 minutes, even when the app is closed.'**
+  String get medtronicSyncAutomatic;
+
+  /// No description provided for @medtronicLastSync.
+  ///
+  /// In en, this message translates to:
+  /// **'Last synced {time}'**
+  String medtronicLastSync(String time);
+
+  /// No description provided for @medtronicNeverSynced.
+  ///
+  /// In en, this message translates to:
+  /// **'Not synced yet'**
+  String get medtronicNeverSynced;
+
+  /// No description provided for @medtronicSyncNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync now'**
+  String get medtronicSyncNow;
+
+  /// No description provided for @medtronicSyncing.
+  ///
+  /// In en, this message translates to:
+  /// **'Syncing…'**
+  String get medtronicSyncing;
+
+  /// No description provided for @medtronicSyncSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No new readings.} =1{1 new reading stored.} other{{count} new readings stored.}}'**
+  String medtronicSyncSuccess(int count);
+
+  /// No description provided for @medtronicSyncNoNewData.
+  ///
+  /// In en, this message translates to:
+  /// **'Already up to date.'**
+  String get medtronicSyncNoNewData;
+
+  /// No description provided for @medtronicSyncNoData.
+  ///
+  /// In en, this message translates to:
+  /// **'Medtronic sent no new readings.'**
+  String get medtronicSyncNoData;
+
+  /// No description provided for @medtronicSyncUpstreamStale.
+  ///
+  /// In en, this message translates to:
+  /// **'Medtronic has no recent data from your device yet.'**
+  String get medtronicSyncUpstreamStale;
+
+  /// No description provided for @medtronicSyncThrottled.
+  ///
+  /// In en, this message translates to:
+  /// **'Synced moments ago. Try again in {seconds} s.'**
+  String medtronicSyncThrottled(int seconds);
+
+  /// No description provided for @medtronicSyncThrottledShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Synced moments ago. Try again shortly.'**
+  String get medtronicSyncThrottledShort;
+
+  /// No description provided for @medtronicSyncInProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'A sync is already running. Try again shortly.'**
+  String get medtronicSyncInProgress;
+
+  /// No description provided for @medtronicSyncSuperseded.
+  ///
+  /// In en, this message translates to:
+  /// **'The connection changed during the sync. Please try again.'**
+  String get medtronicSyncSuperseded;
+
+  /// No description provided for @medtronicSyncProviderUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Medtronic is temporarily unavailable. Try again later.'**
+  String get medtronicSyncProviderUnavailable;
+
+  /// No description provided for @medtronicSyncFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The sync could not be completed. Try again later.'**
+  String get medtronicSyncFailed;
+
+  /// No description provided for @medtronicLastSyncFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The last sync did not complete. RepoCare retries automatically.'**
+  String get medtronicLastSyncFailed;
+
+  /// No description provided for @medtronicAccountTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get medtronicAccountTitle;
+
+  /// No description provided for @medtronicConnectedSince.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected since {time}'**
+  String medtronicConnectedSince(String time);
+
+  /// No description provided for @medtronicDisconnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnect'**
+  String get medtronicDisconnect;
+
+  /// No description provided for @medtronicDisconnectTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnect Medtronic?'**
+  String get medtronicDisconnectTitle;
+
+  /// No description provided for @medtronicDisconnectMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'RepoCare stops syncing your glucose readings. Your stored readings are kept.'**
+  String get medtronicDisconnectMessage;
+
+  /// No description provided for @medtronicDataNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Values are shown as received from Medtronic CareLink. RepoCare does not estimate or fill in missing readings.'**
+  String get medtronicDataNote;
 }
 
 class _AppLocalizationsDelegate
