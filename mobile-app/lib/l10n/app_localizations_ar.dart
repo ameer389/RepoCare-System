@@ -2069,4 +2069,23 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get medtronicAccountChanged =>
       'تغيّر الحساب المسجّل الدخول به، لذلك لم يُنفَّذ أي إجراء. حاول مرة أخرى.';
+
+  @override
+  String get medtronicFirstSyncPending => 'جارٍ جلب قراءاتك الأولى…';
+
+  @override
+  String get medtronicFirstSyncPendingHint =>
+      'يجلب RepoCare قراءاتك من Medtronic. يستغرق ذلك عادةً دقيقة تقريبًا.';
+
+  @override
+  String get medtronicFirstSyncSlow =>
+      'تستغرق قراءاتك الأولى وقتًا أطول من المعتاد. اضغط «مزامنة الآن» للمحاولة مرة أخرى.';
+
+  @override
+  String get medtronicFirstSyncManual =>
+      'اضغط «مزامنة الآن» لجلب قراءاتك الأولى.';
+
+  @override
+  String get medtronicSyncManualOnly =>
+      'المزامنة التلقائية متوقفة. تُحدَّث القراءات فقط عند الضغط على «مزامنة الآن».';
 }

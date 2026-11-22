@@ -38,7 +38,7 @@ class MedtronicConnectedView extends ConsumerWidget {
     final controller = ref.read(
       medtronicControllerProvider(ref.watch(medtronicAccountProvider)).notifier,
     );
-    final now = ref.watch(medtronicClockProvider)();
+    final now = ref.watch(medtronicNowProvider).value ?? ref.read(medtronicClockProvider)();
     final connection = state.status.status;
     final connected = connection == MedtronicConnectionStatus.connected;
     final needsReauth = connection == MedtronicConnectionStatus.needsReauth;
@@ -79,6 +79,10 @@ class MedtronicConnectedView extends ConsumerWidget {
                         status: medtronicSourceStatus(state.status),
                         lastSyncedAt: state.status.lastSyncAt,
                       ),
+                      if (_firstSyncBanner(state, l10n) case final banner?) ...[
+                        const SizedBox(height: AppSpacing.md),
+                        banner,
+                      ],
                       if (state.notice case final notice?) ...[
                         const SizedBox(height: AppSpacing.md),
                         _Banner(
@@ -174,6 +178,28 @@ class MedtronicConnectedView extends ConsumerWidget {
   }
 }
 
+// A connected account whose first sync has not completed yet. With automatic
+// sync the backend does it on its own (shown as in progress while the screen
+// checks); otherwise the user is told to sync. Null when it does not apply.
+Widget? _firstSyncBanner(MedtronicState state, AppLocalizations l10n) {
+  if (!state.status.awaitingFirstSync) {
+    return null;
+  }
+  if (state.firstSyncPending) {
+    return _Banner(
+      key: const ValueKey('medtronic-first-sync-pending'),
+      message: '${l10n.medtronicFirstSyncPending} ${l10n.medtronicFirstSyncPendingHint}',
+      warning: false,
+      busy: true,
+    );
+  }
+  return _Banner(
+    key: ValueKey(state.firstSyncTimedOut ? 'medtronic-first-sync-slow' : 'medtronic-first-sync-manual'),
+    message: state.firstSyncTimedOut ? l10n.medtronicFirstSyncSlow : l10n.medtronicFirstSyncManual,
+    warning: state.firstSyncTimedOut,
+  );
+}
+
 // Disconnect needs explicit confirmation; stored readings are kept.
 Future<void> _confirmDisconnect(BuildContext context, MedtronicController controller) async {
   final l10n = AppLocalizations.of(context);
@@ -217,6 +243,9 @@ class _LatestCard extends StatelessWidget {
     final locale = l10n.localeName;
     final latest = state.latest;
     final reading = latest?.reading;
+    // Recomputed on every tick: the backend's age is only true at load time.
+    final stale = latest?.staleAt(now) ?? true;
+    final age = latest?.ageAt(now);
 
     return _Card(
       child: Column(
@@ -227,6 +256,9 @@ class _LatestCard extends StatelessWidget {
           if (state.latestFailed)
             Text(l10n.medtronicReadingUnavailable,
                 key: const ValueKey('medtronic-latest-failed'), style: _bodyStyle(context))
+          else if (reading == null && state.firstSyncPending)
+            Text(l10n.medtronicFirstSyncPending,
+                key: const ValueKey('medtronic-latest-pending'), style: _bodyStyle(context))
           else if (reading == null)
             Text(l10n.medtronicNoReading,
                 key: const ValueKey('medtronic-latest-empty'), style: _bodyStyle(context))
@@ -237,7 +269,7 @@ class _LatestCard extends StatelessWidget {
                 l10n.medtronicValueMgDl(formatMgDl(reading.value, locale)),
                 if (reading.trend case final trend?) trendLabel(trend, l10n),
                 l10n.medtronicMeasuredAt(formatReadingTime(reading.recordedAt, now, locale)),
-                if (latest!.stale) l10n.medtronicStale,
+                if (stale) l10n.medtronicStale,
               ].join(', '),
               child: ExcludeSemantics(
                 child: Row(
@@ -256,7 +288,7 @@ class _LatestCard extends StatelessWidget {
                               formatMgDl(reading.value, locale),
                               key: const ValueKey('medtronic-latest-value'),
                               style: Theme.of(context).textTheme.displaySmall?.copyWith(
-                                color: latest.stale
+                                color: stale
                                     ? AppColors.textSecondary
                                     : AppColors.textPrimary,
                                 fontWeight: FontWeight.w900,
@@ -299,10 +331,10 @@ class _LatestCard extends StatelessWidget {
               key: const ValueKey('medtronic-latest-time'),
               style: _bodyStyle(context),
             ),
-            if (latest.ageMinutes case final minutes?)
-              Text(formatAge(minutes, l10n),
+            if (age != null)
+              Text(formatAge(age.inMinutes, l10n),
                   key: const ValueKey('medtronic-latest-age'), style: _captionStyle(context)),
-            if (latest.stale) ...[
+            if (stale) ...[
               const SizedBox(height: AppSpacing.sm),
               _Pill(
                 key: const ValueKey('medtronic-stale'),
@@ -528,7 +560,11 @@ class _SyncCard extends StatelessWidget {
         children: [
           _SectionTitle(l10n.medtronicSyncTitle),
           const SizedBox(height: AppSpacing.xs),
-          Text(l10n.medtronicSyncAutomatic, style: _captionStyle(context)),
+          Text(
+            state.status.automaticSync ? l10n.medtronicSyncAutomatic : l10n.medtronicSyncManualOnly,
+            key: ValueKey(state.status.automaticSync ? 'medtronic-sync-automatic' : 'medtronic-sync-manual-only'),
+            style: _captionStyle(context),
+          ),
           const SizedBox(height: AppSpacing.sm),
           Text(
             lastSync == null
@@ -612,10 +648,11 @@ class _AccountCard extends StatelessWidget {
 // ---- shared bits (same tokens as the Google Health screen) ------------------------------------------------------
 
 class _Banner extends StatelessWidget {
-  const _Banner({required this.message, required this.warning, super.key});
+  const _Banner({required this.message, required this.warning, this.busy = false, super.key});
 
   final String message;
   final bool warning;
+  final bool busy;
 
   @override
   Widget build(BuildContext context) {
@@ -632,8 +669,15 @@ class _Banner extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(warning ? Icons.info_outline_rounded : Icons.check_circle_outline,
-                color: accent, size: 20),
+            if (busy)
+              SizedBox(
+                width: 20,
+                height: 20,
+                child: CircularProgressIndicator(strokeWidth: 2.4, color: accent),
+              )
+            else
+              Icon(warning ? Icons.info_outline_rounded : Icons.check_circle_outline,
+                  color: accent, size: 20),
             const SizedBox(width: AppSpacing.sm),
             Expanded(
               child: Text(

@@ -70,6 +70,20 @@ class MedtronicConnectionServiceTests {
     // ---- status ---------------------------------------------------------------------------------------------
 
     @Test
+    void statusReportsWhetherThisBackendSyncsAutomatically() {
+        connect("uid-a", "user", "A");
+
+        assertThat(service.status("uid-a").automaticSync()).isFalse();
+        assertThat(service.status("uid-new").automaticSync()).isFalse();
+
+        var scheduled = new MedtronicConnectionService(connections, bridge, codec, clock, true);
+        assertThat(scheduled.status("uid-a").automaticSync()).isTrue();
+        assertThat(scheduled.status("uid-a").status()).isEqualTo("CONNECTED");
+        // Not-connected users see it too, so the app can explain what connecting will do.
+        assertThat(scheduled.status("uid-new").automaticSync()).isTrue();
+    }
+
+    @Test
     void statusOfANewUserIsNotConnected() {
         assertThat(service.status("uid-a").status()).isEqualTo("NOT_CONNECTED");
     }

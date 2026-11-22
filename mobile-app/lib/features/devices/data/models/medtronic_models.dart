@@ -36,6 +36,7 @@ class MedtronicStatus {
     this.disconnectedAt,
     this.lastSyncAt,
     this.lastSyncResult,
+    this.automaticSync = false,
   });
 
   factory MedtronicStatus.fromJson(Map<String, dynamic> json) {
@@ -46,6 +47,8 @@ class MedtronicStatus {
       disconnectedAt: _instant(json['disconnectedAt']),
       lastSyncAt: _instant(json['lastSyncAt']),
       lastSyncResult: _string(json['lastSyncResult']),
+      // Only an explicit true: an older backend without the field does not sync on its own.
+      automaticSync: json['automaticSync'] == true,
     );
   }
 
@@ -58,6 +61,16 @@ class MedtronicStatus {
   final String? lastSyncResult;
 
   bool get lastSyncFailed => lastSyncResult?.startsWith('FAILED_') ?? false;
+
+  // Whether this backend syncs connected accounts on its own (background scheduler).
+  final bool automaticSync;
+
+  // Connected, but no sync has reached a terminal outcome yet: the first
+  // readings are still to come. Decided by [lastSyncResult] (written only when a
+  // sync has finished, after its readings are stored), never by [lastSyncAt]
+  // alone: that field holds when a sync STARTED.
+  bool get awaitingFirstSync =>
+      status == MedtronicConnectionStatus.connected && lastSyncResult == null;
 }
 
 // The Medtronic login page for a started authorization. Opening it does not
@@ -188,6 +201,9 @@ class GlucoseReading {
   final GlucoseTrend? trend;
 }
 
+// A reading older than this is not presented as current (same rule as the backend).
+const Duration medtronicStaleAfter = Duration(minutes: 15);
+
 class LatestGlucose {
   const LatestGlucose({
     required this.stale,
@@ -212,6 +228,24 @@ class LatestGlucose {
   final bool stale;
   final int? ageMinutes;
   final DateTime? lastSyncAt;
+
+  // Age of the reading at [now], from the phone clock. A reading stamped slightly
+  // in the future (the pump clock runs a little fast) counts as zero, never negative.
+  Duration? ageAt(DateTime now) {
+    final recordedAt = reading?.recordedAt;
+    if (recordedAt == null) {
+      return null;
+    }
+    final age = now.toUtc().difference(recordedAt);
+    return age.isNegative ? Duration.zero : age;
+  }
+
+  // Not current at [now]: the backend said so when it was loaded, or it has
+  // since grown older than [medtronicStaleAfter]. Never turns fresh again by itself.
+  bool staleAt(DateTime now) {
+    final age = ageAt(now);
+    return stale || age == null || age > medtronicStaleAfter;
+  }
 }
 
 enum GlucosePeriod {

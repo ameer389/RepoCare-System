@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/medtronic_exception.dart';
@@ -51,6 +53,7 @@ class MedtronicState {
     this.connecting = false,
     this.disconnecting = false,
     this.notice,
+    this.firstSyncTimedOut = false,
   });
 
   final MedtronicStatus status;
@@ -66,8 +69,15 @@ class MedtronicState {
   final bool connecting;
   final bool disconnecting;
   final MedtronicNotice? notice;
+  // The first sync did not show up within the polling window.
+  final bool firstSyncTimedOut;
 
   bool get busy => syncing || connecting || disconnecting;
+
+  // Connected, nothing synced yet, and the backend will do it by itself: the
+  // screen says "Fetching your first readings" and keeps checking.
+  bool get firstSyncPending =>
+      status.awaitingFirstSync && status.automaticSync && !firstSyncTimedOut;
 
   MedtronicState copyWith({
     MedtronicStatus? status,
@@ -84,6 +94,7 @@ class MedtronicState {
     bool? disconnecting,
     MedtronicNotice? notice,
     bool clearNotice = false,
+    bool? firstSyncTimedOut,
   }) {
     return MedtronicState(
       status: status ?? this.status,
@@ -98,6 +109,7 @@ class MedtronicState {
       connecting: connecting ?? this.connecting,
       disconnecting: disconnecting ?? this.disconnecting,
       notice: clearNotice ? null : notice ?? this.notice,
+      firstSyncTimedOut: firstSyncTimedOut ?? this.firstSyncTimedOut,
     );
   }
 }
@@ -118,12 +130,93 @@ class MedtronicController extends AsyncNotifier<MedtronicState> {
 
   bool _refreshInFlight = false;
 
+  // First-sync polling: one timer at most, one status request at a time.
+  Timer? _firstSyncTimer;
+  int _firstSyncAttempts = 0;
+  bool _firstSyncInFlight = false;
+
   @override
   Future<MedtronicState> build() async {
+    // Polling follows the state: it runs only while a first sync is pending,
+    // and never outlives this instance (sign-out, account switch, screen closed).
+    ref.onDispose(_stopFirstSyncPolling);
+    listenSelf((_, next) => _followFirstSync(next.asData?.value));
     if (!_stillFor(account)) {
       throw const MedtronicException(MedtronicErrorKind.sessionExpired);
     }
     return _load(medtronicDefaultPeriod);
+  }
+
+  void _followFirstSync(MedtronicState? current) {
+    if (current == null || !current.firstSyncPending) {
+      _stopFirstSyncPolling();
+      return;
+    }
+    if (_firstSyncTimer != null) {
+      return;
+    }
+    _firstSyncAttempts = 0;
+    final polling = ref.read(medtronicFirstSyncPollingProvider);
+    _firstSyncTimer = Timer.periodic(polling.interval, (_) => _pollFirstSync());
+  }
+
+  void _stopFirstSyncPolling() {
+    _firstSyncTimer?.cancel();
+    _firstSyncTimer = null;
+  }
+
+  // One status check. Stops as soon as the first sync has finished (either
+  // way), the connection changed, or the attempts ran out.
+  Future<void> _pollFirstSync() async {
+    final uid = _uid;
+    if (!_stillFor(uid)) {
+      _stopFirstSyncPolling();
+      return;
+    }
+    final current = state.asData?.value;
+    // A manual sync or refresh in flight reloads everything itself.
+    if (current == null || _firstSyncInFlight || current.busy || _refreshInFlight) {
+      return;
+    }
+    _firstSyncInFlight = true;
+    _firstSyncAttempts++;
+    final maxAttempts = ref.read(medtronicFirstSyncPollingProvider).maxAttempts;
+    try {
+      MedtronicStatus? status;
+      try {
+        status = await ref.read(medtronicRepositoryProvider).getStatus(uid!);
+      } catch (_) {
+        status = null; // a failed check counts as an attempt; keep trying
+      }
+      if (!_stillFor(uid)) {
+        _stopFirstSyncPolling();
+        return;
+      }
+      final latest = state.asData?.value;
+      if (latest == null) {
+        return;
+      }
+      if (status != null && !status.awaitingFirstSync) {
+        // Synced, failed, disconnected or needs reauth: show the real state.
+        _stopFirstSyncPolling();
+        MedtronicState loaded;
+        try {
+          loaded = await _load(latest.period);
+        } catch (_) {
+          loaded = latest.copyWith(status: status);
+        }
+        if (_stillFor(uid)) {
+          final after = state.asData?.value ?? latest;
+          state = AsyncData(loaded.copyWith(feedback: after.feedback, notice: after.notice));
+          _invalidateHubStatus();
+        }
+      } else if (_firstSyncAttempts >= maxAttempts) {
+        _stopFirstSyncPolling();
+        state = AsyncData(latest.copyWith(firstSyncTimedOut: true));
+      }
+    } finally {
+      _firstSyncInFlight = false;
+    }
   }
 
   String? get _uid => account;

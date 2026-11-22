@@ -656,5 +656,10 @@
   "medtronicDisconnectTitle": "فصل Medtronic؟",
   "medtronicDisconnectMessage": "سيتوقف RepoCare عن مزامنة قراءات الجلوكوز. سيتم الاحتفاظ بقراءاتك المحفوظة.",
   "medtronicDataNote": "تُعرض القيم كما وردت من Medtronic CareLink. لا يقدّر RepoCare القراءات المفقودة ولا يملؤها.",
-  "medtronicAccountChanged": "تغيّر الحساب المسجّل الدخول به، لذلك لم يُنفَّذ أي إجراء. حاول مرة أخرى."
+  "medtronicAccountChanged": "تغيّر الحساب المسجّل الدخول به، لذلك لم يُنفَّذ أي إجراء. حاول مرة أخرى.",
+  "medtronicFirstSyncPending": "جارٍ جلب قراءاتك الأولى…",
+  "medtronicFirstSyncPendingHint": "يجلب RepoCare قراءاتك من Medtronic. يستغرق ذلك عادةً دقيقة تقريبًا.",
+  "medtronicFirstSyncSlow": "تستغرق قراءاتك الأولى وقتًا أطول من المعتاد. اضغط «مزامنة الآن» للمحاولة مرة أخرى.",
+  "medtronicFirstSyncManual": "اضغط «مزامنة الآن» لجلب قراءاتك الأولى.",
+  "medtronicSyncManualOnly": "المزامنة التلقائية متوقفة. تُحدَّث القراءات فقط عند الضغط على «مزامنة الآن»."
 }

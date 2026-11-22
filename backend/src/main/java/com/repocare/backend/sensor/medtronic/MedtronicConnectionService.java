@@ -43,6 +43,8 @@ public class MedtronicConnectionService {
     private final CareLinkBridgeClient bridge;
     private final MedtronicSessionCodec codec;
     private final Clock clock;
+    // Whether the background scheduler runs in this backend; reported in every status.
+    private final boolean automaticSync;
 
     public MedtronicConnectionService(
             ProviderConnectionRepository connectionRepository,
@@ -50,16 +52,31 @@ public class MedtronicConnectionService {
             MedtronicSessionCodec codec,
             Clock clock
     ) {
+        this(connectionRepository, bridge, codec, clock, false);
+    }
+
+    public MedtronicConnectionService(
+            ProviderConnectionRepository connectionRepository,
+            CareLinkBridgeClient bridge,
+            MedtronicSessionCodec codec,
+            Clock clock,
+            boolean automaticSync
+    ) {
         this.connectionRepository = connectionRepository;
         this.bridge = bridge;
         this.codec = codec;
         this.clock = clock;
+        this.automaticSync = automaticSync;
+    }
+
+    boolean automaticSync() {
+        return automaticSync;
     }
 
     public MedtronicStatusResponse status(String uid) {
         return connectionRepository.find(uid, PROVIDER)
-                .map(MedtronicConnectionService::toStatus)
-                .orElseGet(MedtronicConnectionService::notConnected);
+                .map(this::toStatus)
+                .orElseGet(this::notConnected);
     }
 
     /** Stops access: deletes the stored session. Stored glucose history is kept. Idempotent. */
@@ -157,17 +174,17 @@ public class MedtronicConnectionService {
         }
     }
 
-    private static MedtronicStatusResponse toStatus(ProviderConnectionDocument connection) {
+    private MedtronicStatusResponse toStatus(ProviderConnectionDocument connection) {
         String status = connection.status() == null ? STATUS_NOT_CONNECTED : connection.status();
         if (ProviderConnectionDocument.STATUS_CONNECTED.equals(status) && connection.encryptedSession() == null) {
             status = ProviderConnectionDocument.STATUS_NEEDS_REAUTH;
         }
         return new MedtronicStatusResponse(status, connection.statusReason(), connection.connectedAt(),
-                connection.disconnectedAt(), connection.lastSyncAt(), connection.lastSyncResult());
+                connection.disconnectedAt(), connection.lastSyncAt(), connection.lastSyncResult(), automaticSync);
     }
 
-    private static MedtronicStatusResponse notConnected() {
-        return new MedtronicStatusResponse(STATUS_NOT_CONNECTED, null, null, null, null, null);
+    private MedtronicStatusResponse notConnected() {
+        return new MedtronicStatusResponse(STATUS_NOT_CONNECTED, null, null, null, null, null, automaticSync);
     }
 
     private static MedtronicConflictException notConnectedConflict() {

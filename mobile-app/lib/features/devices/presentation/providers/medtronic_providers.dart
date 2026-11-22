@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -65,6 +67,44 @@ final medtronicControllerProvider = AsyncNotifierProvider.autoDispose
       MedtronicController.new,
       retry: (_, _) => null,
     );
+
+// How the screen waits for a new connection's first sync, done by the backend
+// scheduler: poll the status (status only, no readings) every [interval], at
+// most [maxAttempts] times (about 2 minutes). Overridable in tests.
+class MedtronicFirstSyncPolling {
+  const MedtronicFirstSyncPolling({
+    this.interval = const Duration(seconds: 5),
+    this.maxAttempts = 24,
+  });
+
+  final Duration interval;
+  final int maxAttempts;
+}
+
+final medtronicFirstSyncPollingProvider = Provider<MedtronicFirstSyncPolling>(
+  (ref) => const MedtronicFirstSyncPolling(),
+);
+
+// How often the reading's age and stale badge are recomputed while the
+// Medtronic screen is visible. Overridable in tests.
+final medtronicFreshnessIntervalProvider = Provider<Duration>(
+  (ref) => const Duration(minutes: 1),
+);
+
+// The current time, re-emitted every [medtronicFreshnessIntervalProvider].
+// Auto-disposed: the timer stops as soon as no screen watches it.
+final medtronicNowProvider = StreamProvider.autoDispose<DateTime>((ref) {
+  final clock = ref.watch(medtronicClockProvider);
+  final interval = ref.watch(medtronicFreshnessIntervalProvider);
+  final controller = StreamController<DateTime>();
+  controller.add(clock());
+  final timer = Timer.periodic(interval, (_) => controller.add(clock()));
+  ref.onDispose(() {
+    timer.cancel();
+    controller.close();
+  });
+  return controller.stream;
+});
 
 // Default history window.
 const GlucosePeriod medtronicDefaultPeriod = GlucosePeriod.defaultPeriod;

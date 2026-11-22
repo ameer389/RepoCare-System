@@ -118,11 +118,25 @@ Response `200`: the status object (below), normally with `CONNECTED`.
 Response `200`:
 
 ```json
-{ "status": "CONNECTED", "statusReason": null, "connectedAt": "...", "disconnectedAt": null, "lastSyncAt": null, "lastSyncResult": null }
+{ "status": "CONNECTED", "statusReason": null, "connectedAt": "...", "disconnectedAt": null, "lastSyncAt": null, "lastSyncResult": null, "automaticSync": true }
 ```
 
 `status` is one of `NOT_CONNECTED`, `CONNECTED`, `NEEDS_REAUTH` or `DISCONNECTED`. The response never contains tokens or
 the CareLink username.
+
+`automaticSync` (Milestone 6) is `true` when this backend runs the background scheduler
+(`REPOCARE_MEDTRONIC_SCHEDULER_ENABLED`). Connected accounts are then synced about every 5 minutes, and a new
+connection is synced on the next scheduler tick (within about a minute). When it is `false`, stored readings change only
+when the user requests a manual sync. It is reported in every state, including `NOT_CONNECTED`.
+
+`lastSyncAt` is when the last successful sync started. `lastSyncResult` is `SUCCESS`, `NO_NEW_DATA`, `NO_DATA`,
+`UPSTREAM_STALE` or `FAILED_<code>`. Both are written together, only when a sync has finished and after its readings are
+stored, never when it starts. A `CONNECTED` account with `lastSyncResult: null` has not finished its first sync yet.
+A reconnect keeps the previous `lastSyncAt` and `lastSyncResult`.
+
+Reading times come from the pump's clock, converted to UTC. The conversion removes the time zone but keeps the pump's
+own clock drift (up to a few minutes), so a reading can be stamped slightly after `lastSyncAt` or even after the current
+time. Clients should treat a small future time as "just now", not as an error.
 
 ## DELETE /api/v1/devices/medtronic/connection
 

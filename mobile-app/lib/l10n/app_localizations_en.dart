@@ -2071,4 +2071,23 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get medtronicAccountChanged =>
       'The signed-in account changed, so nothing was done. Try again.';
+
+  @override
+  String get medtronicFirstSyncPending => 'Fetching your first readings…';
+
+  @override
+  String get medtronicFirstSyncPendingHint =>
+      'RepoCare is getting your readings from Medtronic. This usually takes about a minute.';
+
+  @override
+  String get medtronicFirstSyncSlow =>
+      'Your first readings are taking longer than usual. Tap Sync now to try again.';
+
+  @override
+  String get medtronicFirstSyncManual =>
+      'Tap Sync now to fetch your first readings.';
+
+  @override
+  String get medtronicSyncManualOnly =>
+      'Automatic sync is off. Readings update only when you tap Sync now.';
 }

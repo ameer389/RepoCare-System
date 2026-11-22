@@ -235,7 +235,9 @@ class MedtronicAccountBindingTests {
         // With a consistent header A sees only A's own (absent) connection.
         mockMvc.perform(as(get(BASE + "/status"), TOKEN_A, "uid-a"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.status").value("NOT_CONNECTED"));
+                .andExpect(jsonPath("$.data.status").value("NOT_CONNECTED"))
+                // The scheduler is off in this context, and the status says so.
+                .andExpect(jsonPath("$.data.automaticSync").value(false));
         verifyNoInteractions(bridge);
     }
 

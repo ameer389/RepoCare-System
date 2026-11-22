@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/core/widgets/app_button.dart';
 import 'package:mobile/features/devices/data/medtronic_exception.dart';
@@ -10,6 +11,7 @@ import 'package:mobile/features/devices/presentation/pages/devices_page.dart';
 import 'package:mobile/features/devices/presentation/pages/medtronic_page.dart';
 import 'package:mobile/features/devices/presentation/providers/devices_providers.dart';
 import 'package:mobile/features/devices/presentation/providers/google_health_providers.dart';
+import 'package:mobile/features/devices/presentation/providers/medtronic_providers.dart';
 import 'package:mobile/features/devices/presentation/widgets/glucose_chart.dart';
 import 'package:mobile/features/profile/presentation/providers/profile_providers.dart';
 import 'package:mobile/l10n/app_localizations.dart';
@@ -31,12 +33,15 @@ void main() {
     Locale? locale,
     double textScale = 1,
     Stream<dynamic>? auth,
+    DateTime Function()? clock,
+    List<Override> extra = const [],
   }) {
     return ProviderScope(
       overrides: [
         ...medtronicOverrides(
           repository,
           auth: auth?.cast(),
+          clock: clock,
           launcher: (uri) async {
             opened.add(uri);
             return true;
@@ -47,6 +52,7 @@ void main() {
         profileOptionalDetailsBadgeProvider.overrideWith(
           (ref) => const AsyncValue.data(false),
         ),
+        ...extra,
       ],
       child: MaterialApp(
         locale: locale,
@@ -479,6 +485,140 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('آخر قراءة للجلوكوز'), findsOneWidget);
     expect(find.text('غير حديثة'), findsOneWidget);
+  });
+
+  group('first sync and freshness', () {
+    // Widget tests run on fake time: fast polling, at most 3 checks.
+    final fastPolling = medtronicFirstSyncPollingProvider.overrideWithValue(
+      const MedtronicFirstSyncPolling(interval: Duration(milliseconds: 100), maxAttempts: 3),
+    );
+    int statusCalls() => repository.calls.where((call) => call == 'status').length;
+
+    Future<void> settleData(WidgetTester tester) async {
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+
+    MedtronicStatus syncedStatus({required bool automatic}) => MedtronicStatus(
+          status: MedtronicConnectionStatus.connected,
+          connectedAt: medtronicTestNow.subtract(const Duration(days: 1)),
+          lastSyncAt: medtronicTestNow.subtract(const Duration(minutes: 3)),
+          lastSyncResult: 'SUCCESS',
+          automaticSync: automatic,
+        );
+
+    testWidgets('a new connection shows "Fetching your first readings" until they arrive', (tester) async {
+      await tall(tester);
+      repository.status = awaitingFirstSyncStatus();
+      await tester.pumpWidget(app(extra: [fastPolling]));
+      await settleData(tester);
+
+      expect(find.byKey(const ValueKey('medtronic-first-sync-pending')), findsOneWidget);
+      expect(find.byKey(const ValueKey('medtronic-latest-pending')), findsOneWidget);
+      expect(find.byKey(const ValueKey('medtronic-latest-empty')), findsNothing);
+      expect(button(tester, 'medtronic-sync-action').onPressed, isNotNull);
+
+      // The backend scheduler stores the first readings.
+      connectedWithData(latest: latestReading());
+      repository.status = syncedStatus(automatic: true);
+      await tester.pump(const Duration(milliseconds: 150));
+      await settleData(tester);
+
+      expect(find.byKey(const ValueKey('medtronic-first-sync-pending')), findsNothing);
+      expect(find.byKey(const ValueKey('medtronic-latest-value')), findsOneWidget);
+      expect(find.byType(GlucoseChart), findsOneWidget);
+    });
+
+    testWidgets('with automatic sync off: no syncing state, no polling, and a clear manual hint', (tester) async {
+      await tall(tester);
+      repository.status = awaitingFirstSyncStatus(automatic: false);
+      await tester.pumpWidget(app(extra: [fastPolling]));
+      await settleData(tester);
+      final before = statusCalls();
+
+      expect(find.byKey(const ValueKey('medtronic-first-sync-manual')), findsOneWidget);
+      expect(find.byKey(const ValueKey('medtronic-first-sync-pending')), findsNothing);
+      expect(find.byKey(const ValueKey('medtronic-sync-manual-only')), findsOneWidget);
+      expect(find.text('Automatic sync is off. Readings update only when you tap Sync now.'), findsOneWidget);
+
+      await tester.pump(const Duration(seconds: 2));
+      expect(statusCalls(), before);
+    });
+
+    testWidgets('a first sync that takes too long says so and keeps Sync now available', (tester) async {
+      await tall(tester);
+      repository.status = awaitingFirstSyncStatus();
+      await tester.pumpWidget(app(extra: [fastPolling]));
+      await settleData(tester);
+
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      await settleData(tester);
+
+      expect(find.byKey(const ValueKey('medtronic-first-sync-slow')), findsOneWidget);
+      expect(find.byKey(const ValueKey('medtronic-first-sync-pending')), findsNothing);
+      expect(button(tester, 'medtronic-sync-action').onPressed, isNotNull);
+    });
+
+    testWidgets('the automatic-sync message appears only when the backend syncs automatically', (tester) async {
+      await tall(tester);
+      connectedWithData();
+      repository.status = syncedStatus(automatic: true);
+      await tester.pumpWidget(app());
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('medtronic-sync-automatic')), findsOneWidget);
+      expect(find.byKey(const ValueKey('medtronic-sync-manual-only')), findsNothing);
+      expect(find.byKey(const ValueKey('medtronic-first-sync-pending')), findsNothing);
+
+      await tester.pumpWidget(const SizedBox());
+      repository.status = syncedStatus(automatic: false);
+      await tester.pumpWidget(app());
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('medtronic-sync-manual-only')), findsOneWidget);
+      expect(find.byKey(const ValueKey('medtronic-sync-automatic')), findsNothing);
+    });
+
+    testWidgets('the reading age updates every minute and turns stale while the screen is open', (tester) async {
+      await tall(tester);
+      var now = medtronicTestNow;
+      connectedWithData(latest: latestReading(minutesAgo: 4));
+      await tester.pumpWidget(app(clock: () => now));
+      await tester.pumpAndSettle();
+      expect(find.text('4 minutes ago'), findsOneWidget);
+      expect(find.byKey(const ValueKey('medtronic-stale')), findsNothing);
+
+      now = now.add(const Duration(minutes: 12));
+      await tester.pump(const Duration(minutes: 1));
+      await tester.pump();
+
+      expect(find.text('16 minutes ago'), findsOneWidget);
+      expect(find.byKey(const ValueKey('medtronic-stale')), findsOneWidget);
+    });
+
+    testWidgets('a pump time slightly in the future shows as just now, not stale', (tester) async {
+      await tall(tester);
+      connectedWithData(latest: latestReading(minutesAgo: -2));
+      await tester.pumpWidget(app());
+      await tester.pumpAndSettle();
+
+      expect(find.text('Just now'), findsOneWidget);
+      expect(find.byKey(const ValueKey('medtronic-stale')), findsNothing);
+    });
+
+    testWidgets('leaving the screen stops the age timer and the polling', (tester) async {
+      await tall(tester);
+      repository.status = awaitingFirstSyncStatus();
+      await tester.pumpWidget(app(extra: [fastPolling]));
+      await settleData(tester);
+
+      await tester.pumpWidget(const SizedBox());
+      final before = statusCalls();
+      await tester.pump(const Duration(minutes: 2));
+
+      expect(statusCalls(), before);
+      // flutter_test also fails the test if any timer were still pending here.
+    });
   });
 
   group('chart gaps', () {

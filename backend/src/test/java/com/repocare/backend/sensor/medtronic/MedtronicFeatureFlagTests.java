@@ -116,6 +116,8 @@ class MedtronicFeatureFlagTests {
             assertThat(properties.scheduler().enabled()).isTrue();
             assertThat(properties.scheduler().syncInterval()).isEqualTo(java.time.Duration.ofMinutes(5));
             assertThat(properties.scheduler().leaseDuration()).isEqualTo(java.time.Duration.ofMinutes(3));
+            // The status API reports the scheduler as running.
+            assertThat(context.getBean(MedtronicConnectionService.class).automaticSync()).isTrue();
         }
     }
 

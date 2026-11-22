@@ -727,5 +727,10 @@
   "medtronicDisconnectTitle": "Disconnect Medtronic?",
   "medtronicDisconnectMessage": "RepoCare stops syncing your glucose readings. Your stored readings are kept.",
   "medtronicDataNote": "Values are shown as received from Medtronic CareLink. RepoCare does not estimate or fill in missing readings.",
-  "medtronicAccountChanged": "The signed-in account changed, so nothing was done. Try again."
+  "medtronicAccountChanged": "The signed-in account changed, so nothing was done. Try again.",
+  "medtronicFirstSyncPending": "Fetching your first readings…",
+  "medtronicFirstSyncPendingHint": "RepoCare is getting your readings from Medtronic. This usually takes about a minute.",
+  "medtronicFirstSyncSlow": "Your first readings are taking longer than usual. Tap Sync now to try again.",
+  "medtronicFirstSyncManual": "Tap Sync now to fetch your first readings.",
+  "medtronicSyncManualOnly": "Automatic sync is off. Readings update only when you tap Sync now."
 }

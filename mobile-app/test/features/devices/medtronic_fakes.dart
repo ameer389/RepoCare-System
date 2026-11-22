@@ -147,6 +147,16 @@ MedtronicStatus medtronicConnectedStatus({DateTime? lastSyncAt, String? lastSync
   );
 }
 
+// Just connected: nothing synced yet. With [automatic] the backend scheduler will
+// do the first sync on its own.
+MedtronicStatus awaitingFirstSyncStatus({bool automatic = true}) {
+  return MedtronicStatus(
+    status: MedtronicConnectionStatus.connected,
+    connectedAt: medtronicTestNow.subtract(const Duration(minutes: 1)),
+    automaticSync: automatic,
+  );
+}
+
 const needsReauthStatus = MedtronicStatus(
   status: MedtronicConnectionStatus.needsReauth,
   statusReason: 'REFRESH_FAILED',
@@ -240,13 +250,14 @@ List<Override> medtronicOverrides(
   MedtronicRepository repository, {
   Stream<User?>? auth,
   Future<bool> Function(Uri)? launcher,
+  DateTime Function()? clock,
 }) {
   return [
     medtronicRepositoryProvider.overrideWith((ref) => repository),
     authStateChangesProvider.overrideWith(
       (ref) => auth ?? Stream<User?>.value(FakeUser('user-a')),
     ),
-    medtronicClockProvider.overrideWith((ref) => () => medtronicTestNow),
+    medtronicClockProvider.overrideWith((ref) => clock ?? () => medtronicTestNow),
     medtronicBrowserLauncherProvider.overrideWith(
       (ref) => launcher ?? (_) async => true,
     ),

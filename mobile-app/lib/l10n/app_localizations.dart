@@ -3829,6 +3829,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The signed-in account changed, so nothing was done. Try again.'**
   String get medtronicAccountChanged;
+
+  /// No description provided for @medtronicFirstSyncPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Fetching your first readings…'**
+  String get medtronicFirstSyncPending;
+
+  /// No description provided for @medtronicFirstSyncPendingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'RepoCare is getting your readings from Medtronic. This usually takes about a minute.'**
+  String get medtronicFirstSyncPendingHint;
+
+  /// No description provided for @medtronicFirstSyncSlow.
+  ///
+  /// In en, this message translates to:
+  /// **'Your first readings are taking longer than usual. Tap Sync now to try again.'**
+  String get medtronicFirstSyncSlow;
+
+  /// No description provided for @medtronicFirstSyncManual.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap Sync now to fetch your first readings.'**
+  String get medtronicFirstSyncManual;
+
+  /// No description provided for @medtronicSyncManualOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic sync is off. Readings update only when you tap Sync now.'**
+  String get medtronicSyncManualOnly;
 }
 
 class _AppLocalizationsDelegate

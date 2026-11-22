@@ -106,8 +106,10 @@ class MedtronicConfiguration {
     MedtronicConnectionService medtronicConnectionService(
             ProviderConnectionRepository connectionRepository,
             CareLinkBridgeClient bridge,
-            MedtronicSessionCodec codec
+            MedtronicSessionCodec codec,
+            MedtronicProperties properties
     ) {
-        return new MedtronicConnectionService(connectionRepository, bridge, codec, Clock.systemUTC());
+        return new MedtronicConnectionService(connectionRepository, bridge, codec, Clock.systemUTC(),
+                properties.scheduler().enabled());
     }
 }

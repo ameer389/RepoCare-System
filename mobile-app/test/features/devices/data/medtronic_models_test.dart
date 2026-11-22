@@ -47,6 +47,64 @@ void main() {
     });
   });
 
+  group('automatic sync and the first sync', () {
+    test('automaticSync is true only when the backend says exactly true', () {
+      expect(MedtronicStatus.fromJson({'status': 'CONNECTED', 'automaticSync': true}).automaticSync, isTrue);
+      expect(MedtronicStatus.fromJson({'status': 'CONNECTED', 'automaticSync': false}).automaticSync, isFalse);
+      expect(MedtronicStatus.fromJson({'status': 'CONNECTED', 'automaticSync': 'true'}).automaticSync, isFalse);
+      // An older backend without the field does not sync on its own.
+      expect(MedtronicStatus.fromJson({'status': 'CONNECTED'}).automaticSync, isFalse);
+    });
+
+    test('a connection is awaiting its first sync until one completes or fails', () {
+      MedtronicStatus status(String state, {String? lastSyncAt, String? result}) => MedtronicStatus.fromJson(
+            {'status': state, 'lastSyncAt': lastSyncAt, 'lastSyncResult': result},
+          );
+      expect(status('CONNECTED').awaitingFirstSync, isTrue);
+      expect(status('CONNECTED', lastSyncAt: '2026-11-22T12:00:00Z', result: 'SUCCESS').awaitingFirstSync, isFalse);
+      // lastSyncAt is a START time: on its own it does not mean the sync finished.
+      expect(status('CONNECTED', lastSyncAt: '2026-11-22T12:00:00Z').awaitingFirstSync, isTrue);
+      expect(status('CONNECTED', result: 'NO_DATA').awaitingFirstSync, isFalse);
+      expect(status('CONNECTED', result: 'FAILED_CARELINK_UNAVAILABLE').awaitingFirstSync, isFalse);
+      expect(status('NEEDS_REAUTH').awaitingFirstSync, isFalse);
+      expect(status('DISCONNECTED').awaitingFirstSync, isFalse);
+      expect(status('NOT_CONNECTED').awaitingFirstSync, isFalse);
+    });
+  });
+
+  group('reading freshness', () {
+    final now = DateTime.utc(2026, 11, 22, 12);
+    LatestGlucose reading(Duration before, {bool stale = false}) => LatestGlucose(
+          reading: GlucoseReading(recordedAt: now.subtract(before), value: 100),
+          stale: stale,
+        );
+
+    test('the age is measured against the clock, not frozen at load time', () {
+      final latest = reading(const Duration(minutes: 4));
+      expect(latest.ageAt(now), const Duration(minutes: 4));
+      expect(latest.ageAt(now.add(const Duration(minutes: 10))), const Duration(minutes: 14));
+    });
+
+    test('a reading turns stale after 15 minutes while the screen stays open', () {
+      final latest = reading(const Duration(minutes: 4));
+      expect(latest.staleAt(now), isFalse);
+      expect(latest.staleAt(now.add(const Duration(minutes: 11))), isFalse);
+      expect(latest.staleAt(now.add(const Duration(minutes: 12))), isTrue);
+    });
+
+    test('a pump time slightly in the future counts as just now, not negative', () {
+      final latest = reading(const Duration(minutes: -2));
+      expect(latest.ageAt(now), Duration.zero);
+      expect(latest.staleAt(now), isFalse);
+    });
+
+    test('what the backend called stale stays stale; no reading is never current', () {
+      expect(reading(const Duration(minutes: 1), stale: true).staleAt(now), isTrue);
+      expect(const LatestGlucose(stale: false).staleAt(now), isTrue);
+      expect(const LatestGlucose(stale: false).ageAt(now), isNull);
+    });
+  });
+
   group('MedtronicAuthorization', () {
     bool accepted(String url) =>
         MedtronicAuthorization.fromJson({'authorizationUrl': url})
