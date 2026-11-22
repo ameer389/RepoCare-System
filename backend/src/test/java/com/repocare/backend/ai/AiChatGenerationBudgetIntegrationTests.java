@@ -38,7 +38,7 @@ class AiChatGenerationBudgetIntegrationTests {
 
     @ParameterizedTest
     @CsvSource({"CHAT,end_turn,1024", "CHAT,max_tokens,1024", "HDL,end_turn,1024", "HDL,max_tokens,1024",
-            "LIPID_PROFILE,end_turn,16384", "LIPID_PROFILE,max_tokens,16384", "CBC,end_turn,16384", "CBC,max_tokens,16384"})
+            "LIPID_PROFILE,end_turn,6000", "LIPID_PROFILE,max_tokens,6000", "CBC,end_turn,6000", "CBC,max_tokens,6000"})
     void chatUsesScopedBudgetAndPreservesCompletionProtection(String scenario, String stopReason, int budget) throws Exception {
         boolean fullReport = scenario.equals("LIPID_PROFILE") || scenario.equals("CBC");
         boolean personalAnswer = !scenario.equals("CHAT");
