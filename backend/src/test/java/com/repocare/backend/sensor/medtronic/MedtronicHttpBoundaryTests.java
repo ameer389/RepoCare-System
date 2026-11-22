@@ -60,6 +60,22 @@ class MedtronicHttpBoundaryTests {
     private static final String TOKEN_A = "Bearer token-a";
     private static final String TOKEN_B = "Bearer token-b";
 
+    // Authorization plus the expected-account header the app sends for the same user.
+    static org.springframework.test.web.servlet.request.RequestPostProcessor account(String token) {
+        return request -> {
+            request.addHeader("Authorization", token);
+            String uid = switch (token) {
+                case TOKEN_A -> "uid-a";
+                case TOKEN_B -> "uid-b";
+                default -> null;
+            };
+            if (uid != null) {
+                request.addHeader(MedtronicAccountBindingInterceptor.EXPECTED_UID_HEADER, uid);
+            }
+            return request;
+        };
+    }
+
     @TestConfiguration
     static class InMemoryRepositories {
 
@@ -140,7 +156,7 @@ class MedtronicHttpBoundaryTests {
     }
 
     private String connect(String token, String username) throws Exception {
-        String body = mockMvc.perform(post(BASE + "/connect").header("Authorization", token)
+        String body = mockMvc.perform(post(BASE + "/connect").with(account(token))
                         .contentType("application/json")
                         .content("{\"careLinkUsername\":\"" + username + "\"}"))
                 .andExpect(status().isOk())
@@ -150,7 +166,7 @@ class MedtronicHttpBoundaryTests {
 
     private org.springframework.test.web.servlet.ResultActions complete(String token, String state, String code)
             throws Exception {
-        return mockMvc.perform(post(BASE + "/connect/complete").header("Authorization", token)
+        return mockMvc.perform(post(BASE + "/connect/complete").with(account(token))
                 .contentType("application/json")
                 .content("{\"state\":\"" + state + "\",\"code\":\"" + code + "\"}"));
     }
@@ -172,10 +188,10 @@ class MedtronicHttpBoundaryTests {
             var statusReq = get(BASE + "/status");
             var disconnect = delete(BASE + "/connection");
             if (token != null) {
-                connect.header("Authorization", token);
-                complete.header("Authorization", token);
-                statusReq.header("Authorization", token);
-                disconnect.header("Authorization", token);
+                connect.with(account(token));
+                complete.with(account(token));
+                statusReq.with(account(token));
+                disconnect.with(account(token));
             }
             mockMvc.perform(connect).andExpect(status().isUnauthorized());
             mockMvc.perform(complete).andExpect(status().isUnauthorized());
@@ -208,7 +224,7 @@ class MedtronicHttpBoundaryTests {
 
     @Test
     void theUidComesFromTheTokenNeverFromTheBody() throws Exception {
-        mockMvc.perform(post(BASE + "/connect").header("Authorization", TOKEN_A).contentType("application/json")
+        mockMvc.perform(post(BASE + "/connect").with(account(TOKEN_A)).contentType("application/json")
                         .content("{\"careLinkUsername\":\"u\",\"uid\":\"uid-b\"}"))
                 .andExpect(status().isOk());
 
@@ -218,7 +234,7 @@ class MedtronicHttpBoundaryTests {
 
     @Test
     void connectResponseCarriesTheLoginUrlButNoVerifierOrUsername() throws Exception {
-        mockMvc.perform(post(BASE + "/connect").header("Authorization", TOKEN_A).contentType("application/json")
+        mockMvc.perform(post(BASE + "/connect").with(account(TOKEN_A)).contentType("application/json")
                         .content("{\"careLinkUsername\":\"carelink.user\"}"))
                 .andExpect(status().isOk())
                 .andExpect(header().string("Cache-Control", "no-store"))
@@ -269,13 +285,13 @@ class MedtronicHttpBoundaryTests {
 
     @Test
     void requestValidation() throws Exception {
-        mockMvc.perform(post(BASE + "/connect").header("Authorization", TOKEN_A).contentType("application/json")
+        mockMvc.perform(post(BASE + "/connect").with(account(TOKEN_A)).contentType("application/json")
                 .content("{}")).andExpect(status().isUnprocessableEntity());
-        mockMvc.perform(post(BASE + "/connect").header("Authorization", TOKEN_A).contentType("application/json")
+        mockMvc.perform(post(BASE + "/connect").with(account(TOKEN_A)).contentType("application/json")
                 .content("{\"careLinkUsername\":\" padded \"}")).andExpect(status().isUnprocessableEntity());
-        mockMvc.perform(post(BASE + "/connect").header("Authorization", TOKEN_A).contentType("application/json")
+        mockMvc.perform(post(BASE + "/connect").with(account(TOKEN_A)).contentType("application/json")
                 .content("{\"careLinkUsername\":\"u\",\"region\":\"APAC\"}")).andExpect(status().isUnprocessableEntity());
-        mockMvc.perform(post(BASE + "/connect").header("Authorization", TOKEN_A).contentType("application/json")
+        mockMvc.perform(post(BASE + "/connect").with(account(TOKEN_A)).contentType("application/json")
                         .content("{\"careLinkUsername\":\"u\",\"password\":\"hunter2\"}"))
                 .andExpect(status().isUnprocessableEntity())
                 .andExpect(content().string(not(containsString("hunter2"))));
@@ -291,13 +307,13 @@ class MedtronicHttpBoundaryTests {
         complete(TOKEN_A, connect(TOKEN_A, "user.a"), "code-a").andExpect(status().isOk());
         complete(TOKEN_B, connect(TOKEN_B, "user.b"), "code-b").andExpect(status().isOk());
 
-        mockMvc.perform(delete(BASE + "/connection").header("Authorization", TOKEN_A))
+        mockMvc.perform(delete(BASE + "/connection").with(account(TOKEN_A)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.status").value("DISCONNECTED"));
 
-        mockMvc.perform(get(BASE + "/status").header("Authorization", TOKEN_A))
+        mockMvc.perform(get(BASE + "/status").with(account(TOKEN_A)))
                 .andExpect(jsonPath("$.data.status").value("DISCONNECTED"));
-        mockMvc.perform(get(BASE + "/status").header("Authorization", TOKEN_B))
+        mockMvc.perform(get(BASE + "/status").with(account(TOKEN_B)))
                 .andExpect(jsonPath("$.data.status").value("CONNECTED"))
                 .andExpect(content().string(not(containsString("user.b"))));
         assertThat(connections.get("uid-a").encryptedSession()).isNull();
@@ -306,7 +322,7 @@ class MedtronicHttpBoundaryTests {
 
     @Test
     void statusOfAnUnknownUserIsNotConnected() throws Exception {
-        mockMvc.perform(get(BASE + "/status").header("Authorization", TOKEN_A))
+        mockMvc.perform(get(BASE + "/status").with(account(TOKEN_A)))
                 .andExpect(status().isOk())
                 .andExpect(header().string("Cache-Control", "no-store"))
                 .andExpect(jsonPath("$.data.status").value("NOT_CONNECTED"));
@@ -318,7 +334,7 @@ class MedtronicHttpBoundaryTests {
     void aBridgeOutageIsA503WithASafeMessage() throws Exception {
         when(bridge.authorizeUrl(anyString(), anyString(), anyString())).thenThrow(CareLinkBridgeException.unavailable());
 
-        mockMvc.perform(post(BASE + "/connect").header("Authorization", TOKEN_A).contentType("application/json")
+        mockMvc.perform(post(BASE + "/connect").with(account(TOKEN_A)).contentType("application/json")
                         .content("{\"careLinkUsername\":\"u\"}"))
                 .andExpect(status().isServiceUnavailable())
                 .andExpect(jsonPath("$.message").value("Medtronic is temporarily unavailable. Please try again later."))
@@ -332,7 +348,7 @@ class MedtronicHttpBoundaryTests {
         when(bridge.authorizeUrl(anyString(), anyString(), anyString())).thenThrow(new CareLinkBridgeException(
                 CareLinkBridgeException.Kind.BRIDGE_AUTH_REJECTED, 401, "BRIDGE_UNAUTHORIZED", false, false, null));
 
-        mockMvc.perform(post(BASE + "/connect").header("Authorization", TOKEN_A).contentType("application/json")
+        mockMvc.perform(post(BASE + "/connect").with(account(TOKEN_A)).contentType("application/json")
                         .content("{\"careLinkUsername\":\"u\"}"))
                 .andExpect(status().isBadGateway())
                 .andExpect(content().string(not(containsString("BRIDGE_UNAUTHORIZED"))));
@@ -348,7 +364,7 @@ class MedtronicHttpBoundaryTests {
                 .CareLinkSyncResult(java.util.List.of(new com.repocare.backend.sensor.medtronic.bridge.CareLinkReading(
                         "medtronic_carelink", sgv, "Flat", at, "sg-" + at.toEpochMilli())), null, false, "NGP_BLE",
                         "OK", null, false, at));
-        mockMvc.perform(post(BASE + "/sync").header("Authorization", token))
+        mockMvc.perform(post(BASE + "/sync").with(account(token)))
                 .andExpect(status().isOk())
                 .andExpect(header().string("Cache-Control", "no-store"))
                 .andExpect(jsonPath("$.data.result").value("SUCCESS"))
@@ -370,7 +386,7 @@ class MedtronicHttpBoundaryTests {
         connectAndSync(TOKEN_A, "user.a", 123);
         connectAndSync(TOKEN_B, "user.b", 234);
 
-        mockMvc.perform(get(BASE + "/glucose/latest").header("Authorization", TOKEN_A))
+        mockMvc.perform(get(BASE + "/glucose/latest").with(account(TOKEN_A)))
                 .andExpect(status().isOk())
                 .andExpect(header().string("Cache-Control", "no-store"))
                 .andExpect(jsonPath("$.data.source").value("MEDTRONIC"))
@@ -381,7 +397,7 @@ class MedtronicHttpBoundaryTests {
                 .andExpect(content().string(not(containsString("234"))))
                 .andExpect(content().string(not(containsString("user.a"))))
                 .andExpect(content().string(not(containsString("access-A"))));
-        mockMvc.perform(get(BASE + "/glucose").param("period", "3h").header("Authorization", TOKEN_B))
+        mockMvc.perform(get(BASE + "/glucose").param("period", "3h").with(account(TOKEN_B)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.period").value("3h"))
                 .andExpect(jsonPath("$.data.readings.length()").value(1))
@@ -392,7 +408,7 @@ class MedtronicHttpBoundaryTests {
 
     @Test
     void anUnsupportedPeriodIs422() throws Exception {
-        mockMvc.perform(get(BASE + "/glucose").param("period", "7d").header("Authorization", TOKEN_A))
+        mockMvc.perform(get(BASE + "/glucose").param("period", "7d").with(account(TOKEN_A)))
                 .andExpect(status().isUnprocessableEntity());
     }
 
@@ -400,14 +416,14 @@ class MedtronicHttpBoundaryTests {
     void aRepeatedManualSyncIs429WithRetryAfter() throws Exception {
         connectAndSync(TOKEN_A, "user.a", 123);
 
-        mockMvc.perform(post(BASE + "/sync").header("Authorization", TOKEN_A))
+        mockMvc.perform(post(BASE + "/sync").with(account(TOKEN_A)))
                 .andExpect(status().isTooManyRequests())
                 .andExpect(header().exists("Retry-After"));
     }
 
     @Test
     void syncWithoutAConnectionIs409() throws Exception {
-        mockMvc.perform(post(BASE + "/sync").header("Authorization", TOKEN_A))
+        mockMvc.perform(post(BASE + "/sync").with(account(TOKEN_A)))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.errors[0].message").value("NOT_CONNECTED"));
         verifyNoInteractions(bridge);
@@ -417,10 +433,10 @@ class MedtronicHttpBoundaryTests {
     void medtronicReadsWorkWhileGoogleHealthIsDisabled() throws Exception {
         // This context runs with the Google Health flag at its default (off): the generic reads do not exist...
         mockMvc.perform(get("/api/v1/sensor-readings/samples").param("dataType", "blood-glucose")
-                        .param("source", "MEDTRONIC").header("Authorization", TOKEN_A))
+                        .param("source", "MEDTRONIC").with(account(TOKEN_A)))
                 .andExpect(status().isNotFound());
         // ...but Medtronic's own read routes do.
-        mockMvc.perform(get(BASE + "/glucose/latest").header("Authorization", TOKEN_A))
+        mockMvc.perform(get(BASE + "/glucose/latest").with(account(TOKEN_A)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.reading").doesNotExist())
                 .andExpect(jsonPath("$.data.stale").value(true));
@@ -435,7 +451,7 @@ class MedtronicHttpBoundaryTests {
         complete(TOKEN_A, connect(TOKEN_A, "user.a"), "code-2").andExpect(status().isServiceUnavailable());
 
         assertThat(connections.get("uid-a").encryptedSession()).isEqualTo(before);
-        mockMvc.perform(get(BASE + "/status").header("Authorization", TOKEN_A))
+        mockMvc.perform(get(BASE + "/status").with(account(TOKEN_A)))
                 .andExpect(jsonPath("$.data.status").value("CONNECTED"));
     }
 }

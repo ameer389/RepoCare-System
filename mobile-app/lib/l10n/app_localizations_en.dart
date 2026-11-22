@@ -2067,4 +2067,8 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get medtronicDataNote =>
       'Values are shown as received from Medtronic CareLink. RepoCare does not estimate or fill in missing readings.';
+
+  @override
+  String get medtronicAccountChanged =>
+      'The signed-in account changed, so nothing was done. Try again.';
 }

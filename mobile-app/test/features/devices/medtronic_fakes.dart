@@ -62,10 +62,13 @@ class FakeMedtronicRepository implements MedtronicRepository {
   Completer<void>? syncGate;
 
   final List<String> calls = [];
+  // The account each call was made for, in the same order as [calls].
+  final List<String> callUids = [];
   final List<String> usernames = [];
 
   @override
-  Future<MedtronicStatus> getStatus() async {
+  Future<MedtronicStatus> getStatus(String uid) async {
+    callUids.add(uid);
     calls.add('status');
     await statusGate?.future;
     if (statusError case final error?) {
@@ -75,7 +78,8 @@ class FakeMedtronicRepository implements MedtronicRepository {
   }
 
   @override
-  Future<MedtronicAuthorization> connect(String careLinkUsername) async {
+  Future<MedtronicAuthorization> connect(String uid, String careLinkUsername) async {
+    callUids.add(uid);
     calls.add('connect');
     usernames.add(careLinkUsername);
     await connectGate?.future;
@@ -86,7 +90,8 @@ class FakeMedtronicRepository implements MedtronicRepository {
   }
 
   @override
-  Future<MedtronicStatus> disconnect() async {
+  Future<MedtronicStatus> disconnect(String uid) async {
+    callUids.add(uid);
     calls.add('disconnect');
     if (disconnectError case final error?) {
       throw error;
@@ -101,7 +106,8 @@ class FakeMedtronicRepository implements MedtronicRepository {
   }
 
   @override
-  Future<MedtronicSyncResult> sync() async {
+  Future<MedtronicSyncResult> sync(String uid) async {
+    callUids.add(uid);
     calls.add('sync');
     await syncGate?.future;
     if (syncError case final error?) {
@@ -111,7 +117,8 @@ class FakeMedtronicRepository implements MedtronicRepository {
   }
 
   @override
-  Future<LatestGlucose> getLatestGlucose() async {
+  Future<LatestGlucose> getLatestGlucose(String uid) async {
+    callUids.add(uid);
     calls.add('latest');
     if (latestError case final error?) {
       throw error;
@@ -120,7 +127,8 @@ class FakeMedtronicRepository implements MedtronicRepository {
   }
 
   @override
-  Future<GlucoseHistory> getGlucoseHistory(GlucosePeriod period) async {
+  Future<GlucoseHistory> getGlucoseHistory(String uid, GlucosePeriod period) async {
+    callUids.add(uid);
     calls.add('history:${period.apiValue}');
     await historyGates[period]?.future;
     if (failingHistory.contains(period)) {
@@ -229,7 +237,7 @@ class FakeAuth {
 
 // Provider overrides for any widget/controller test that renders Medtronic.
 List<Override> medtronicOverrides(
-  FakeMedtronicRepository repository, {
+  MedtronicRepository repository, {
   Stream<User?>? auth,
   Future<bool> Function(Uri)? launcher,
 }) {

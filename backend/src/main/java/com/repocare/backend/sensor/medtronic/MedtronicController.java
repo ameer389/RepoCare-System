@@ -2,6 +2,7 @@ package com.repocare.backend.sensor.medtronic;
 
 import com.repocare.backend.common.response.ApiResponse;
 import com.repocare.backend.security.AuthenticatedFirebasePrincipal;
+import com.repocare.backend.sensor.medtronic.capture.MedtronicEmulatorCapture;
 import com.repocare.backend.sensor.medtronic.dto.ConnectMedtronicRequest;
 import com.repocare.backend.sensor.medtronic.dto.ConnectMedtronicResponse;
 import com.repocare.backend.sensor.medtronic.dto.MedtronicGlucoseResponses.GlucoseHistoryResponse;
@@ -11,6 +12,7 @@ import com.repocare.backend.sensor.medtronic.dto.MedtronicStatusResponse;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -35,12 +37,15 @@ public class MedtronicController {
     private final MedtronicOAuthService oauthService;
     private final MedtronicConnectionService connectionService;
     private final MedtronicGlucoseService glucoseService;
+    // Present only in a local emulator demo (both feature flags on); absent everywhere else.
+    private final ObjectProvider<MedtronicEmulatorCapture> emulatorCapture;
 
     public MedtronicController(MedtronicOAuthService oauthService, MedtronicConnectionService connectionService,
-            MedtronicGlucoseService glucoseService) {
+            MedtronicGlucoseService glucoseService, ObjectProvider<MedtronicEmulatorCapture> emulatorCapture) {
         this.oauthService = oauthService;
         this.connectionService = connectionService;
         this.glucoseService = glucoseService;
+        this.emulatorCapture = emulatorCapture;
     }
 
     /** Fetches recent CareLink readings and merges them into stored history. Throttled per user (429). */
@@ -82,10 +87,13 @@ public class MedtronicController {
             @AuthenticationPrincipal AuthenticatedFirebasePrincipal principal,
             @Valid @RequestBody ConnectMedtronicRequest request
     ) {
+        ConnectMedtronicResponse started = oauthService.startAuthorization(principal.uid(), request);
+        // Local emulator demo only: watch for this user's sign-in redirect and complete it server-side.
+        emulatorCapture.ifAvailable(capture ->
+                capture.begin(principal.uid(), started.authorizationUrl(), started.expiresAt()));
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore())
-                .body(ApiResponse.success("Medtronic authorization started.",
-                        oauthService.startAuthorization(principal.uid(), request)));
+                .body(ApiResponse.success("Medtronic authorization started.", started));
     }
 
     @GetMapping("/status")

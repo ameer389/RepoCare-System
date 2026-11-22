@@ -32,6 +32,9 @@ enum MedtronicNotice {
   network,
   disconnected,
   disconnectFailed,
+  // The request was refused because the signed-in account changed while it
+  // was being sent; nothing was done.
+  accountChanged,
 }
 
 class MedtronicState {
@@ -210,7 +213,7 @@ class MedtronicController extends AsyncNotifier<MedtronicState> {
     GlucoseHistory? history;
     var failed = false;
     try {
-      history = await ref.read(medtronicRepositoryProvider).getGlucoseHistory(period);
+      history = await ref.read(medtronicRepositoryProvider).getGlucoseHistory(uid!, period);
     } catch (_) {
       failed = true;
     }
@@ -261,7 +264,7 @@ class MedtronicController extends AsyncNotifier<MedtronicState> {
     try {
       final authorization = await ref
           .read(medtronicRepositoryProvider)
-          .connect(username);
+          .connect(uid!, username);
       if (!authorization.isMedtronicSignInPage) {
         notice = MedtronicNotice.connectFailed;
       } else {
@@ -301,7 +304,7 @@ class MedtronicController extends AsyncNotifier<MedtronicState> {
       current.copyWith(disconnecting: true, clearNotice: true, clearFeedback: true),
     );
     try {
-      await ref.read(medtronicRepositoryProvider).disconnect();
+      await ref.read(medtronicRepositoryProvider).disconnect(uid!);
       if (!_stillFor(uid)) {
         return;
       }
@@ -343,7 +346,7 @@ class MedtronicController extends AsyncNotifier<MedtronicState> {
 
     MedtronicSyncFeedback feedback;
     try {
-      final result = await ref.read(medtronicRepositoryProvider).sync();
+      final result = await ref.read(medtronicRepositoryProvider).sync(uid!);
       feedback = MedtronicSyncFeedback.result(result);
     } on MedtronicException catch (error) {
       feedback = MedtronicSyncFeedback.error(
@@ -401,8 +404,12 @@ class MedtronicController extends AsyncNotifier<MedtronicState> {
   // had) a Medtronic link. A failed reading load is shown as such, never as an
   // empty or zero value.
   Future<MedtronicState> _load(GlucosePeriod period) async {
+    final uid = account;
+    if (uid == null) {
+      throw const MedtronicException(MedtronicErrorKind.sessionExpired);
+    }
     final repository = ref.read(medtronicRepositoryProvider);
-    final status = await repository.getStatus();
+    final status = await repository.getStatus(uid);
     // No glucose request is sent once the account has changed.
     if (!_stillFor(account)) {
       throw const MedtronicException(MedtronicErrorKind.sessionExpired);
@@ -416,14 +423,14 @@ class MedtronicController extends AsyncNotifier<MedtronicState> {
     var historyFailed = false;
     await Future.wait([
       repository
-          .getLatestGlucose()
+          .getLatestGlucose(uid)
           .then((value) => latest = value)
           .catchError((Object _) {
             latestFailed = true;
             return const LatestGlucose(stale: true);
           }),
       repository
-          .getGlucoseHistory(period)
+          .getGlucoseHistory(uid, period)
           .then<GlucoseHistory?>((value) => history = value)
           .catchError((Object _) {
             historyFailed = true;
@@ -443,6 +450,7 @@ class MedtronicController extends AsyncNotifier<MedtronicState> {
   static MedtronicNotice _noticeFor(MedtronicErrorKind kind, MedtronicNotice fallback) {
     return switch (kind) {
       MedtronicErrorKind.sessionExpired => MedtronicNotice.sessionExpired,
+      MedtronicErrorKind.accountMismatch => MedtronicNotice.accountChanged,
       MedtronicErrorKind.network || MedtronicErrorKind.timeout =>
         MedtronicNotice.network,
       _ => fallback,

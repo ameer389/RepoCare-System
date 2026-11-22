@@ -89,6 +89,7 @@ String medtronicNoticeMessage(MedtronicNotice notice, AppLocalizations l10n) {
     MedtronicNotice.network => l10n.medtronicNetworkError,
     MedtronicNotice.disconnected => l10n.medtronicDisconnectedNotice,
     MedtronicNotice.disconnectFailed => l10n.medtronicDisconnectFailed,
+    MedtronicNotice.accountChanged => l10n.medtronicAccountChanged,
   };
 }
 
@@ -122,6 +123,7 @@ String medtronicSyncFeedbackMessage(
     MedtronicErrorKind.syncSuperseded => l10n.medtronicSyncSuperseded,
     MedtronicErrorKind.needsReauth => l10n.medtronicReconnectNotice,
     MedtronicErrorKind.sessionExpired => l10n.medtronicSessionExpired,
+    MedtronicErrorKind.accountMismatch => l10n.medtronicAccountChanged,
     MedtronicErrorKind.network || MedtronicErrorKind.timeout =>
       l10n.medtronicNetworkError,
     MedtronicErrorKind.providerUnavailable => l10n.medtronicSyncProviderUnavailable,

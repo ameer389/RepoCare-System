@@ -1,9 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../../../core/network/dio_client_provider.dart';
+import '../../../../core/network/dio_client.dart';
 import '../../../authentication/presentation/providers/auth_providers.dart';
 import '../../data/datasources/medtronic_remote_datasource.dart';
+import '../../data/medtronic_account_binding.dart';
 import '../../data/medtronic_exception.dart';
 import '../../data/models/medtronic_models.dart';
 import '../../data/repositories/medtronic_repository.dart';
@@ -12,7 +13,11 @@ import '../controllers/medtronic_controller.dart';
 final medtronicRemoteDatasourceProvider = Provider<MedtronicRemoteDatasource>((
   ref,
 ) {
-  return MedtronicRemoteDatasource(ref.watch(dioClientProvider));
+  // Its own client, so the account binding applies to Medtronic requests only
+  // and the shared client is left untouched. Same base URL, timeouts and
+  // Firebase AuthInterceptor; the binding runs after the token is attached.
+  final client = DioClient()..dio.interceptors.add(MedtronicAccountBindingInterceptor());
+  return MedtronicRemoteDatasource(client);
 });
 
 final medtronicRepositoryProvider = Provider<MedtronicRepository>((ref) {
@@ -49,7 +54,7 @@ final medtronicStatusProvider = FutureProvider.autoDispose
       if (uid == null || ref.read(medtronicAccountProvider) != uid) {
         throw const MedtronicException(MedtronicErrorKind.sessionExpired);
       }
-      return ref.read(medtronicRepositoryProvider).getStatus();
+      return ref.read(medtronicRepositoryProvider).getStatus(uid);
     }, retry: (_, _) => null);
 
 // Full Medtronic screen state (status, latest reading, history, statistics),

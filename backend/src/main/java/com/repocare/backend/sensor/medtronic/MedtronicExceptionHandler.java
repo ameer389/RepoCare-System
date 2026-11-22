@@ -32,6 +32,13 @@ class MedtronicExceptionHandler {
                         List.of(new ApiError("medtronic", exception.reason()))));
     }
 
+    @ExceptionHandler(MedtronicAccountBindingException.class)
+    ResponseEntity<ApiResponse<Void>> handleAccountBinding(MedtronicAccountBindingException exception) {
+        return ResponseEntity.status(exception.status())
+                .body(ApiResponse.failure(exception.getMessage(),
+                        List.of(new ApiError("medtronic", exception.reason()))));
+    }
+
     @ExceptionHandler(MedtronicThrottledException.class)
     ResponseEntity<ApiResponse<Void>> handleThrottled(MedtronicThrottledException exception) {
         long seconds = Math.max(1, (exception.retryAfter().toMillis() + 999) / 1000);

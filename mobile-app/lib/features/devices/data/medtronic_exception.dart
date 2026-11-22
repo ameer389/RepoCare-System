@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 
+import 'medtronic_account_binding.dart';
 import 'models/google_health_models.dart' show asJsonMap;
 
 enum MedtronicErrorKind {
@@ -20,6 +21,10 @@ enum MedtronicErrorKind {
   connectRejected,
   // Medtronic / the bridge is temporarily unavailable (502/503).
   providerUnavailable,
+  // The request was started for one account but the token attached belongs to
+  // another (account switched in flight). Refused locally or by the backend
+  // (409 ACCOUNT_MISMATCH) before anything was done.
+  accountMismatch,
   // The request did not complete in time.
   timeout,
   network,
@@ -31,6 +36,9 @@ class MedtronicException implements Exception {
   const MedtronicException(this.kind, {this.retryAfter});
 
   factory MedtronicException.fromDio(DioException error) {
+    if (error.error is MedtronicAccountMismatchError) {
+      return const MedtronicException(MedtronicErrorKind.accountMismatch);
+    }
     if (error.type == DioExceptionType.connectionTimeout ||
         error.type == DioExceptionType.receiveTimeout ||
         error.type == DioExceptionType.sendTimeout) {
@@ -74,6 +82,7 @@ MedtronicErrorKind _conflictKind(Object? body) {
     'NEEDS_REAUTH' || 'SESSION_UNREADABLE' => MedtronicErrorKind.needsReauth,
     'SYNC_IN_PROGRESS' => MedtronicErrorKind.syncInProgress,
     'SYNC_SUPERSEDED' => MedtronicErrorKind.syncSuperseded,
+    'ACCOUNT_MISMATCH' => MedtronicErrorKind.accountMismatch,
     _ => MedtronicErrorKind.unexpected,
   };
 }

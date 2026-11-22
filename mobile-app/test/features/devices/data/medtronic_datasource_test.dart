@@ -26,9 +26,9 @@ void main() {
     });
     final datasource = _datasource(adapter);
 
-    expect((await datasource.getStatus()).status, MedtronicConnectionStatus.connected);
-    expect((await datasource.getLatestGlucose()).reading, isNull);
-    final history = await datasource.getGlucoseHistory(GlucosePeriod.hours6);
+    expect((await datasource.getStatus('uid-a')).status, MedtronicConnectionStatus.connected);
+    expect((await datasource.getLatestGlucose('uid-a')).reading, isNull);
+    final history = await datasource.getGlucoseHistory('uid-a', GlucosePeriod.hours6);
 
     expect(history.period, GlucosePeriod.hours6);
     expect(adapter.requests.map((r) => '${r.method} ${r.path}'), [
@@ -48,7 +48,7 @@ void main() {
       }),
     );
 
-    final authorization = await _datasource(adapter).connect('patient@example.com');
+    final authorization = await _datasource(adapter).connect('uid-a', 'patient@example.com');
 
     final request = adapter.requests.single;
     expect('${request.method} ${request.path}', 'POST /devices/medtronic/connect');
@@ -63,7 +63,7 @@ void main() {
     );
 
     await expectLater(
-      _datasource(adapter).connect('patient@example.com'),
+      _datasource(adapter).connect('uid-a', 'patient@example.com'),
       throwsA(
         isA<MedtronicException>().having((e) => e.kind, 'kind', MedtronicErrorKind.unexpected),
       ),
@@ -78,8 +78,8 @@ void main() {
     });
     final datasource = _datasource(adapter);
 
-    expect((await datasource.disconnect()).status, MedtronicConnectionStatus.disconnected);
-    expect((await datasource.sync()).added, 2);
+    expect((await datasource.disconnect('uid-a')).status, MedtronicConnectionStatus.disconnected);
+    expect((await datasource.sync('uid-a')).added, 2);
 
     expect(adapter.requests.map((r) => '${r.method} ${r.path}'), [
       'DELETE /devices/medtronic/connection',
@@ -94,7 +94,7 @@ void main() {
   group('errors', () {
     Future<MedtronicException> failure(_Adapter adapter) async {
       try {
-        await _datasource(adapter).sync();
+        await _datasource(adapter).sync('uid-a');
       } on MedtronicException catch (error) {
         return error;
       }
@@ -179,7 +179,7 @@ void main() {
     test('a history response with an invalid window is rejected', () async {
       final adapter = _Adapter((_) => _ok({'from': null, 'to': null, 'readings': <Object>[]}));
       await expectLater(
-        _datasource(adapter).getGlucoseHistory(GlucosePeriod.hours3),
+        _datasource(adapter).getGlucoseHistory('uid-a', GlucosePeriod.hours3),
         throwsA(
           isA<MedtronicException>().having((e) => e.kind, 'kind', MedtronicErrorKind.unexpected),
         ),

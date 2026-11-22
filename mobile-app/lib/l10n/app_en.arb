@@ -726,5 +726,6 @@
   "medtronicDisconnect": "Disconnect",
   "medtronicDisconnectTitle": "Disconnect Medtronic?",
   "medtronicDisconnectMessage": "RepoCare stops syncing your glucose readings. Your stored readings are kept.",
-  "medtronicDataNote": "Values are shown as received from Medtronic CareLink. RepoCare does not estimate or fill in missing readings."
+  "medtronicDataNote": "Values are shown as received from Medtronic CareLink. RepoCare does not estimate or fill in missing readings.",
+  "medtronicAccountChanged": "The signed-in account changed, so nothing was done. Try again."
 }

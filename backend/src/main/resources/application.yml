@@ -94,6 +94,17 @@ repocare:
       lease-duration: ${REPOCARE_MEDTRONIC_SCHEDULER_LEASE_DURATION:3m}
       max-backoff: ${REPOCARE_MEDTRONIC_SCHEDULER_MAX_BACKOFF:60m}
       run-budget: ${REPOCARE_MEDTRONIC_SCHEDULER_RUN_BUDGET:4m}
+    # LOCAL DEMO ONLY (Milestone 6). Completes sign-in by capturing CareLink's redirect from Chrome in an Android
+    # Emulator on THIS machine (adb forward + Chrome DevTools, loopback only). Never enable on a shared or cloud
+    # deployment; it cannot work there and physical phones are not supported.
+    emulator-capture:
+      enabled: ${REPOCARE_MEDTRONIC_EMULATOR_CAPTURE_ENABLED:false}
+      adb-path: ${REPOCARE_MEDTRONIC_EMULATOR_CAPTURE_ADB_PATH:adb}
+      adb-serial: ${REPOCARE_MEDTRONIC_EMULATOR_CAPTURE_ADB_SERIAL:}
+      cdp-port: ${REPOCARE_MEDTRONIC_EMULATOR_CAPTURE_CDP_PORT:9222}
+      # false: the RepoCare app running in the emulator opens the sign-in page itself (normal flow).
+      open-in-emulator: ${REPOCARE_MEDTRONIC_EMULATOR_CAPTURE_OPEN_IN_EMULATOR:false}
+      chrome-package: ${REPOCARE_MEDTRONIC_EMULATOR_CAPTURE_CHROME_PACKAGE:com.android.chrome}
 
 server:
   port: ${PORT:8080}

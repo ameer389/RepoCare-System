@@ -3823,6 +3823,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Values are shown as received from Medtronic CareLink. RepoCare does not estimate or fill in missing readings.'**
   String get medtronicDataNote;
+
+  /// No description provided for @medtronicAccountChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'The signed-in account changed, so nothing was done. Try again.'**
+  String get medtronicAccountChanged;
 }
 
 class _AppLocalizationsDelegate

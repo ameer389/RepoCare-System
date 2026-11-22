@@ -1,36 +1,43 @@
 import 'package:dio/dio.dart';
 
 import '../../../../core/network/dio_client.dart';
+import '../medtronic_account_binding.dart';
 import '../medtronic_exception.dart';
 import '../models/google_health_models.dart' show asJsonMap;
 import '../models/medtronic_models.dart';
 
 // Calls the Medtronic endpoints of the authenticated RepoCare backend. The
-// shared DioClient attaches the Firebase ID token. The app never talks to
-// CareLink and never receives CareLink tokens, sessions or passwords.
+// app never talks to CareLink and never receives CareLink tokens, sessions or
+// passwords.
+//
+// Every call is bound to [uid], the account the user's action started for:
+// it is sent as [medtronicExpectedUidHeader], MedtronicAccountBindingInterceptor
+// refuses to send the request if the attached Firebase token belongs to anyone
+// else, and the backend rejects a mismatch before doing anything.
 class MedtronicRemoteDatasource {
   const MedtronicRemoteDatasource(this._dioClient);
 
   final DioClient _dioClient;
 
-  static const _base = '/devices/medtronic';
+  static const _base = medtronicBasePath;
 
   // A backend sync calls CareLink through the bridge and may legitimately take
   // up to ~100 s; the shared 30 s timeout would report a failure for a sync
   // that is still completing on the server.
   static const syncReceiveTimeout = Duration(seconds: 130);
 
-  Future<MedtronicStatus> getStatus() async {
-    return MedtronicStatus.fromJson(await _get('$_base/status'));
+  Future<MedtronicStatus> getStatus(String uid) async {
+    return MedtronicStatus.fromJson(await _get(uid, '$_base/status'));
   }
 
   // Starts a sign-in for the CareLink username (never a password). The
   // backend owns the OAuth state and PKCE verifier.
-  Future<MedtronicAuthorization> connect(String careLinkUsername) async {
+  Future<MedtronicAuthorization> connect(String uid, String careLinkUsername) async {
     final data = await _send(
       () => _dioClient.dio.post<Map<String, dynamic>>(
         '$_base/connect',
         data: {'careLinkUsername': careLinkUsername},
+        options: _bound(uid),
       ),
     );
     final authorization = MedtronicAuthorization.fromJson(data);
@@ -41,31 +48,35 @@ class MedtronicRemoteDatasource {
   }
 
   // Stops access; stored glucose history is kept.
-  Future<MedtronicStatus> disconnect() async {
+  Future<MedtronicStatus> disconnect(String uid) async {
     return MedtronicStatus.fromJson(
       await _send(
-        () => _dioClient.dio.delete<Map<String, dynamic>>('$_base/connection'),
-      ),
-    );
-  }
-
-  Future<MedtronicSyncResult> sync() async {
-    return MedtronicSyncResult.fromJson(
-      await _send(
-        () => _dioClient.dio.post<Map<String, dynamic>>(
-          '$_base/sync',
-          options: Options(receiveTimeout: syncReceiveTimeout),
+        () => _dioClient.dio.delete<Map<String, dynamic>>(
+          '$_base/connection',
+          options: _bound(uid),
         ),
       ),
     );
   }
 
-  Future<LatestGlucose> getLatestGlucose() async {
-    return LatestGlucose.fromJson(await _get('$_base/glucose/latest'));
+  Future<MedtronicSyncResult> sync(String uid) async {
+    return MedtronicSyncResult.fromJson(
+      await _send(
+        () => _dioClient.dio.post<Map<String, dynamic>>(
+          '$_base/sync',
+          options: _bound(uid, receiveTimeout: syncReceiveTimeout),
+        ),
+      ),
+    );
   }
 
-  Future<GlucoseHistory> getGlucoseHistory(GlucosePeriod period) async {
+  Future<LatestGlucose> getLatestGlucose(String uid) async {
+    return LatestGlucose.fromJson(await _get(uid, '$_base/glucose/latest'));
+  }
+
+  Future<GlucoseHistory> getGlucoseHistory(String uid, GlucosePeriod period) async {
     final data = await _get(
+      uid,
       '$_base/glucose',
       query: {'period': period.apiValue},
     );
@@ -76,12 +87,24 @@ class MedtronicRemoteDatasource {
     return history;
   }
 
-  Future<Map<String, dynamic>> _get(String path, {Map<String, String>? query}) {
+  Future<Map<String, dynamic>> _get(
+    String uid,
+    String path, {
+    Map<String, String>? query,
+  }) {
     return _send(
       () => _dioClient.dio.get<Map<String, dynamic>>(
         path,
         queryParameters: query,
+        options: _bound(uid),
       ),
+    );
+  }
+
+  static Options _bound(String uid, {Duration? receiveTimeout}) {
+    return Options(
+      headers: {medtronicExpectedUidHeader: uid},
+      receiveTimeout: receiveTimeout,
     );
   }
 

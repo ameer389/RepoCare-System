@@ -2065,4 +2065,8 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get medtronicDataNote =>
       'تُعرض القيم كما وردت من Medtronic CareLink. لا يقدّر RepoCare القراءات المفقودة ولا يملؤها.';
+
+  @override
+  String get medtronicAccountChanged =>
+      'تغيّر الحساب المسجّل الدخول به، لذلك لم يُنفَّذ أي إجراء. حاول مرة أخرى.';
 }

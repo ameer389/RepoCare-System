@@ -655,5 +655,6 @@
   "medtronicDisconnect": "فصل",
   "medtronicDisconnectTitle": "فصل Medtronic؟",
   "medtronicDisconnectMessage": "سيتوقف RepoCare عن مزامنة قراءات الجلوكوز. سيتم الاحتفاظ بقراءاتك المحفوظة.",
-  "medtronicDataNote": "تُعرض القيم كما وردت من Medtronic CareLink. لا يقدّر RepoCare القراءات المفقودة ولا يملؤها."
+  "medtronicDataNote": "تُعرض القيم كما وردت من Medtronic CareLink. لا يقدّر RepoCare القراءات المفقودة ولا يملؤها.",
+  "medtronicAccountChanged": "تغيّر الحساب المسجّل الدخول به، لذلك لم يُنفَّذ أي إجراء. حاول مرة أخرى."
 }

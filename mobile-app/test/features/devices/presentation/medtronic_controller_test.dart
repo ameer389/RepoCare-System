@@ -70,6 +70,8 @@ void main() {
     expect(state.latest!.reading!.value, 128);
     expect(state.history!.readings, hasLength(2));
     expect(repository.calls, containsAll(['status', 'latest', 'history:24h']));
+    // Every request is bound to the account the controller belongs to.
+    expect(repository.callUids, everyElement('user-a'));
   });
 
   test('failed latest or history loads are flagged, never shown as empty', () async {

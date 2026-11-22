@@ -4,11 +4,12 @@
 
 - Connect, status, and disconnect: `IMPLEMENTED` (Milestone 2).
 - Completing an authorization: implemented in the service. Over HTTP it is available only through the local-demo route
-  `POST .../connect/complete`, which is off by default. The emulator capture that calls it server-side arrives in
-  Milestone 6.
+  `POST .../connect/complete`, which is off by default. The server-side emulator capture (Milestone 6, local demo
+  only) is behind `REPOCARE_MEDTRONIC_EMULATOR_CAPTURE_ENABLED`, which also defaults to `false`.
 - Manual sync into `healthSamples`, latest reading, and history with statistics: `IMPLEMENTED` (Milestone 3).
 - Server-owned background sync: `IMPLEMENTED` (Milestone 4). It is behind `REPOCARE_MEDTRONIC_SCHEDULER_ENABLED`, which
   defaults to `false`.
+- Account binding (`X-RepoCare-Expected-Uid`) on every route: `IMPLEMENTED` (Milestone 6).
 - Everything is behind `REPOCARE_MEDTRONIC_ENABLED` (default `false`). When it is off, none of these routes exist.
 - Backend ↔ bridge contract: `shared/api-contracts/carelink-bridge.md`.
 
@@ -27,6 +28,33 @@ Medtronic data is not shared with the AI context or the Dashboard.
 
 Every endpoint requires `Authorization: Bearer <Firebase ID Token>`. The uid always comes from the verified token. A
 `uid` sent in a request body is ignored.
+
+## Account binding (`X-RepoCare-Expected-Uid`) — required
+
+Every Medtronic request, read or write, must also carry:
+
+```text
+X-RepoCare-Expected-Uid: <uid of the account the user's action started for>
+```
+
+The client captures this uid when the action starts, not when the request is sent. The backend compares it with the uid
+of the **verified** Firebase principal before the controller runs, so a rejected request gets no body binding, no
+service call, no bridge or CareLink call, and no Firestore read or write:
+
+- Missing, empty, longer than 128 characters, or containing whitespace, control or non-ASCII characters → `400
+  EXPECTED_UID_REQUIRED`.
+- Different from the token's uid → `409 ACCOUNT_MISMATCH`. The request was started for another account; the user
+  switched accounts while it was in flight. Nothing was done. Neither uid is logged or returned.
+
+The header is **not** authorization. It can only make a request fail; every operation still acts on the token's uid. A
+client claiming another uid gets `409`, never that account's data.
+
+The app also enforces this before sending: it refuses any Medtronic request whose attached token's `sub`/`user_id` is
+not the expected uid. A request meant for account A therefore cannot run against account B, even with B's valid token.
+
+The check covers every Medtronic route: connect, `connect/complete`, disconnect, sync, status, latest and history.
+Server-side OAuth completion (emulator capture) has no HTTP request. It is bound instead to the uid stored with the
+single-use OAuth state.
 
 # Base Path
 
@@ -170,7 +198,9 @@ These read routes depend only on `REPOCARE_MEDTRONIC_ENABLED`. They work whateve
 |---|---|---|
 | 400 | `INVALID_STATE` | The state is unknown, expired, already used, or belongs to another user. Start `/connect` again. |
 | 400 | `CODE_REJECTED` | CareLink refused the code: it expired after about 60 s, was already used, or failed the PKCE check. Start `/connect` again. |
+| 400 | `EXPECTED_UID_REQUIRED` | `X-RepoCare-Expected-Uid` is missing or malformed. Nothing was done. |
 | 401 | — | The Firebase token is missing or invalid. |
+| 409 | `ACCOUNT_MISMATCH` | `X-RepoCare-Expected-Uid` differs from the token's uid (account switched in flight). Nothing was done. |
 | 409 | `NOT_CONNECTED` / `NEEDS_REAUTH` / `SESSION_UNREADABLE` | Reconnect is required. |
 | 422 | field errors | Validation failed. This includes a `password` field being sent, or an unsupported `period`. |
 | 429 | — | A manual or scheduled sync started within the minimum interval. See `Retry-After`. |
@@ -290,8 +320,42 @@ and the bridge never schedule anything.
 - **Hosting limitation.** Background sync runs only while the backend process runs. A host that sleeps or stops, such
   as a Render free instance that spins down when idle, does not sync until it is woken. The bridge must be running too.
 
-# Onboarding limitation
+# Onboarding (local emulator demo only)
 
-CareLink redirects to `com.medtronic.carepartner:/sso`. The only proven way to capture it is Chrome DevTools Protocol in
-an Android Emulator running on the same machine as the backend and bridge (Milestone 6, demo only). Arbitrary physical
-phones are not supported.
+CareLink redirects to `com.medtronic.carepartner:/sso`, a scheme only Medtronic's own app can receive. The only proven
+way to capture it is the Chrome DevTools Protocol (CDP) in an **Android Emulator running on the same machine as the
+backend and bridge**.
+
+Flow, with `REPOCARE_MEDTRONIC_ENABLED=true` and `REPOCARE_MEDTRONIC_EMULATOR_CAPTURE_ENABLED=true`:
+
+1. The RepoCare app (running in the emulator) calls `POST /connect` with the username only.
+2. The backend starts the authorization as usual (state and PKCE verifier stay in the backend) and starts watching the
+   emulator's Chrome for that user and that state: `adb forward tcp:<port> localabstract:chrome_devtools_remote`
+   (loopback only), then CDP on `ws://127.0.0.1:<port>/devtools/page/*`.
+3. The app opens the returned sign-in page in Chrome. The user signs in on Medtronic's page (password, CAPTCHA and MFA
+   are handled by Medtronic; nothing is typed, read or automated by RepoCare).
+4. The redirect is read from `Network.responseReceivedExtraInfo` (`location` of the 3xx), with
+   `Network.requestWillBeSent`/`responseReceived` as fallbacks. Only a redirect whose `state` equals this flow's state is
+   accepted. The backend then calls `completeAuthorization(uid, state, code)` in-process, which checks that the state
+   belongs to this uid, is unexpired and unused, and exchanges the code with the PKCE verifier. The code never crosses an
+   HTTP request and is never logged, stored or returned.
+5. The app sees `CONNECTED` from `GET /status` when the user returns to it.
+
+A new `/connect` replaces the user's pending watch. A watch ends on completion, on state expiry
+(`REPOCARE_MEDTRONIC_STATE_TTL`) or on shutdown. An `error` redirect (sign-in cancelled or denied) ends it without
+connecting.
+
+Settings (all `REPOCARE_MEDTRONIC_EMULATOR_CAPTURE_*`): `ENABLED` (default `false`), `ADB_PATH` (`adb`), `ADB_SERIAL`
+(empty = the only device), `CDP_PORT` (`9222`), `OPEN_IN_EMULATOR` (`false`; set `true` only when the app does not run
+in the emulator, so the backend opens the page itself), `CHROME_PACKAGE` (`com.android.chrome`).
+
+Limitations:
+
+- **Demo only.** It needs adb access to an emulator on the backend's machine. It cannot work on a cloud host (such as
+  Render) or with physical phones; never enable it on a shared deployment.
+- One emulator means one person signing in at a time. Concurrent flows are separated by state, but they share one
+  Chrome.
+- Fast redirects: besides polling for tabs, the backend holds a browser-level DevTools session with
+  `Target.setAutoAttach` (`waitForDebuggerOnStart`), so Chrome pauses each new tab until its network is observed. A tab
+  that redirects the moment it opens (for example a silent CareLink sign-in from an existing Chrome session) is
+  captured too. Verified on the emulator with a synthetic redirect only; not yet with real CareLink.
