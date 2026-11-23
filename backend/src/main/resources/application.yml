@@ -62,6 +62,49 @@ repocare:
     sync-time-budget: ${REPOCARE_GOOGLE_HEALTH_SYNC_TIME_BUDGET:20s}
     # Off by default (design G16): while false, no Google Health data reaches sensorReadings, the Dashboard, or AI.
     latest-readings-enabled: ${REPOCARE_GOOGLE_HEALTH_LATEST_READINGS_ENABLED:false}
+  # Medtronic CareLink via the internal CareLink Bridge (carelink-bridge/). Off by default; when off, no Medtronic
+  # bean or route exists. Keys are independent of Google Health's.
+  medtronic:
+    enabled: ${REPOCARE_MEDTRONIC_ENABLED:false}
+    bridge-url: ${REPOCARE_MEDTRONIC_BRIDGE_URL:http://127.0.0.1:4100}
+    # Must equal the bridge's CARELINK_BRIDGE_SECRET (32+ characters).
+    bridge-token: ${REPOCARE_MEDTRONIC_BRIDGE_TOKEN:}
+    token-keys: ${REPOCARE_MEDTRONIC_TOKEN_KEYS:}
+    token-active-key-id: ${REPOCARE_MEDTRONIC_TOKEN_ACTIVE_KEY_ID:}
+    region: ${REPOCARE_MEDTRONIC_REGION:EU}
+    country-code: ${REPOCARE_MEDTRONIC_COUNTRY_CODE:sa}
+    state-ttl: ${REPOCARE_MEDTRONIC_STATE_TTL:10m}
+    bridge-connect-timeout: ${REPOCARE_MEDTRONIC_BRIDGE_CONNECT_TIMEOUT:5s}
+    # Must exceed the bridge's CARELINK_BRIDGE_UPSTREAM_DEADLINE_MS (90s) so a refreshed session is never lost.
+    bridge-read-timeout: ${REPOCARE_MEDTRONIC_BRIDGE_READ_TIMEOUT:100s}
+    # Local demo/dev only: exposes POST .../connect/complete. Keep false in any shared deployment.
+    manual-completion-enabled: ${REPOCARE_MEDTRONIC_MANUAL_COMPLETION_ENABLED:false}
+    # Minimum time between two sync attempts per user (CareLink rate limits); faster requests get 429.
+    manual-sync-min-interval: ${REPOCARE_MEDTRONIC_MANUAL_SYNC_MIN_INTERVAL:60s}
+    # Server-owned background sync (Milestone 4). Off by default. Needs the Firestore composite index
+    # providerConnections (provider ASC, status ASC, nextSyncAt ASC). Runs only while this backend process runs:
+    # a sleeping or stopped host (for example a Render free instance) does not sync.
+    scheduler:
+      enabled: ${REPOCARE_MEDTRONIC_SCHEDULER_ENABLED:false}
+      tick-interval: ${REPOCARE_MEDTRONIC_SCHEDULER_TICK_INTERVAL:60s}
+      sync-interval: ${REPOCARE_MEDTRONIC_SCHEDULER_SYNC_INTERVAL:5m}
+      batch-size: ${REPOCARE_MEDTRONIC_SCHEDULER_BATCH_SIZE:25}
+      concurrency: ${REPOCARE_MEDTRONIC_SCHEDULER_CONCURRENCY:4}
+      # Must outlive one bridge call (bridge read timeout 100s + 30s); validated at startup.
+      lease-duration: ${REPOCARE_MEDTRONIC_SCHEDULER_LEASE_DURATION:3m}
+      max-backoff: ${REPOCARE_MEDTRONIC_SCHEDULER_MAX_BACKOFF:60m}
+      run-budget: ${REPOCARE_MEDTRONIC_SCHEDULER_RUN_BUDGET:4m}
+    # LOCAL DEMO ONLY (Milestone 6). Completes sign-in by capturing CareLink's redirect from Chrome in an Android
+    # Emulator on THIS machine (adb forward + Chrome DevTools, loopback only). Never enable on a shared or cloud
+    # deployment; it cannot work there and physical phones are not supported.
+    emulator-capture:
+      enabled: ${REPOCARE_MEDTRONIC_EMULATOR_CAPTURE_ENABLED:false}
+      adb-path: ${REPOCARE_MEDTRONIC_EMULATOR_CAPTURE_ADB_PATH:adb}
+      adb-serial: ${REPOCARE_MEDTRONIC_EMULATOR_CAPTURE_ADB_SERIAL:}
+      cdp-port: ${REPOCARE_MEDTRONIC_EMULATOR_CAPTURE_CDP_PORT:9222}
+      # false: the RepoCare app running in the emulator opens the sign-in page itself (normal flow).
+      open-in-emulator: ${REPOCARE_MEDTRONIC_EMULATOR_CAPTURE_OPEN_IN_EMULATOR:false}
+      chrome-package: ${REPOCARE_MEDTRONIC_EMULATOR_CAPTURE_CHROME_PACKAGE:com.android.chrome}
 
 server:
   port: ${PORT:8080}
