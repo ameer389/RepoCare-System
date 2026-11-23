@@ -205,9 +205,9 @@ AI Chat may use processed context from:
 |--------|---------------|
 | `healthSummary` | Overall status, attention items, Heart Health Score (`healthScore`), score basis, latest summary, active alerts, connected devices, latest biomarkers. |
 | `medicalReports` | Structured biomarkers, report type, report date, status, normalized values. |
-| Report Insights (computed on read; no `reportInsights` collection) | Non-diagnostic report summary, abnormal finding explanations, and follow-up (English). Per-biomarker `about` / `meaning` texts are not mapped into AI context in V1 (planned after AI Stage B). Used as context only; AI does not generate insights. |
-| `mealAnalyses` | Detected foods, estimated calories, nutrition summary, risk level. |
-| `sensorReadings` | Latest readings, recent summaries, normalized values, quality status. |
+| Report Insights (computed on read; no `reportInsights` collection) | Non-diagnostic report summary, abnormal finding explanations, and follow-up (English). Per-biomarker `about` / `meaning` texts are not mapped into AI context in V1 (planned after AI Stage B). AI does not generate insights. In chat, a `REPORT_INSIGHT` request projects the owned report's biomarkers instead; insight prose never reaches the AI provider (see Source-specific answers). |
+| `mealAnalyses` | Detected foods, estimated calories, nutrition summary, risk level. Not yet available in chat: a meal request gets a fixed message. |
+| `sensorReadings` | Latest `VALID` band reading per type (heart rate, SpO2, wrist temperature) with its time; quality is used only to exclude unreliable readings. |
 | `healthAlerts` | Active informational alerts and alert source references. |
 | `healthProfiles` | User-provided profile context when needed for personalization. |
 | `chatSessions` | Previous messages in the same chat session when needed for conversation continuity. |
@@ -362,6 +362,52 @@ If both match, the urgent-symptom answer wins. The answer is in the question's l
 response-language resolver; a question written only in Latin letters is answered in English unless it asks
 for Arabic). Both answers are persisted like any other assistant message, with no context references, and
 are logged by category and answer language only.
+
+## Source-specific answers (report insights, band readings, health alerts)
+
+These three sources never use the legacy general-explanation route.
+
+**Report insight** (`REPORT_INSIGHT`, `contextId` = reportId). The backend projects the same owned, `COMPLETED`
+report as `MEDICAL_REPORT`, through the same ownership-verified retrieval; another user's reportId is "not found".
+The app's "Ask about this" question pastes the insight text after a colon. That text is untrusted: it is dropped
+before routing, never reaches the AI provider and is never echoed. Only the named biomarker is used.
+
+- A question naming a biomarker (the app sends the English display name inside Arabic or English text) is
+  answered for that biomarker only: its value, flag and reference (the single-fact layout), then a short
+  explanation. Other abnormal results are not included unless asked for.
+- A question naming no biomarker ("explain these insights", "وش معنى النتائج") gets the report summary layout,
+  with results outside the reference range first.
+- Context references for these answers use `MEDICAL_REPORT` with the reportId.
+
+**Band readings** (`SENSOR_READING`, or a personal question about readings, the band, heart rate, pulse, SpO2
+or wrist temperature). Projection: the latest `VALID` reading per type for heart rate, SpO2 and wrist temperature
+only. If the newest reading of a type is `SUSPECT` or `INVALID`, the newest `VALID` one is used, with a fixed note
+("Your newest heart-rate reading looked unreliable and was not used." / "بدت أحدث قراءة لمعدل النبض غير موثوقة
+ولم تُستخدم."). Names: Heart rate / معدل النبض (bpm), Blood oxygen (SpO2) / نسبة الأكسجين في الدم (%), Wrist
+temperature / حرارة الرسغ (°C); it is never called body or core temperature. Times are relative in the answer
+language ("5 minutes ago" / "قبل 5 دقائق"); readings older than a day show their date (Asia/Riyadh).
+Layout: **Your latest band readings** / **آخر قراءات السوار** bullets, any unreliable-reading note, the short
+explanation, then the footer. With no `VALID` readings the answer is "No recent valid readings from your band
+yet." / "لا توجد قراءات حديثة صالحة من السوار حتى الآن.", with no AI call.
+
+**Health alerts** (`HEALTH_ALERT`, or a personal question about alerts). Projection: the latest five alerts that
+are not dismissed (or the one attached alert). The backend renders a localized list (**Your active health
+alerts** / **تنبيهاتك الصحية النشطة**): title and message from the alert reason, severity in user words
+(`HIGH` important / مهم, `MEDIUM` needs attention / يحتاج انتباه, `LOW` for your information / للاطلاع),
+the alert date, and the linked report's date when there is one. Raw enum names are never printed. Then the
+short explanation and the footer. With no active alerts: "You have no active health alerts right now." /
+"لا توجد لديك تنبيهات صحية نشطة حاليًا.", with no AI call.
+
+For band readings and alerts, the AI provider receives only the minimized question, the answer language and
+value-free categories (reading types, alert count): no values, times, alert texts, dates, identifiers or
+device names. It answers in the question's language with general education only. For "is it normal?" this
+means common adult resting ranges (heart rate 60–100 bpm at rest, SpO2 95–100%), that a single reading is not
+a diagnosis, that activity, position and band fit affect readings, and to see a doctor if they feel unwell.
+Wrist temperature varies with the environment and is not body temperature; no fever judgement. The explanation
+passes the existing safety policy; on a safety fallback a fixed general sentence replaces it.
+
+**Meals** (`MEAL_ANALYSIS`) are not available in chat yet: "Meal analysis isn't available in chat yet; open
+the Meals page." / "تحليل الوجبات غير متاح في المحادثة حالياً؛ افتح صفحة الوجبات.", with no AI call.
 
 AI Chat must remain a health information assistant, not a doctor.
 

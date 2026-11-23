@@ -33,6 +33,23 @@ public final class ResponseLanguageResolver {
         return new ResponseContext.Language(AR, mixed);
     }
 
+    /**
+     * {@link #resolve}, except that a question written only in Latin letters is answered in English unless it
+     * explicitly asks for Arabic: "I have chest pain" or "latest band readings" contain none of the counted English
+     * grammar words, and the Arabic default must not answer them in Arabic. Used by fixed and source answers.
+     */
+    public ResponseContext.Language resolvePreferringScript(String question, List<ConversationHistoryMessage> history) {
+        var resolved = resolve(question, history);
+        String text = question == null ? "" : question;
+        if (resolved.answerLanguage() == AR && !ARABIC_LETTER.matcher(text).find() && LATIN_LETTER.matcher(text).find()
+                && explicit(ChatBiomarkerLexicon.normalize(text)) != AR)
+            return new ResponseContext.Language(EN, resolved.mixedInput());
+        return resolved;
+    }
+
+    private static final Pattern ARABIC_LETTER = Pattern.compile("\\p{IsArabic}");
+    private static final Pattern LATIN_LETTER = Pattern.compile("[A-Za-z]");
+
     private ResponseContext.AnswerLanguage explicit(String text) {
         boolean ar = Pattern.compile("\\b(?:answer|respond|reply|explain) (?:to me )?in arabic\\b|بالعربي(?:ة)?")
                 .matcher(text).find();

@@ -116,13 +116,15 @@ class AiChatMessageServiceTests {
     }
 
     @Test
-    void hybridUnsupportedPersonalUsesGeneralMayoOnly() {
+    void hybridUnsupportedMealGetsFixedMessageWithoutGeneralMayoAnswer() {
+        // Q2: an unsupported meal source no longer takes the legacy general-Mayo route.
         when(retrieval.retrieve(any())).thenReturn(new RetrievalResult(RetrievalMode.HYBRID,
                 List.of(unsupported()), List.of(chunk())));
-        assertThat(send("Explain", null, null).assistantMessage().contextReferences()).isEmpty();
-        verify(provider).generateText(anyString(), argThat(prompt -> prompt.contains("GENERAL EDUCATIONAL INFORMATION ONLY")
-                && prompt.contains("Mayo reference text") && !prompt.contains("currentQuestion")
-                && !prompt.contains("conversationHistory") && !prompt.contains("repoCareContext")));
+        var response = send("Explain", null, null);
+        assertThat(response.assistantMessage().content()).isEqualTo(PersonalSourceFormatter.mealUnavailable(
+                com.repocare.backend.ai.response.ResponseContext.AnswerLanguage.EN));
+        assertThat(response.assistantMessage().contextReferences()).isEmpty();
+        verifyNoInteractions(provider);
     }
 
     @Test
@@ -139,7 +141,8 @@ class AiChatMessageServiceTests {
         when(retrieval.retrieve(any())).thenReturn(new RetrievalResult(RetrievalMode.PERSONAL_ONLY,
                 List.of(unsupported()), List.of()));
         var response = send("Show my meal", null, null);
-        assertThat(response.assistantMessage().content()).isEqualTo(AiChatSafetyPolicy.SOURCE_UNAVAILABLE);
+        assertThat(response.assistantMessage().content())
+                .isEqualTo("Meal analysis isn't available in chat yet; open the Meals page.");
         assertThat(response.assistantMessage().contextReferences()).isEmpty();
         verifyNoInteractions(provider);
     }
@@ -476,7 +479,8 @@ class AiChatMessageServiceTests {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"PROFILE", "MEDICAL_REPORT", "HEALTH_SUMMARY", "REPORT_INSIGHT", "HEALTH_ALERT", "DEVICE", "SENSOR_READING"})
+    // REPORT_INSIGHT, HEALTH_ALERT and SENSOR_READING left this legacy list in Q2: see SourceProjectionAnswerTests.
+    @ValueSource(strings = {"PROFILE", "MEDICAL_REPORT", "HEALTH_SUMMARY", "DEVICE"})
     void everyAvailablePersonalTypeUsesOnlyGeneralProviderInputs(String type) {
         Object payload = switch (type) {
             case "PROFILE" -> new HealthProfileContext(35, "SENTINEL_GENDER", null, null,

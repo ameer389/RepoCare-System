@@ -55,7 +55,10 @@ public class HybridRetrievalManager implements RetrievalManager {
     private static final Pattern MEAL = words("meals?");
     private static final Pattern MEAL_RESOURCE = Pattern.compile(
             "\\b(?:my|latest|last|recorded|logged) meals?\\b|\\bmeal analys(?:is|es)\\b");
-    private static final Pattern SENSOR = words("sensors?|readings?");
+    // Band vocabulary (EN + AR) routes a personal question to the latest band readings.
+    private static final Pattern SENSOR = Pattern.compile("\\b(?:sensors?|readings?|band|bracelet|wristband|heart ?rate"
+            + "|pulse|spo2|blood oxygen|oxygen (?:level|saturation)|wrist temperature)\\b"
+            + "|(?:نبض|السوار|سواري|الاكسجين|اكسجين|حراره الرسغ|حرارة الرسغ)");
     private static final Pattern DEVICES = words("devices?");
     private static final Pattern ALERTS = words("alerts?");
     private static final Pattern HEALTH_PROFILE = words("profile");
@@ -198,6 +201,11 @@ public class HybridRetrievalManager implements RetrievalManager {
             // Report resolution is authorized, but a broad request cannot justify selecting arbitrary biomarkers.
             throw new IntentClarificationRequiredException();
         }
+        // Band-reading and alert answers are rendered from their own projection and never use Mayo text.
+        String selectedSource = personalHint != null ? personalHint : inferredSource;
+        boolean sourceProjection = personal && !latestReport && deterministicProfile.canonicalBiomarkers().isEmpty()
+                && (SENSOR_READING.equals(selectedSource) || HEALTH_ALERT.equals(selectedSource));
+        if (sourceProjection) mayo = false;
         List<MayoKnowledgeSearchResult> mayoKnowledge = mayo ? retrieveMayo(profile) : List.of();
         RetrievalMode mode = mode(personal, mayo);
         return new RetrievalResult(mode, personalContexts, mayoKnowledge, ResponseQuestionDecision.from(profile));
@@ -279,14 +287,15 @@ public class HybridRetrievalManager implements RetrievalManager {
         String id = source.equals(request.contextType()) ? request.contextId() : null;
         return switch (source) {
             case MEDICAL_REPORT -> personalRetrieval.retrieveMedicalReport(principal, id);
-            case REPORT_INSIGHT -> personalRetrieval.retrieveReportInsight(principal, id);
+            // contextId is the reportId: chat projects the same owned report, never the insight prose.
+            case REPORT_INSIGHT -> personalRetrieval.retrieveMedicalReport(principal, id);
             case HEALTH_ALERT -> id == null
                     ? personalRetrieval.retrieveHealthAlerts(principal)
                     : personalRetrieval.retrieveHealthAlert(principal, id);
             case DEVICE -> id == null
                     ? personalRetrieval.retrieveDevices(principal)
                     : personalRetrieval.retrieveDevice(principal, id);
-            case SENSOR_READING -> personalRetrieval.retrieveLatestSensorReadings(principal);
+            case SENSOR_READING -> personalRetrieval.retrieveBandReadings(principal);
             case PROFILE -> personalRetrieval.retrieveHealthProfile(principal);
             case MEAL_ANALYSIS -> personalRetrieval.retrieveMealAnalysis(principal, id);
             default -> personalRetrieval.retrieveHealthSummary(principal);

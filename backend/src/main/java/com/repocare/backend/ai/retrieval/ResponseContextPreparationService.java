@@ -23,6 +23,9 @@ import java.util.regex.Pattern;
 @org.springframework.stereotype.Component
 public final class ResponseContextPreparationService {
     public static final int MAX_MEASUREMENT_ROWS = 128;
+    /** Most active alerts a chat answer lists. */
+    public static final int MAX_CHAT_ALERTS = 5;
+    private static final Map<String, String> BAND_UNITS = Map.of("heartRate", "bpm", "spo2", "percent", "bodyTemperature", "celsius");
     private final PersonalContextRetrievalService personalRetrieval;
     private final ResponseContextSerializer serializer;
     private final ResponseLanguageResolver languages = new ResponseLanguageResolver();
@@ -60,6 +63,74 @@ public final class ResponseContextPreparationService {
         validateReport(request, owned, attached);
         return compose(request, boundedHistory, new RetrievalResult(RetrievalMode.PERSONAL_ONLY,
                 List.of(owned), List.of(), ResponseQuestionDecision.from(profile)), null, true);
+    }
+
+    /**
+     * Summary of one attached owned report for a REPORT_INSIGHT question that names no biomarker. Ownership and
+     * COMPLETED status are verified by the existing report seam; the question only selects this operation.
+     */
+    public PreparedResponse prepareAttachedReportSummary(RetrievalRequest request, List<ConversationHistoryMessage> boundedHistory) {
+        if (!"MEDICAL_REPORT".equals(request.contextType())) throw malformed();
+        var owned = personalRetrieval.retrieveMedicalReport(request.principal(), request.contextId());
+        validateReport(request, owned, true);
+        var summary = MedicalQuestionProfile.fromValidated(request.question(), Set.of(),
+                MedicalQuestionProfile.Intent.INTERPRETATION, true, null, false, true);
+        return compose(request, boundedHistory, new RetrievalResult(RetrievalMode.PERSONAL_ONLY,
+                List.of(owned), List.of(), ResponseQuestionDecision.from(summary)), null, true);
+    }
+
+    /**
+     * Band-reading and health-alert projection. Empty when the authorized retrieval holds neither source.
+     * Band readings: per type, only the newest VALID reading with the normalized unit; a newer non-VALID reading
+     * is recorded as unreliable and never shown. Alerts: the latest five that are not dismissed.
+     */
+    public Optional<SourceProjection> prepareSource(RetrievalRequest request, List<ConversationHistoryMessage> boundedHistory,
+            RetrievalResult authorizedRetrieval) {
+        var context = authorizedRetrieval.personalContexts().stream()
+                .filter(c -> c.status() == PersonalContextStatus.AVAILABLE)
+                .filter(c -> "SENSOR_READING".equals(c.contextType()) || "HEALTH_ALERT".equals(c.contextType()))
+                .findFirst().orElse(null);
+        if (context == null) return Optional.empty();
+        var secrets = new ArrayList<String>(List.of(request.principal().uid()));
+        if (request.contextId() != null) secrets.add(request.contextId());
+        secrets.add(context.contextId()); secrets.add(context.label());
+        var readings = new ArrayList<SourceProjection.BandReading>();
+        var unreliable = new ArrayList<String>();
+        var alerts = new ArrayList<SourceProjection.AlertItem>();
+        SourceProjection.Kind kind;
+        if ("SENSOR_READING".equals(context.contextType())) {
+            kind = SourceProjection.Kind.BAND_READINGS;
+            var all = typed(require(context.payload(), SensorReadingsContext.class).readings(), SensorReadingContext.class);
+            for (String type : PersonalContextRetrievalService.BAND_READING_TYPES) {
+                var newestFirst = all.stream().filter(r -> type.equals(r.readingType()) && r.recordedAt() != null
+                                && r.value() != null && Double.isFinite(r.value()) && BAND_UNITS.get(type).equals(r.unit()))
+                        .sorted(Comparator.comparing(SensorReadingContext::recordedAt).reversed()).toList();
+                newestFirst.forEach(r -> secrets.add(r.deviceName()));
+                var valid = newestFirst.stream().filter(r -> "VALID".equals(r.quality())).findFirst();
+                if (valid.isEmpty()) continue;
+                readings.add(new SourceProjection.BandReading(type, valid.get().value(), valid.get().recordedAt()));
+                if (newestFirst.get(0) != valid.get()) unreliable.add(type);
+            }
+        } else {
+            kind = SourceProjection.Kind.HEALTH_ALERTS;
+            List<HealthAlertContext> owned = context.payload() instanceof HealthAlertContext one ? List.of(one)
+                    : typed(require(context.payload(), List.class), HealthAlertContext.class);
+            owned.stream().filter(a -> !"DISMISSED".equals(a.status()))
+                    .sorted(Comparator.comparing(HealthAlertContext::createdAt, Comparator.nullsLast(Comparator.reverseOrder())))
+                    .limit(MAX_CHAT_ALERTS)
+                    .forEach(a -> {
+                        secrets.add(a.alertId()); secrets.add(a.sourceId());
+                        alerts.add(new SourceProjection.AlertItem(a.reasonCode(), a.title(), a.message(), a.severity(),
+                                a.createdAt(), a.reportDate()));
+                    });
+        }
+        var refs = new LinkedHashMap<String, ContextReferenceDocument>();
+        if (!readings.isEmpty() || !alerts.isEmpty())
+            refs.put("R1", new ContextReferenceDocument(context.contextType(), context.contextId(), context.label()));
+        var identity = redactKnownName(request.question(), request.principal().displayName());
+        String minimized = identity.limitation() != null ? null : minimize(identity.text(), secrets);
+        return Optional.of(new SourceProjection(kind, languages.resolvePreferringScript(request.question(), boundedHistory),
+                minimized, readings, unreliable, alerts, refs));
     }
 
     private void validateReport(RetrievalRequest request, RetrievedPersonalContext owned, boolean attached) {

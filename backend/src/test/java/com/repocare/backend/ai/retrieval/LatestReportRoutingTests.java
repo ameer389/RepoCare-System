@@ -58,7 +58,7 @@ class LatestReportRoutingTests {
         var context = RetrievedPersonalContext.available(type, id, "Synthetic", "synthetic");
         switch (type) {
             case "MEDICAL_REPORT" -> when(personal.retrieveMedicalReport(OWNER, id)).thenReturn(context);
-            case "REPORT_INSIGHT" -> when(personal.retrieveReportInsight(OWNER, id)).thenReturn(context);
+            case "REPORT_INSIGHT" -> when(personal.retrieveMedicalReport(OWNER, id)).thenReturn(context);
             default -> when(personal.retrieveHealthSummary(OWNER)).thenReturn(context);
         }
         var result = manager.retrieve(request("What was my hemoglobin result in my latest report?", type, id));

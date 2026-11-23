@@ -129,7 +129,7 @@ class BilingualPersonalRoutingTests {
             case "PROFILE" -> when(personal.retrieveHealthProfile(OWNER)).thenReturn(context);
             case "HEALTH_SUMMARY" -> when(personal.retrieveHealthSummary(OWNER)).thenReturn(context);
             case "HEALTH_ALERT" -> when(personal.retrieveHealthAlerts(OWNER)).thenReturn(context);
-            case "SENSOR_READING" -> when(personal.retrieveLatestSensorReadings(OWNER)).thenReturn(context);
+            case "SENSOR_READING" -> when(personal.retrieveBandReadings(OWNER)).thenReturn(context);
             case "DEVICE" -> when(personal.retrieveDevices(OWNER)).thenReturn(context);
             default -> when(personal.retrieveLatestMedicalReport(OWNER)).thenReturn(context);
         }
@@ -140,7 +140,7 @@ class BilingualPersonalRoutingTests {
             case "PROFILE" -> verify(personal).retrieveHealthProfile(OWNER);
             case "HEALTH_SUMMARY" -> verify(personal).retrieveHealthSummary(OWNER);
             case "HEALTH_ALERT" -> verify(personal).retrieveHealthAlerts(OWNER);
-            case "SENSOR_READING" -> verify(personal).retrieveLatestSensorReadings(OWNER);
+            case "SENSOR_READING" -> verify(personal).retrieveBandReadings(OWNER);
             case "DEVICE" -> verify(personal).retrieveDevices(OWNER);
         }
     }

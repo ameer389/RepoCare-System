@@ -298,6 +298,9 @@ class HybridRetrievalManagerTests {
     @ParameterizedTest
     @CsvSource({
             "What is my latest sensor reading?, SENSOR_READING",
+            "What are my latest band readings?, SENSOR_READING",
+            "Is my heart rate normal?, SENSOR_READING",
+            "What is my blood oxygen?, SENSOR_READING",
             "Show my devices, DEVICE",
             "List my alerts, HEALTH_ALERT",
             "Show my profile, PROFILE"
@@ -548,12 +551,12 @@ class HybridRetrievalManagerTests {
         return switch (type) {
             case "HEALTH_SUMMARY" -> personal.retrieveHealthSummary(PRINCIPAL);
             case "MEDICAL_REPORT" -> personal.retrieveMedicalReport(PRINCIPAL, id);
-            case "REPORT_INSIGHT" -> personal.retrieveReportInsight(PRINCIPAL, id);
+            case "REPORT_INSIGHT" -> personal.retrieveMedicalReport(PRINCIPAL, id);
             case "HEALTH_ALERT" -> id == null
                     ? personal.retrieveHealthAlerts(PRINCIPAL) : personal.retrieveHealthAlert(PRINCIPAL, id);
             case "DEVICE" -> id == null
                     ? personal.retrieveDevices(PRINCIPAL) : personal.retrieveDevice(PRINCIPAL, id);
-            case "SENSOR_READING" -> personal.retrieveLatestSensorReadings(PRINCIPAL);
+            case "SENSOR_READING" -> personal.retrieveBandReadings(PRINCIPAL);
             case "PROFILE" -> personal.retrieveHealthProfile(PRINCIPAL);
             default -> throw new IllegalArgumentException("Unexpected test source: " + type);
         };
@@ -563,7 +566,7 @@ class HybridRetrievalManagerTests {
         switch (type) {
             case "HEALTH_SUMMARY" -> verify(personal).retrieveHealthSummary(PRINCIPAL);
             case "MEDICAL_REPORT" -> verify(personal).retrieveMedicalReport(PRINCIPAL, id);
-            case "REPORT_INSIGHT" -> verify(personal).retrieveReportInsight(PRINCIPAL, id);
+            case "REPORT_INSIGHT" -> verify(personal).retrieveMedicalReport(PRINCIPAL, id);
             case "HEALTH_ALERT" -> {
                 if (id == null) {
                     verify(personal).retrieveHealthAlerts(PRINCIPAL);
@@ -578,7 +581,7 @@ class HybridRetrievalManagerTests {
                     verify(personal).retrieveDevice(PRINCIPAL, id);
                 }
             }
-            case "SENSOR_READING" -> verify(personal).retrieveLatestSensorReadings(PRINCIPAL);
+            case "SENSOR_READING" -> verify(personal).retrieveBandReadings(PRINCIPAL);
             case "PROFILE" -> verify(personal).retrieveHealthProfile(PRINCIPAL);
             default -> throw new IllegalArgumentException("Unexpected test source: " + type);
         }

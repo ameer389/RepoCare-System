@@ -20,7 +20,13 @@ import com.repocare.backend.report.dto.GetMedicalReportResponse;
 import com.repocare.backend.security.AuthenticatedFirebasePrincipal;
 import com.repocare.backend.sensor.SensorReadingService;
 import com.repocare.backend.sensor.dto.SensorReadingResponse;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -32,6 +38,12 @@ public class PersonalContextRetrievalService {
     private static final String PROFILE_CONTEXT_ID = "profile";
     private static final String COMPLETED_REPORT_STATUS = "COMPLETED";
     private static final String INVALID_READING_QUALITY = "INVALID";
+    private static final String VALID_READING_QUALITY = "VALID";
+    private static final String MEDICAL_REPORT_SOURCE = "MEDICAL_REPORT";
+    /** Band reading types chat may show, in display order; other sensor types are never projected. */
+    public static final List<String> BAND_READING_TYPES = List.of("heartRate", "spo2", "bodyTemperature");
+    // Enough history to step past a run of unreliable readings to the newest VALID one.
+    private static final int BAND_READINGS_PER_TYPE = 20;
 
     private final HealthSummaryService healthSummaryService;
     private final MedicalReportService medicalReportService;
@@ -197,8 +209,10 @@ public class PersonalContextRetrievalService {
     }
 
     public RetrievedPersonalContext retrieveHealthAlerts(AuthenticatedFirebasePrincipal principal) {
-        List<HealthAlertContext> alerts = healthAlertService.getAlerts(principal, null, null, null).alerts().stream()
-                .map(this::toHealthAlertContext)
+        List<AlertResponse> owned = healthAlertService.getAlerts(principal, null, null, null).alerts();
+        Map<String, LocalDate> reportDates = linkedReportDates(principal, owned);
+        List<HealthAlertContext> alerts = owned.stream()
+                .map(alert -> toHealthAlertContext(alert, reportDates))
                 .toList();
         return RetrievedPersonalContext.available(
                 PersonalContextTypes.HEALTH_ALERT,
@@ -214,7 +228,7 @@ public class PersonalContextRetrievalService {
         HealthAlertContext alert = healthAlertService.getAlerts(principal, null, null, null).alerts().stream()
                 .filter(candidate -> alertId.equals(candidate.alertId()))
                 .findFirst()
-                .map(this::toHealthAlertContext)
+                .map(found -> toHealthAlertContext(found, linkedReportDates(principal, List.of(found))))
                 .orElseThrow(() -> new ResourceNotFoundException("Health alert not found."));
         return RetrievedPersonalContext.available(
                 PersonalContextTypes.HEALTH_ALERT,
@@ -248,6 +262,35 @@ public class PersonalContextRetrievalService {
         return RetrievedPersonalContext.available(
                 PersonalContextTypes.SENSOR_READING,
                 sensorContextId(deviceId, readingType),
+                "Latest sensor readings",
+                new SensorReadingsContext(readings));
+    }
+
+    /**
+     * Chat band readings: for heartRate, spo2 and bodyTemperature, the newest reading of the type (any quality) and,
+     * when that one is not VALID, also the newest VALID one. Preparation uses only VALID readings and notes the
+     * skipped newer one. UID-scoped through the existing sensor service; no internal identifiers are kept.
+     */
+    public RetrievedPersonalContext retrieveBandReadings(AuthenticatedFirebasePrincipal principal) {
+        List<SensorReadingContext> readings = new ArrayList<>();
+        for (String type : BAND_READING_TYPES) {
+            List<SensorReadingResponse> newestFirst = sensorReadingService
+                    .getReadings(principal, null, type, null, null, BAND_READINGS_PER_TYPE)
+                    .readings().stream()
+                    .filter(reading -> type.equals(reading.readingType()) && reading.recordedAt() != null)
+                    .sorted(Comparator.comparing(SensorReadingResponse::recordedAt).reversed())
+                    .toList();
+            if (newestFirst.isEmpty()) continue;
+            SensorReadingResponse newest = newestFirst.get(0);
+            readings.add(toSensorReadingContext(newest));
+            if (!VALID_READING_QUALITY.equals(newest.quality())) newestFirst.stream()
+                    .filter(reading -> VALID_READING_QUALITY.equals(reading.quality()))
+                    .findFirst()
+                    .ifPresent(valid -> readings.add(toSensorReadingContext(valid)));
+        }
+        return RetrievedPersonalContext.available(
+                PersonalContextTypes.SENSOR_READING,
+                LATEST_SENSOR_CONTEXT_ID,
                 "Latest sensor readings",
                 new SensorReadingsContext(readings));
     }
@@ -303,7 +346,7 @@ public class PersonalContextRetrievalService {
                 "Meal Analysis backend retrieval is not implemented yet.");
     }
 
-    private HealthAlertContext toHealthAlertContext(AlertResponse alert) {
+    private HealthAlertContext toHealthAlertContext(AlertResponse alert, Map<String, LocalDate> reportDates) {
         return new HealthAlertContext(
                 alert.alertId(),
                 alert.title(),
@@ -312,7 +355,31 @@ public class PersonalContextRetrievalService {
                 alert.sourceType(),
                 alert.sourceId(),
                 alert.status(),
-                alert.createdAt());
+                alert.createdAt(),
+                alert.reasonCode(),
+                MEDICAL_REPORT_SOURCE.equals(alert.sourceType()) && alert.sourceId() != null
+                        ? reportDates.get(alert.sourceId()) : null);
+    }
+
+    /** One UID-scoped report read, only when an alert links to a medical report; never another user's report. */
+    private Map<String, LocalDate> linkedReportDates(AuthenticatedFirebasePrincipal principal, List<AlertResponse> alerts) {
+        if (alerts.stream().noneMatch(alert -> MEDICAL_REPORT_SOURCE.equals(alert.sourceType()))) return Map.of();
+        Map<String, LocalDate> dates = new HashMap<>();
+        medicalReportReadRepository.findByUidOrderByUploadedAtDesc(principal.uid()).stream()
+                .filter(report -> principal.uid().equals(report.uid()) && report.reportId() != null
+                        && report.reportDate() != null)
+                .forEach(report -> dates.putIfAbsent(report.reportId(), report.reportDate()));
+        return dates;
+    }
+
+    private SensorReadingContext toSensorReadingContext(SensorReadingResponse reading) {
+        return new SensorReadingContext(
+                reading.readingType(),
+                reading.value(),
+                reading.unit(),
+                Objects.requireNonNullElse(reading.quality(), "UNKNOWN"),
+                reading.deviceName(),
+                reading.recordedAt());
     }
 
     private DeviceContext toDeviceContext(DeviceResponse device) {
