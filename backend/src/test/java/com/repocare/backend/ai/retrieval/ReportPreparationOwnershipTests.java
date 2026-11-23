@@ -8,7 +8,6 @@ import com.repocare.backend.device.DeviceService;
 import com.repocare.backend.firebase.document.MedicalReportDocument;
 import com.repocare.backend.firebase.repository.MedicalReportReadRepository;
 import com.repocare.backend.healthsummary.HealthSummaryService;
-import com.repocare.backend.insight.ReportInsightService;
 import com.repocare.backend.profile.ProfileService;
 import com.repocare.backend.report.MedicalReportService;
 import com.repocare.backend.report.dto.*;
@@ -27,9 +26,8 @@ class ReportPreparationOwnershipTests {
     private final MedicalReportService medical = mock(MedicalReportService.class);
     private final MedicalReportReadRepository reads = mock(MedicalReportReadRepository.class);
     private final HealthSummaryService summary = mock(HealthSummaryService.class);
-    private final ReportInsightService insights = mock(ReportInsightService.class);
     private final ResponseContextPreparationService preparation = new ResponseContextPreparationService(
-            new PersonalContextRetrievalService(summary, medical, insights, mock(HealthAlertService.class),
+            new PersonalContextRetrievalService(summary, medical, mock(HealthAlertService.class),
                     mock(SensorReadingService.class), mock(DeviceService.class), mock(ProfileService.class), reads), new ObjectMapper());
     private final LocalDate date = LocalDate.of(2026, 10, 1);
 
@@ -41,7 +39,7 @@ class ReportPreparationOwnershipTests {
                 .isInstanceOf(ResourceNotFoundException.class);
         verify(medical).getReport(owner, id);
         verifyNoMoreInteractions(medical);
-        verifyNoInteractions(reads, summary, insights);
+        verifyNoInteractions(reads, summary);
     }
 
     @ParameterizedTest
@@ -50,7 +48,7 @@ class ReportPreparationOwnershipTests {
         when(medical.getReport(owner, "report")).thenReturn(detail("report", status));
         assertThatThrownBy(() -> preparation.prepareReport(new RetrievalRequest(owner, "Summarize this report", "MEDICAL_REPORT", "report"), List.of()))
                 .isInstanceOf(ResourceNotFoundException.class);
-        verifyNoInteractions(reads, summary, insights);
+        verifyNoInteractions(reads, summary);
     }
 
     @Test
@@ -64,7 +62,7 @@ class ReportPreparationOwnershipTests {
         assertThat(result.localReferences().get("R1").contextId()).isEqualTo("effective-latest");
         verify(medical).getReport(owner, "effective-latest");
         verifyNoMoreInteractions(medical);
-        verifyNoInteractions(summary, insights);
+        verifyNoInteractions(summary);
     }
 
     @Test
@@ -76,7 +74,7 @@ class ReportPreparationOwnershipTests {
                 .isInstanceOf(ResourceNotFoundException.class);
         verify(medical).getReport(owner, "latest");
         verifyNoMoreInteractions(medical);
-        verifyNoInteractions(summary, insights);
+        verifyNoInteractions(summary);
     }
 
     private GetMedicalReportResponse detail(String id, String status) {

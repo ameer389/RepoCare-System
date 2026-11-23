@@ -209,7 +209,7 @@ AI Chat may use processed context from:
 | `mealAnalyses` | Detected foods, estimated calories, nutrition summary, risk level. Not yet available in chat: a meal request gets a fixed message. |
 | `sensorReadings` | Latest `VALID` band reading per type (heart rate, SpO2, wrist temperature) with its time; quality is used only to exclude unreliable readings. |
 | `healthAlerts` | Active informational alerts and alert source references. |
-| `healthProfiles` | User-provided profile context when needed for personalization. |
+| `healthProfiles` | User-provided profile context when needed for personalization. Free-text fields (conditions, allergies, medications) are never shown or sent in chat answers. |
 | `chatSessions` | Previous messages in the same chat session when needed for conversation continuity. |
 
 ---
@@ -363,9 +363,11 @@ response-language resolver; a question written only in Latin letters is answered
 for Arabic). Both answers are persisted like any other assistant message, with no context references, and
 are logged by category and answer language only.
 
-## Source-specific answers (report insights, band readings, health alerts)
+## Source-specific answers (report insights, band readings, alerts, health summary, devices, profile)
 
-These three sources never use the legacy general-explanation route.
+AI Chat has no legacy general-explanation route. Every personal source is either a prepared answer
+(measurements and facts) or one of the deterministic projections below; a source without a minimized
+projection fails closed instead of reaching an AI provider.
 
 **Report insight** (`REPORT_INSIGHT`, `contextId` = reportId). The backend projects the same owned, `COMPLETED`
 report as `MEDICAL_REPORT`, through the same ownership-verified retrieval; another user's reportId is "not found".
@@ -386,25 +388,73 @@ only. If the newest reading of a type is `SUSPECT` or `INVALID`, the newest `VAL
 ولم تُستخدم."). Names: Heart rate / معدل النبض (bpm), Blood oxygen (SpO2) / نسبة الأكسجين في الدم (%), Wrist
 temperature / حرارة الرسغ (°C); it is never called body or core temperature. Times are relative in the answer
 language ("5 minutes ago" / "قبل 5 دقائق"); readings older than a day show their date (Asia/Riyadh).
-Layout: **Your latest band readings** / **آخر قراءات السوار** bullets, any unreliable-reading note, the short
-explanation, then the footer. With no `VALID` readings the answer is "No recent valid readings from your band
-yet." / "لا توجد قراءات حديثة صالحة من السوار حتى الآن.", with no AI call.
+
+The backend computes a general-education range flag for each reading (`typicalRange`):
+
+| Reading | Flag |
+|---------|------|
+| Heart rate | `WITHIN` 60–100 bpm (adult, at rest), `BELOW` under 60, `ABOVE` over 100 |
+| SpO2 | `WITHIN` 95–100%, `BELOW` under 95 |
+| Wrist temperature | `NOT_CLASSIFIED` (varies with the environment) |
+
+Layout: **Your latest band readings** / **آخر قراءات السوار** bullets with value, relative time and the flag in
+user words (for example "75 bpm (5 minutes ago) — within the usual adult resting range (60–100 bpm)"), any
+unreliable-reading note, the short explanation, then the footer. With no `VALID` readings the answer is
+"No recent valid readings from your band yet." / "لا توجد قراءات حديثة صالحة من السوار حتى الآن.", with no AI call.
+
+The AI provider receives the minimized question, the answer language and, per reading: type, value, unit,
+relative time, `typicalRange` and its bounds. Never a device id, device name, uid or an unreliable reading. The
+model explains using the supplied flag ("your heart rate of 75 bpm is within the usual adult resting range") and
+must never compute or contradict it. A single reading is not a diagnosis; activity, position and band fit affect
+readings; see a doctor if unwell. Wrist temperature is not body temperature; no fever judgement. Every number in
+the generated text must be a supplied value, a supplied range bound or a number from the supplied relative time;
+otherwise the explanation is replaced by "The explanation could not be verified. Your latest readings are shown
+above." / "تعذر التحقق من الشرح المولد. قراءاتك الأخيرة معروضة أعلاه." and the list stays.
 
 **Health alerts** (`HEALTH_ALERT`, or a personal question about alerts). Projection: the latest five alerts that
 are not dismissed (or the one attached alert). The backend renders a localized list (**Your active health
 alerts** / **تنبيهاتك الصحية النشطة**): title and message from the alert reason, severity in user words
 (`HIGH` important / مهم, `MEDIUM` needs attention / يحتاج انتباه, `LOW` for your information / للاطلاع),
 the alert date, and the linked report's date when there is one. Raw enum names are never printed. Then the
-short explanation and the footer. With no active alerts: "You have no active health alerts right now." /
-"لا توجد لديك تنبيهات صحية نشطة حاليًا.", with no AI call.
+short explanation and the footer. The provider sees only the alert count and the minimized question. With no
+active alerts: "You have no active health alerts right now." / "لا توجد لديك تنبيهات صحية نشطة حاليًا.", with
+no AI call.
 
-For band readings and alerts, the AI provider receives only the minimized question, the answer language and
-value-free categories (reading types, alert count): no values, times, alert texts, dates, identifiers or
-device names. It answers in the question's language with general education only. For "is it normal?" this
-means common adult resting ranges (heart rate 60–100 bpm at rest, SpO2 95–100%), that a single reading is not
-a diagnosis, that activity, position and band fit affect readings, and to see a doctor if they feel unwell.
-Wrist temperature varies with the environment and is not body temperature; no fever judgement. The explanation
-passes the existing safety policy; on a safety fallback a fixed general sentence replaces it.
+**Health summary** (`HEALTH_SUMMARY` when the question names no biomarker; health score, health status and
+summary questions such as health score, my score, Heart Health Score, درجتي الصحية، نتيجتي الصحية، سكوري،
+حالتي الصحية، ملخصي الصحي، وضعي الصحي route here). Biomarker questions keep the measurement projection.
+Layout: **Your health summary** / **ملخصك الصحي**: the Heart Health Score ("72 out of 100", or "not calculated
+yet (see why below)"), the overall status in user words (Good / جيدة, Needs attention / تحتاج إلى انتباه,
+Incomplete — not enough recent data / غير مكتملة — لا تتوفر بيانات حديثة كافية), last updated as relative time,
+the score basis (each component used with its points, or not used with a localized reason, for example "Your
+latest lipid result can't be used for the Heart Health Score because it doesn't have exact values."), and
+attention items as localized sentences. A null score is always explained from the score basis, never shown as
+simply unavailable. Then the short explanation and the footer. The provider sees the score, overall status,
+score-basis rows (component, status, points, reason code) and attention items (type, panel, count): no report
+ids, dates or biomarker names. Numbers in the explanation are limited to the score, points, counts and the fixed
+scale numbers (0, 3, 20, 100); anything else uses "The explanation could not be verified. Your health summary is
+shown above." / "تعذر التحقق من الشرح المولد. ملخصك الصحي معروض أعلاه."
+
+**Devices** (`DEVICE`). Projection: stored devices plus a linked Google Health connection. Names are fixed by
+type, never the stored device name (RepoCare Band / سوار RepoCare, Heart-rate sensor, Pulse oximeter, Stress
+sensor, Glucose data source, Google Health); status in user words (connected, synced recently, not connected,
+low battery, needs reconnecting, status unknown); last sync as relative time or "not synced yet". No ids. The
+provider sees device types, statuses and whether each ever synced. With no devices: "You have no connected
+devices yet." / "لا توجد لديك أجهزة متصلة حتى الآن.", with no AI call. No footer.
+
+**Profile overview** (`PROFILE` when the question asks for no specific field such as weight, height or age).
+Layout: **Your health profile** / **ملفك الصحي** with age, height and weight as recorded / not recorded and the
+number of health goals. No values and no free text (conditions, allergies, medications) are shown or sent; the
+provider sees presence flags only. No footer. Specific-field questions keep the existing fact answer.
+
+For every source answer the explanation passes the existing safety policy; on a safety fallback the localized
+medical fallback replaces only the explanation and the backend list stays.
+
+**Personal data availability.** A prepared answer carries `personalDataAvailable`: true when values were
+projected; otherwise, right before a provider call, a cheap existence check (any band reading, else any
+`COMPLETED` medical report) sets it. The model must never claim the user has no results, reports or data, or ask
+them to upload or send results, unless `personalDataAvailable` is false. A failed check leaves it unknown, which
+the model treats the same as available.
 
 **Meals** (`MEAL_ANALYSIS`) are not available in chat yet: "Meal analysis isn't available in chat yet; open
 the Meals page." / "تحليل الوجبات غير متاح في المحادثة حالياً؛ افتح صفحة الوجبات.", with no AI call.

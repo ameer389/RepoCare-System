@@ -25,6 +25,19 @@ public final class ResponseContextPreparationService {
     public static final int MAX_MEASUREMENT_ROWS = 128;
     /** Most active alerts a chat answer lists. */
     public static final int MAX_CHAT_ALERTS = 5;
+    private static final Pattern PROFILE_FIELD = Pattern.compile("\\b(?:weight|height|age)\\b|وزني|طولي|عمري");
+    // Enum-like source fields reach the provider only from these allowlists; anything else becomes null/unknown.
+    private static final Set<String> OVERALL_STATUSES = Set.of("GOOD", "ATTENTION", "INCOMPLETE");
+    private static final Set<String> SCORE_COMPONENTS = Set.of("BMI", "LIPIDS", "GLUCOSE");
+    private static final Set<String> SCORE_STATUSES = Set.of("USED", "UNAVAILABLE");
+    private static final Set<String> SCORE_REASONS = Set.of("MISSING_PROFILE_DATA", "AGE_NOT_ELIGIBLE", "BMI_NOT_SCORED",
+            "NO_RECENT_RESULT", "RESULT_NOT_SCORABLE");
+    private static final Set<String> ATTENTION_TYPES = Set.of("MEDICAL_REPORT", "PROFILE_BMI");
+    private static final Set<String> PANELS = Set.of("CBC", "LFT", "KFT", "LIPID_PROFILE", "BLOOD_GLUCOSE");
+    private static final Set<String> DEVICE_TYPES = Set.of("REPOCARE_BAND", "HEART_RATE_SENSOR", "OXIMETER",
+            "GSR_STRESS_SENSOR", "GLUCOSE_API_SOURCE", "UNKNOWN_DEVICE", PersonalContextRetrievalService.GOOGLE_HEALTH_DEVICE_TYPE);
+    private static final Set<String> DEVICE_STATUSES = Set.of("CONNECTED", "SYNCED", "DISCONNECTED", "LOW_BATTERY",
+            "UNKNOWN", "NEEDS_REAUTH");
     private static final Map<String, String> BAND_UNITS = Map.of("heartRate", "bpm", "spo2", "percent", "bodyTemperature", "celsius");
     private final PersonalContextRetrievalService personalRetrieval;
     private final ResponseContextSerializer serializer;
@@ -79,16 +92,34 @@ public final class ResponseContextPreparationService {
                 List.of(owned), List.of(), ResponseQuestionDecision.from(summary)), null, true);
     }
 
-    /**
-     * Band-reading and health-alert projection. Empty when the authorized retrieval holds neither source.
-     * Band readings: per type, only the newest VALID reading with the normalized unit; a newer non-VALID reading
-     * is recorded as unreliable and never shown. Alerts: the latest five that are not dismissed.
-     */
+    /** {@link #prepareSource(RetrievalRequest, List, RetrievalResult, String)} with the request's own question. */
     public Optional<SourceProjection> prepareSource(RetrievalRequest request, List<ConversationHistoryMessage> boundedHistory,
             RetrievalResult authorizedRetrieval) {
+        return prepareSource(request, boundedHistory, authorizedRetrieval, request.question());
+    }
+
+    /**
+     * Deterministically rendered personal sources. Empty when the authorized retrieval holds none of them.
+     * Band readings: per type, only the newest VALID reading with the normalized unit; a newer non-VALID reading
+     * is recorded as unreliable and never shown. Alerts: the latest five that are not dismissed. Health summary:
+     * when the (resolved) question names no biomarker; biomarker questions keep the measurement projection.
+     * Devices: stored devices and a linked Google Health connection. Profile overview: when the question asks for
+     * no specific profile field.
+     */
+    public Optional<SourceProjection> prepareSource(RetrievalRequest request, List<ConversationHistoryMessage> boundedHistory,
+            RetrievalResult authorizedRetrieval, String retrievalQuestion) {
+        var decision = authorizedRetrieval.questionDecision();
+        boolean namesBiomarker = decision != null ? !decision.canonicalCodes().isEmpty()
+                : !ChatBiomarkerLexicon.match(retrievalQuestion).codes().isEmpty();
+        boolean asksProfileField = PROFILE_FIELD.matcher(ChatBiomarkerLexicon.normalize(retrievalQuestion)).find();
         var context = authorizedRetrieval.personalContexts().stream()
                 .filter(c -> c.status() == PersonalContextStatus.AVAILABLE)
-                .filter(c -> "SENSOR_READING".equals(c.contextType()) || "HEALTH_ALERT".equals(c.contextType()))
+                .filter(c -> switch (c.contextType()) {
+                    case "SENSOR_READING", "HEALTH_ALERT", "DEVICE" -> true;
+                    case "HEALTH_SUMMARY" -> !namesBiomarker;
+                    case "PROFILE" -> !asksProfileField && !namesBiomarker;
+                    default -> false;
+                })
                 .findFirst().orElse(null);
         if (context == null) return Optional.empty();
         var secrets = new ArrayList<String>(List.of(request.principal().uid()));
@@ -97,40 +128,100 @@ public final class ResponseContextPreparationService {
         var readings = new ArrayList<SourceProjection.BandReading>();
         var unreliable = new ArrayList<String>();
         var alerts = new ArrayList<SourceProjection.AlertItem>();
+        var devices = new ArrayList<SourceProjection.DeviceItem>();
+        SourceProjection.HealthSummaryItem summary = null;
+        SourceProjection.ProfileOverview profile = null;
         SourceProjection.Kind kind;
-        if ("SENSOR_READING".equals(context.contextType())) {
-            kind = SourceProjection.Kind.BAND_READINGS;
-            var all = typed(require(context.payload(), SensorReadingsContext.class).readings(), SensorReadingContext.class);
-            for (String type : PersonalContextRetrievalService.BAND_READING_TYPES) {
-                var newestFirst = all.stream().filter(r -> type.equals(r.readingType()) && r.recordedAt() != null
-                                && r.value() != null && Double.isFinite(r.value()) && BAND_UNITS.get(type).equals(r.unit()))
-                        .sorted(Comparator.comparing(SensorReadingContext::recordedAt).reversed()).toList();
-                newestFirst.forEach(r -> secrets.add(r.deviceName()));
-                var valid = newestFirst.stream().filter(r -> "VALID".equals(r.quality())).findFirst();
-                if (valid.isEmpty()) continue;
-                readings.add(new SourceProjection.BandReading(type, valid.get().value(), valid.get().recordedAt()));
-                if (newestFirst.get(0) != valid.get()) unreliable.add(type);
+        switch (context.contextType()) {
+            case "SENSOR_READING" -> {
+                kind = SourceProjection.Kind.BAND_READINGS;
+                var all = typed(require(context.payload(), SensorReadingsContext.class).readings(), SensorReadingContext.class);
+                for (String type : PersonalContextRetrievalService.BAND_READING_TYPES) {
+                    var newestFirst = all.stream().filter(r -> type.equals(r.readingType()) && r.recordedAt() != null
+                                    && r.value() != null && Double.isFinite(r.value()) && BAND_UNITS.get(type).equals(r.unit()))
+                            .sorted(Comparator.comparing(SensorReadingContext::recordedAt).reversed()).toList();
+                    newestFirst.forEach(r -> secrets.add(r.deviceName()));
+                    var valid = newestFirst.stream().filter(r -> "VALID".equals(r.quality())).findFirst();
+                    if (valid.isEmpty()) continue;
+                    readings.add(new SourceProjection.BandReading(type, valid.get().value(), valid.get().recordedAt()));
+                    if (newestFirst.get(0) != valid.get()) unreliable.add(type);
+                }
             }
-        } else {
-            kind = SourceProjection.Kind.HEALTH_ALERTS;
-            List<HealthAlertContext> owned = context.payload() instanceof HealthAlertContext one ? List.of(one)
-                    : typed(require(context.payload(), List.class), HealthAlertContext.class);
-            owned.stream().filter(a -> !"DISMISSED".equals(a.status()))
-                    .sorted(Comparator.comparing(HealthAlertContext::createdAt, Comparator.nullsLast(Comparator.reverseOrder())))
-                    .limit(MAX_CHAT_ALERTS)
-                    .forEach(a -> {
-                        secrets.add(a.alertId()); secrets.add(a.sourceId());
-                        alerts.add(new SourceProjection.AlertItem(a.reasonCode(), a.title(), a.message(), a.severity(),
-                                a.createdAt(), a.reportDate()));
-                    });
+            case "HEALTH_ALERT" -> {
+                kind = SourceProjection.Kind.HEALTH_ALERTS;
+                List<HealthAlertContext> owned = context.payload() instanceof HealthAlertContext one ? List.of(one)
+                        : typed(require(context.payload(), List.class), HealthAlertContext.class);
+                owned.stream().filter(a -> !"DISMISSED".equals(a.status()))
+                        .sorted(Comparator.comparing(HealthAlertContext::createdAt, Comparator.nullsLast(Comparator.reverseOrder())))
+                        .limit(MAX_CHAT_ALERTS)
+                        .forEach(a -> {
+                            secrets.add(a.alertId()); secrets.add(a.sourceId());
+                            alerts.add(new SourceProjection.AlertItem(a.reasonCode(), a.title(), a.message(), a.severity(),
+                                    a.createdAt(), a.reportDate()));
+                        });
+            }
+            case "HEALTH_SUMMARY" -> {
+                kind = SourceProjection.Kind.HEALTH_SUMMARY;
+                var s = require(context.payload(), HealthSummaryContext.class);
+                if (s.healthScore() != null && (s.healthScore() < 0 || s.healthScore() > 100)) throw malformed();
+                secrets.add(s.latestReportId());
+                var basis = new ArrayList<SourceProjection.ScoreBasisRow>();
+                for (var b : typed(s.scoreBasis(), ScoreBasisItemContext.class)) {
+                    secrets.add(b.sourceReportId());
+                    if (b.points() != null && (b.points() < 0 || b.points() > 100)) throw malformed();
+                    basis.add(new SourceProjection.ScoreBasisRow(allow(b.component(), SCORE_COMPONENTS),
+                            allow(b.status(), SCORE_STATUSES), b.points(), allow(b.reason(), SCORE_REASONS)));
+                }
+                var attention = new ArrayList<SourceProjection.AttentionRow>();
+                for (var a : typed(s.attentionItems(), AttentionItemContext.class)) {
+                    secrets.add(a.sourceReportId());
+                    attention.add(new SourceProjection.AttentionRow(allow(a.type(), ATTENTION_TYPES),
+                            allow(a.panel(), PANELS), a.count() == null || a.count() < 1 ? null : a.count(), a.reportDate()));
+                }
+                summary = new SourceProjection.HealthSummaryItem(s.healthScore(), allow(s.overallStatus(), OVERALL_STATUSES),
+                        basis, attention,
+                        s.lastUpdated());
+            }
+            case "DEVICE" -> {
+                kind = SourceProjection.Kind.DEVICES;
+                List<DeviceContext> owned = context.payload() instanceof DeviceContext one ? List.of(one)
+                        : typed(require(context.payload(), DevicesContext.class).devices(), DeviceContext.class);
+                for (var d : owned) {
+                    secrets.add(d.deviceId()); secrets.add(d.deviceName());
+                    devices.add(new SourceProjection.DeviceItem(
+                            Objects.requireNonNullElse(allow(d.deviceType(), DEVICE_TYPES), "UNKNOWN_DEVICE"),
+                            Objects.requireNonNullElse(allow(d.status(), DEVICE_STATUSES), "UNKNOWN"), d.lastSyncAt()));
+                }
+            }
+            default -> {
+                kind = SourceProjection.Kind.PROFILE_OVERVIEW;
+                var p = require(context.payload(), HealthProfileContext.class);
+                // Free-text lists are never projected, but a malformed element still fails closed.
+                for (List<?> list : java.util.Arrays.asList(p.chronicConditions(), p.healthGoals(), p.allergies(), p.medications()))
+                    if (list != null) for (Object item : list) if (item != null && !(item instanceof String)) throw malformed();
+                int goals = p.healthGoals() == null ? 0
+                        : (int) p.healthGoals().stream().filter(g -> g != null && !g.isBlank()).count();
+                profile = new SourceProjection.ProfileOverview(p.age() != null, p.heightCm() != null, p.weightKg() != null, goals);
+            }
         }
         var refs = new LinkedHashMap<String, ContextReferenceDocument>();
-        if (!readings.isEmpty() || !alerts.isEmpty())
+        if (!readings.isEmpty() || !alerts.isEmpty() || !devices.isEmpty() || summary != null || profile != null)
             refs.put("R1", new ContextReferenceDocument(context.contextType(), context.contextId(), context.label()));
         var identity = redactKnownName(request.question(), request.principal().displayName());
         String minimized = identity.limitation() != null ? null : minimize(identity.text(), secrets);
         return Optional.of(new SourceProjection(kind, languages.resolvePreferringScript(request.question(), boundedHistory),
-                minimized, readings, unreliable, alerts, refs));
+                minimized, readings, unreliable, alerts, refs, summary, devices, profile));
+    }
+
+    /**
+     * Sets personalDataAvailable from a cheap existence check when the context projected no personal values.
+     * Called only right before a provider call, so preparation alone never reads more data.
+     */
+    public PreparedResponse withPersonalDataAvailability(PreparedResponse prepared,
+            com.repocare.backend.security.AuthenticatedFirebasePrincipal principal) {
+        if (prepared.context().personalDataAvailable() != null) return prepared;
+        var context = prepared.context().withPersonalDataAvailable(personalRetrieval.hasPersonalData(principal));
+        return new PreparedResponse(context, prepared.localReferences(), serializer.serialize(context));
     }
 
     private void validateReport(RetrievalRequest request, RetrievedPersonalContext owned, boolean attached) {
@@ -279,9 +370,11 @@ public final class ResponseContextPreparationService {
         var question = new Question(minimize(identityProjection.text(), secrets), decision.canonicalCodes(), topic,
                 decision.evidenceIntent(), fullReport || decision.explanationRequested()
                     || "EXPLANATION".equals(decision.purpose()) || "INTERPRETATION".equals(decision.purpose()));
+        // Known without a read when values were projected; otherwise checked only before a provider call.
+        Boolean personalDataAvailable = !rows.isEmpty() || !facts.isEmpty() || fullReport ? Boolean.TRUE : null;
         return finish(new ResponseContext(purpose, languages.resolve(questionText, history), question, rows, facts, mayo,
                 new Coverage(fullReport ? "FULL_REPORT" : "QUESTION", total, rows.size(), limitation == null, limitation),
-                guidance(purpose)), refs);
+                guidance(purpose), personalDataAvailable), refs);
     }
 
     private PreparedResponse finish(ResponseContext context, Map<String, ContextReferenceDocument> refs) {
@@ -292,7 +385,8 @@ public final class ResponseContextPreparationService {
             context = new ResponseContext(context.purpose(), context.language(),
                     new Question("", List.of(), null, context.question().evidenceIntent(), context.question().explanationRequested()),
                     List.of(), List.of(), List.of(), new Coverage(context.coverage().scope(),
-                    context.coverage().totalEligibleRecords(), 0, false, reason), context.guidance());
+                    context.coverage().totalEligibleRecords(), 0, false, reason), context.guidance(),
+                    context.personalDataAvailable());
             refs = Map.of();
         }
         return new PreparedResponse(context, refs, serializer.serialize(context));
@@ -392,6 +486,7 @@ public final class ResponseContextPreparationService {
         return medicalCollision ? new QuestionProjection("", "KNOWN_IDENTITY_OVERLAPS_MEDICAL_MEANING")
                 : new QuestionProjection(redacted, null);
     }
+    private static String allow(String value, Set<String> allowed) { return value != null && allowed.contains(value) ? value : null; }
     private static <T> T require(Object value, Class<T> type) {
         if (!type.isInstance(value)) throw malformed();
         return type.cast(value);

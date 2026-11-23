@@ -29,9 +29,9 @@ class PersonalSourceFormatterTests {
         assertThat(answer).isEqualTo("""
                 **Your latest band readings**
 
-                - Heart rate: 75 bpm (5 minutes ago)
-                - Blood oxygen (SpO2): 97% (3 hours ago)
-                - Wrist temperature: 33.5 °C (on 21 Nov 2026)
+                - Heart rate: 75 bpm (5 minutes ago) — within the usual adult resting range (60–100 bpm)
+                - Blood oxygen (SpO2): 97% (3 hours ago) — within the usual range (95–100%)
+                - Wrist temperature: 33.5 °C (on 21 Nov 2026) — not classified; wrist temperature varies with the environment
 
                 Your newest heart-rate reading looked unreliable and was not used.
 

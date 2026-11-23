@@ -68,7 +68,7 @@ class AttachedReportIntentRoutingTests {
         // preparation, generation validation and formatting. Only persistence/providers are mocked.
         var reads = mock(MedicalReportReadRepository.class);
         var medical = new MedicalReportService(reads, null, null, null, null, null, null, null, null);
-        var realPersonal = new PersonalContextRetrievalService(null, medical, null, null, null, null, null, reads);
+        var realPersonal = new PersonalContextRetrievalService(null, medical, null, null, null, null, reads);
         var payload = (MedicalReportContext) report().payload();
         var storedRows = payload.biomarkers().stream().map(r -> new BiomarkerDocument(r.code(), r.displayName(),
                 DetectedReportType.LIPID_PROFILE, r.value(), r.valueComparator() == null ? null : ValueComparator.valueOf(r.valueComparator()),

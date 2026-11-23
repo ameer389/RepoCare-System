@@ -103,9 +103,10 @@ class AiChatMessageServiceTests {
         assertThat(response.userMessage().contextReferences()).isEmpty();
         assertThat(response.assistantMessage().contextReferences()).containsExactly(
                 new ContextReferenceResponse("PROFILE", "retrieved-profile", "Health profile"));
+        // Q2b: the profile overview sends presence flags and the minimized question, never values, ids or Mayo text.
         verify(provider).generateText(anyString(), argThat(prompt -> !prompt.contains("35") && !prompt.contains("retrieved-profile")
-                && !prompt.contains("Explain my profile") && !prompt.contains("repoCareContext")
-                && (hybrid ? prompt.contains("Mayo reference text") : prompt.contains("UNAVAILABLE"))));
+                && !prompt.contains("request-id-is-not-evidence") && !prompt.contains("repoCareContext")
+                && !prompt.contains("Mayo reference text") && prompt.contains("PROFILE_OVERVIEW")));
     }
 
     @Test
@@ -157,14 +158,13 @@ class AiChatMessageServiceTests {
     }
 
     @Test
-    void hybridWithInsufficientMayoEvidencePreservesAuthorizedPersonalFactsWithoutInventingExplanation() {
+    void profileContextForABiomarkerQuestionGivesADeterministicLimitationWithoutProvider() {
+        // Q2b: no legacy route; a profile cannot answer an ALT question and no profile value is shown.
         when(retrieval.retrieve(any())).thenReturn(new RetrievalResult(RetrievalMode.HYBRID,
                 List.of(personal()), List.of()));
         var response = send("What does my high ALT mean?", null, null);
-        assertThat(response.assistantMessage().content()).contains("User-provided profile age: 35.",
-                AiChatSafetyPolicy.REFERENCE_UNAVAILABLE);
-        assertThat(response.assistantMessage().contextReferences()).containsExactly(
-                new ContextReferenceResponse("PROFILE", "retrieved-profile", "Health profile"));
+        assertThat(response.assistantMessage().content()).isEqualTo("The requested result is unavailable in this report.");
+        assertThat(response.assistantMessage().contextReferences()).isEmpty();
         verifyNoInteractions(provider);
     }
 
@@ -205,14 +205,16 @@ class AiChatMessageServiceTests {
     }
 
     @Test
-    void medicalFallbackDiscardsUnsafeTextAndEvidenceWithoutRepairCall() {
+    void medicalFallbackReplacesUnsafeExplanationWithoutRepairCall() {
         when(retrieval.retrieve(any())).thenReturn(new RetrievalResult(RetrievalMode.PERSONAL_ONLY, List.of(personal()), List.of()));
         when(provider.generateText(anyString(), anyString())).thenReturn("Inject 10 units of insulin now.");
         var response = send("Explain", null, null);
-        assertThat(response.assistantMessage().content()).isEqualTo(AiChatSafetyPolicy.MEDICAL_FALLBACK);
-        assertThat(response.assistantMessage().contextReferences()).isEmpty();
-        verify(repository).appendExchange(eq("uid"), any(), any(), argThat(m -> m.content().equals(AiChatSafetyPolicy.MEDICAL_FALLBACK)
-                && m.contextReferences().isEmpty()));
+        // Q2b: the deterministic profile overview stays; the unsafe explanation becomes the medical fallback.
+        assertThat(response.assistantMessage().content()).startsWith("**Your health profile**")
+                .endsWith(AiChatSafetyPolicy.MEDICAL_FALLBACK).doesNotContain("Inject 10 units");
+        assertThat(response.assistantMessage().contextReferences()).hasSize(1);
+        verify(repository).appendExchange(eq("uid"), any(), any(), argThat(m -> m.content().endsWith(AiChatSafetyPolicy.MEDICAL_FALLBACK)
+                && !m.content().contains("Inject")));
         verify(provider).generateText(anyString(), anyString());
         verifyNoMoreInteractions(provider);
     }
@@ -297,13 +299,13 @@ class AiChatMessageServiceTests {
                 List.of(personal()), List.of()));
         when(provider.generateText(anyString(), anyString())).thenReturn(unsafe);
         var response = send("Explain my profile", "PROFILE", null);
-        assertThat(response.assistantMessage().content()).isEqualTo(AiChatSafetyPolicy.MEDICAL_FALLBACK);
-        assertThat(response.assistantMessage().contextReferences()).isEmpty();
+        // Q2b: the deterministic profile overview stays; only the unsafe explanation is replaced.
+        assertThat(response.assistantMessage().content()).startsWith("**Your health profile**")
+                .endsWith(AiChatSafetyPolicy.MEDICAL_FALLBACK);
         assertThat(response.toString()).doesNotContain(unsafe);
         verify(repository).appendExchange(eq("uid"), eq(owned),
                 argThat(m -> m.content().equals("Explain my profile")),
-                argThat(m -> m.content().equals(AiChatSafetyPolicy.MEDICAL_FALLBACK)
-                        && m.contextReferences().isEmpty()));
+                argThat(m -> m.content().endsWith(AiChatSafetyPolicy.MEDICAL_FALLBACK) && !m.content().contains(unsafe)));
         verify(provider).generateText(anyString(), anyString());
         verifyNoMoreInteractions(provider);
     }
@@ -330,11 +332,12 @@ class AiChatMessageServiceTests {
                 List.of(personal()), List.of()));
         when(provider.generateText(anyString(), anyString())).thenReturn(safe);
         var response = send("Explain my profile", "PROFILE", null);
-        assertThat(response.assistantMessage().content()).startsWith("User-provided profile age:")
-                .contains("User-provided profile age: 35.").endsWith(safe);
+        // Q2b: profile overview (presence only), then the accepted explanation.
+        assertThat(response.assistantMessage().content()).startsWith("**Your health profile**")
+                .contains("- Age: recorded").endsWith(safe).doesNotContain("35");
         assertThat(response.assistantMessage().contextReferences()).hasSize(1);
         verify(repository).appendExchange(eq("uid"), eq(owned), any(),
-                argThat(m -> m.content().endsWith(safe) && m.content().contains("User-provided profile age: 35.")
+                argThat(m -> m.content().endsWith(safe) && m.content().contains("- Age: recorded")
                         && m.contextReferences().size() == 1));
         verify(provider).generateText(anyString(), anyString());
         verifyNoMoreInteractions(provider);
@@ -363,7 +366,8 @@ class AiChatMessageServiceTests {
 
     @ParameterizedTest
     @ValueSource(booleans = {false, true})
-    void personalRouteDoesNotSendPersonalPayloadQuestionOrHistoryToProvider(boolean hybrid) {
+    void personalProfileRouteSendsOnlyPresenceFlagsAndTheMinimizedQuestion(boolean hybrid) {
+        // Q2b: a profile question naming no field gets the profile overview, not the removed legacy route.
         var profile = new HealthProfileContext(35, "SENTINEL_GENDER", 171.23, 64.56,
                 List.of("SENTINEL_CONDITION"), List.of("SENTINEL_GOAL"), List.of("SENTINEL_ALLERGY"),
                 List.of("SENTINEL_MEDICATION"));
@@ -374,22 +378,21 @@ class AiChatMessageServiceTests {
                 hybrid ? RetrievalMode.HYBRID : RetrievalMode.PERSONAL_ONLY,
                 List.of(RetrievedPersonalContext.available("PROFILE", "retrieved-profile", "SENTINEL_LABEL", profile)),
                 hybrid ? List.of(chunk()) : List.of()));
-        var response = send("Explain my profile SENTINEL_USER_QUESTION", "PROFILE", "SENTINEL_HINT");
+        var response = send("Explain my profile", "PROFILE", "SENTINEL_HINT");
         var system = ArgumentCaptor.forClass(String.class);
         var prompt = ArgumentCaptor.forClass(String.class);
         verify(provider).generateText(system.capture(), prompt.capture());
         assertThat(system.getValue() + prompt.getValue()).doesNotContain("35", "171.23", "64.56", "SENTINEL_",
-                "retrieved-profile", "Explain my profile", "conversationHistory");
-        assertThat(prompt.getValue()).contains("health profile information");
-        if (hybrid) assertThat(prompt.getValue()).contains("Mayo reference text");
-        else assertThat(prompt.getValue()).doesNotContain("Mayo reference text");
-        assertThat(response.assistantMessage().content()).contains("User-provided profile age: 35.",
-                "SENTINEL_MEDICATION", "SENTINEL_CONDITION");
+                "retrieved-profile", "conversationHistory", "Mayo reference text");
+        assertThat(prompt.getValue()).contains("PROFILE_OVERVIEW", "\"ageRecorded\":true", "\"healthGoalsRecorded\":true",
+                "Explain my profile");
+        assertThat(response.assistantMessage().content()).startsWith("**Your health profile**")
+                .contains("- Age: recorded", "- Height: recorded", "- Weight: recorded", "- Health goals: 1 recorded")
+                .doesNotContain("35", "171.23", "SENTINEL_");
         assertThat(response.assistantMessage().contextReferences()).containsExactly(
                 new ContextReferenceResponse("PROFILE", "retrieved-profile", "SENTINEL_LABEL"));
         assertThat(response.userMessage().contextReferences()).isEmpty();
         verifyNoMoreInteractions(provider);
-        verify(builder, never()).build(any(), any(), any(), any());
     }
 
     @Test
@@ -447,12 +450,11 @@ class AiChatMessageServiceTests {
         when(history.load(principal, "session")).thenReturn(List.of(
                 new ConversationHistoryMessage("USER", "My glucose is 987.65 SENTINEL_HISTORY")));
         when(retrieval.retrieve(any())).thenReturn(new RetrievalResult(RetrievalMode.PERSONAL_ONLY, List.of(personal()), List.of()));
-        send("What about mine?", null, null);
+        var response = send("What about mine?", null, null);
         verify(retrieval).retrieve(argThat(r -> r.question().equals("What is my glucose value?")));
-        var prompt = ArgumentCaptor.forClass(String.class);
-        verify(provider).generateText(anyString(), prompt.capture());
-        assertThat(prompt.getValue()).contains("glucose").doesNotContain("987.65", "SENTINEL_HISTORY", "What about mine?", "35");
-        verifyNoMoreInteractions(provider);
+        // Q2b: a profile cannot answer a glucose question; no legacy explanation and no history value.
+        assertThat(response.assistantMessage().content()).doesNotContain("987.65", "SENTINEL_HISTORY", "35");
+        verifyNoInteractions(provider);
     }
 
     @Test
@@ -466,22 +468,22 @@ class AiChatMessageServiceTests {
     }
 
     @Test
-    void finalCombinedMedicalFallbackClearsFactsAndReferences() {
+    void profileFreeTextNeverReachesTheAnswerOrProvider() {
+        // Q2b: the overview shows presence only, so stored free text (here unsafe) is never displayed or sent.
         var profile = new HealthProfileContext(35, null, null, null, List.of("Stored text. You have diabetes."),
                 List.of(), List.of(), List.of());
         when(retrieval.retrieve(any())).thenReturn(new RetrievalResult(RetrievalMode.PERSONAL_ONLY,
                 List.of(RetrievedPersonalContext.available("PROFILE", "profile", "Profile", profile)), List.of()));
         var response = send("Explain", null, null);
-        assertThat(response.assistantMessage().content()).isEqualTo(AiChatSafetyPolicy.MEDICAL_FALLBACK);
-        assertThat(response.assistantMessage().contextReferences()).isEmpty();
-        verify(repository).appendExchange(any(), any(), any(), argThat(a ->
-                a.content().equals(AiChatSafetyPolicy.MEDICAL_FALLBACK) && a.contextReferences().isEmpty()));
+        assertThat(response.assistantMessage().content()).startsWith("**Your health profile**")
+                .doesNotContain("Stored text", "diabetes");
+        verify(provider).generateText(anyString(), argThat(prompt -> !prompt.contains("Stored text") && !prompt.contains("diabetes")));
     }
 
     @ParameterizedTest
-    // REPORT_INSIGHT, HEALTH_ALERT and SENSOR_READING left this legacy list in Q2: see SourceProjectionAnswerTests.
+    // Q2b: no source reaches a legacy general-explanation route any more.
     @ValueSource(strings = {"PROFILE", "MEDICAL_REPORT", "HEALTH_SUMMARY", "DEVICE"})
-    void everyAvailablePersonalTypeUsesOnlyGeneralProviderInputs(String type) {
+    void everyAvailablePersonalTypeAvoidsLegacyAndNeverSendsIdentifiersOrFreeText(String type) {
         Object payload = switch (type) {
             case "PROFILE" -> new HealthProfileContext(35, "SENTINEL_GENDER", null, null,
                     List.of("SENTINEL_CONDITION"), List.of(), List.of(), List.of("SENTINEL_MEDICATION"));
@@ -490,31 +492,25 @@ class AiChatMessageServiceTests {
                     "SENTINEL_BIOMARKER", 9876.5, "SENTINEL_UNIT", 8765.4, 9987.6, "SENTINEL_FLAG")));
             case "HEALTH_SUMMARY" -> new HealthSummaryContext(35, "SENTINEL_STATUS", "SENTINEL_SUMMARY", "SENTINEL_REPORT",
                     null, List.of(), List.of(), List.of(), null, null);
-            case "REPORT_INSIGHT" -> new ReportInsightContext("SENTINEL_REPORT", "SENTINEL_INSIGHT", List.of(),
-                    "SENTINEL_FOLLOWUP");
-            case "HEALTH_ALERT" -> List.of(new HealthAlertContext("SENTINEL_ID", "SENTINEL_ALERT", "SENTINEL_MESSAGE",
-                    "SENTINEL_SEVERITY", "SENTINEL_SOURCE", "SENTINEL_SOURCE_ID", "SENTINEL_STATUS", Instant.EPOCH));
-            case "DEVICE" -> new DevicesContext(List.of(new DeviceContext("SENTINEL_ID", "SENTINEL_DEVICE",
+            default -> new DevicesContext(List.of(new DeviceContext("SENTINEL_ID", "SENTINEL_DEVICE",
                     "SENTINEL_TYPE", "SENTINEL_CONNECTION", "SENTINEL_STATUS", 35, Instant.EPOCH)));
-            default -> new SensorReadingsContext(List.of(new SensorReadingContext("SENTINEL_TYPE", 9876.5,
-                    "SENTINEL_UNIT", "VALID", "SENTINEL_DEVICE", Instant.EPOCH)));
         };
         when(history.load(principal, "session")).thenReturn(List.of(new ConversationHistoryMessage("USER", "SENTINEL_HISTORY")));
         when(retrieval.retrieve(any())).thenReturn(new RetrievalResult(RetrievalMode.HYBRID,
                 List.of(RetrievedPersonalContext.available(type, "SENTINEL_ID", "SENTINEL_LABEL", payload)), List.of(chunk())));
-        var response = send("SENTINEL_USER_QUESTION", null, null);
+        var response = send("What does this mean for me?", null, null);
         if (type.equals("MEDICAL_REPORT")) {
             // D2 no longer displays an arbitrary first-three subset for an unidentified result.
-            assertThat(response.assistantMessage().content()).contains("غير متوفرة");
+            assertThat(response.assistantMessage().content()).isEqualTo("The requested result is unavailable in this report.");
             assertThat(response.assistantMessage().contextReferences()).isEmpty();
             verifyNoInteractions(provider);
             return;
         }
         var prompt = ArgumentCaptor.forClass(String.class);
         verify(provider).generateText(anyString(), prompt.capture());
-        assertThat(prompt.getValue()).contains("Mayo reference text").doesNotContain("SENTINEL", "9876.5", "8765.4",
-                "9987.6", "35", "2026-08-19", "1970-01-01", "VALID", "conversationHistory", "repoCareContext");
-        assertThat(response.assistantMessage().content()).doesNotContain("RepoCare stored facts (selected):");
+        assertThat(prompt.getValue()).doesNotContain("SENTINEL", "9876.5", "Mayo reference text", "conversationHistory",
+                "repoCareContext", "1970-01-01");
+        assertThat(response.assistantMessage().content()).doesNotContain("SENTINEL");
         assertThat(response.assistantMessage().contextReferences()).containsExactly(
                 new ContextReferenceResponse(type, "SENTINEL_ID", "SENTINEL_LABEL"));
         verifyNoMoreInteractions(provider);

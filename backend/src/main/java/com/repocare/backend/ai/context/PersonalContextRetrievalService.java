@@ -10,9 +10,6 @@ import com.repocare.backend.healthsummary.HealthSummaryService;
 import com.repocare.backend.healthsummary.dto.GetHealthSummaryResponse;
 import com.repocare.backend.healthsummary.evidence.EvidenceReport;
 import com.repocare.backend.healthsummary.evidence.EvidenceReports;
-import com.repocare.backend.insight.InsightLanguage;
-import com.repocare.backend.insight.ReportInsightService;
-import com.repocare.backend.insight.dto.ReportInsightResponse;
 import com.repocare.backend.profile.ProfileService;
 import com.repocare.backend.profile.dto.GetProfileResponse;
 import com.repocare.backend.report.MedicalReportService;
@@ -20,6 +17,7 @@ import com.repocare.backend.report.dto.GetMedicalReportResponse;
 import com.repocare.backend.security.AuthenticatedFirebasePrincipal;
 import com.repocare.backend.sensor.SensorReadingService;
 import com.repocare.backend.sensor.dto.SensorReadingResponse;
+import com.repocare.backend.sensor.googlehealth.GoogleHealthConnectionService;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -27,6 +25,10 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -37,7 +39,9 @@ public class PersonalContextRetrievalService {
     private static final String DEVICES_CONTEXT_ID = "devices";
     private static final String PROFILE_CONTEXT_ID = "profile";
     private static final String COMPLETED_REPORT_STATUS = "COMPLETED";
-    private static final String INVALID_READING_QUALITY = "INVALID";
+    private static final Logger LOGGER = LoggerFactory.getLogger(PersonalContextRetrievalService.class);
+    /** Device type chat uses for the Google Health connection; never a stored device. */
+    public static final String GOOGLE_HEALTH_DEVICE_TYPE = "GOOGLE_HEALTH";
     private static final String VALID_READING_QUALITY = "VALID";
     private static final String MEDICAL_REPORT_SOURCE = "MEDICAL_REPORT";
     /** Band reading types chat may show, in display order; other sensor types are never projected. */
@@ -47,31 +51,64 @@ public class PersonalContextRetrievalService {
 
     private final HealthSummaryService healthSummaryService;
     private final MedicalReportService medicalReportService;
-    private final ReportInsightService reportInsightService;
     private final HealthAlertService healthAlertService;
     private final SensorReadingService sensorReadingService;
     private final DeviceService deviceService;
     private final ProfileService profileService;
     private final MedicalReportReadRepository medicalReportReadRepository;
 
+    private final ObjectProvider<GoogleHealthConnectionService> googleHealth;
+
+    @Autowired
     public PersonalContextRetrievalService(
             HealthSummaryService healthSummaryService,
             MedicalReportService medicalReportService,
-            ReportInsightService reportInsightService,
+            HealthAlertService healthAlertService,
+            SensorReadingService sensorReadingService,
+            DeviceService deviceService,
+            ProfileService profileService,
+            MedicalReportReadRepository medicalReportReadRepository,
+            ObjectProvider<GoogleHealthConnectionService> googleHealth
+    ) {
+        this.healthSummaryService = healthSummaryService;
+        this.medicalReportService = medicalReportService;
+        this.healthAlertService = healthAlertService;
+        this.sensorReadingService = sensorReadingService;
+        this.deviceService = deviceService;
+        this.profileService = profileService;
+        this.medicalReportReadRepository = medicalReportReadRepository;
+        this.googleHealth = googleHealth;
+    }
+
+    /** Without the optional Google Health integration. */
+    public PersonalContextRetrievalService(
+            HealthSummaryService healthSummaryService,
+            MedicalReportService medicalReportService,
             HealthAlertService healthAlertService,
             SensorReadingService sensorReadingService,
             DeviceService deviceService,
             ProfileService profileService,
             MedicalReportReadRepository medicalReportReadRepository
     ) {
-        this.healthSummaryService = healthSummaryService;
-        this.medicalReportService = medicalReportService;
-        this.reportInsightService = reportInsightService;
-        this.healthAlertService = healthAlertService;
-        this.sensorReadingService = sensorReadingService;
-        this.deviceService = deviceService;
-        this.profileService = profileService;
-        this.medicalReportReadRepository = medicalReportReadRepository;
+        this(healthSummaryService, medicalReportService, healthAlertService, sensorReadingService, deviceService,
+                profileService, medicalReportReadRepository, null);
+    }
+
+    /**
+     * Existence check for the chat prompt rule: true when the user has any band reading or any COMPLETED medical
+     * report. UID-scoped reads only; one band reading is read first. Null when the check itself fails, which the
+     * prompt treats as unknown (the model may still never claim the user has no data).
+     */
+    public Boolean hasPersonalData(AuthenticatedFirebasePrincipal principal) {
+        try {
+            if (!sensorReadingService.getReadings(principal, null, null, null, null, 1).readings().isEmpty()) return true;
+            return medicalReportReadRepository.findByUidOrderByUploadedAtDesc(principal.uid()).stream()
+                    .anyMatch(report -> principal.uid().equals(report.uid())
+                            && COMPLETED_REPORT_STATUS.equals(report.status()));
+        } catch (RuntimeException failure) {
+            LOGGER.warn("Personal data existence check failed: {}", failure.getClass().getSimpleName());
+            return null;
+        }
     }
 
     public RetrievedPersonalContext retrieveLatestMedicalReport(AuthenticatedFirebasePrincipal principal) {
@@ -186,28 +223,6 @@ public class PersonalContextRetrievalService {
                                 .toList()));
     }
 
-    public RetrievedPersonalContext retrieveReportInsight(
-            AuthenticatedFirebasePrincipal principal,
-            String reportId
-    ) {
-        ReportInsightResponse insight = reportInsightService.getInsight(principal, reportId, InsightLanguage.ENGLISH);
-        return RetrievedPersonalContext.available(
-                PersonalContextTypes.REPORT_INSIGHT,
-                insight.reportId(),
-                "Report insight",
-                new ReportInsightContext(
-                        insight.reportId(),
-                        insight.summary(),
-                        emptyIfNull(insight.abnormalFindings()).stream()
-                                .map(finding -> new AbnormalFindingContext(
-                                        finding.biomarkerCode(),
-                                        finding.displayName(),
-                                        finding.flag(),
-                                        finding.message()))
-                                .toList(),
-                        insight.recommendedFollowUp()));
-    }
-
     public RetrievedPersonalContext retrieveHealthAlerts(AuthenticatedFirebasePrincipal principal) {
         List<AlertResponse> owned = healthAlertService.getAlerts(principal, null, null, null).alerts();
         Map<String, LocalDate> reportDates = linkedReportDates(principal, owned);
@@ -235,35 +250,6 @@ public class PersonalContextRetrievalService {
                 alert.alertId(),
                 alert.title(),
                 alert);
-    }
-
-    public RetrievedPersonalContext retrieveLatestSensorReadings(AuthenticatedFirebasePrincipal principal) {
-        return retrieveLatestSensorReadings(principal, null, null);
-    }
-
-    public RetrievedPersonalContext retrieveLatestSensorReadings(
-            AuthenticatedFirebasePrincipal principal,
-            String deviceId,
-            String readingType
-    ) {
-        List<SensorReadingContext> readings = sensorReadingService
-                .getLatestReadings(principal, deviceId, readingType)
-                .latestReadings()
-                .stream()
-                .filter(this::isUsableReading)
-                .map(reading -> new SensorReadingContext(
-                        reading.readingType(),
-                        reading.value(),
-                        reading.unit(),
-                        reading.quality(),
-                        reading.deviceName(),
-                        reading.recordedAt()))
-                .toList();
-        return RetrievedPersonalContext.available(
-                PersonalContextTypes.SENSOR_READING,
-                sensorContextId(deviceId, readingType),
-                "Latest sensor readings",
-                new SensorReadingsContext(readings));
     }
 
     /**
@@ -296,9 +282,10 @@ public class PersonalContextRetrievalService {
     }
 
     public RetrievedPersonalContext retrieveDevices(AuthenticatedFirebasePrincipal principal) {
-        List<DeviceContext> devices = deviceService.getDevices(principal).devices().stream()
+        List<DeviceContext> devices = new ArrayList<>(deviceService.getDevices(principal).devices().stream()
                 .map(this::toDeviceContext)
-                .toList();
+                .toList());
+        googleHealthDevice(principal).ifPresent(devices::add);
         return RetrievedPersonalContext.available(
                 PersonalContextTypes.DEVICE,
                 DEVICES_CONTEXT_ID,
@@ -393,21 +380,21 @@ public class PersonalContextRetrievalService {
                 device.lastSyncAt());
     }
 
-    private boolean isUsableReading(SensorReadingResponse reading) {
-        return !INVALID_READING_QUALITY.equals(reading.quality());
-    }
-
-    private String sensorContextId(String deviceId, String readingType) {
-        if (deviceId != null && !deviceId.isBlank() && readingType != null && !readingType.isBlank()) {
-            return deviceId + ":" + readingType;
+    /** The Google Health connection as a chat device, when the optional integration is enabled and linked. */
+    private java.util.Optional<DeviceContext> googleHealthDevice(AuthenticatedFirebasePrincipal principal) {
+        GoogleHealthConnectionService service = googleHealth == null ? null : googleHealth.getIfAvailable();
+        if (service == null) return java.util.Optional.empty();
+        try {
+            var status = service.status(principal.uid());
+            if (status == null || status.status() == null
+                    || GoogleHealthConnectionService.STATUS_NOT_CONNECTED.equals(status.status())) return java.util.Optional.empty();
+            return java.util.Optional.of(new DeviceContext(GOOGLE_HEALTH_DEVICE_TYPE, "Google Health",
+                    GOOGLE_HEALTH_DEVICE_TYPE, "EXTERNAL_API", status.status(), null, status.lastSyncAt()));
+        } catch (RuntimeException failure) {
+            // Failure isolation: the stored devices still answer the question.
+            LOGGER.warn("Google Health status unavailable for chat: {}", failure.getClass().getSimpleName());
+            return java.util.Optional.empty();
         }
-        if (deviceId != null && !deviceId.isBlank()) {
-            return deviceId;
-        }
-        if (readingType != null && !readingType.isBlank()) {
-            return readingType;
-        }
-        return LATEST_SENSOR_CONTEXT_ID;
     }
 
     private <T> List<T> emptyIfNull(List<T> values) {

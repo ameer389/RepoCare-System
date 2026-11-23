@@ -6,7 +6,6 @@ import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 import com.repocare.backend.ai.chat.ConversationQuestionResolver;
-import com.repocare.backend.ai.chat.PersonalizedGroundingComposer;
 import com.repocare.backend.ai.context.*;
 import com.repocare.backend.ai.embedding.EmbeddingProvider;
 import com.repocare.backend.ai.embedding.EmbeddingResult;
@@ -132,11 +131,7 @@ class LatestReportRoutingTests {
     void missingRequestedBiomarkerDoesNotFetchOlderReportsOrDisplayOtherMeasurements() {
         var context = latest(List.of(new MedicalReportBiomarkerContext("ALT", "ALT", 42.0, "EQ", "U/L", null, null, "HIGH")));
         var result = manager.retrieve(request("What is my hemoglobin result? reportId foreign-id", null, null));
-        var grounding = new PersonalizedGroundingComposer().compose("What is my hemoglobin result?", "hemoglobin",
-                result.personalContexts());
         assertThat(result.personalContexts()).containsExactly(context);
-        assertThat(grounding.deterministicFacts()).contains("requested biomarker could not be matched")
-                .doesNotContain("42", "ALT", "HIGH");
         verify(personal).retrieveLatestMedicalReport(OWNER);
         verifyNoMoreInteractions(personal);
         verifyNoInteractions(embedding, mayo);

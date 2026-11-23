@@ -747,8 +747,11 @@ processed upstream DTOs do not supply it. This is contract support, not complete
 Integration review against the already-local `origin/main` (`8f2d1e6`; no fetch/merge):
 
 - Amir: preserve main's `BiomarkerResponse.valueComparator` and richer canonical/report contracts.
-  Reconcile `PersonalContextRetrievalService` mappings with `MedicalReportBiomarkerContext` and
-  `PersonalizedGroundingComposer`; the branch currently uses the compatibility constructor.
+  Reconcile `PersonalContextRetrievalService` mappings with `MedicalReportBiomarkerContext`; the branch
+  currently uses the compatibility constructor. (Update: `PersonalizedGroundingComposer` and the legacy
+  general-explanation path have been removed. Personal answers now go through the prepared measurement/fact
+  projection or the deterministic source projections, and `REPORT_INSIGHT` uses the owned `MEDICAL_REPORT`
+  projection; see `shared/domain/ai-chat.md`.)
 - Amir: local main's `BiomarkerHighlightResponse` has no comparator. Coordinate Health Summary DTO,
   persistence and AI-context propagation before claiming bounded values survive that path.
   Do not overwrite Medical Reports, Health Summary, Trends or Alerts ownership/contract work.

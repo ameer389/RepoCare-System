@@ -130,7 +130,9 @@ Backward compatible for Flutter, plus new fields:
 
 ## 6. AI Chat relationship
 
-- `PersonalContextRetrievalService.retrieveReportInsight` maps the new shape (no `riskLevel`).
+- AI Chat does not read the insight response. A `REPORT_INSIGHT` chat request (`contextId` = reportId) is answered
+  from the same owned, `COMPLETED` report through the ownership-verified `MEDICAL_REPORT` projection; the insight
+  text the app pastes into the question is dropped and never reaches the AI provider (see `shared/domain/ai-chat.md`).
 - After AI plan Stage B, chat may use `about` / `meaning` texts as reviewed grounding for "what does my result
   mean" questions, reducing dependence on Mayo text for those answers.
 

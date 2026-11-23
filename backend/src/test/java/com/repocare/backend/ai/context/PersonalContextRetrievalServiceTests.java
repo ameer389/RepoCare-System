@@ -24,10 +24,6 @@ import com.repocare.backend.healthsummary.dto.ConnectedDeviceSummaryResponse;
 import com.repocare.backend.healthsummary.dto.GetHealthSummaryResponse;
 import com.repocare.backend.healthsummary.dto.HealthAlertSummaryResponse;
 import com.repocare.backend.healthsummary.dto.ScoreBasisItemResponse;
-import com.repocare.backend.insight.InsightLanguage;
-import com.repocare.backend.insight.ReportInsightService;
-import com.repocare.backend.insight.dto.AbnormalFindingResponse;
-import com.repocare.backend.insight.dto.ReportInsightResponse;
 import com.repocare.backend.profile.ProfileService;
 import com.repocare.backend.profile.dto.GetProfileResponse;
 import com.repocare.backend.report.MedicalReportService;
@@ -35,7 +31,6 @@ import com.repocare.backend.report.dto.BiomarkerResponse;
 import com.repocare.backend.report.dto.GetMedicalReportResponse;
 import com.repocare.backend.security.AuthenticatedFirebasePrincipal;
 import com.repocare.backend.sensor.SensorReadingService;
-import com.repocare.backend.sensor.dto.GetLatestSensorReadingsResponse;
 import com.repocare.backend.sensor.dto.SensorReadingResponse;
 import java.lang.reflect.RecordComponent;
 import java.time.Instant;
@@ -51,7 +46,6 @@ class PersonalContextRetrievalServiceTests {
 
     private final HealthSummaryService healthSummaryService = mock(HealthSummaryService.class);
     private final MedicalReportService medicalReportService = mock(MedicalReportService.class);
-    private final ReportInsightService reportInsightService = mock(ReportInsightService.class);
     private final HealthAlertService healthAlertService = mock(HealthAlertService.class);
     private final SensorReadingService sensorReadingService = mock(SensorReadingService.class);
     private final DeviceService deviceService = mock(DeviceService.class);
@@ -60,7 +54,6 @@ class PersonalContextRetrievalServiceTests {
     private final PersonalContextRetrievalService service = new PersonalContextRetrievalService(
             healthSummaryService,
             medicalReportService,
-            reportInsightService,
             healthAlertService,
             sensorReadingService,
             deviceService,
@@ -270,30 +263,6 @@ class PersonalContextRetrievalServiceTests {
     }
 
     @Test
-    void retrieveReportInsightPreservesOwnershipThroughExistingServiceAndMapsProcessedFields() {
-        when(reportInsightService.getInsight(PRINCIPAL, "rep-1", InsightLanguage.ENGLISH)).thenReturn(new ReportInsightResponse(
-                "insight_rep-1",
-                "rep-1",
-                "en",
-                "One biomarker is above reference range.",
-                List.of(),
-                List.of(new AbnormalFindingResponse("GLUCOSE", "Glucose", "HIGH", "Glucose is elevated.")),
-                "Review with your clinician.",
-                "Source: MedlinePlus, National Library of Medicine.",
-                "RC_INSIGHTS_V1",
-                Instant.parse("2026-07-04T12:00:00Z"),
-                Instant.parse("2026-07-04T12:00:00Z")));
-
-        RetrievedPersonalContext context = service.retrieveReportInsight(PRINCIPAL, "rep-1");
-
-        ReportInsightContext payload = (ReportInsightContext) context.payload();
-        assertThat(payload.reportId()).isEqualTo("rep-1");
-        assertThat(payload.abnormalFindings()).extracting("biomarkerCode").containsExactly("GLUCOSE");
-        assertThat(recordFields(payload.getClass())).doesNotContain("generatedAt", "updatedAt", "providerResponse", "riskLevel");
-        verify(reportInsightService).getInsight(PRINCIPAL, "rep-1", InsightLanguage.ENGLISH);
-    }
-
-    @Test
     void retrieveHealthAlertsIsUidScopedAndCanRetrieveOneOwnedAlert() {
         when(healthAlertService.getAlerts(PRINCIPAL, null, null, null)).thenReturn(new GetAlertsResponse(List.of(
                 alert("alert-1", "UNREAD"),
@@ -307,23 +276,6 @@ class PersonalContextRetrievalServiceTests {
         assertThat(onePayload.alertId()).isEqualTo("alert-2");
         assertThat(recordFields(onePayload.getClass())).doesNotContain("readAt", "dismissedAt", "updatedAt", "uid");
         verify(healthAlertService, times(2)).getAlerts(PRINCIPAL, null, null, null);
-    }
-
-    @Test
-    void retrieveLatestSensorReadingsExcludesInvalidReadingsAndInternalFields() {
-        when(sensorReadingService.getLatestReadings(PRINCIPAL, null, null))
-                .thenReturn(new GetLatestSensorReadingsResponse(List.of(
-                        reading("heartRate", "VALID"),
-                        reading("glucose", "INVALID"),
-                        reading("spo2", "SUSPECT"))));
-
-        RetrievedPersonalContext context = service.retrieveLatestSensorReadings(PRINCIPAL);
-
-        SensorReadingsContext payload = (SensorReadingsContext) context.payload();
-        assertThat(payload.readings()).extracting("readingType").containsExactly("heartRate", "spo2");
-        assertThat(recordFields(payload.readings().get(0).getClass())).doesNotContain(
-                "uid", "deviceId", "readingId", "source", "receivedAt", "syncBatchId");
-        verify(sensorReadingService).getLatestReadings(PRINCIPAL, null, null);
     }
 
     @Test
@@ -362,7 +314,6 @@ class PersonalContextRetrievalServiceTests {
         verifyNoInteractions(
                 healthSummaryService,
                 medicalReportService,
-                reportInsightService,
                 healthAlertService,
                 sensorReadingService,
                 deviceService,

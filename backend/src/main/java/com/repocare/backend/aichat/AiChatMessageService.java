@@ -9,8 +9,8 @@ import com.repocare.backend.ai.chat.EmergencySignalDetector;
 import com.repocare.backend.ai.chat.MedicationDecisionDetector;
 import com.repocare.backend.ai.chat.PersonalSourceFormatter;
 import com.repocare.backend.ai.chat.ReportInsightQuestion;
+import com.repocare.backend.ai.chat.SourceExplanationNumbers;
 import com.repocare.backend.ai.response.SourceProjection;
-import com.repocare.backend.ai.chat.PersonalizedGroundingComposer;
 import com.repocare.backend.ai.chat.PreparedAnswerFormatter;
 import com.repocare.backend.ai.chat.PersonalMedicalNumericValidator;
 import com.repocare.backend.ai.retrieval.ResponseContextPreparationService;
@@ -21,7 +21,6 @@ import com.repocare.backend.ai.context.PersonalContextStatus;
 import com.repocare.backend.ai.history.ConversationHistoryService;
 import com.repocare.backend.ai.retrieval.RetrievalManager;
 import com.repocare.backend.ai.retrieval.IntentClarificationRequiredException;
-import com.repocare.backend.ai.retrieval.RetrievalMode;
 import com.repocare.backend.ai.retrieval.RetrievalRequest;
 import com.repocare.backend.ai.retrieval.RetrievalResult;
 import com.repocare.backend.aichat.dto.ChatMessageResponse;
@@ -49,8 +48,6 @@ public class AiChatMessageService {
 
     // Enum names and counts only: never chat content, prompts, generated text or biomarker values.
     private static final Logger LOGGER = LoggerFactory.getLogger(AiChatMessageService.class);
-    private static final java.util.Set<String> NON_LEGACY_SOURCES = java.util.Set.of(
-            "REPORT_INSIGHT", "SENSOR_READING", "HEALTH_ALERT");
 
     private final ChatSessionRepository repository;
     private final ChatSessionCapacityPolicy capacity;
@@ -64,7 +61,6 @@ public class AiChatMessageService {
     private final ResponseContextPreparationService preparation;
     private final PreparedAnswerFormatter formatting = new PreparedAnswerFormatter();
     private final PersonalMedicalNumericValidator numericValidation = new PersonalMedicalNumericValidator();
-    private final PersonalizedGroundingComposer groundingComposer = new PersonalizedGroundingComposer();
     private final EmergencySignalDetector emergencySignals = new EmergencySignalDetector();
     private final MedicationDecisionDetector medicationDecisions = new MedicationDecisionDetector();
     private final PersonalSourceFormatter sourceFormatting = new PersonalSourceFormatter();
@@ -127,16 +123,16 @@ public class AiChatMessageService {
             Answer answer;
             if (insight && named.codes().isEmpty() && !named.ambiguous()) {
                 // An insight question naming no biomarker summarizes the attached owned report, abnormal results first.
-                answer = preparedAnswer(preparation.prepareAttachedReportSummary(validated, history));
+                answer = preparedAnswer(preparation.prepareAttachedReportSummary(validated, history), principal);
             } else if (preparation.isReportSummaryRequest(validated)) {
-                answer = preparedAnswer(preparation.prepareReport(validated, history));
+                answer = preparedAnswer(preparation.prepareReport(validated, history), principal);
             } else if (resolution.requiresClarification()) {
                 answer = new Answer(clarification(question, history), List.of());
             } else {
                 String retrievalQuestion = resolution.retrievalQuestion();
                 RetrievalResult retrieval = retrievalManager.retrieve(new RetrievalRequest(principal, retrievalQuestion,
                         validated.contextType(), validated.contextId()));
-                answer = retrievedAnswer(validated, question, resolution, history, retrieval);
+                answer = retrievedAnswer(validated, question, retrievalQuestion, history, retrieval);
             }
             finalAnswer = answer.content();
             references = answer.references();
@@ -158,15 +154,13 @@ public class AiChatMessageService {
     }
 
     /**
-     * Band readings and health alerts use their own minimized projection; unsupported meals get a fixed message.
-     * The legacy path stays only for sources with no projection yet (DEVICE) and for PROFILE/HEALTH_SUMMARY
-     * questions with no relevant projected fact; it is never reachable for REPORT_INSIGHT, SENSOR_READING or
-     * HEALTH_ALERT.
+     * Sources the backend renders itself (band readings, alerts, health summary, devices, profile overview) use their
+     * own minimized projection; unsupported meals get a fixed message; everything else is a prepared answer.
+     * There is no legacy general-explanation route: a source with no projection fails closed.
      */
-    private Answer retrievedAnswer(RetrievalRequest validated, String question,
-            ConversationQuestionResolver.Resolution resolution, List<ConversationHistoryMessage> history,
-            RetrievalResult retrieval) {
-        var source = preparation.prepareSource(validated, history, retrieval);
+    private Answer retrievedAnswer(RetrievalRequest validated, String question, String retrievalQuestion,
+            List<ConversationHistoryMessage> history, RetrievalResult retrieval) {
+        var source = preparation.prepareSource(validated, history, retrieval, retrievalQuestion);
         if (source.isPresent()) return sourceAnswer(source.get());
         var contexts = retrieval.personalContexts();
         if (!contexts.isEmpty() && contexts.stream().allMatch(c -> c.status() == PersonalContextStatus.UNSUPPORTED)) {
@@ -175,14 +169,10 @@ public class AiChatMessageService {
                     ? PersonalSourceFormatter.mealUnavailable(language) : AiChatSafetyPolicy.SOURCE_UNAVAILABLE, List.of());
         }
         var prepared = preparation.prepare(validated, history, retrieval);
-        String reason = prepared.context().coverage().limitationReason();
-        boolean legacy = "NO_MINIMIZED_PROJECTION_FOR_SOURCE".equals(reason)
-                || ("NO_RELEVANT_FACTS".equals(reason) && contexts.stream()
-                    .anyMatch(c -> "PROFILE".equals(c.contextType()) || "HEALTH_SUMMARY".equals(c.contextType())));
-        if (legacy && contexts.stream().anyMatch(c -> NON_LEGACY_SOURCES.contains(c.contextType())))
-            // Fail closed: these sources have their own projection and must never take the broad legacy route.
+        if ("NO_MINIMIZED_PROJECTION_FOR_SOURCE".equals(prepared.context().coverage().limitationReason()))
+            // Fail closed: a source without a minimized projection never reaches a provider.
             throw new AiProviderException(AiProviderException.Reason.INVALID_REQUEST, "Unable to prepare response context.");
-        return legacy ? legacyAnswer(question, resolution, history, retrieval) : preparedAnswer(prepared);
+        return preparedAnswer(prepared, validated.principal());
     }
 
     private Answer sourceAnswer(SourceProjection projection) {
@@ -192,17 +182,22 @@ public class AiChatMessageService {
         if (projection.minimizedQuestion() != null) {
             String generated = provider.generateText(
                     promptBuilder.sourceSystemPrompt(safety.systemPrompt(), projection.kind()),
-                    promptBuilder.buildSourceExplanation(projection).userPrompt());
+                    promptBuilder.buildSourceExplanation(projection, sourceFormatting).userPrompt());
             var decision = safety.validateGeneratedResponse(generated);
-            if (decision.medicalFallback()) {
-                LOGGER.info("AI chat source answer fallback: kind=SAFETY_POLICY reason={} source={} answerLanguage={} items={} generatedLength={}",
+            if (!decision.medicalFallback() && SourceExplanationNumbers.checked(projection.kind())
+                    && !SourceExplanationNumbers.onlyAllowed(decision.content(),
+                        SourceExplanationNumbers.allowed(projection, sourceFormatting))) {
+                // A number the backend did not supply: keep the deterministic list, drop the explanation.
+                LOGGER.info("AI chat source answer fallback: kind=NUMERIC_VALIDATION reason=UNSUPPORTED_NUMBER source={} answerLanguage={} generatedLength={}",
+                        projection.kind(), projection.language().answerLanguage(), generated == null ? 0 : generated.length());
+                explanation = PersonalSourceFormatter.unverifiedNote(projection);
+            } else if (decision.medicalFallback()) {
+                LOGGER.info("AI chat source answer fallback: kind=SAFETY_POLICY reason={} source={} answerLanguage={} generatedLength={}",
                         decision.reason(), projection.kind(), projection.language().answerLanguage(),
-                        projection.kind() == SourceProjection.Kind.BAND_READINGS ? projection.readings().size()
-                                : projection.alerts().size(), generated == null ? 0 : generated.length());
+                        generated == null ? 0 : generated.length());
+                // The existing localized medical fallback replaces the explanation; the backend list stays.
                 explanation = projection.language().answerLanguage() == ResponseContext.AnswerLanguage.AR
-                        ? "يمكنني تقديم معلومات صحية عامة فقط، ولا يمكنني تقييم قراءاتك أو تنبيهاتك. استشر مختصًا صحيًا إذا كان لديك أي قلق."
-                        : "I can share general health information only and can't assess your readings or alerts. "
-                            + "Please talk to a healthcare professional if you have any concerns.";
+                        ? PreparedAnswerFormatter.MEDICAL_FALLBACK_AR : AiChatSafetyPolicy.MEDICAL_FALLBACK;
             } else {
                 explanation = decision.content();
             }
@@ -236,7 +231,8 @@ public class AiChatMessageService {
                 generated == null ? 0 : generated.length());
     }
 
-    private Answer preparedAnswer(ResponseContextPreparationService.PreparedResponse prepared) {
+    private Answer preparedAnswer(ResponseContextPreparationService.PreparedResponse prepared,
+            AuthenticatedFirebasePrincipal principal) {
         var context = prepared.context();
         if (!context.coverage().complete()) return new Answer(formatting.limitation(context),
                 "REQUESTED_MEASUREMENT_UNAVAILABLE".equals(context.coverage().limitationReason())
@@ -255,6 +251,9 @@ public class AiChatMessageService {
         String details = report ? formatting.reportDetails(context) : "";
         // Reserve room under the existing output protection. No partial report is advertised as complete.
         if (report && !formatting.canRenderReport(context)) return new Answer(formatting.limitation(context), List.of());
+        // F: the model may say the user has no data only when an existence check says so.
+        prepared = preparation.withPersonalDataAvailability(prepared, principal);
+        context = prepared.context();
         var prompt = promptBuilder.buildPrepared(prepared);
         String generated = (report ? fullReportProvider : provider).generateText(
                 promptBuilder.preparedSystemPrompt(safety.systemPrompt(), context), prompt.userPrompt());
@@ -297,44 +296,7 @@ public class AiChatMessageService {
                 == ResponseContext.AnswerLanguage.AR ? "أي نتيجة أو موضوع صحي تقصد؟" : AiChatSafetyPolicy.CLARIFICATION;
     }
 
-    private Answer legacyAnswer(String originalQuestion, ConversationQuestionResolver.Resolution resolution,
-            List<ConversationHistoryMessage> history, RetrievalResult retrieval) {
-        String finalAnswer;
-        List<ContextReferenceDocument> references = List.of();
-        String deterministic = unavailableResponse(retrieval);
-        if (deterministic != null) return new Answer(deterministic, references);
-        boolean personal = retrieval.personalContexts().stream().anyMatch(c -> c.status() == PersonalContextStatus.AVAILABLE);
-        var grounding = personal ? groundingComposer.compose(originalQuestion, resolution.resolvedTopic(), retrieval.personalContexts(),
-                com.repocare.backend.ai.chat.ChatBiomarkerLexicon.match(resolution.retrievalQuestion()).codes()) : null;
-        if (personal && retrieval.mode() == RetrievalMode.HYBRID && retrieval.mayoKnowledge().isEmpty()) {
-            finalAnswer = grounding.deterministicFacts() + "\n\n" + AiChatSafetyPolicy.REFERENCE_UNAVAILABLE;
-            references = grounding.references();
-        } else {
-            var prompt = personal ? promptBuilder.buildGeneralExplanation(grounding.safeTopic(), retrieval.mayoKnowledge())
-                    : promptBuilder.buildGeneralExplanation(PersonalizedGroundingComposer.SafeTopic.REPORT, retrieval.mayoKnowledge());
-            // Provider retries remain provider-owned. No repair calls or generation in the transaction.
-            var decision = safety.validateGeneratedResponse(provider.generateText(safety.systemPrompt(), prompt.userPrompt()));
-            finalAnswer = decision.content();
-            if (!decision.medicalFallback() && grounding != null) {
-                finalAnswer = grounding.deterministicFacts() + "\n\n" + finalAnswer;
-                references = grounding.references();
-            }
-        }
-        return new Answer(finalAnswer, references);
-    }
-
     private record Answer(String content, List<ContextReferenceDocument> references) { }
-
-    private String unavailableResponse(RetrievalResult retrieval) {
-        if (!retrieval.personalContexts().isEmpty() && retrieval.mayoKnowledge().isEmpty()
-                && retrieval.personalContexts().stream().allMatch(c -> c.status() == PersonalContextStatus.UNSUPPORTED)) {
-            return AiChatSafetyPolicy.SOURCE_UNAVAILABLE;
-        }
-        if (retrieval.mode() == RetrievalMode.MAYO_ONLY && retrieval.mayoKnowledge().isEmpty()) {
-            return AiChatSafetyPolicy.REFERENCE_UNAVAILABLE;
-        }
-        return null;
-    }
 
     private void validate(AuthenticatedFirebasePrincipal principal, String sessionId, SendChatMessageRequest request) {
         if (principal == null || principal.uid() == null || principal.uid().isBlank()) {

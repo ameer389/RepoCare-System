@@ -40,11 +40,6 @@ class ChatBiomarkerLexiconTests {
     void everyCanonicalCodeSelectsOnlyItsStoredNumericFact(BiomarkerDefinition definition) {
         String code = definition.code();
         assertThat(ChatBiomarkerLexicon.match("What is my " + code + " result?").codes()).containsExactly(code);
-        var result = new PersonalizedGroundingComposer().compose("What is my " + code + " result? 99999 LOW", null,
-                List.of(context(List.of(marker("UNRELATED", 999.0), marker(code, 13.5)))));
-        assertThat(result.deterministicFacts()).contains("Stored " + code + ": > 13.5 mg/dL.",
-                "The stored reference threshold in this report is < 200 mg/dL.", "The report flags this result as HIGH.")
-                .doesNotContain("999", "LOW", "UNRELATED");
     }
 
     @ParameterizedTest @MethodSource("aliases")
@@ -97,21 +92,6 @@ class ChatBiomarkerLexiconTests {
         assertThat(ChatBiomarkerLexicon.match(question).codes()).doesNotContain("GLUCOSE_POSTPRANDIAL_2H");
     }
 
-    @Test
-    void interruptedPostprandialRequestNeverSubstitutesAnotherSubtypeOrInfersAHighFlag() {
-        String question = "ليش السكر عندي بعد الأكل بساعتين مرتفع؟";
-        var composer = new PersonalizedGroundingComposer();
-        var missing = composer.compose(question, null, List.of(context(List.of(
-                marker("GLUCOSE_UNSPECIFIED", 111.0), marker("GLUCOSE_FASTING", 222.0),
-                marker("GLUCOSE_RANDOM", 333.0), marker("HBA1C", 444.0)))));
-        assertThat(missing.deterministicFacts()).contains("could not be matched", "GLUCOSE_POSTPRANDIAL_2H")
-                .doesNotContain("111", "222", "333", "444", "flags this result as HIGH");
-        var normal = new MedicalReportBiomarkerContext("GLUCOSE_POSTPRANDIAL_2H", "Stored postprandial glucose",
-                "BLOOD_GLUCOSE", 123.0, "EQ", "mg/dL", 70.0, 140.0, "RANGE", "NORMAL");
-        assertThat(composer.compose(question, null, List.of(context(List.of(normal)))).deterministicFacts())
-                .contains("123 mg/dL", "flags this result as NORMAL").doesNotContain("flags this result as HIGH");
-    }
-
     @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "الهِيمُوغْلُوبِين|HGB", "الهيمــوجلوبين|HGB", "السُّكَر الصَّائِم|GLUCOSE_FASTING",
@@ -135,31 +115,6 @@ class ChatBiomarkerLexiconTests {
             "rep_ALT_123", "report-HGB-321", "uid-LDL-C-456", "document-GLUCOSE_FASTING"})
     void ordinaryWordsDoNotMatchShortClinicalAliases(String question) {
         assertThat(ChatBiomarkerLexicon.match(question).codes()).isEmpty();
-    }
-
-    @Test
-    void multipleExplicitIdentitiesAreSelectedIndividuallyWithoutFallback() {
-        var result = new PersonalizedGroundingComposer().compose("What are my HGB and LDL_C values?", null,
-                List.of(context(List.of(marker("ALT", 999.0), marker("HGB", 13.5), marker("LDL_C", 5.4)))));
-        assertThat(result.deterministicFacts()).contains("Stored HGB: > 13.5", "Stored LDL_C: > 5.4")
-                .doesNotContain("999", "Stored ALT");
-        var missing = new PersonalizedGroundingComposer().compose("What are my HGB and LDL_C values?", null,
-                List.of(context(List.of(marker("ALT", 999.0), marker("HGB", 13.5)))));
-        assertThat(missing.deterministicFacts()).contains("Stored HGB: > 13.5", "could not be matched", "LDL_C")
-                .doesNotContain("999", "Stored ALT");
-    }
-
-    @Test
-    void fourRequestedMeasurementsRetainTheirCompleteComparatorReferenceAndFlagFacts() {
-        var markers = Stream.of("HGB", "ALT", "AST", "GGT").map(code -> new MedicalReportBiomarkerContext(
-                code, "Stored " + code, "CBC", 13.5, null, "mg/dL", 1.0, 20.0, "RANGE", "NORMAL")).toList();
-        var result = new PersonalizedGroundingComposer().compose("What are my HGB ALT AST GGT results?", null,
-                List.of(context(markers)));
-        assertThat(result.deterministicFacts()).contains("Stored HGB", "Stored ALT", "Stored AST", "Stored GGT")
-                .doesNotContain("13.5");
-        assertThat(result.deterministicFacts().split("The report flags this result as NORMAL", -1)).hasSize(5);
-        assertThat(result.deterministicFacts().split("1–20 mg/dL", -1)).hasSize(5);
-        assertThat(result.deterministicFacts()).hasSizeLessThanOrEqualTo(3000);
     }
 
     private RetrievedPersonalContext context(List<MedicalReportBiomarkerContext> markers) {

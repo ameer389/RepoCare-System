@@ -31,7 +31,6 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -64,16 +63,10 @@ class SourceProjectionAnswerTests {
         when(provider.generateText(anyString(), anyString())).thenReturn("EXPLANATION-SENTINEL general education only.");
     }
 
-    @AfterEach
-    void legacyPathIsNeverUsed() {
-        verify(builder, never()).buildGeneralExplanation(any(), any());
-        verify(builder, never()).build(any(), any(), any(), any());
-    }
-
     // ---- SENSOR_READING ----
 
     @Test
-    void englishBandAnswerListsValidReadingsThenExplanationThenFooterAndProviderSeesNoValues() {
+    void englishBandAnswerListsValuesWithBackendFlagsThenExplanationThenFooter() {
         when(retrieval.retrieve(any())).thenReturn(personalOnly(band()));
 
         var response = send("What are my latest band readings? Is my heart rate normal?", null, null);
@@ -83,9 +76,9 @@ class SourceProjectionAnswerTests {
         assertThat(response.assistantMessage().content()).isEqualTo("""
                 **Your latest band readings**
 
-                - Heart rate: 75 bpm (5 minutes ago)
-                - Blood oxygen (SpO2): 97%% (3 hours ago)
-                - Wrist temperature: 33.5 °C (on %s)
+                - Heart rate: 75 bpm (5 minutes ago) — within the usual adult resting range (60–100 bpm)
+                - Blood oxygen (SpO2): 97%% (3 hours ago) — within the usual range (95–100%%)
+                - Wrist temperature: 33.5 °C (on %s) — not classified; wrist temperature varies with the environment
 
                 Your newest heart-rate reading looked unreliable and was not used.
 
@@ -97,11 +90,14 @@ class SourceProjectionAnswerTests {
         var system = ArgumentCaptor.forClass(String.class);
         var user = ArgumentCaptor.forClass(String.class);
         verify(provider).generateText(system.capture(), user.capture());
-        assertThat(user.getValue()).contains("BAND_READINGS", "HEART_RATE", "WRIST_TEMPERATURE", "\"answerLanguage\":\"EN\"",
-                        "Is my heart rate normal?")
-                .doesNotContain("75", "190", "97", "33.5", "DEVICE-SENTINEL", "latestSensorReadings", "uid-owner", "SUSPECT");
-        assertThat(system.getValue()).contains("60–100 bpm at rest", "95–100%", "not body or core temperature",
-                "Never state, guess or judge the user's own values", "RepoCare AI Chat is informational only.");
+        // Q2b: minimized values with backend range flags reach the model; identifiers and unreliable readings never do.
+        assertThat(user.getValue()).contains("BAND_READINGS", "\"answerLanguage\":\"EN\"", "Is my heart rate normal?",
+                        "{\"type\":\"HEART_RATE\",\"value\":75.0,\"unit\":\"bpm\",\"recorded\":\"5 minutes ago\",\"typicalRange\":\"WITHIN\",\"typicalRangeMin\":60.0,\"typicalRangeMax\":100.0}",
+                        "\"type\":\"WRIST_TEMPERATURE\",\"value\":33.5", "\"typicalRange\":\"NOT_CLASSIFIED\"")
+                .doesNotContain("190", "DEVICE-SENTINEL", "latestSensorReadings", "uid-owner", "SUSPECT", "deviceId", "bodyTemperature");
+        assertThat(system.getValue()).contains("Use the flag exactly and never compute your own classification",
+                "not body or core temperature", "RepoCare AI Chat is informational only.",
+                "Never claim the user has no results");
     }
 
     @Test
@@ -109,7 +105,7 @@ class SourceProjectionAnswerTests {
         when(retrieval.retrieve(any())).thenReturn(personalOnly(band()));
         String answer = send("وش آخر قراءات السوار حقي؟ نبضي طبيعي؟", null, null).assistantMessage().content();
         assertThat(answer).startsWith("**آخر قراءات السوار**")
-                .contains("- معدل النبض: ⁦75 bpm⁩ (قبل 5 دقائق)", "- حرارة الرسغ:",
+                .contains("- معدل النبض: ⁦75 bpm⁩ (قبل 5 دقائق) — ضمن المعدل المعتاد للبالغين أثناء الراحة", "- حرارة الرسغ:",
                         "بدت أحدث قراءة لمعدل النبض غير موثوقة ولم تُستخدم.")
                 .endsWith("_معلومات تثقيفية وليست تشخيصًا. ناقش نتائجك مع طبيبك._")
                 .doesNotContain("190", "Heart rate", "body temperature");
@@ -226,7 +222,7 @@ class SourceProjectionAnswerTests {
     @Test
     void aReportInsightContextThatStillReachesPreparationFailsClosedInsteadOfUsingLegacy() {
         when(retrieval.retrieve(any())).thenReturn(new RetrievalResult(RetrievalMode.HYBRID, List.of(RetrievedPersonalContext.available(
-                "REPORT_INSIGHT", "rep-owned", "Report insight", new ReportInsightContext("rep-owned", "summary", List.of(), "follow up"))),
+                "REPORT_INSIGHT", "rep-owned", "Report insight", "unprojected insight payload")),
                 List.of(mayo())));
         assertThatThrownBy(() -> send("Explain my report insight", null, null)).isInstanceOf(AiProviderException.class);
         verify(repository, never()).appendExchange(any(), any(), any(), any());

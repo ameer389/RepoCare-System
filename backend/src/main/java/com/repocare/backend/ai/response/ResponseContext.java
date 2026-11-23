@@ -5,11 +5,20 @@ import java.util.List;
 /** Immutable preparation data. No raw source payload, history, or resource identifiers. */
 public record ResponseContext(Purpose purpose, Language language, Question question,
         List<Measurement> measurements, List<Fact> processedFacts, List<MayoEvidence> mayoEvidence,
-        Coverage coverage, Guidance guidance) {
+        Coverage coverage, Guidance guidance, Boolean personalDataAvailable) {
     public ResponseContext {
         measurements = List.copyOf(measurements);
         processedFacts = List.copyOf(processedFacts);
         mayoEvidence = List.copyOf(mayoEvidence);
+    }
+    /** personalDataAvailable unknown (null): the model may never claim the user has no data. */
+    public ResponseContext(Purpose purpose, Language language, Question question, List<Measurement> measurements,
+            List<Fact> processedFacts, List<MayoEvidence> mayoEvidence, Coverage coverage, Guidance guidance) {
+        this(purpose, language, question, measurements, processedFacts, mayoEvidence, coverage, guidance, null);
+    }
+    public ResponseContext withPersonalDataAvailable(Boolean available) {
+        return new ResponseContext(purpose, language, question, measurements, processedFacts, mayoEvidence, coverage,
+                guidance, available);
     }
     public enum Purpose { STORED_FACT, GENERAL_EXPLANATION, PERSONAL_INTERPRETATION,
         MULTI_RESULT_REQUEST, FULL_REPORT_SUMMARY, CLARIFICATION }

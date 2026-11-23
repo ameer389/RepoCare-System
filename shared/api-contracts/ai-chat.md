@@ -92,7 +92,7 @@ Allowed values:
 |-------------|-------------|
 | HEALTH_SUMMARY | Health summary context. |
 | MEDICAL_REPORT | Medical report or report details context. |
-| REPORT_INSIGHT | Report insight context. |
+| REPORT_INSIGHT | Report insight context. `contextId` is the reportId; the answer uses that owned report, and its context reference is returned as `MEDICAL_REPORT` with the same reportId. |
 | HEALTH_ALERT | Health alert context. |
 | MEAL_ANALYSIS | Meal analysis context. |
 | SENSOR_READING | Sensor reading or sensor summary context. |

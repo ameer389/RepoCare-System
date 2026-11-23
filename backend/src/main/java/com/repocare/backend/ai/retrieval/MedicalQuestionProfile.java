@@ -73,7 +73,8 @@ final class MedicalQuestionProfile {
     private static final Pattern PROFILE_FIELDS = Pattern.compile(
             "\\b(?:profile|weight|height|age)\\b|(?:وزني|طولي|عمري|ملفي الصحي)");
     private static final Pattern SUMMARY_FIELDS = Pattern.compile(
-            "\\b(?:health score|health status)\\b|درجتي الصحية|حالتي الصحية|الهيلث سكور");
+            "\\b(?:(?:heart )?health score|health status|my score|health summary|overall summary|overall health status)\\b"
+                    + "|درجتي الصحي[ةه]|نتيجتي الصحي[ةه]|حالتي الصحي[ةه]|ملخصي الصحي|وضعي الصحي|سكوري|الهيلث سكور");
 
     private final String normalized;
     private final Set<String> topicIds;
@@ -139,6 +140,7 @@ final class MedicalQuestionProfile {
                 : containsAny(normalized, "blood", "دم") ? "BLOOD" : null;
         boolean comparison = normalized.matches(".*(?:\\bdifference\\b|\\bcompare\\b|الفرق|قارن).*") || topics.size() > 1;
         boolean personal = PERSONAL.matcher(normalized).find() || normalized.matches(".*(?:وزني|طولي|عمري|درجتي الصحية|حالتي الصحية|الهيلث سكور|جهازي|تنبيهات صحية|اخر قراءة|اخر تقرير).*")
+                || SUMMARY_FIELDS.matcher(normalized).find()
                 || (!identities.codes().isEmpty() && ARABIC_FACT.matcher(normalized).find());
         return new MedicalQuestionProfile(normalized, topics, intent, personal, specimen,
                 null, comparison, identities.codes(), identities.ambiguous(), false);

@@ -36,7 +36,8 @@ public final class ResponseContextSerializer {
                 "coverage", fields("scope", coverage.scope(), "totalEligibleRecords", coverage.totalEligibleRecords(),
                         "includedRecords", coverage.includedRecords(), "complete", coverage.complete(), "limitationReason", coverage.limitationReason()),
                 "guidance", fields("directness", guidance.directness(), "lengthClass", guidance.lengthClass(),
-                        "medicalLimitations", guidance.medicalLimitations())));
+                        "medicalLimitations", guidance.medicalLimitations()),
+                "personalDataAvailable", c.personalDataAvailable()));
     }
 
     public int utf8Bytes(ResponseContext context) { return serialize(context).getBytes(StandardCharsets.UTF_8).length; }

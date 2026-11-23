@@ -212,6 +212,8 @@ class PreparedPersonalEnvelopeServiceTests {
         when(preparation.isReportSummaryRequest(any())).thenReturn(c.purpose() == Purpose.FULL_REPORT_SUMMARY);
         when(preparation.prepareReport(any(), any())).thenReturn(prepared);
         when(preparation.prepare(any(), any(), any())).thenReturn(prepared);
+        // Q2b: the data-availability check is a pass-through for these prepared-envelope tests.
+        when(preparation.withPersonalDataAvailability(any(), any())).thenAnswer(call -> call.getArgument(0));
     }
 
     private SendChatMessageResponse send() {

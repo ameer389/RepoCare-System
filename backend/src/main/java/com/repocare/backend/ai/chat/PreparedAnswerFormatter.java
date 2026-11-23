@@ -41,9 +41,10 @@ public final class PreparedAnswerFormatter {
         }
         return choose(c, "النتيجة المطلوبة غير متوفرة في هذا التقرير.", "The requested result is unavailable in this report.");
     }
+    public static final String MEDICAL_FALLBACK_AR = "يمكنني تقديم معلومات صحية عامة، لكن لا يمكنني تشخيص الحالات أو وصف العلاج أو التوصية بتغييرات في الأدوية أو جرعات الإنسولين. استشر مختصًا صحيًا مؤهلًا لاتخاذ قرارات تخص حالتك.";
+
     public String medicalFallback(ResponseContext c) {
-        return choose(c, "يمكنني تقديم معلومات صحية عامة، لكن لا يمكنني تشخيص الحالات أو وصف العلاج أو التوصية بتغييرات في الأدوية أو جرعات الإنسولين. استشر مختصًا صحيًا مؤهلًا لاتخاذ قرارات تخص حالتك.",
-                AiChatSafetyPolicy.MEDICAL_FALLBACK);
+        return choose(c, MEDICAL_FALLBACK_AR, AiChatSafetyPolicy.MEDICAL_FALLBACK);
     }
 
     public String numericFallback(ResponseContext c) {

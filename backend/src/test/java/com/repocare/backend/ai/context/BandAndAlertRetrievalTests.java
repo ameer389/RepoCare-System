@@ -14,7 +14,6 @@ import com.repocare.backend.device.DeviceService;
 import com.repocare.backend.firebase.document.MedicalReportDocument;
 import com.repocare.backend.firebase.repository.MedicalReportReadRepository;
 import com.repocare.backend.healthsummary.HealthSummaryService;
-import com.repocare.backend.insight.ReportInsightService;
 import com.repocare.backend.profile.ProfileService;
 import com.repocare.backend.report.MedicalReportService;
 import com.repocare.backend.security.AuthenticatedFirebasePrincipal;
@@ -33,7 +32,7 @@ class BandAndAlertRetrievalTests {
     private final HealthAlertService alerts = mock(HealthAlertService.class);
     private final MedicalReportReadRepository reports = mock(MedicalReportReadRepository.class);
     private final PersonalContextRetrievalService service = new PersonalContextRetrievalService(
-            mock(HealthSummaryService.class), mock(MedicalReportService.class), mock(ReportInsightService.class),
+            mock(HealthSummaryService.class), mock(MedicalReportService.class),
             alerts, sensors, mock(DeviceService.class), mock(ProfileService.class), reports);
 
     @Test

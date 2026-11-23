@@ -70,8 +70,11 @@ class PersonalizedAnswerGenerationTests {
                 List.of(), List.of(), List.of(), Instant.EPOCH, Instant.EPOCH);
         when(retrieval.retrieve(any())).thenReturn(new RetrievalResult(RetrievalMode.PERSONAL_ONLY,
                 List.of(RetrievedPersonalContext.available("HEALTH_SUMMARY", "healthSummary", "Summary", summary)), List.of()));
-        assertThat(send("What is my health score?", null, null).assistantMessage().content()).isEqualTo("Your recorded health score: 82.");
-        verifyNoInteractions(provider);
+        // Q2b: a health-score question gets the health summary layout and a short explanation.
+        assertThat(send("What is my health score?", null, null).assistantMessage().content())
+                .startsWith("**Your health summary**").contains("- Heart Health Score: 82 out of 100", "- Overall status: Good")
+                .doesNotContain("UNRELATED_SUMMARY", "report-private");
+        verify(provider).generateText(anyString(), anyString());
     }
 
     @ParameterizedTest
