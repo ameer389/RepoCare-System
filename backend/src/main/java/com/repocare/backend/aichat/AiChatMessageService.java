@@ -5,6 +5,8 @@ import com.repocare.backend.ai.AiProviderException;
 import com.repocare.backend.ai.chat.AiChatPromptBuilder;
 import com.repocare.backend.ai.chat.AiChatSafetyPolicy;
 import com.repocare.backend.ai.chat.ConversationQuestionResolver;
+import com.repocare.backend.ai.chat.EmergencySignalDetector;
+import com.repocare.backend.ai.chat.MedicationDecisionDetector;
 import com.repocare.backend.ai.chat.PersonalizedGroundingComposer;
 import com.repocare.backend.ai.chat.PreparedAnswerFormatter;
 import com.repocare.backend.ai.chat.PersonalMedicalNumericValidator;
@@ -34,11 +36,19 @@ import com.repocare.backend.security.AuthenticatedFirebasePrincipal;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import java.util.regex.Pattern;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.beans.factory.annotation.Qualifier;
 
 @Service
 public class AiChatMessageService {
+
+    // Enum names and counts only: never chat content, prompts, generated text or biomarker values.
+    private static final Logger LOGGER = LoggerFactory.getLogger(AiChatMessageService.class);
+    private static final Pattern ARABIC_LETTER = Pattern.compile("\\p{IsArabic}");
+    private static final Pattern LATIN_LETTER = Pattern.compile("[A-Za-z]");
 
     private final ChatSessionRepository repository;
     private final ChatSessionCapacityPolicy capacity;
@@ -53,6 +63,8 @@ public class AiChatMessageService {
     private final PreparedAnswerFormatter formatting = new PreparedAnswerFormatter();
     private final PersonalMedicalNumericValidator numericValidation = new PersonalMedicalNumericValidator();
     private final PersonalizedGroundingComposer groundingComposer = new PersonalizedGroundingComposer();
+    private final EmergencySignalDetector emergencySignals = new EmergencySignalDetector();
+    private final MedicationDecisionDetector medicationDecisions = new MedicationDecisionDetector();
 
     public AiChatMessageService(ChatSessionRepository repository, ChatSessionCapacityPolicy capacity,
             ConversationHistoryService historyService, ConversationQuestionResolver resolver,
@@ -94,10 +106,14 @@ public class AiChatMessageService {
                 .orElseThrow(() -> new ResourceNotFoundException("Chat session not found."));
         capacity.precheck(ownedSession.messages(), originalQuestion);
         var history = historyService.load(principal, sessionId);
-        var resolution = resolver.resolve(originalQuestion, history);
         String finalAnswer;
         List<ContextReferenceDocument> references = List.of();
-        try {
+        // Urgent and medication-decision questions are answered first: no resolver, retrieval or provider call.
+        String safetyAnswer = deterministicSafetyAnswer(originalQuestion, history);
+        if (safetyAnswer != null) {
+            finalAnswer = safetyAnswer;
+        } else try {
+            var resolution = resolver.resolve(originalQuestion, history);
             Answer answer;
             if (preparation.isReportSummaryRequest(validated)) {
                 answer = preparedAnswer(preparation.prepareReport(validated, history));
@@ -136,6 +152,36 @@ public class AiChatMessageService {
                 new ChatSessionUpdateResponse(persisted.sessionId(), persisted.title(), persisted.updatedAt()));
     }
 
+    private String deterministicSafetyAnswer(String question, List<ConversationHistoryMessage> history) {
+        var signal = emergencySignals.detect(question);
+        boolean medication = signal == EmergencySignalDetector.Signal.NONE && medicationDecisions.detect(question);
+        if (signal == EmergencySignalDetector.Signal.NONE && !medication) return null;
+        var language = deterministicAnswerLanguage(question, history);
+        LOGGER.info("AI chat deterministic safety answer: category={} answerLanguage={}",
+                medication ? "MEDICATION_DECISION" : signal.name(), language);
+        return medication ? MedicationDecisionDetector.answer(language) : EmergencySignalDetector.answer(signal, language);
+    }
+
+    /**
+     * The shared language resolver, except that a question written only in Latin letters is answered in
+     * English unless it explicitly asks for Arabic: the resolver's Arabic default must not hide an urgent
+     * answer from someone who wrote "I have chest pain" (no English grammar words it counts).
+     */
+    private ResponseContext.AnswerLanguage deterministicAnswerLanguage(String question,
+            List<ConversationHistoryMessage> history) {
+        var resolved = new ResponseLanguageResolver().resolve(question, history).answerLanguage();
+        if (resolved == ResponseContext.AnswerLanguage.AR && !ARABIC_LETTER.matcher(question).find()
+                && LATIN_LETTER.matcher(question).find()
+                && !question.toLowerCase(java.util.Locale.ROOT).contains("arabic")) return ResponseContext.AnswerLanguage.EN;
+        return resolved;
+    }
+
+    private void logPreparedFallback(String kind, Enum<?> reason, ResponseContext context, String generated) {
+        LOGGER.info("AI chat prepared answer fallback: kind={} reason={} purpose={} answerLanguage={} measurements={} generatedLength={}",
+                kind, reason, context.purpose(), context.language().answerLanguage(), context.measurements().size(),
+                generated == null ? 0 : generated.length());
+    }
+
     private Answer preparedAnswer(ResponseContextPreparationService.PreparedResponse prepared) {
         var context = prepared.context();
         if (!context.coverage().complete()) return new Answer(formatting.limitation(context),
@@ -161,18 +207,27 @@ public class AiChatMessageService {
         // This is the same personal-data condition that activates the structured prompt contract.
         var decision = personal ? safety.validatePreparedPersonalEnvelope(generated)
                 : safety.validateGeneratedResponse(generated);
-        if (decision.medicalFallback()) return new Answer(report ? formatting.medicalFallbackWithResults(context)
-                : formatting.medicalFallback(context), report ? refs : List.of());
+        if (decision.medicalFallback()) {
+            logPreparedFallback("SAFETY_POLICY", decision.reason(), context, generated);
+            return new Answer(report ? formatting.medicalFallbackWithResults(context)
+                    : formatting.medicalFallback(context), report ? refs : List.of());
+        }
         if (personal) {
             var numeric = numericValidation.validate(decision.content(), context);
-            if (!numeric.accepted()) return new Answer(formatting.numericFallback(context), refs);
+            if (!numeric.accepted()) {
+                logPreparedFallback("NUMERIC_VALIDATION", numeric.rejection(), context, generated);
+                return new Answer(formatting.numericFallback(context), refs);
+            }
             var generatedParts = new java.util.ArrayList<>(numeric.educationQuotes());
             if (!numeric.explanation().isEmpty()) generatedParts.add(numeric.explanation());
             for (String part : generatedParts) {
                 // Check decoded prose independently: JSON quoting/escaping must not mask safety violations.
-                if (safety.validateGeneratedResponse(part).medicalFallback())
+                var partDecision = safety.validateGeneratedResponse(part);
+                if (partDecision.medicalFallback()) {
+                    logPreparedFallback("SAFETY_POLICY_DECODED", partDecision.reason(), context, generated);
                     return new Answer(report ? formatting.medicalFallbackWithResults(context)
                             : formatting.medicalFallback(context), report ? refs : List.of());
+                }
             }
             return new Answer(formatting.validatedPersonalAnswer(context, numeric.educationQuotes(), numeric.explanation()), refs);
         }

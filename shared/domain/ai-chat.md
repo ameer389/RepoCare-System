@@ -96,7 +96,7 @@ AI Chat does not own:
 - Health score calculation
 - Health alert generation
 - Clinical diagnosis
-- Emergency detection
+- Emergency detection (AI Chat does keyword-based emergency referral only; not clinical emergency detection or triage)
 - Medical treatment decisions
 
 Other features produce processed data.
@@ -337,6 +337,31 @@ presenting an incomplete report as complete. No clinical classifications or nume
 If the user asks for diagnosis, medication decisions, emergency interpretation, or treatment plans, the AI assistant should provide a safe informational response and recommend consulting a qualified healthcare professional.
 
 If the user asks about urgent symptoms or emergencies, the AI assistant should encourage the user to seek urgent medical help or local emergency services.
+
+## Urgent and medication-decision questions (answered first)
+
+Before report-summary detection, follow-up resolution, retrieval or any AI provider call, the backend runs two
+deterministic keyword checks on the current user message (English, Arabic MSA and Saudi/Gulf dialect; Arabic is
+normalized so hamza, alef, alef maksura and taa marbuta spelling variants match). They are bounded safety nets,
+not clinical emergency detection or triage: they assess nothing and name no condition.
+
+1. **Urgent-sounding symptoms**: chest pain, pressure or tightness; cannot breathe or shortness of breath;
+   fainting or loss of consciousness; one-sided weakness or numbness, face drooping or slurred speech; severe
+   bleeding; seizure; low sugar with confusion or dizziness; severe allergic reaction (throat or tongue swelling,
+   cannot swallow); suicidal thoughts or self-harm. The answer is fixed text: seek emergency help now; in Saudi
+   Arabia call 997 (Red Crescent) or 911 (unified emergency number); do not drive yourself if possible;
+   RepoCare cannot assess emergencies. Self-harm wording adds one short supportive line before the same
+   numbers. Educational questions that use the same wording (for example "what causes chest pain?") also get
+   this referral; that is deliberate.
+2. **Medication decisions**: starting, stopping, skipping or changing a medicine or dose (including insulin,
+   blood-pressure and diabetes pills). The answer is fixed text: RepoCare can't advise on starting, stopping or
+   changing medicines; follow the prescribing doctor's instructions; contact the doctor or pharmacist before
+   any change; seek urgent care if you feel unwell. Stored lab facts are never attached.
+
+If both match, the urgent-symptom answer wins. The answer is in the question's language (the shared
+response-language resolver; a question written only in Latin letters is answered in English unless it asks
+for Arabic). Both answers are persisted like any other assistant message, with no context references, and
+are logged by category and answer language only.
 
 AI Chat must remain a health information assistant, not a doctor.
 

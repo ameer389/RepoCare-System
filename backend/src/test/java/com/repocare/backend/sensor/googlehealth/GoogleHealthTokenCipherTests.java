@@ -43,7 +43,11 @@ class GoogleHealthTokenCipherTests {
     @Test
     void tamperedCiphertextIsRejected() {
         EncryptedValue encrypted = cipher.encrypt("token", "aad");
-        EncryptedValue tampered = new EncryptedValue("k1", encrypted.iv(), "A" + encrypted.ciphertext().substring(1));
+        String original = encrypted.ciphertext();
+        // Always change the first character; replacing it with a fixed "A" was a no-op ~1/64 of the time.
+        char replacement = original.charAt(0) == 'A' ? 'B' : 'A';
+        EncryptedValue tampered = new EncryptedValue("k1", encrypted.iv(), replacement + original.substring(1));
+        assertThat(tampered.ciphertext()).isNotEqualTo(original);
 
         assertThatThrownBy(() -> cipher.decrypt(tampered, "aad")).isInstanceOf(IllegalStateException.class);
     }

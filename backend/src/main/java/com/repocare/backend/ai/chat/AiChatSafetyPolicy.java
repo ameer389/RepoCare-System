@@ -139,21 +139,24 @@ public class AiChatSafetyPolicy {
             throw invalidResponse();
         }
 
-        if (INSULIN_DOSE.matcher(content).find()
-                || MEDICATION_CHANGE.matcher(content).find()
-                || MEDICATION_DOSE.matcher(content).find()
-                || DIAGNOSIS.matcher(content).find()
-                || PERSONALIZED_MEDICAL_OVERCLAIM.matcher(content).find()) {
-            return new ResponseDecision(MEDICAL_FALLBACK, true);
-        }
+        FallbackReason reason = INSULIN_DOSE.matcher(content).find() ? FallbackReason.INSULIN_DOSE
+                : MEDICATION_CHANGE.matcher(content).find() ? FallbackReason.MEDICATION_CHANGE
+                : MEDICATION_DOSE.matcher(content).find() ? FallbackReason.MEDICATION_DOSE
+                : DIAGNOSIS.matcher(content).find() ? FallbackReason.DIAGNOSIS
+                : PERSONALIZED_MEDICAL_OVERCLAIM.matcher(content).find() ? FallbackReason.PERSONALIZED_OVERCLAIM
+                : FallbackReason.NONE;
+        if (reason != FallbackReason.NONE) return new ResponseDecision(MEDICAL_FALLBACK, true, reason);
 
-        return new ResponseDecision(content, false);
+        return new ResponseDecision(content, false, FallbackReason.NONE);
     }
 
     private AiProviderException invalidResponse() {
         return new AiProviderException(AiProviderException.Reason.INVALID_RESPONSE, "Unable to generate a response.");
     }
 
-    public record ResponseDecision(String content, boolean medicalFallback) {
+    /** Category of a medical-safety fallback; safe to log (never carries response content). */
+    public enum FallbackReason { NONE, INSULIN_DOSE, MEDICATION_CHANGE, MEDICATION_DOSE, DIAGNOSIS, PERSONALIZED_OVERCLAIM }
+
+    public record ResponseDecision(String content, boolean medicalFallback, FallbackReason reason) {
     }
 }
