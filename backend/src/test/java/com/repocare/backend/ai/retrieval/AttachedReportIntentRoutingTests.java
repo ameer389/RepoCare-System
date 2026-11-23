@@ -118,7 +118,7 @@ class AttachedReportIntentRoutingTests {
         assertThat(preparation.prepare(request("اشرح نتيجة HDL عندي"), List.of(), explanation)
                 .context().measurements()).hasSize(1);
         String answer = send("كم HDL عندي؟");
-        assertThat(answer).contains("HDL_C: 50 mg/dL").doesNotContain("TOTAL_CHOLESTEROL", "NON_HDL_C");
+        assertThat(answer).contains("50 mg/dL").doesNotContain("TOTAL_CHOLESTEROL", "NON_HDL_C");
         verifyNoInteractions(intent, generation);
     }
 
@@ -193,9 +193,9 @@ class AttachedReportIntentRoutingTests {
         when(generation.generateText(anyString(), anyString())).thenReturn(mapper.writeValueAsString(
                 Map.of("claims", List.of(), "explanation", overview)));
         String answer = send(question);
-        assertThat(answer).startsWith(overview)
+        assertThat(answer).contains(overview)
                 .contains(overview)
-                .contains("TOTAL_CHOLESTEROL: 190 mg/dL", "HDL_C: 50 mg/dL", "NON_HDL_C: < 160 mg/dL")
+                .contains("190 mg/dL", "50 mg/dL", "< 160 mg/dL")
                 .doesNotContain("أي نتيجة أو موضوع صحي تقصد", "تعذر التحقق", "could not be verified", "PRIVATE_NAME", "report-private")
                 .hasSizeLessThanOrEqualTo(8000);
         var prompt = ArgumentCaptor.forClass(String.class);
@@ -211,14 +211,14 @@ class AttachedReportIntentRoutingTests {
             if (row.path("value").isNull()) {
                 missing++;
                 assertThat(row.path("availability").asText()).isEqualTo("MISSING_VALUE");
-                assertThat(answer).contains(row.path("canonicalCode").asText() + (arabic ? ": لا توجد قيمة محفوظة" : ": No stored value"));
+                assertThat(answer).contains(row.path("displayName").asText());
             }
-            assertThat(answer.lines().filter(line -> line.startsWith(row.path("canonicalCode").asText() + ":"))).hasSize(1);
+            if (!row.path("value").isNull()) assertThat(answer.lines().filter(line -> line.startsWith("- " + row.path("displayName").asText() + ":"))).hasSize(1);
         }
         assertThat(missing).isEqualTo(5);
         assertThat(answer).contains(arabic
-                ? "NON_HDL_C: < 160 mg/dL. لا يوجد تصنيف محفوظ. المرجع المحفوظ: < 130 mg/dL."
-                : "NON_HDL_C: < 160 mg/dL. No stored flag is available. Stored reference: < 130 mg/dL.");
+                ? "الكوليسترول غير HDL: \u2066< 160 mg/dL\u2069 (المرجع \u2066< 130\u2069) — بدون تصنيف محفوظ"
+                : "Non-HDL cholesterol: < 160 mg/dL (reference < 130) — no stored classification");
         verify(sessions).appendExchange(eq(owner.uid()), any(), any(), argThat(message -> answer.equals(message.content())));
         assertThat(prompt.getValue()).doesNotContain(owner.uid(), "report-private", "PRIVATE_NAME", "PRIVATE_RAW_OCR");
         verify(personal).retrieveMedicalReport(owner, "report-private");

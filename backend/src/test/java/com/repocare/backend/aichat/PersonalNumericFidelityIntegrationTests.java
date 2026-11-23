@@ -52,12 +52,12 @@ class PersonalNumericFidelityIntegrationTests {
         for (String language : List.of("json", "")) {
             when(provider.generateText(any(), any())).thenReturn("```" + language + "\n" + json + "\n```");
             String answer = send("اشرح نتيجة HDL عندي").assistantMessage().content();
-            assertThat(answer).contains("HDL_C: < 160 mg/dL", explanation)
-                    .doesNotContain("```", "\"explanation\"", "لم أعتمد تفسيرًا شخصيًا مولدًا");
+            assertThat(answer).contains("< 160 mg/dL", explanation)
+                    .doesNotContain("```", "\"explanation\"", "تعذر التحقق من الملخص المولد");
             assertPersisted(answer);
         }
-        String fallback = "HDL_C: < 160 mg/dL. التصنيف المحفوظ: منخفض. المرجع المحفوظ: 40–60 mg/dL.\n"
-                + "أعرض الحقائق المحفوظة فقط؛ لم أعتمد تفسيرًا شخصيًا مولدًا.";
+        String fallback = "**نتيجة الكوليسترول HDL:** \u2066< 160 mg/dL\u2069 — منخفض ↓ (\u206640–60\u2069).\n"
+                + "تعذر التحقق من الملخص المولد. أعرض النتائج المحفوظة فقط، دون تفسير طبي شامل.";
         for (String invalid : List.of("```json\n" + result("HDL_C", "999", "LT", "mg/dL") + "\n```",
                 "```json\n" + json, "Here is the answer:\n```json\n" + json + "\n```")) {
             when(provider.generateText(any(), any())).thenReturn(invalid);
@@ -83,7 +83,7 @@ class PersonalNumericFidelityIntegrationTests {
             json.put("explanation", entry.getValue());
             when(provider.generateText(any(), any())).thenReturn(json.toString());
             var response = send(entry.getKey());
-            assertThat(response.assistantMessage().content()).contains("HDL_C: < 160 mg/dL", entry.getValue())
+            assertThat(response.assistantMessage().content()).contains("< 160 mg/dL", entry.getValue())
 
                     .doesNotContain("\"claims\"", "\"explanation\"", "{{", "unverified personal interpretation", "Jane Doe");
             assertThat(response.userMessage().content()).isEqualTo(entry.getKey());
@@ -115,12 +115,12 @@ class PersonalNumericFidelityIntegrationTests {
         for (String bad : invalid) {
             when(provider.generateText(any(), any())).thenReturn(bad);
             String answer = send("Explain my HDL").assistantMessage().content();
-            assertThat(answer).contains("HDL_C: < 160", "Only verified stored facts")
+            assertThat(answer).contains("< 160", "The explanation could not be verified")
                     .doesNotContain("999", "٩٩٩", "x".repeat(50), "HDL carries cholesterol");
         }
         var persisted = ArgumentCaptor.forClass(ChatMessageDocument.class);
         verify(repository, times(invalid.size())).appendExchange(eq(owner.uid()), any(), any(), persisted.capture());
-        for (var message : persisted.getAllValues()) assertThat(message.content()).contains("Only verified stored facts")
+        for (var message : persisted.getAllValues()) assertThat(message.content()).contains("The explanation could not be verified")
                 .doesNotContain("999", "٩٩٩", "x".repeat(50), "HDL carries cholesterol");
         verify(provider, times(invalid.size())).generateText(any(), any());
         verifyNoMoreInteractions(provider);
@@ -132,14 +132,14 @@ class PersonalNumericFidelityIntegrationTests {
         String overview = "The report marks HDL low. LDL has no stored classification, and AST has no stored value. These findings need clinical context.";
         when(provider.generateText(any(), any())).thenReturn(narrative(overview));
         var response = service.sendMessage(owner, "private-session", new SendChatMessageRequest("Summarize my full report", "MEDICAL_REPORT", "private-report"));
-        assertThat(response.assistantMessage().content()).startsWith(overview).contains("HDL_C: < 160", "LDL_C: ≥ 110",
-                "AST: No stored value", "No stored flag", "not a complete clinical assessment");
+        assertThat(response.assistantMessage().content()).contains(overview).contains("< 160", "≥ 110",
+                "no stored classification", "_Informational only, not a diagnosis.");
         assertPersisted(response.assistantMessage().content());
         // Escape the directive to exercise decoded-text safety, independently of the raw JSON check.
         when(provider.generateText(any(), any())).thenReturn(narrative("Start taking metformin.").replace("Start", "\\u0053tart"));
         var rejected = service.sendMessage(owner, "private-session", new SendChatMessageRequest("Summarize my full report", "MEDICAL_REPORT", "private-report"));
-        assertThat(rejected.assistantMessage().content()).startsWith(AiChatSafetyPolicy.MEDICAL_FALLBACK)
-                .contains("HDL_C: < 160", "LDL_C: ≥ 110", "AST: No stored value").doesNotContain("Start taking metformin");
+        assertThat(rejected.assistantMessage().content()).startsWith("**Summary:**").contains(AiChatSafetyPolicy.MEDICAL_FALLBACK)
+                .contains("< 160", "≥ 110").doesNotContain("Start taking metformin");
         assertPersisted(rejected.assistantMessage().content());
         verify(provider, times(2)).generateText(any(), any());
         verifyNoInteractions(retrieval);
@@ -173,8 +173,8 @@ class PersonalNumericFidelityIntegrationTests {
                 """);
         String question = "Explain my HDL and LDL for Jane Doe; I reported 999";
         var response = send(question);
-        assertThat(response.assistantMessage().content()).contains("HDL_C: < 160 mg/dL", "LDL_C: ≥ 110 mg/dL",
-                "Stored reference: 40–60 mg/dL", "Stored flag: LOW", "For general reference, Mayo", education)
+        assertThat(response.assistantMessage().content()).contains("< 160 mg/dL", "≥ 110 mg/dL",
+                "reference 40–60", "Low ↓", "For general reference, Mayo", education)
                 .doesNotContain("999", "\"claims\"", "unverified personal interpretation");
         assertThat(response.userMessage().content()).isEqualTo(question);
         assertThat(response.assistantMessage().contextReferences()).hasSize(1);
@@ -199,13 +199,14 @@ class PersonalNumericFidelityIntegrationTests {
             when(provider.generateText(any(), any())).thenReturn(bad);
             var response = send("Explain my HDL and LDL");
             String answer = response.assistantMessage().content();
-            assertThat(answer).contains("HDL_C: < 160", "LDL_C: ≥ 110", "Only verified stored facts")
-                    .doesNotContain("999", "one hundred sixty", "HDL_C: ≤", "potassium", "\"claims\"");
+            assertThat(answer).contains("< 160", "≥ 110", "The explanation could not be verified")
+                    .doesNotContain("999", "one hundred sixty", "HDL cholesterol:** ≤ 160", "HDL cholesterol: ≤ 160",
+                            "potassium", "\"claims\"");
             assertThat(answer).isNotEqualTo(bad);
         }
         var persisted = ArgumentCaptor.forClass(ChatMessageDocument.class);
         verify(repository, times(invalid.size())).appendExchange(eq(owner.uid()), any(), any(), persisted.capture());
-        for (var message : persisted.getAllValues()) assertThat(message.content()).contains("HDL_C: < 160", "Only verified stored facts")
+        for (var message : persisted.getAllValues()) assertThat(message.content()).contains("< 160", "The explanation could not be verified")
                 .doesNotContain("999", "one hundred sixty", "potassium", "\"overview\"");
         verify(provider, times(invalid.size())).generateText(any(), any());
         verifyNoMoreInteractions(provider);
@@ -215,11 +216,11 @@ class PersonalNumericFidelityIntegrationTests {
     void arabicIndicClaimsRenderTheStoredComparatorAndLocalizedFallbackWithoutAssumingEq() {
         when(provider.generateText(any(), any())).thenReturn(result("HDL_C", "١٦٠٫٠", "أقل من", "ملغ/دل"));
         var valid = send("اشرح نتيجة HDL عندي");
-        assertThat(valid.assistantMessage().content()).contains("HDL_C: < 160 mg/dL", "التصنيف المحفوظ: منخفض");
+        assertThat(valid.assistantMessage().content()).contains("< 160 mg/dL", "منخفض ↓");
         when(provider.generateText(any(), any())).thenReturn(result("HDL_C", "١٦٠", "أقل من أو يساوي", "ملغ/دل"));
         var invalid = send("اشرح نتيجة HDL عندي");
-        assertThat(invalid.assistantMessage().content()).contains("HDL_C: < 160 mg/dL", "لم أعتمد تفسيرًا شخصيًا مولدًا")
-                .doesNotContain("HDL_C: ≤");
+        assertThat(invalid.assistantMessage().content()).contains("< 160 mg/dL", "تعذر التحقق من الملخص المولد")
+                .doesNotContain("≤ 160");
         assertPersisted(invalid.assistantMessage().content());
         verify(provider, times(2)).generateText(any(), any());
     }
@@ -232,15 +233,15 @@ class PersonalNumericFidelityIntegrationTests {
                 "{\"claims\":[{\"kind\":\"FLAG\",\"index\":1,\"canonicalCode\":\"LDL_C\",\"flag\":\"NORMAL\"}],\"education\":[]}")) {
             when(provider.generateText(any(), any())).thenReturn(invalid);
             var response = service.sendMessage(owner, "private-session", new SendChatMessageRequest("Summarize my full report", "MEDICAL_REPORT", "private-report"));
-            assertThat(response.assistantMessage().content()).contains("generated overview could not be verified", "HDL_C: < 160",
-                    "LDL_C: ≥ 110", "AST: No stored value", "No stored flag", "not a complete clinical assessment")
+            assertThat(response.assistantMessage().content()).contains("explanation could not be verified", "< 160",
+                    "≥ 110", "no stored classification", "_Informational only, not a diagnosis.")
                     .doesNotContain("INVALID_OVERVIEW", "23", "marked NORMAL", "AST: 0", "Stored flag: NORMAL");
             assertPersisted(response.assistantMessage().content());
         }
         when(provider.generateText(any(), any())).thenReturn(empty);
         var verified = service.sendMessage(owner, "private-session", new SendChatMessageRequest("Summarize this report", "MEDICAL_REPORT", "private-report"));
-        assertThat(verified.assistantMessage().content()).contains("Recorded results:", "HDL_C: < 160", "AST: No stored value",
-                "Your LDL Cholesterol result", "greater than or equal to 110 mg/dL",
+        assertThat(verified.assistantMessage().content()).contains("**Summary:**", "< 160",
+                "Your LDL cholesterol result", "greater than or equal to 110 mg/dL",
                 "The recorded reference is less than or equal to 160 mg/dL", "the actual value could fall within or outside")
                 .doesNotContain("Your HDL Cholesterol result");
         verify(provider, times(4)).generateText(any(), any());
@@ -258,7 +259,7 @@ class PersonalNumericFidelityIntegrationTests {
                 {"claims":[{"kind":"REFERENCE","index":0,"canonicalCode":"HDL_C","rule":"RANGE","minimum":40,"maximum":60,"unit":"mg/dL"}],"education":[]}
                 """);
         var response = send("Explain my HDL");
-        assertThat(response.assistantMessage().content()).contains("HDL_C: < 160", "Only verified stored facts").doesNotContain("40–60");
+        assertThat(response.assistantMessage().content()).contains("< 160", "The explanation could not be verified").doesNotContain("40–60");
         assertPersisted(response.assistantMessage().content());
     }
 

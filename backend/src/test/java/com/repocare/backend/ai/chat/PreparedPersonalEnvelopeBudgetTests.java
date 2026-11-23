@@ -47,8 +47,8 @@ class PreparedPersonalEnvelopeBudgetTests {
             String answer = formatter.validatedPersonalAnswer(c, decision.educationQuotes(), decision.explanation());
             assertThat(answer).isEqualTo(expected);
             assertThat(safety.validateGeneratedResponse(answer).medicalFallback()).isFalse();
-            for (var row : c.measurements())
-                assertThat(answer.lines().filter(line -> line.startsWith(row.canonicalCode() + ":"))).hasSize(1);
+            for (var row : c.measurements()) if (row.value() != null)
+                assertThat(answer).contains(ChatBiomarkerDisplayNames.name(row.canonicalCode(), language));
         }
         assertThat(MAPPER.readTree(compact)).isEqualTo(MAPPER.readTree(pretty)).isEqualTo(MAPPER.readTree(escaped));
         assertThatThrownBy(() -> safety.validateGeneratedResponse(pad(pretty, 11000))).isInstanceOf(AiProviderException.class);
@@ -100,11 +100,12 @@ class PreparedPersonalEnvelopeBudgetTests {
             String text = "a".repeat(narrativeLength + extra);
             String raw = pad(envelope(MAPPER.createArrayNode(), text).toString(), 12000);
             String formatted = formatter.validatedPersonalAnswer(c, List.of(), text);
-            assertThat(formatted).hasSize(8000 + extra);
+            assertThat(formatted).hasSizeLessThanOrEqualTo(8000);
             assertThat(validator.validate(safety.validatePreparedPersonalEnvelope(raw).content(), c).rejection())
-                    .isEqualTo(extra == 0 ? NONE : OUTPUT_LIMIT);
-            if (extra == 0) assertThat(safety.validateGeneratedResponse(formatted).content()).isEqualTo(formatted);
-            else assertThatThrownBy(() -> safety.validateGeneratedResponse(formatted)).isInstanceOf(AiProviderException.class);
+                    .isEqualTo(NONE);
+            assertThat(safety.validateGeneratedResponse(formatted).content()).isEqualTo(formatted);
+            for (var row : c.measurements()) if (row.value() != null)
+                assertThat(formatted).contains(ChatBiomarkerDisplayNames.name(row.canonicalCode(), language));
         }
     }
 

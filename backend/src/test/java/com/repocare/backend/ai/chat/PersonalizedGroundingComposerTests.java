@@ -20,7 +20,7 @@ class PersonalizedGroundingComposerTests {
         var summary = new HealthSummaryContext(null, null, value, null, null,
                 List.of(), List.of(), List.of(), null, null);
         assertThat(compose("Explain", null, "HEALTH_SUMMARY", summary).deterministicFacts())
-                .isEqualTo("RepoCare stored facts (selected):\nStored processed health summary: " + value);
+                .isEqualTo("Stored processed health summary: " + value);
     }
 
     @ParameterizedTest
@@ -33,7 +33,7 @@ class PersonalizedGroundingComposerTests {
                 ? "No stored facts available in this health summary information context."
                 : "Stored processed health summary: " + value + ".";
         assertThat(compose("Explain", null, "HEALTH_SUMMARY", summary).deterministicFacts())
-                .isEqualTo("RepoCare stored facts (selected):\n" + expected);
+                .isEqualTo("" + expected);
     }
 
     @Test
@@ -42,7 +42,7 @@ class PersonalizedGroundingComposerTests {
                 "3 results in your blood count (CBC) may need attention.", null, null,
                 List.of(), List.of(), List.of(), null, null);
         assertThat(compose("Explain", null, "HEALTH_SUMMARY", summary).deterministicFacts())
-                .isEqualTo("RepoCare stored facts (selected):\n"
+                .isEqualTo(""
                         + "Stored health summary score: 80.\n"
                         + "Stored health summary status: ATTENTION.\n"
                         + "Stored processed health summary: 3 results in your blood count (CBC) may need attention.");
@@ -284,17 +284,17 @@ class PersonalizedGroundingComposerTests {
         for (String facts : List.of(
                 compose("Explain", null, "MEDICAL_REPORT", report(List.of(marker))).deterministicFacts(),
                 compose("Explain", null, "HEALTH_SUMMARY", summary(highlight)).deterministicFacts())) {
-            assertThat(facts).isEqualTo("RepoCare stored facts (selected):\n"
+            assertThat(facts).isEqualTo(""
                     + "RepoCare recorded Platelet Count: " + expected + " 10^3/\u00b5L.\n"
                     + "The report flags this result as HIGH.");
         }
         var profile = new HealthProfileContext(null, null, value, value, List.of(), List.of(), List.of(), List.of());
         assertThat(compose("Explain", null, "PROFILE", profile).deterministicFacts())
-                .isEqualTo("RepoCare stored facts (selected):\nUser-provided profile height (cm): " + expected
+                .isEqualTo("User-provided profile height (cm): " + expected
                         + ".\nUser-provided profile weight (kg): " + expected + ".");
         var reading = new SensorReadingContext("heartRate", value, "bpm", "VALID", null, null);
         assertThat(compose("Explain", null, "SENSOR_READING", new SensorReadingsContext(List.of(reading)))
-                .deterministicFacts()).isEqualTo("RepoCare stored facts (selected):\nRepoCare recorded sensor heartRate: "
+                .deterministicFacts()).isEqualTo("RepoCare recorded sensor heartRate: "
                         + expected + " bpm.");
         assertThat(marker.value()).isEqualTo(value);
         assertThat(highlight.value()).isEqualTo(value);
@@ -321,8 +321,8 @@ class PersonalizedGroundingComposerTests {
         var marker = new MedicalReportBiomarkerContext("PLT", "Platelet Count", 480.0,
                 "EQ", "10^3/\u00b5L", minimum, maximum, null);
         assertThat(compose("Explain", null, "MEDICAL_REPORT", report(List.of(marker))).deterministicFacts())
-                .isEqualTo("RepoCare stored facts (selected):\nRepoCare recorded Platelet Count: 480 10^3/\u00b5L.\n"
-                        + "Stored reference " + side + " 10^3/\u00b5L: " + expected + ".");
+                .isEqualTo("RepoCare recorded Platelet Count: 480 10^3/\u00b5L.\n"
+                        + "Reference " + side + " 10^3/\u00b5L: " + expected + ".");
     }
 
     @Test
@@ -330,11 +330,11 @@ class PersonalizedGroundingComposerTests {
         var profile = new HealthProfileContext(null, "11.0", null, null,
                 List.of(), List.of(), List.of(), List.of("5.4 mg", "480.0"));
         assertThat(compose("Explain", null, "PROFILE", profile).deterministicFacts())
-                .isEqualTo("RepoCare stored facts (selected):\nUser-provided profile gender: 11.0.\n"
+                .isEqualTo("User-provided profile gender: 11.0.\n"
                         + "User-provided profile medications: 5.4 mg.\nUser-provided profile medications: 480.0.");
         var marker = new MedicalReportBiomarkerContext("TEST", "Test 11.0", 11.0, "EQ", "unit 1.0", null, null, null);
         assertThat(compose("Explain", null, "MEDICAL_REPORT", report(List.of(marker))).deterministicFacts())
-                .isEqualTo("RepoCare stored facts (selected):\nRepoCare recorded Test 11.0: 11 unit 1.0.");
+                .isEqualTo("RepoCare recorded Test 11.0: 11 unit 1.0.");
     }
 
     private HealthSummaryContext summary(BiomarkerHighlightContext marker) {
@@ -356,7 +356,7 @@ class PersonalizedGroundingComposerTests {
                 60.0, "GT", unit, minimum, maximum, rule, "HIGH");
         String suffix = unit == null ? "" : " " + unit;
         assertThat(compose("Explain", null, "MEDICAL_REPORT", report(List.of(marker))).deterministicFacts())
-                .isEqualTo("RepoCare stored facts (selected):\nRepoCare recorded Total Cholesterol: > 60" + suffix
+                .isEqualTo("RepoCare recorded Total Cholesterol: > 60" + suffix
                         + ".\nThe stored reference threshold in this report is " + reference
                         + ".\nThe report flags this result as HIGH.");
         assertThat(marker.value()).isEqualTo(60.0);
@@ -378,7 +378,7 @@ class PersonalizedGroundingComposerTests {
         var marker = new MedicalReportBiomarkerContext("CHOLESTEROL", "Total Cholesterol", "LIPID_PROFILE",
                 60.0, "GT", "mg/dL", minimum, maximum, rule, "NORMAL");
         assertThat(compose("Explain", null, "MEDICAL_REPORT", report(List.of(marker))).deterministicFacts())
-                .isEqualTo("RepoCare stored facts (selected):\nRepoCare recorded Total Cholesterol: > 60 mg/dL.\n"
+                .isEqualTo("RepoCare recorded Total Cholesterol: > 60 mg/dL.\n"
                         + "The report flags this result as NORMAL.");
     }
 
@@ -394,7 +394,7 @@ class PersonalizedGroundingComposerTests {
         var missingValue = new MedicalReportBiomarkerContext("CHOLESTEROL", "Total Cholesterol", "LIPID_PROFILE",
                 null, "GT", "mg/dL", null, 200.0, "LT", "HIGH");
         assertThat(compose("Explain", null, "MEDICAL_REPORT", report(List.of(missingValue))).deterministicFacts())
-                .isEqualTo("RepoCare stored facts (selected):\nRepoCare recorded Total Cholesterol: no stored value available.");
+                .isEqualTo("RepoCare recorded Total Cholesterol: no stored value available.");
     }
 
     private PersonalizedGroundingComposer.GroundingResult compose(String question, String topic, String type, Object payload) {

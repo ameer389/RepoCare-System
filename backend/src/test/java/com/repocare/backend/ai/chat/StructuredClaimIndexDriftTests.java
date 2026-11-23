@@ -132,7 +132,7 @@ class StructuredClaimIndexDriftTests {
         assertThat(validator.validate(root.deepCopy().put("explanation", 42).toString(), c).rejection()).isEqualTo(NARRATIVE_TYPE);
         assertThat(validator.validate(root.deepCopy().put("explanation", "{{placeholder}}").toString(), c).rejection()).isEqualTo(NARRATIVE_PLACEHOLDER);
         assertThat(validator.validate(root.deepCopy().put("extra", true).toString(), c).rejection()).isEqualTo(SCHEMA);
-        assertThat(validator.validate(root.deepCopy().put("explanation", "x".repeat(8001)).toString(), c).rejection()).isEqualTo(OUTPUT_LIMIT);
+        assertThat(validator.validate(root.deepCopy().put("explanation", "x".repeat(AiChatSafetyPolicy.MAX_PREPARED_PERSONAL_ENVELOPE_CHARACTERS + 1)).toString(), c).rejection()).isEqualTo(OUTPUT_LIMIT);
         var education = root.deepCopy();
         education.putArray("education").addObject().put("label", "M1").put("quote", "Invented source.");
         assertThat(validator.validate(education.toString(), c).rejection()).isEqualTo(EDUCATION_SOURCE);

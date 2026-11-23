@@ -173,7 +173,7 @@ public final class PersonalizedGroundingComposer {
         }
         if (fallback == null) throw malformed();
         if (facts.isEmpty()) facts.add("Stored personal facts could not be displayed within the response limit.");
-        return new GroundingResult("RepoCare stored facts (selected):\n" + String.join("\n", facts),
+        return new GroundingResult(String.join("\n", facts),
                 topic != null ? topic : matchedTopic != null ? matchedTopic : fallback,
                 List.copyOf(references.values()));
     }
@@ -211,8 +211,8 @@ public final class PersonalizedGroundingComposer {
             result.add("The stored reference range in this report is " + formatNumber(b.referenceMin()) + "–"
                     + formatNumber(b.referenceMax()) + unit(b.unit()) + ".");
         } else if (legacyReference) {
-            field(result, "Stored reference minimum" + unit(b.unit()), formatNumber(b.referenceMin()));
-            field(result, "Stored reference maximum" + unit(b.unit()), formatNumber(b.referenceMax()));
+            field(result, "Reference minimum" + unit(b.unit()), formatNumber(b.referenceMin()));
+            field(result, "Reference maximum" + unit(b.unit()), formatNumber(b.referenceMax()));
         } else {
             String referenceOperator = switch (b.referenceRule()) {
                 case "LT" -> "< ";

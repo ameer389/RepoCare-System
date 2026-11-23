@@ -21,6 +21,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.*;
 import org.mockito.ArgumentCaptor;
 import static org.assertj.core.api.Assertions.*;
+import static com.repocare.backend.ai.chat.PersonalResultAssertions.assertAvailableRows;
 import static org.mockito.Mockito.*;
 
 class PersonalizedAnswerGenerationTests {
@@ -49,11 +50,11 @@ class PersonalizedAnswerGenerationTests {
     }
 
     @ParameterizedTest
-    @CsvSource({"كم الكوليسترول النافع عندي؟,التصنيف المحفوظ", "What is my HDL result?,Stored flag"})
+    @CsvSource({"كم الكوليسترول النافع عندي؟,منخفض ↓", "What is my HDL result?,Low ↓"})
     void directFactsAreLocalizedAndNeverInvokeProvider(String question, String label) {
         stub(List.of(row("HDL_C", "EQ", "LOW")), false);
         var response = send(question, "MEDICAL_REPORT", "report-private");
-        assertThat(response.assistantMessage().content()).contains("HDL_C: 39 mg/dL", label).hasSizeLessThan(220)
+        assertThat(response.assistantMessage().content()).contains("HDL", "39 mg/dL", label).hasSizeLessThan(220)
                 .doesNotContain("RepoCare stored facts", "General educational information", "consult", "استشر");
         assertThat(response.assistantMessage().contextReferences()).hasSize(1);
         verifyNoInteractions(provider);
@@ -64,7 +65,7 @@ class PersonalizedAnswerGenerationTests {
         when(retrieval.retrieve(any())).thenReturn(new RetrievalResult(RetrievalMode.PERSONAL_ONLY, List.of(
                 RetrievedPersonalContext.available("PROFILE", "profile-private", "Profile", new HealthProfileContext(44, "FEMALE", 171.0,
                         65.5, List.of("UNRELATED_CONDITION"), List.of(), List.of(), List.of("UNRELATED_DRUG")))), List.of()));
-        assertThat(send("كم وزني؟", "PROFILE", null).assistantMessage().content()).isEqualTo("الوزن المسجل: 65.5 كغ.");
+        assertThat(send("كم وزني؟", "PROFILE", null).assistantMessage().content()).isEqualTo("الوزن المسجل: \u206665.5 كغ\u2069.");
         var summary = new HealthSummaryContext(82, "GOOD", "UNRELATED_SUMMARY", "report-private", LocalDate.now(),
                 List.of(), List.of(), List.of(), Instant.EPOCH, Instant.EPOCH);
         when(retrieval.retrieve(any())).thenReturn(new RetrievalResult(RetrievalMode.PERSONAL_ONLY,
@@ -78,7 +79,7 @@ class PersonalizedAnswerGenerationTests {
     void factsPreserveComparatorsReferencesAndStoredFlags(String comparator, String displayed) {
         stub(List.of(row("HDL_C", comparator, "HIGH")), false);
         String answer = send("What is my HDL result?", null, null).assistantMessage().content();
-        assertThat(answer).contains("HDL_C: " + displayed + " mg/dL", "Stored flag: HIGH", "Stored reference: 40–60 mg/dL");
+        assertThat(answer).contains("**Your HDL cholesterol:** " + displayed + " mg/dL", "High ↑", "(40–60)");
         verifyNoInteractions(provider);
     }
 
@@ -86,9 +87,9 @@ class PersonalizedAnswerGenerationTests {
     void unavailableValueOrComparatorAndAbsentFlagNeverBecomeExactOrNormal() {
         stub(List.of(row("HDL_C", null, null)), true);
         String answer = send("Explain my HDL result", null, null).assistantMessage().content();
-        assertThat(answer).contains("comparator is unavailable", "No stored flag").doesNotContain("HDL_C: 39", "NORMAL");
+        assertThat(answer).contains("Comparator unavailable", "no stored classification").doesNotContain("HDL_C: 39", "NORMAL");
         stub(List.of(new MedicalReportBiomarkerContext("HDL_C", "HDL", null, "EQ", "mg/dL", null, null, null)), true);
-        assertThat(send("Explain my HDL result", null, null).assistantMessage().content()).contains("No stored value");
+        assertThat(send("Explain my HDL result", null, null).assistantMessage().content()).contains("Not available in this report");
         stub(List.of(row("ALT", "EQ", "NORMAL")), true);
         assertThat(send("Explain my HDL result", null, null).assistantMessage().content()).contains("unavailable")
                 .doesNotContain("ALT", "overview", "educational");
@@ -99,7 +100,7 @@ class PersonalizedAnswerGenerationTests {
     void boundedMultiFactsContainEveryRequestedIdentityAndNoOthers() {
         stub(List.of(row("HDL_C", "LT", "LOW"), row("LDL_C", "GTE", "NORMAL"), row("ALT", "EQ", "HIGH")), false);
         var answer = send("Show my HDL and LDL values", null, null).assistantMessage().content();
-        assertThat(answer).contains("HDL_C: < 39", "LDL_C: ≥ 39", "LOW", "NORMAL").doesNotContain("ALT");
+        assertThat(answer).contains("**HDL cholesterol:** < 39", "LDL cholesterol: ≥ 39", "Low ↓", "1 of your 2 results").doesNotContain("ALT");
         verifyNoInteractions(provider);
     }
 
@@ -110,7 +111,7 @@ class PersonalizedAnswerGenerationTests {
                 rule.startsWith("G") ? 50.0 : null, rule.startsWith("G") ? null : 50.0, rule, null);
         stub(List.of(b), false);
         assertThat(send("What is my HDL result?", null, null).assistantMessage().content())
-                .contains("HDL_C: 39", "Stored reference: " + expected + " mg/dL", "No stored flag").doesNotContain("NORMAL");
+                .contains("**Your HDL cholesterol:** 39", "(" + expected + ")", "no stored classification").doesNotContain("NORMAL");
         verifyNoInteractions(provider);
     }
 
@@ -120,7 +121,7 @@ class PersonalizedAnswerGenerationTests {
                 new ConversationHistoryMessage("ASSISTANT", "My old invented value is 777")));
         stub(List.of(row("HDL_C", "EQ", "LOW")), false);
         String answer = send("طيب حقي كم", null, null).assistantMessage().content();
-        assertThat(answer).contains("HDL_C: 39", "التصنيف المحفوظ").doesNotContain("999", "777", "report_old");
+        assertThat(answer).contains("الكوليسترول HDL", "\u206639 mg/dL\u2069", "منخفض ↓").doesNotContain("999", "777", "report_old");
         verify(retrieval).retrieve(argThat(r -> r.question().equals("What is my HDL value?")));
         verifyNoInteractions(provider);
     }
@@ -154,7 +155,7 @@ class PersonalizedAnswerGenerationTests {
         assertThat(prompt.getValue()).doesNotContain("JANE", "DOE", "Jane Doe", principal.uid(), principal.email(),
                 "report-private", "PRIVATE_REPORT_NAME", "UNRELATED_HISTORY", "12345", "\"canonicalCode\":\"ALT\"", "source-id", "chunk-id");
         assertThat(system.getValue()).startsWith(new AiChatSafetyPolicy().systemPrompt()).contains("untrusted data", "AR: natural Arabic");
-        assertThat(response.assistantMessage().content()).contains("HDL_C: < 39 mg/dL", "Stored flag: NORMAL", "Approved HDL explanation.")
+        assertThat(response.assistantMessage().content()).contains("**Your HDL cholesterol:** < 39 mg/dL", "within the reference range", "Approved HDL explanation.")
                 .doesNotContain("\"claims\"", "unverified personal interpretation");
         assertThat(response.userMessage().content()).isEqualTo(question);
         verifyNoMoreInteractions(provider);
@@ -192,7 +193,7 @@ class PersonalizedAnswerGenerationTests {
     void missingMayoKeepsFactsButDoesNotGenerateAnExplanation() {
         stub(List.of(row("HDL_C", "EQ", "LOW")), false);
         assertThat(send("Explain my HDL result", null, null).assistantMessage().content())
-                .contains("HDL_C: 39", AiChatSafetyPolicy.REFERENCE_UNAVAILABLE).doesNotContain("General educational information");
+                .contains("**Your HDL cholesterol:** 39", AiChatSafetyPolicy.REFERENCE_UNAVAILABLE).doesNotContain("General educational information");
         verifyNoInteractions(provider);
     }
 
@@ -216,16 +217,14 @@ class PersonalizedAnswerGenerationTests {
         var response = send("اشرح لي هذا التقرير الطبي كامل بطريقة عربية بسيطة وواضحة. وضح النتائج المهمة والنتائج غير المتوفرة.",
                 "MEDICAL_REPORT", "report-private");
         String answer = response.assistantMessage().content();
-        assertThat(answer).startsWith(overview)
-                .contains("TOTAL_CHOLESTEROL: 190 mg/dL. التصنيف المحفوظ: ضمن المرجع. المرجع المحفوظ: < 200 mg/dL.",
-                        "HDL_C: 50 mg/dL. التصنيف المحفوظ: ضمن المرجع. المرجع المحفوظ: 40–60 mg/dL.",
-                        "NON_HDL_C: < 160 mg/dL. لا يوجد تصنيف محفوظ. المرجع المحفوظ: < 130 mg/dL.")
+        assertThat(answer).contains(overview)
+                .contains("الكوليسترول الكلي: \u2066190 mg/dL\u2069 (\u2066< 200\u2069)",
+                        "الكوليسترول HDL: \u206650 mg/dL\u2069 (\u206640–60\u2069)",
+                        "الكوليسترول غير HDL: \u2066< 160 mg/dL\u2069 (المرجع \u2066< 130\u2069) — بدون تصنيف محفوظ")
                 .doesNotContain("ضمن الحدود الحالية", "تعذر التحقق", "PRIVATE_REPORT_NAME", "report-private", "\"claims\"");
         assertThat(rows).hasSize(8);
-        for (var source : rows) {
-            assertThat(answer.lines().filter(line -> line.startsWith(source.code() + ":"))).hasSize(1);
-            if (source.value() == null) assertThat(answer).contains(source.code() + ": لا توجد قيمة محفوظة. لا يوجد تصنيف محفوظ.");
-        }
+        assertAvailableRows(answer, rows, true);
+        assertThat(answer).contains("**غير متوفرة في هذا التقرير:**", "الدهون الثلاثية");
         var prompt = ArgumentCaptor.forClass(String.class);
         verify(provider).generateText(any(), prompt.capture());
         var context = mapper.readTree(prompt.getValue());
@@ -255,16 +254,12 @@ class PersonalizedAnswerGenerationTests {
         when(provider.generateText(any(), any())).thenReturn("```json\n" + mapper.writeValueAsString(Map.of(
                 "claims", List.of(Map.of("kind", "RESULT", "index", 5, "canonicalCode", "NON_HDL_C", "value", 160, "comparator", "LT", "unit", "mg/dL")), "explanation", overview)) + "\n```");
         String answer = send(question, "MEDICAL_REPORT", "report-private").assistantMessage().content();
-        assertThat(answer).startsWith(overview)
+        assertThat(answer).contains(overview)
                 .contains(overview).hasSizeLessThanOrEqualTo(8000)
-                .contains("TOTAL_CHOLESTEROL: 190 mg/dL", "HDL_C: 50 mg/dL", "NON_HDL_C: < 160 mg/dL")
+                .contains("190 mg/dL", "50 mg/dL", "< 160 mg/dL")
                 .doesNotContain("تعذر التحقق", "could not be verified");
-        for (var row : rows) {
-            String line = answer.lines().filter(l -> l.startsWith(row.code() + ":")).findFirst().orElseThrow();
-            assertThat(answer.lines().filter(l -> l.startsWith(row.code() + ":"))).hasSize(1);
-            if (row.value() == null) assertThat(line).contains(arabic ? "لا توجد قيمة محفوظة" : "No stored value");
-            if (row.flag() == null) assertThat(line).contains(arabic ? "لا يوجد تصنيف محفوظ" : "No stored flag");
-        }
+        assertAvailableRows(answer, rows, arabic);
+        assertThat(answer).contains(arabic ? "**غير متوفرة في هذا التقرير:**" : "**Not available in this report:**");
         var data = ArgumentCaptor.forClass(String.class);
         var system = ArgumentCaptor.forClass(String.class);
         verify(provider).generateText(system.capture(), data.capture());
@@ -292,10 +287,10 @@ class PersonalizedAnswerGenerationTests {
             output.put("explanation", explanation);
             when(provider.generateText(any(), any())).thenReturn(output.toString());
             String answer = send("Summarize this report", "MEDICAL_REPORT", "report-private").assistantMessage().content();
-            assertThat(answer).startsWith("The generated overview could not be verified")
-                    .contains("HDL_C: 50 mg/dL", "NON_HDL_C: < 160 mg/dL. No stored flag", "TRIGLYCERIDES: No stored value")
+            assertThat(answer).contains("The explanation could not be verified")
+                    .contains("HDL cholesterol: 50 mg/dL", "Non-HDL cholesterol: < 160 mg/dL", "no stored classification", "**Not available in this report:** Triglycerides")
                     .doesNotContain("999", explanation);
-            for (var row : rows) assertThat(answer.lines().filter(line -> line.startsWith(row.code() + ":"))).hasSize(1);
+            assertAvailableRows(answer, rows, false);
         }
     }
 
@@ -316,16 +311,13 @@ class PersonalizedAnswerGenerationTests {
                         "value", 160, "comparator", "LT", "unit", "mg/dL")), "explanation", erroneous)));
         String answer = send(arabic ? "اشرح التقرير الطبي كامل" : "Explain my entire medical report",
                 "MEDICAL_REPORT", "report-private").assistantMessage().content();
-        assertThat(answer).contains("NON_HDL_C: < 160 mg/dL", "< 130 mg/dL")
+        assertThat(answer).contains("< 160 mg/dL", arabic ? "\u2066< 130 mg/dL\u2069" : "less than 130 mg/dL")
                 .doesNotContain("NON_HDL_C: 160", "Non-HDL: 160", "HIGH", "This result is elevated", "هذه القيمة أعلى",
                         "A high non-HDL cholesterol", "ارتفاع الكوليسترول غير HDL", "unverified", "معلومات تعليمية مولدة");
         assertThat(answer).contains(arabic ? "وليست قيمة دقيقة" : "not as an exact measurement",
                 arabic ? "لا يوجد تصنيف محفوظ" : "No classification is stored",
-                arabic ? "المرجع المسجل هو أقل من 130" : "The recorded reference is less than 130");
-        for (var row : lipidRows()) {
-            assertThat(answer.lines().filter(l -> l.startsWith(row.code() + ":"))).hasSize(1);
-            if (row.value() == null) assertThat(answer).contains(row.code() + (arabic ? ": لا توجد قيمة محفوظة" : ": No stored value"));
-        }
+                arabic ? "المرجع المسجل هو \u2066< 130" : "The recorded reference is less than 130");
+        assertAvailableRows(answer, lipidRows(), arabic);
         assertThat(answer).contains(surrounding);
         assertThat(answer).doesNotContain("تعذر التحقق", "could not be verified");
         verify(repository).appendExchange(eq(principal.uid()), any(), any(), argThat(m -> answer.equals(m.content())));
@@ -354,19 +346,15 @@ class PersonalizedAnswerGenerationTests {
                 "explanation", introduction + latest + " " + incorrect + ". " + education)));
         String answer = send(arabic ? "اشرح لي هذا التقرير الطبي" : "Explain my entire medical report",
                 "MEDICAL_REPORT", "report-private").assistantMessage().content();
-        assertThat(answer).contains(introduction, education, "NON_HDL_C: < 160 mg/dL", "< 130 mg/dL",
-                arabic ? "لا يوجد تصنيف محفوظ" : "No stored flag")
+        assertThat(answer).contains(introduction, education, "< 160 mg/dL", arabic ? "\u2066< 130 mg/dL\u2069" : "less than 130 mg/dL",
+                arabic ? "بدون تصنيف محفوظ" : "no stored classification")
                 .doesNotContain(latest, "غير-HDL بلغ 160", "Non-HDL reached 160", incorrect, "Non-HDL بقيمة 160", "Non-HDL has a value of 160", "هذه القيمة أقل من 130",
                         "this value is below 130", "HIGH", "تعذر التحقق", "could not be verified");
-        for (var row : lipidRows()) {
-            assertThat(answer).contains(row.code() + ":");
-            if (row.value() == null) assertThat(answer).contains(row.code()
-                    + (arabic ? ": لا توجد قيمة محفوظة" : ": No stored value"));
-        }
-        assertThat(answer).contains("TOTAL_CHOLESTEROL: 190 mg/dL", "HDL_C: 50 mg/dL");
+        assertAvailableRows(answer, lipidRows(), arabic);
+        assertThat(answer).contains("190 mg/dL", "50 mg/dL");
         String notice = arabic ? "راجع هذه النتيجة تحديدًا" : "reviewing this specific result";
         assertThat(answer.split(java.util.regex.Pattern.quote(notice), -1)).hasSize(2);
-        assertThat(answer).contains(arabic ? "المرجع المسجل هو أقل من 130" : "The recorded reference is less than 130");
+        assertThat(answer).contains(arabic ? "المرجع المسجل هو \u2066< 130" : "The recorded reference is less than 130");
         verify(repository).appendExchange(eq(principal.uid()), any(), any(), argThat(m -> answer.equals(m.content())));
     }
 
@@ -380,16 +368,16 @@ class PersonalizedAnswerGenerationTests {
         when(personal.retrieveMedicalReport(any(), eq("report-private"))).thenReturn(report(rows));
         var response = send("Explain my entire attached medical report for Jane Doe, including HGB WBC PLT RBC HCT MCV",
                 "MEDICAL_REPORT", "report-private");
-        for (var row : rows) assertThat(response.assistantMessage().content()).contains(row.code() + ":");
+        assertAvailableRows(response.assistantMessage().content(), rows, false);
         assertThat(rows).hasSize(23);
         var prompt = ArgumentCaptor.forClass(String.class);
         verify(provider).generateText(anyString(), prompt.capture());
         assertThat(mapper.readTree(prompt.getValue()).path("measurements").size()).isEqualTo(23);
         assertThat(prompt.getValue()).doesNotContain("Jane Doe", "report-private", "PRIVATE_REPORT_NAME");
         verifyNoInteractions(retrieval);
-        assertThat(response.assistantMessage().content()).contains("not a complete clinical assessment")
+        assertThat(response.assistantMessage().content()).contains("_Informational only, not a diagnosis.")
                 .doesNotContain("RepoCare stored facts (selected)", "General educational information");
-        assertThat(response.assistantMessage().content()).startsWith(overview)
+        assertThat(response.assistantMessage().content()).contains(overview)
                 .hasSizeLessThanOrEqualTo(8000).contains(overview);
     }
 
@@ -399,7 +387,7 @@ class PersonalizedAnswerGenerationTests {
                 new MedicalReportBiomarkerContext("AST", "AST", null, "EQ", "U/L", null, null, null));
         when(personal.retrieveLatestMedicalReport(any())).thenReturn(report(rows));
         String answer = send("اشرح لي آخر تقرير طبي كامل.", null, null).assistantMessage().content();
-        assertThat(answer).contains("HDL_C: < 39", "ALT: 39", "HGB: > 39", "لا يوجد تصنيف محفوظ", "AST: لا توجد قيمة محفوظة");
+        assertThat(answer).contains("الكوليسترول HDL", "< 39", "إنزيم ALT", "الهيموغلوبين", "> 39", "بدون تصنيف محفوظ");
         verify(personal).retrieveLatestMedicalReport(principal);
         verifyNoInteractions(retrieval);
     }
@@ -420,7 +408,7 @@ class PersonalizedAnswerGenerationTests {
         when(personal.retrieveMedicalReport(any(), eq("report-private"))).thenReturn(RetrievedPersonalContext.available(
                 "MEDICAL_REPORT", "report-private", "Report", new MedicalReportContext("report-private", "Report", "LAB", "PROCESSING", null, List.of())));
         assertThatThrownBy(() -> send("Summarize this report", "MEDICAL_REPORT", "report-private")).isInstanceOf(AiProviderException.class);
-        when(personal.retrieveMedicalReport(any(), eq("report-private"))).thenReturn(report(Collections.nCopies(100, row("ALT", "EQ", "HIGH"))));
+        when(personal.retrieveMedicalReport(any(), eq("report-private"))).thenReturn(report(Collections.nCopies(128, row("ALT", "EQ", "HIGH"))));
         assertThat(send("Summarize this report", "MEDICAL_REPORT", "report-private").assistantMessage().content()).contains("current limits");
         verifyNoInteractions(provider);
     }

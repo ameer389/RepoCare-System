@@ -131,11 +131,11 @@ class AiChatGenerationBudgetIntegrationTests {
                             assertThat(answer).contains("يساعد هذا التقرير في فهم التحاليل ضمن سياق حالتك.").hasSizeLessThanOrEqualTo(8000);
                             if (fullReport) {
                                 assertThat(rows).hasSize(scenario.equals("CBC") ? 23 : 8);
-                                for (var row : rows) assertThat(answer.lines().filter(line -> line.startsWith(row.code() + ":"))).hasSize(1);
+                                com.repocare.backend.ai.chat.PersonalResultAssertions.assertAvailableRows(answer, rows, true);
                                 if (scenario.equals("LIPID_PROFILE")) assertThat(answer)
-                                        .contains("TOTAL_CHOLESTEROL: 190 mg/dL", "HDL_C: 50 mg/dL",
-                                                "NON_HDL_C: < 160 mg/dL. لا يوجد تصنيف محفوظ.", "TRIGLYCERIDES: لا توجد قيمة محفوظة.");
-                            } else assertThat(answer).contains("HDL_C: 50 mg/dL").doesNotContain("TOTAL_CHOLESTEROL", "NON_HDL_C");
+                                        .contains("الكوليسترول الكلي: \u2066190 mg/dL\u2069", "الكوليسترول HDL: \u206650 mg/dL\u2069",
+                                                "الكوليسترول غير HDL: \u2066< 160 mg/dL\u2069", "بدون تصنيف محفوظ", "**غير متوفرة في هذا التقرير:** الدهون الثلاثية");
+                            } else assertThat(answer).contains("الكوليسترول HDL", "\u206650 mg/dL\u2069").doesNotContain("TOTAL_CHOLESTEROL", "NON_HDL_C");
                         }
                     }
                     assertThat(context.getBean(AiProvider.class).generateText("Shared system", "Shared user"))

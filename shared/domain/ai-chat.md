@@ -295,6 +295,43 @@ AI responses must not:
 
 ---
 
+# Personal Answer Presentation
+
+The backend formats personal answers as Markdown in the answer language. Full-report summaries and
+multi-result answers use this order:
+
+1. A deterministic one-line summary of available results, counting stored `NORMAL`, `HIGH` and `LOW`
+   flags only. Results without a flag are counted separately as unclassified, never as normal.
+2. **Outside the reference range** / **نتائج خارج المرجع**: one bullet per available `HIGH` or `LOW`
+   result, with its name, value, comparator, unit, classification arrow and reference.
+3. The validated generated explanation, with the existing privacy, safety and structured-claim checks.
+4. **Other results** / **باقي النتائج**: compact bullets for normal and unclassified results.
+5. One **Not available in this report** / **غير متوفرة في هذا التقرير** line. Include only missing rows
+   already present in the report and in its represented panels; never expand the catalog into an absence
+   list. Panel membership is scoped to the same source. A fasting value suppresses missing random,
+   unspecified and two-hour postprandial glucose alternatives from that source.
+6. An italic footer: _Informational only, not a diagnosis. Discuss your results with your doctor._ /
+   _معلومات تثقيفية وليست تشخيصًا. ناقش نتائجك مع طبيبك._
+
+Chat owns a reviewed English/Arabic display-name table covering every canonical chat biomarker.
+The formatter and prepared provider JSON use these same names, never source-provided labels or generated
+translations. Arabic value-plus-unit spans and references are wrapped in LEFT-TO-RIGHT ISOLATE (U+2066)
+and POP DIRECTIONAL ISOLATE (U+2069). Stored comparators and reference boundaries remain unchanged.
+`HIGH` displays as High ↑ / مرتفع ↑, `LOW` as Low ↓ / منخفض ↓, `NORMAL` as Normal / ضمن المرجع;
+a null flag displays as no stored classification / بدون تصنيف محفوظ. Missing data means only that the
+value is not available in this report; it must not be described as not measured or not performed.
+
+A single `STORED_FACT` answer stays one or two lines, with no section headings or footer. User-visible
+answers omit internal labels such as Stored flag, Stored reference, Recorded results, RepoCare stored
+facts (selected), General educational information, and selected source.
+
+The final limit remains 8,000 UTF-16 code units. First compact Other results to names and values.
+If needed, reduce the explanation at complete paragraph boundaries, preserving every abnormal result.
+If even the deterministic result set cannot fit, ask the user to narrow the result group instead of
+presenting an incomplete report as complete. No clinical classifications or numerical facts are generated.
+
+---
+
 # Safety Behavior
 
 If the user asks for diagnosis, medication decisions, emergency interpretation, or treatment plans, the AI assistant should provide a safe informational response and recommend consulting a qualified healthcare professional.

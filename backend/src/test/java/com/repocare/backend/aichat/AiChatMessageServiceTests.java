@@ -327,7 +327,7 @@ class AiChatMessageServiceTests {
                 List.of(personal()), List.of()));
         when(provider.generateText(anyString(), anyString())).thenReturn(safe);
         var response = send("Explain my profile", "PROFILE", null);
-        assertThat(response.assistantMessage().content()).startsWith("RepoCare stored facts (selected):")
+        assertThat(response.assistantMessage().content()).startsWith("User-provided profile age:")
                 .contains("User-provided profile age: 35.").endsWith(safe);
         assertThat(response.assistantMessage().contextReferences()).hasSize(1);
         verify(repository).appendExchange(eq("uid"), eq(owned), any(),
@@ -381,7 +381,7 @@ class AiChatMessageServiceTests {
         if (hybrid) assertThat(prompt.getValue()).contains("Mayo reference text");
         else assertThat(prompt.getValue()).doesNotContain("Mayo reference text");
         assertThat(response.assistantMessage().content()).contains("User-provided profile age: 35.",
-                "SENTINEL_MEDICATION", "SENTINEL_CONDITION", "General educational information:");
+                "SENTINEL_MEDICATION", "SENTINEL_CONDITION");
         assertThat(response.assistantMessage().contextReferences()).containsExactly(
                 new ContextReferenceResponse("PROFILE", "retrieved-profile", "SENTINEL_LABEL"));
         assertThat(response.userMessage().contextReferences()).isEmpty();
@@ -393,7 +393,7 @@ class AiChatMessageServiceTests {
     void medicalReportSpecificBiomarkerUsesDeterministicFacts() {
         var report = new MedicalReportContext("rep_private", "SENTINEL_REPORT_NAME", "LAB", "COMPLETED",
                 java.time.LocalDate.of(2026, 8, 19), List.of(
-                new MedicalReportBiomarkerContext("TOTAL_BILIRUBIN", "Total Bilirubin", 0.9, "EQ", "mg/dL", 0.2, 1.2, "NORMAL"),
+                new MedicalReportBiomarkerContext("TOTAL_BILIRUBIN", "Total bilirubin", 0.9, "EQ", "mg/dL", 0.2, 1.2, "NORMAL"),
                 new MedicalReportBiomarkerContext("ALT", "ALT", null, "U/L", null, null, null),
                 new MedicalReportBiomarkerContext("AST", "AST", null, "U/L", null, null, null)));
         when(retrieval.retrieve(any())).thenReturn(new RetrievalResult(RetrievalMode.PERSONAL_ONLY,
@@ -401,8 +401,8 @@ class AiChatMessageServiceTests {
         String question = "Explain my total bilirubin result from this report in simple words.";
         when(provider.generateText(anyString(), anyString())).thenReturn("Bilirubin is a pigment formed during red blood cell breakdown.");
         var answer = send(question, "MEDICAL_REPORT", "rep_private").assistantMessage().content();
-        assertThat(answer).contains("BILIRUBIN_TOTAL: 0.9 mg/dL.",
-                "Stored reference: 0.2–1.2 mg/dL.", "Stored flag: NORMAL.", AiChatSafetyPolicy.REFERENCE_UNAVAILABLE)
+        assertThat(answer).contains("**Your Total bilirubin:** 0.9 mg/dL",
+                "(0.2–1.2)", "within the reference range", AiChatSafetyPolicy.REFERENCE_UNAVAILABLE)
                 .doesNotContain("ALT", "AST", "healthy", "good sign", "no concerns");
         verifyNoInteractions(provider);
     }
@@ -424,11 +424,11 @@ class AiChatMessageServiceTests {
         when(provider.generateText(anyString(), anyString())).thenReturn("{\"claims\":[{\"kind\":\"RESULT\",\"index\":0,\"canonicalCode\":\"CREATININE\",\"value\":60,\"comparator\":\"GT\",\"unit\":\"mL/min/1.73m\u00b2\"}],\"education\":[]}");
         var answer = send("Explain my creatinine.", type, "private-context").assistantMessage().content();
         if (comparator == null) {
-            assertThat(answer).contains("A numeric value is stored", "an exact or bounded result cannot be stated")
+            assertThat(answer).contains("Comparator unavailable", "the result cannot be stated accurately")
                     .doesNotContain("60");
             verifyNoInteractions(provider);
         } else {
-            assertThat(answer).contains("CREATININE: > 60 mL/min/1.73m\u00b2.", "Stored flag: NORMAL.")
+            assertThat(answer).contains("**Your Creatinine:** > 60 mL/min/1.73m\u00b2", "within the reference range")
                     .doesNotContain("generated personal interpretation has not been verified", "\"claims\"");
             var prompt = ArgumentCaptor.forClass(String.class);
             verify(provider).generateText(anyString(), prompt.capture());
@@ -501,7 +501,7 @@ class AiChatMessageServiceTests {
         var response = send("SENTINEL_USER_QUESTION", null, null);
         if (type.equals("MEDICAL_REPORT")) {
             // D2 no longer displays an arbitrary first-three subset for an unidentified result.
-            assertThat(response.assistantMessage().content()).contains("غير متاحة");
+            assertThat(response.assistantMessage().content()).contains("غير متوفرة");
             assertThat(response.assistantMessage().contextReferences()).isEmpty();
             verifyNoInteractions(provider);
             return;
@@ -510,7 +510,7 @@ class AiChatMessageServiceTests {
         verify(provider).generateText(anyString(), prompt.capture());
         assertThat(prompt.getValue()).contains("Mayo reference text").doesNotContain("SENTINEL", "9876.5", "8765.4",
                 "9987.6", "35", "2026-08-19", "1970-01-01", "VALID", "conversationHistory", "repoCareContext");
-        assertThat(response.assistantMessage().content()).contains("RepoCare stored facts (selected):");
+        assertThat(response.assistantMessage().content()).doesNotContain("RepoCare stored facts (selected):");
         assertThat(response.assistantMessage().contextReferences()).containsExactly(
                 new ContextReferenceResponse(type, "SENTINEL_ID", "SENTINEL_LABEL"));
         verifyNoMoreInteractions(provider);
@@ -523,7 +523,7 @@ class AiChatMessageServiceTests {
     void liveOverclaimWordingInPersonalInputsNeverReachesProvider(String overclaim) {
         // These regressions belong at the data boundary, not in an ever-growing output regex.
         var report = new MedicalReportContext("private-report", overclaim, "LAB", "COMPLETED", null,
-                List.of(new MedicalReportBiomarkerContext("TOTAL_BILIRUBIN", "Total Bilirubin", 0.9, "EQ", "mg/dL", 0.2, 1.2, "NORMAL")));
+                List.of(new MedicalReportBiomarkerContext("TOTAL_BILIRUBIN", "Total bilirubin", 0.9, "EQ", "mg/dL", 0.2, 1.2, "NORMAL")));
         when(retrieval.retrieve(any())).thenReturn(new RetrievalResult(RetrievalMode.HYBRID,
                 List.of(RetrievedPersonalContext.available("MEDICAL_REPORT", "private-report", overclaim, report)), List.of(chunk())));
         when(history.load(principal, "session")).thenReturn(List.of(new ConversationHistoryMessage("ASSISTANT", overclaim)));
@@ -531,9 +531,9 @@ class AiChatMessageServiceTests {
         var answer = send("Explain my total bilirubin. " + overclaim, "MEDICAL_REPORT", "private-report");
         var prompt = ArgumentCaptor.forClass(String.class);
         verify(provider).generateText(anyString(), prompt.capture());
-        assertThat(prompt.getValue()).contains("Bilirubin", "0.9", "0.2", "1.2", "NORMAL")
+        assertThat(prompt.getValue()).contains("Total bilirubin", "0.9", "0.2", "1.2", "NORMAL")
                 .doesNotContain(overclaim, "private-report", "conversationHistory");
-        assertThat(answer.assistantMessage().content()).contains("BILIRUBIN_TOTAL: 0.9 mg/dL.", "Stored flag: NORMAL.")
+        assertThat(answer.assistantMessage().content()).contains("**Your Total bilirubin:** 0.9 mg/dL", "within the reference range")
                 .doesNotContain(overclaim, "\"claims\"");
         verifyNoMoreInteractions(provider);
     }

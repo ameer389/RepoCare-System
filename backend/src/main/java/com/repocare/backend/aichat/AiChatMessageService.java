@@ -151,18 +151,18 @@ public class AiChatMessageService {
         boolean plainConversation = !personal && context.question().canonicalCodes().isEmpty()
                 && "GENERAL".equals(context.question().evidenceIntent()) && !context.question().explanationRequested();
         if (!report && context.mayoEvidence().isEmpty() && !plainConversation) return new Answer(
-                (personal ? formatting.facts(context) + "\n" : "") + formatting.referenceUnavailable(context), refs);
+                personal ? formatting.referenceUnavailableWithFacts(context) : formatting.referenceUnavailable(context), refs);
         String details = report ? formatting.reportDetails(context) : "";
         // Reserve room under the existing output protection. No partial report is advertised as complete.
-        if (details.length() > 5000) return new Answer(formatting.limitation(context), List.of());
+        if (report && !formatting.canRenderReport(context)) return new Answer(formatting.limitation(context), List.of());
         var prompt = promptBuilder.buildPrepared(prepared);
         String generated = (report ? fullReportProvider : provider).generateText(
                 promptBuilder.preparedSystemPrompt(safety.systemPrompt(), context), prompt.userPrompt());
         // This is the same personal-data condition that activates the structured prompt contract.
         var decision = personal ? safety.validatePreparedPersonalEnvelope(generated)
                 : safety.validateGeneratedResponse(generated);
-        if (decision.medicalFallback()) return new Answer(formatting.medicalFallback(context)
-                + (report ? "\n\n" + details : ""), report ? refs : List.of());
+        if (decision.medicalFallback()) return new Answer(report ? formatting.medicalFallbackWithResults(context)
+                : formatting.medicalFallback(context), report ? refs : List.of());
         if (personal) {
             var numeric = numericValidation.validate(decision.content(), context);
             if (!numeric.accepted()) return new Answer(formatting.numericFallback(context), refs);
@@ -171,8 +171,8 @@ public class AiChatMessageService {
             for (String part : generatedParts) {
                 // Check decoded prose independently: JSON quoting/escaping must not mask safety violations.
                 if (safety.validateGeneratedResponse(part).medicalFallback())
-                    return new Answer(formatting.medicalFallback(context)
-                            + (report ? "\n\n" + details : ""), report ? refs : List.of());
+                    return new Answer(report ? formatting.medicalFallbackWithResults(context)
+                            : formatting.medicalFallback(context), report ? refs : List.of());
             }
             return new Answer(formatting.validatedPersonalAnswer(context, numeric.educationQuotes(), numeric.explanation()), refs);
         }
@@ -207,7 +207,7 @@ public class AiChatMessageService {
             var decision = safety.validateGeneratedResponse(provider.generateText(safety.systemPrompt(), prompt.userPrompt()));
             finalAnswer = decision.content();
             if (!decision.medicalFallback() && grounding != null) {
-                finalAnswer = grounding.deterministicFacts() + "\n\nGeneral educational information:\n" + finalAnswer;
+                finalAnswer = grounding.deterministicFacts() + "\n\n" + finalAnswer;
                 references = grounding.references();
             }
         }

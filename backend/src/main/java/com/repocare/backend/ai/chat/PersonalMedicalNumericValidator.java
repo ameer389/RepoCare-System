@@ -83,7 +83,7 @@ public final class PersonalMedicalNumericValidator {
                 quotes.add(quote);
             }
             // Reuse the existing final-answer ceiling, including all backend-rendered records.
-            // Neither narrative nor complete authoritative results are silently truncated.
+            // The formatter compacts other rows first, then keeps only complete explanation paragraphs.
             if (new PreparedAnswerFormatter().validatedPersonalAnswer(context, quotes, explanation).length() > 8000)
                 return rejected(Rejection.OUTPUT_LIMIT);
             return new Decision(true, quotes, explanation, Rejection.NONE, null);

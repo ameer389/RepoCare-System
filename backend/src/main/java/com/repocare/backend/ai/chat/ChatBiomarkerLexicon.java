@@ -27,6 +27,11 @@ public final class ChatBiomarkerLexicon {
     /** A whole, unambiguous label only; never a mention embedded in educational prose. */
     static String exactLabelCode(String label) {
         String normalized = normalize(label);
+        String displayCode = ChatBiomarkerDisplayNames.all().entrySet().stream()
+                .filter(e -> normalize(e.getValue().english()).equals(normalized)
+                        || normalize(e.getValue().arabic()).equals(normalized))
+                .map(Map.Entry::getKey).findFirst().orElse(null);
+        if (displayCode != null) return displayCode;
         return ALIASES.stream().filter(a -> a.text().equals(normalized) && a.codes().size() == 1)
                 .map(a -> a.codes().iterator().next()).findFirst().orElse(null);
     }

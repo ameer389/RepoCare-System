@@ -26,7 +26,7 @@ class PersonalNarrativePolicyTests {
         assertThat(decision.accepted()).isTrue();
         assertThat(decision.explanation()).isEqualTo(explanation.strip());
         String answer = formatter.validatedPersonalAnswer(context(List.of(), true), decision.educationQuotes(), decision.explanation());
-        assertThat(answer).startsWith(explanation).contains("HDL_C: 50 mg/dL")
+        assertThat(answer).contains(explanation.replace("General educational information", "معلومات توضيحية")).contains("HDL", "50 mg/dL")
                 .doesNotContain("معلومات تعليمية مولدة", "> ");
     }
 
@@ -51,7 +51,7 @@ class PersonalNarrativePolicyTests {
         var decision = validator.validate(json(explanation, false), c);
         assertThat(decision.accepted()).isTrue();
         assertThat(formatter.validatedPersonalAnswer(c, decision.educationQuotes(), decision.explanation()))
-                .startsWith(explanation).contains("HDL_C: 50 mg/dL");
+                .contains(explanation.replace("General educational information", "معلومات توضيحية")).contains("HDL", "50 mg/dL");
     }
 
     @Test
@@ -71,7 +71,7 @@ class PersonalNarrativePolicyTests {
         var decision = validator.validate(output, c);
         assertThat(decision.accepted()).isTrue();
         assertThat(formatter.validatedPersonalAnswer(c, decision.educationQuotes(), decision.explanation()))
-                .contains(source.text(), "HDL_C: 50 mg/dL", "مايو كلينك", explanation)
+                .contains(source.text(), "HDL", "50 mg/dL", "مايو كلينك", explanation)
                 .contains(explanation);
         assertThat(validator.validate(output.replace("2 sections", "3 sections"), c).accepted()).isFalse();
     }
@@ -85,8 +85,8 @@ class PersonalNarrativePolicyTests {
         var decision = validator.validate(json(explanation, true), c);
         assertThat(decision.accepted()).isTrue();
         assertThat(formatter.validatedPersonalAnswer(c, decision.educationQuotes(), decision.explanation()))
-                .startsWith(explanation)
-                .contains("HDL_C: 50 mg/dL", "Stored flag: NORMAL", "40–60 mg/dL");
+                .contains(explanation.replace("General educational information", "معلومات توضيحية"))
+                .contains("HDL", "50 mg/dL", "40–60");
         assertThat(c.measurements()).hasSize(1);
         assertThat(c.measurements().get(0).value()).isEqualTo(50.0);
     }
@@ -125,9 +125,9 @@ class PersonalNarrativePolicyTests {
         int budget = 8000 - formatter.personalFindings(c).length() - 2;
         assertThat(validator.validate(json("a".repeat(budget), false), c).accepted()).isTrue();
         assertThat(validator.validate(json("a".repeat(budget + 1), false), c).rejection())
-                .isEqualTo(PersonalMedicalNumericValidator.Rejection.OUTPUT_LIMIT);
+                .isEqualTo(PersonalMedicalNumericValidator.Rejection.NONE);
         assertThat(validator.validate(json("a".repeat(8001), false), c).rejection())
-                .isEqualTo(PersonalMedicalNumericValidator.Rejection.OUTPUT_LIMIT);
+                .isEqualTo(PersonalMedicalNumericValidator.Rejection.NONE);
     }
     @ParameterizedTest
     @CsvSource({"LT,160,less than, true", "LTE,160,less than or equal to,true",
@@ -141,7 +141,7 @@ class PersonalNarrativePolicyTests {
         var bound = new ResponseContext(c.purpose(), c.language(), c.question(), List.of(row), c.processedFacts(),
                 c.mayoEvidence(), c.coverage(), c.guidance());
         String answer = formatter.validatedPersonalAnswer(bound, List.of(), "Natural educational explanation.");
-        assertThat(answer).contains("Natural educational explanation.", "No stored flag")
+        assertThat(answer).contains("Natural educational explanation.", "no stored classification")
                 .doesNotContain("Stored flag: HIGH", "Stored flag: NORMAL");
         assertThat(answer.contains("the actual value could fall within or outside")).isEqualTo(straddles);
         if (straddles) assertThat(answer).contains(meaning, "not as an exact measurement",
@@ -165,8 +165,8 @@ class PersonalNarrativePolicyTests {
         assertThat(decision.accepted()).isTrue();
         String answer = formatter.validatedPersonalAnswer(prepared, decision.educationQuotes(), decision.explanation());
         String operator = symbol == null || symbol.isEmpty() ? "" : symbol.strip() + " ";
-        assertThat(answer).contains(education, "GLUCOSE_FASTING: " + operator + "100 mg/dL",
-                arabic ? "لا يوجد تصنيف محفوظ" : "No stored flag")
+        assertThat(answer).contains(education, operator + "100 mg/dL",
+                arabic ? "بدون تصنيف محفوظ" : "no stored classification")
                 .doesNotContain("999", "This result is elevated", "هذه النتيجة مرتفعة", "Stored flag: HIGH");
         assertThat(prepared.measurements().get(0)).isEqualTo(row);
 
@@ -177,8 +177,8 @@ class PersonalNarrativePolicyTests {
         var embeddedDecision = validator.validate(json(embedded, false), prepared);
         assertThat(embeddedDecision.accepted()).isTrue();
         assertThat(formatter.validatedPersonalAnswer(prepared, List.of(), embeddedDecision.explanation()))
-                .contains(education, "GLUCOSE_FASTING: " + operator + "100 mg/dL",
-                        arabic ? "لا يوجد تصنيف محفوظ" : "No stored flag")
+                .contains(education, operator + "100 mg/dL",
+                        arabic ? "بدون تصنيف محفوظ" : "no stored classification")
                 .doesNotContain("999.5", "هذه القيمة أقل من 90", "this value is below 90", "Stored flag: HIGH");
     }
 
@@ -186,14 +186,14 @@ class PersonalNarrativePolicyTests {
     void educationalExampleAndUnassociatedConclusionAreNotRewritten() {
         String text = "Example HDL: 100 mg/dL\nThis result is elevated.\n\n"
                 + "A study in 2026 included 100 participants.\nHDL helps carry cholesterol.";
-        assertThat(formatter.validatedPersonalAnswer(context(List.of(), false), List.of(), text)).startsWith(text);
+        assertThat(formatter.validatedPersonalAnswer(context(List.of(), false), List.of(), text)).contains(text);
     }
 
     @Test
     void embeddedGrammarDoesNotRewriteExamplesOrUnrelatedNumericSentences() {
         String text = "For example, HDL is 100 mg/dL. A study in 2026 included 100 participants. "
                 + "Your HDL helps transport cholesterol.\n\nThis value is below 130 mg/dL.";
-        assertThat(formatter.validatedPersonalAnswer(context(List.of(), false), List.of(), text)).startsWith(text);
+        assertThat(formatter.validatedPersonalAnswer(context(List.of(), false), List.of(), text)).contains(text);
     }
 
     @Test
@@ -207,9 +207,9 @@ class PersonalNarrativePolicyTests {
                 List.of(), new Coverage("FULL_REPORT", 2, 2, true, null), c.guidance());
         String prose = "HDL helps transport cholesterol. An educational example uses 20 of 100 participants.";
         String answer = formatter.validatedPersonalAnswer(prepared, List.of(), prose);
-        assertThat(answer).startsWith(prose).contains("Your HDL cholesterol result", "Your Fasting glucose result",
+        assertThat(answer).contains(prose).contains("Your HDL cholesterol result", "Your Fasting glucose result",
                 "The recorded reference is less than 100 mg/dL", "The recorded reference is 60–120 mg/dL",
-                "HDL_C: < 120 mg/dL", "GLUCOSE_FASTING: > 60 mg/dL");
+                "HDL cholesterol: < 120 mg/dL", "Fasting glucose: > 60 mg/dL");
         assertThat(answer.split("reviewing this specific result", -1)).hasSize(3);
         assertThat(prepared.measurements()).containsExactly(first, second);
     }
