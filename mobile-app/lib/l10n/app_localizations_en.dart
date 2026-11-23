@@ -1748,4 +1748,350 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get chatReportQuestion =>
       'Please explain the insights in this medical report in more detail.';
+
+  @override
+  String get medtronicReconnect => 'Reconnect Medtronic';
+
+  @override
+  String get medtronicUsernameTitle => 'Connect your Medtronic account';
+
+  @override
+  String get medtronicUsernameLabel => 'CareLink username';
+
+  @override
+  String get medtronicUsernameHint =>
+      'Enter the username you use for Medtronic CareLink.';
+
+  @override
+  String get medtronicPasswordNote =>
+      'RepoCare never asks for your Medtronic password. You sign in on Medtronic\'s own page.';
+
+  @override
+  String get medtronicUsernameInvalid => 'Enter your CareLink username.';
+
+  @override
+  String get medtronicContinue => 'Continue';
+
+  @override
+  String get medtronicSignInStarted =>
+      'Medtronic\'s sign-in page is open. RepoCare shows Medtronic as connected only after the connection is confirmed.';
+
+  @override
+  String get medtronicConnectingHint =>
+      'Finish signing in on Medtronic\'s page. RepoCare comes back here by itself once the connection is confirmed. If it doesn\'t, close the Medtronic page to return.';
+
+  @override
+  String get medtronicConnectedNotice => 'Medtronic is connected.';
+
+  @override
+  String get medtronicConnectFailed =>
+      'The Medtronic sign-in could not be started. Please try again.';
+
+  @override
+  String get medtronicBrowserUnavailable =>
+      'The browser could not be opened. Please try again.';
+
+  @override
+  String get medtronicSessionExpired =>
+      'Your RepoCare session has expired. Please sign in again.';
+
+  @override
+  String get medtronicNetworkError =>
+      'Could not reach RepoCare. Check your connection and try again.';
+
+  @override
+  String get medtronicDisconnectedNotice =>
+      'Medtronic is disconnected. Your stored readings are kept.';
+
+  @override
+  String get medtronicDisconnectFailed =>
+      'Medtronic could not be disconnected. Please try again.';
+
+  @override
+  String get medtronicNotAvailable =>
+      'Medtronic is not available on this server yet.';
+
+  @override
+  String get medtronicReconnectNotice =>
+      'Medtronic needs you to sign in again. New readings are not synced until you reconnect. Your stored readings are kept.';
+
+  @override
+  String get medtronicDisconnectedBanner =>
+      'Medtronic is disconnected. New readings are not synced. Your stored readings are still shown.';
+
+  @override
+  String get medtronicLatestTitle => 'Latest glucose';
+
+  @override
+  String medtronicMeasuredAt(String time) {
+    return 'Measured $time';
+  }
+
+  @override
+  String medtronicAgeMinutes(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: '$minutes minutes ago',
+      one: '1 minute ago',
+      zero: 'Just now',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String medtronicAgeHours(int hours) {
+    String _temp0 = intl.Intl.pluralLogic(
+      hours,
+      locale: localeName,
+      other: '$hours hours ago',
+      one: '1 hour ago',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get medtronicStale => 'Not current';
+
+  @override
+  String get medtronicStaleHint =>
+      'This reading is more than 15 minutes old. It may not reflect your current glucose.';
+
+  @override
+  String get medtronicNoReading => 'No glucose reading in the last 7 days.';
+
+  @override
+  String get medtronicReadingUnavailable =>
+      'The latest reading could not be loaded.';
+
+  @override
+  String get medtronicTrendRisingFast => 'Rising quickly';
+
+  @override
+  String get medtronicTrendRising => 'Rising';
+
+  @override
+  String get medtronicTrendRisingSlowly => 'Rising slowly';
+
+  @override
+  String get medtronicTrendSteady => 'Steady';
+
+  @override
+  String get medtronicTrendFallingSlowly => 'Falling slowly';
+
+  @override
+  String get medtronicTrendFalling => 'Falling';
+
+  @override
+  String get medtronicTrendFallingFast => 'Falling quickly';
+
+  @override
+  String get medtronicTrendReported => 'Trend reported by Medtronic';
+
+  @override
+  String get medtronicHistoryTitle => 'Glucose history';
+
+  @override
+  String medtronicPeriodHours(int hours) {
+    return '${hours}h';
+  }
+
+  @override
+  String get medtronicHistoryEmpty => 'No readings in this period.';
+
+  @override
+  String get medtronicHistoryError => 'Readings could not be loaded.';
+
+  @override
+  String get medtronicRetry => 'Try again';
+
+  @override
+  String get medtronicChartGapNote =>
+      'A break in the line means no reading was received.';
+
+  @override
+  String get medtronicChartRangeNote => 'The shaded band is 70–180 mg/dL.';
+
+  @override
+  String medtronicChartSemantics(int count, String from, String to) {
+    return 'Glucose chart with $count readings from $from to $to.';
+  }
+
+  @override
+  String medtronicChartPointSemantics(String value, String time) {
+    return '$value at $time';
+  }
+
+  @override
+  String get medtronicStatsTitle => 'Statistics';
+
+  @override
+  String get medtronicStatsMin => 'Lowest';
+
+  @override
+  String get medtronicStatsMax => 'Highest';
+
+  @override
+  String get medtronicStatsAverage => 'Average';
+
+  @override
+  String medtronicStatsBelow(int low) {
+    return 'Below $low';
+  }
+
+  @override
+  String medtronicStatsInRange(int low, int high) {
+    return '$low–$high';
+  }
+
+  @override
+  String medtronicStatsAbove(int high) {
+    return 'Above $high';
+  }
+
+  @override
+  String get medtronicStatsRangeTitle => 'Readings by range (mg/dL)';
+
+  @override
+  String get medtronicStatsRangeNote =>
+      'Range percentages are estimated from the readings received, not measured over time.';
+
+  @override
+  String medtronicStatsCoverage(String percent) {
+    return 'Readings received: $percent% of the expected 5-minute readings.';
+  }
+
+  @override
+  String get medtronicStatsNone => 'No statistics without readings.';
+
+  @override
+  String medtronicValueMgDl(String value) {
+    return '$value mg/dL';
+  }
+
+  @override
+  String medtronicPercent(String value) {
+    return '$value%';
+  }
+
+  @override
+  String get medtronicSyncTitle => 'Synchronization';
+
+  @override
+  String get medtronicSyncAutomatic =>
+      'RepoCare syncs Medtronic automatically, about every 5 minutes, even when the app is closed.';
+
+  @override
+  String medtronicLastSync(String time) {
+    return 'Last synced $time';
+  }
+
+  @override
+  String get medtronicNeverSynced => 'Not synced yet';
+
+  @override
+  String get medtronicSyncNow => 'Sync now';
+
+  @override
+  String get medtronicSyncing => 'Syncing…';
+
+  @override
+  String medtronicSyncSuccess(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count new readings stored.',
+      one: '1 new reading stored.',
+      zero: 'No new readings.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get medtronicSyncNoNewData => 'Already up to date.';
+
+  @override
+  String get medtronicSyncNoData => 'Medtronic sent no new readings.';
+
+  @override
+  String get medtronicSyncUpstreamStale =>
+      'Medtronic has no recent data from your device yet.';
+
+  @override
+  String medtronicSyncThrottled(int seconds) {
+    return 'Synced moments ago. Try again in $seconds s.';
+  }
+
+  @override
+  String get medtronicSyncThrottledShort =>
+      'Synced moments ago. Try again shortly.';
+
+  @override
+  String get medtronicSyncInProgress =>
+      'A sync is already running. Try again shortly.';
+
+  @override
+  String get medtronicSyncSuperseded =>
+      'The connection changed during the sync. Please try again.';
+
+  @override
+  String get medtronicSyncProviderUnavailable =>
+      'Medtronic is temporarily unavailable. Try again later.';
+
+  @override
+  String get medtronicSyncFailed =>
+      'The sync could not be completed. Try again later.';
+
+  @override
+  String get medtronicLastSyncFailed =>
+      'The last sync did not complete. RepoCare retries automatically.';
+
+  @override
+  String get medtronicAccountTitle => 'Account';
+
+  @override
+  String medtronicConnectedSince(String time) {
+    return 'Connected since $time';
+  }
+
+  @override
+  String get medtronicDisconnect => 'Disconnect';
+
+  @override
+  String get medtronicDisconnectTitle => 'Disconnect Medtronic?';
+
+  @override
+  String get medtronicDisconnectMessage =>
+      'RepoCare stops syncing your glucose readings. Your stored readings are kept.';
+
+  @override
+  String get medtronicDataNote =>
+      'Values are shown as received from Medtronic CareLink. RepoCare does not estimate or fill in missing readings.';
+
+  @override
+  String get medtronicAccountChanged =>
+      'The signed-in account changed, so nothing was done. Try again.';
+
+  @override
+  String get medtronicFirstSyncPending => 'Fetching your first readings…';
+
+  @override
+  String get medtronicFirstSyncPendingHint =>
+      'RepoCare is getting your readings from Medtronic. This usually takes about a minute.';
+
+  @override
+  String get medtronicFirstSyncSlow =>
+      'Your first readings are taking longer than usual. Tap Sync now to try again.';
+
+  @override
+  String get medtronicFirstSyncManual =>
+      'Tap Sync now to fetch your first readings.';
+
+  @override
+  String get medtronicSyncManualOnly =>
+      'Automatic sync is off. Readings update only when you tap Sync now.';
+
+  @override
+  String get medtronicSignInNotCompleted =>
+      'The Medtronic sign-in was not completed in time, so nothing changed. You can try again.';
 }

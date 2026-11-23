@@ -1,0 +1,24 @@
+# The repository root .gitignore ignores every *.json and .env*.
+# Re-include ONLY the bridge's own, secret-free manifests and example env.
+!package.json
+!package-lock.json
+!tsconfig.json
+!tsconfig.test.json
+!.env.example
+
+# Build output and dependencies
+node_modules/
+dist/
+dist-test/
+coverage/
+*.log
+
+# Secrets — never commit. The bridge itself never writes any of these;
+# listed defensively in case a developer saves one here by hand.
+.env
+.env.local
+*.pem
+*.key
+logindata.json
+session*.json
+tokens*.json

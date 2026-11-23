@@ -12,13 +12,16 @@ import static com.repocare.backend.firebase.repository.FirestoreValues.toMap;
 import static com.repocare.backend.firebase.repository.FirestoreValues.toStringList;
 
 import com.google.cloud.firestore.CollectionReference;
+import com.google.cloud.firestore.DocumentReference;
 import com.google.cloud.firestore.DocumentSnapshot;
 import com.google.cloud.firestore.Firestore;
 import com.google.cloud.firestore.Query;
 import com.google.cloud.firestore.QueryDocumentSnapshot;
 import com.google.cloud.firestore.WriteBatch;
+import com.repocare.backend.firebase.FirestorePersistenceException;
 import com.repocare.backend.firebase.document.DataProvenance;
 import com.repocare.backend.firebase.document.HealthSampleBucketDocument;
+import com.repocare.backend.firebase.document.HealthSampleBucketDocument.LatestTrend;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -38,6 +41,8 @@ public class FirestoreHealthSampleRepository implements HealthSampleRepository {
     /** A full 1-hour heart-rate bucket is ~60–70 KB; 50 per batch stays far under the 10 MiB request limit. */
     private static final int WRITE_BATCH_SIZE = 50;
     private static final Duration MAX_BUCKET_SIZE = Duration.ofDays(1);
+    /** Upper bound on parts read per merge (a day of 5-minute glucose is 288 points: one part). */
+    private static final int MAX_MERGE_PARTS = 20;
     private static final String[] SUMMARY_FIELDS = {"uid", "source", "dataType", "unit", "origin", "bucketStart",
             "bucketEnd", "bucketSize", "utcOffset", "part", "pointCount", "min", "max", "avg", "sum", "syncedAt",
             "schemaVersion"};
@@ -72,6 +77,80 @@ public class FirestoreHealthSampleRepository implements HealthSampleRepository {
             }
         }
         FirestoreBatches.commit(firestore, operations, WRITE_BATCH_SIZE, "Failed to write health sample buckets.");
+    }
+
+    @Override
+    public HealthSampleMerge.Result mergeSamples(HealthSampleMerge merge) {
+        HealthSampleMerger.validate(merge);
+        return await(firestore.runTransaction(transaction -> {
+            // Every read precedes every write, as Firestore transactions require: all existing parts of the bucket.
+            List<HealthSampleBucketDocument> stored = new ArrayList<>();
+            for (int part = 1; part <= MAX_MERGE_PARTS; part++) {
+                DocumentSnapshot snapshot = transaction.get(
+                        collection().document(HealthSampleMerger.partId(merge.documentId(), part))).get();
+                if (!snapshot.exists()) {
+                    break;
+                }
+                stored.add(toDocument(snapshot));
+            }
+            HealthSampleMerger.Plan plan = HealthSampleMerger.plan(merge, stored);
+            for (HealthSampleBucketDocument bucket : plan.writes()) {
+                transaction.set(collection().document(bucket.documentId()), toData(bucket));
+            }
+            for (String partId : plan.deletes()) {
+                transaction.delete(collection().document(partId));
+            }
+            return plan.result();
+        }), "Failed to merge health samples.");
+    }
+
+    @Override
+    public HealthSampleMerge.Result mergeSamplesUnderLease(HealthSampleMerge merge, ProviderSyncLease.Guard guard) {
+        HealthSampleMerger.validate(merge);
+        DocumentReference connection =
+                FirestoreProviderConnectionRepository.connectionReference(firestore, merge.uid(), guard.provider());
+        try {
+            return guardedMerge(merge, guard, connection);
+        } catch (FirestorePersistenceException failure) {
+            // The SDK delivers an exception thrown inside the transaction as the failed future's cause; surface a
+            // rejected lease as such rather than as a storage error.
+            for (Throwable cause = failure.getCause(); cause != null; cause = cause.getCause()) {
+                if (cause instanceof ProviderSyncLease.LeaseNotHeldException leaseLost) {
+                    throw leaseLost;
+                }
+            }
+            throw failure;
+        }
+    }
+
+    private HealthSampleMerge.Result guardedMerge(HealthSampleMerge merge, ProviderSyncLease.Guard guard,
+            DocumentReference connection) {
+        return await(firestore.runTransaction(transaction -> {
+            // Read the lease INSIDE this transaction (before any write). Firestore tracks this read: if the connection
+            // document changes before commit (disconnect, reconnect, takeover), the transaction is retried and this
+            // check runs again against the new state, so a stale worker can never commit.
+            DocumentSnapshot lease = transaction.get(connection).get();
+            if (!FirestoreProviderConnectionRepository.leaseValid(lease, merge.uid(), guard)) {
+                throw new ProviderSyncLease.LeaseNotHeldException();
+            }
+            List<HealthSampleBucketDocument> stored = new ArrayList<>();
+            for (int part = 1; part <= MAX_MERGE_PARTS; part++) {
+                DocumentSnapshot snapshot = transaction.get(
+                        collection().document(HealthSampleMerger.partId(merge.documentId(), part))).get();
+                if (!snapshot.exists()) {
+                    break;
+                }
+                stored.add(toDocument(snapshot));
+            }
+            HealthSampleMerger.Plan plan = HealthSampleMerger.plan(merge, stored);
+            for (HealthSampleBucketDocument bucket : plan.writes()) {
+                transaction.set(collection().document(bucket.documentId()), toData(bucket));
+            }
+            for (String partId : plan.deletes()) {
+                transaction.delete(collection().document(partId));
+            }
+            return plan.result();
+        }), "Failed to merge health samples.");
     }
 
     @Override
@@ -143,6 +222,13 @@ public class FirestoreHealthSampleRepository implements HealthSampleRepository {
         data.put("provenance", provenance);
         data.put("syncedAt", timestamp(bucket.syncedAt()));
         data.put("schemaVersion", bucket.schemaVersion());
+        if (bucket.latestTrend() != null) {
+            // Only providers that report a trend write it, so other buckets keep their exact shape.
+            Map<String, Object> trend = new LinkedHashMap<>();
+            trend.put("recordedAt", timestamp(bucket.latestTrend().recordedAt()));
+            trend.put("direction", bucket.latestTrend().direction());
+            data.put("latestTrend", trend);
+        }
         return data;
     }
 
@@ -160,6 +246,11 @@ public class FirestoreHealthSampleRepository implements HealthSampleRepository {
         Long part = toLong(data.get("part"));
         Long pointCount = toLong(data.get("pointCount"));
         Long schemaVersion = toLong(data.get("schemaVersion"));
+        Map<String, Object> rawTrend = toMap(data.get("latestTrend"));
+        Instant trendAt = toInstant(rawTrend.get("recordedAt"));
+        String trendDirection = toStringValue(rawTrend.get("direction"));
+        LatestTrend latestTrend = trendAt == null || trendDirection == null ? null
+                : new LatestTrend(trendAt, trendDirection);
         return new HealthSampleBucketDocument(
                 snapshot.getId(),
                 toStringValue(data.get("uid")),
@@ -183,6 +274,7 @@ public class FirestoreHealthSampleRepository implements HealthSampleRepository {
                 toDouble(data.get("sum")),
                 provenance,
                 toInstant(data.get("syncedAt")),
-                schemaVersion == null ? 0 : schemaVersion.intValue());
+                schemaVersion == null ? 0 : schemaVersion.intValue(),
+                latestTrend);
     }
 }

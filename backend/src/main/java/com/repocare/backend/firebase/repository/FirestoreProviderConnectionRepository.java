@@ -21,6 +21,7 @@ import com.repocare.backend.firebase.document.ProviderConnectionDocument;
 import com.repocare.backend.firebase.document.ProviderConnectionDocument.DataDeletionState;
 import com.repocare.backend.firebase.document.ProviderConnectionDocument.MetricSyncState;
 import com.repocare.backend.firebase.document.ProviderConnectionDocument.PairedWearable;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -65,18 +66,7 @@ public class FirestoreProviderConnectionRepository implements ProviderConnection
 
     @Override
     public void saveConnected(ProviderConnectionDocument connection) {
-        Map<String, Object> data = new LinkedHashMap<>();
-        data.put("uid", connection.uid());
-        data.put("provider", connection.provider());
-        data.put("status", connection.status());
-        data.put("statusReason", null);
-        data.put("providerUserId", connection.providerUserId());
-        data.put("legacyUserId", connection.legacyUserId());
-        data.put("grantedScopes", connection.grantedScopes());
-        data.put("encryptedRefreshToken", encrypted(connection.encryptedRefreshToken()));
-        data.put("connectedAt", timestamp(connection.connectedAt()));
-        data.put("disconnectedAt", null);
-        data.put("updatedAt", timestamp(connection.updatedAt()));
+        Map<String, Object> data = connectedData(connection);
         DocumentReference reference = reference(connection.uid(), connection.provider());
         await(firestore.runTransaction(transaction -> {
             DocumentSnapshot existing = transaction.get(reference).get();
@@ -86,6 +76,53 @@ public class FirestoreProviderConnectionRepository implements ProviderConnection
             transaction.set(reference, data, SetOptions.merge());
             return null;
         }), "Failed to save provider connection.");
+    }
+
+    @Override
+    public boolean saveConnectedIfNotSuperseded(ProviderConnectionDocument connection, Instant authorizationIssuedAt) {
+        Map<String, Object> data = connectedData(connection);
+        DocumentReference reference = reference(connection.uid(), connection.provider());
+        return await(firestore.runTransaction(transaction -> {
+            DocumentSnapshot existing = transaction.get(reference).get();
+            if (existing.exists()) {
+                if (!connection.uid().equals(existing.getString("uid"))) {
+                    return false;
+                }
+                Instant connectedAt = toInstant(existing.get("connectedAt"));
+                Instant disconnectedAt = toInstant(existing.get("disconnectedAt"));
+                if (isAfter(connectedAt, authorizationIssuedAt) || isAfter(disconnectedAt, authorizationIssuedAt)) {
+                    return false;
+                }
+            } else {
+                data.put("createdAt", timestamp(connection.createdAt()));
+            }
+            transaction.set(reference, data, SetOptions.merge());
+            return true;
+        }), "Failed to save provider connection.");
+    }
+
+    private static boolean isAfter(Instant event, Instant issuedAt) {
+        return event != null && issuedAt != null && event.isAfter(issuedAt);
+    }
+
+    private static Map<String, Object> connectedData(ProviderConnectionDocument connection) {
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("uid", connection.uid());
+        data.put("provider", connection.provider());
+        data.put("status", connection.status());
+        data.put("statusReason", null);
+        data.put("providerUserId", connection.providerUserId());
+        data.put("legacyUserId", connection.legacyUserId());
+        data.put("grantedScopes", connection.grantedScopes());
+        data.put("encryptedRefreshToken", encrypted(connection.encryptedRefreshToken()));
+        if (connection.encryptedSession() != null) {
+            // Only session-based providers (Medtronic) write it, so Google Health documents keep their exact shape.
+            data.put("encryptedSession", encrypted(connection.encryptedSession()));
+        }
+        data.put("connectedAt", timestamp(connection.connectedAt()));
+        data.put("disconnectedAt", null);
+        data.put("updatedAt", timestamp(connection.updatedAt()));
+        return data;
     }
 
     @Override
@@ -131,19 +168,67 @@ public class FirestoreProviderConnectionRepository implements ProviderConnection
     }
 
     @Override
+    public boolean replaceEncryptedSession(
+            String uid,
+            String provider,
+            EncryptedValue expected,
+            EncryptedValue replacement,
+            Instant now
+    ) {
+        DocumentReference reference = reference(uid, provider);
+        return await(firestore.runTransaction(transaction -> {
+            DocumentSnapshot snapshot = transaction.get(reference).get();
+            if (!snapshot.exists() || !uid.equals(snapshot.getString("uid"))
+                    || !ProviderConnectionDocument.STATUS_CONNECTED.equals(snapshot.getString("status"))
+                    || !Objects.equals(expected, toEncrypted(snapshot.get("encryptedSession")))) {
+                return false;
+            }
+            Map<String, Object> data = new LinkedHashMap<>();
+            data.put("encryptedSession", encrypted(replacement));
+            data.put("updatedAt", timestamp(now));
+            transaction.set(reference, data, SetOptions.merge());
+            return true;
+        }), "Failed to update provider session.");
+    }
+
+    @Override
+    public boolean markNotConnectedIfSessionMatches(String uid, String provider, EncryptedValue expected,
+            String status, String reason, Instant now) {
+        DocumentReference reference = reference(uid, provider);
+        return await(firestore.runTransaction(transaction -> {
+            DocumentSnapshot snapshot = transaction.get(reference).get();
+            if (!snapshot.exists() || !uid.equals(snapshot.getString("uid"))
+                    || !ProviderConnectionDocument.STATUS_CONNECTED.equals(snapshot.getString("status"))
+                    || !Objects.equals(expected, toEncrypted(snapshot.get("encryptedSession")))) {
+                return false;
+            }
+            transaction.set(reference, notConnectedData(uid, provider, status, reason, now), SetOptions.merge());
+            return true;
+        }), "Failed to update provider connection status.");
+    }
+
+    @Override
     public void markNotConnected(String uid, String provider, String status, String reason, Instant now) {
+        merge(uid, provider, notConnectedData(uid, provider, status, reason, now),
+                "Failed to update provider connection status.");
+    }
+
+    private static Map<String, Object> notConnectedData(String uid, String provider, String status, String reason,
+            Instant now) {
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("uid", uid);
         data.put("provider", provider);
         data.put("status", status);
         data.put("statusReason", reason);
         data.put("encryptedRefreshToken", FieldValue.delete());
+        // Deleting an absent field is a no-op, so this is harmless for refresh-token providers.
+        data.put("encryptedSession", FieldValue.delete());
         data.put("syncLease", FieldValue.delete());
         if (ProviderConnectionDocument.STATUS_DISCONNECTED.equals(status)) {
             data.put("disconnectedAt", timestamp(now));
         }
         data.put("updatedAt", timestamp(now));
-        merge(uid, provider, data, "Failed to update provider connection status.");
+        return data;
     }
 
     @Override
@@ -214,6 +299,163 @@ public class FirestoreProviderConnectionRepository implements ProviderConnection
         data.put("dataDeletion", deletion);
         data.put("updatedAt", timestamp(now));
         merge(uid, provider, data, "Failed to update data deletion state.");
+    }
+
+    @Override
+    public ProviderSyncLease.Attempt acquireSyncLease(String uid, String provider, String owner, Instant now,
+            Instant expiresAt, Duration minAttemptGap) {
+        DocumentReference reference = reference(uid, provider);
+        return await(firestore.runTransaction(transaction -> {
+            DocumentSnapshot snapshot = transaction.get(reference).get();
+            if (!snapshot.exists() || !uid.equals(snapshot.getString("uid"))
+                    || !ProviderConnectionDocument.STATUS_CONNECTED.equals(snapshot.getString("status"))
+                    || toEncrypted(snapshot.get("encryptedSession")) == null) {
+                return ProviderSyncLease.Attempt.of(ProviderSyncLease.Status.NOT_ELIGIBLE);
+            }
+            Map<String, Object> lease = toMap(snapshot.get("syncLease"));
+            Instant leaseExpiresAt = toInstant(lease.get("expiresAt"));
+            if (leaseExpiresAt != null && leaseExpiresAt.isAfter(now)) {
+                return ProviderSyncLease.Attempt.of(ProviderSyncLease.Status.HELD);
+            }
+            Instant lastAttempt = toInstant(snapshot.get("lastSyncAttemptAt"));
+            if (lastAttempt != null && minAttemptGap != null) {
+                Duration since = Duration.between(lastAttempt, now);
+                if (!since.isNegative() && since.compareTo(minAttemptGap) < 0) {
+                    return ProviderSyncLease.Attempt.throttled(minAttemptGap.minus(since));
+                }
+            }
+            Long sequence = toLong(snapshot.get("syncLeaseSequence"));
+            long token = (sequence == null ? 0 : sequence) + 1;
+            Map<String, Object> data = new LinkedHashMap<>();
+            data.put("syncLease", Map.of("owner", owner, "expiresAt", timestamp(expiresAt), "token", token));
+            data.put("syncLeaseSequence", token);
+            data.put("lastSyncAttemptAt", timestamp(now));
+            transaction.set(reference, data, SetOptions.merge());
+            return ProviderSyncLease.Attempt.acquired(token);
+        }), "Failed to acquire sync lease.");
+    }
+
+    @Override
+    public boolean renewSyncLease(String uid, String provider, String owner, long token, Instant now,
+            Instant expiresAt) {
+        DocumentReference reference = reference(uid, provider);
+        return await(firestore.runTransaction(transaction -> {
+            DocumentSnapshot snapshot = transaction.get(reference).get();
+            if (!holdsLease(snapshot, uid, owner, token)) {
+                return false;
+            }
+            Instant leaseExpiresAt = toInstant(toMap(snapshot.get("syncLease")).get("expiresAt"));
+            if (leaseExpiresAt == null || !leaseExpiresAt.isAfter(now)) {
+                return false;   // expired: another worker may already be entitled to it
+            }
+            transaction.set(reference, Map.of("syncLease",
+                    Map.of("owner", owner, "expiresAt", timestamp(expiresAt), "token", token)), SetOptions.merge());
+            return true;
+        }), "Failed to renew sync lease.");
+    }
+
+    @Override
+    public boolean completeSync(String uid, String provider, String owner, long token,
+            ProviderSyncLease.Completion completion) {
+        DocumentReference reference = reference(uid, provider);
+        return await(firestore.runTransaction(transaction -> {
+            DocumentSnapshot snapshot = transaction.get(reference).get();
+            if (!holdsLease(snapshot, uid, owner, token)) {
+                return false;   // stale worker: a newer lease, a disconnect, or a reauth owns this document now
+            }
+            Map<String, Object> data = new LinkedHashMap<>();
+            if (completion.metric() != null) {
+                data.put("metrics", Map.of(completion.metricKey(), metricData(completion.metric())));
+            }
+            if (completion.lastSyncAt() != null) {
+                data.put("lastSyncAt", timestamp(completion.lastSyncAt()));
+            }
+            data.put("lastSyncResult", completion.lastSyncResult());
+            data.put("nextSyncAt", timestamp(completion.nextSyncAt()));
+            data.put("syncFailureCount", completion.failureCount());
+            data.put("syncLease", FieldValue.delete());
+            data.put("updatedAt", timestamp(completion.now()));
+            transaction.set(reference, data, SetOptions.merge());
+            return true;
+        }), "Failed to record sync outcome.");
+    }
+
+    @Override
+    public void releaseSyncLease(String uid, String provider, String owner, long token) {
+        DocumentReference reference = reference(uid, provider);
+        await(firestore.runTransaction(transaction -> {
+            DocumentSnapshot snapshot = transaction.get(reference).get();
+            if (holdsLease(snapshot, uid, owner, token)) {
+                transaction.set(reference, Map.of("syncLease", FieldValue.delete()), SetOptions.merge());
+            }
+            return null;
+        }), "Failed to release sync lease.");
+    }
+
+    @Override
+    public void scheduleSync(String uid, String provider, Instant at, Instant now) {
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("nextSyncAt", timestamp(at));
+        data.put("syncFailureCount", 0L);
+        data.put("updatedAt", timestamp(now));
+        merge(uid, provider, data, "Failed to schedule provider sync.");
+    }
+
+    @Override
+    public List<String> findDueSyncs(String provider, Instant now, int limit) {
+        return await(firestore.collection(COLLECTION_NAME)
+                .whereEqualTo("provider", provider)
+                .whereEqualTo("status", ProviderConnectionDocument.STATUS_CONNECTED)
+                .whereLessThanOrEqualTo("nextSyncAt", timestamp(now))
+                .orderBy("nextSyncAt")
+                .limit(limit)
+                .select("uid")
+                .get(), "Failed to find due provider syncs.").getDocuments().stream()
+                .map(document -> document.getString("uid"))
+                .filter(Objects::nonNull)
+                .toList();
+    }
+
+    /** The connection document a {@link ProviderSyncLease.Guard} is checked against. */
+    static DocumentReference connectionReference(Firestore firestore, String uid, String provider) {
+        return firestore.collection(COLLECTION_NAME).document(documentId(uid, provider));
+    }
+
+    /**
+     * The full guard used inside other transactions: still {@code CONNECTED}, still has a session, and {@code owner}
+     * still holds unexpired lease {@code token}. A disconnect or reauth deletes the lease and changes the status; a
+     * reconnect after disconnect has no lease; a takeover has a higher token — each fails here.
+     */
+    static boolean leaseValid(DocumentSnapshot snapshot, String uid, ProviderSyncLease.Guard guard) {
+        if (!holdsLease(snapshot, uid, guard.owner(), guard.token())
+                || !ProviderConnectionDocument.STATUS_CONNECTED.equals(snapshot.getString("status"))
+                || toEncrypted(snapshot.get("encryptedSession")) == null) {
+            return false;
+        }
+        Instant expiresAt = toInstant(toMap(snapshot.get("syncLease")).get("expiresAt"));
+        return expiresAt != null && expiresAt.isAfter(guard.now());
+    }
+
+    private static boolean holdsLease(DocumentSnapshot snapshot, String uid, String owner, long token) {
+        if (!snapshot.exists() || !uid.equals(snapshot.getString("uid"))) {
+            return false;
+        }
+        Map<String, Object> lease = toMap(snapshot.get("syncLease"));
+        Long leaseToken = toLong(lease.get("token"));
+        return owner.equals(toStringValue(lease.get("owner"))) && leaseToken != null && leaseToken == token;
+    }
+
+    private static Map<String, Object> metricData(MetricSyncState state) {
+        Map<String, Object> metric = new LinkedHashMap<>();
+        metric.put("availability", state.availability());
+        metric.put("sourceFamily", state.sourceFamily());
+        metric.put("syncedThrough", timestamp(state.syncedThrough()));
+        metric.put("lastAttemptAt", timestamp(state.lastAttemptAt()));
+        metric.put("lastSuccessAt", timestamp(state.lastSuccessAt()));
+        metric.put("lastError", state.lastError());
+        metric.put("lastPointCount", state.lastPointCount());
+        metric.put("reconciledThrough", timestamp(state.reconciledThrough()));
+        return metric;
     }
 
     @Override
@@ -309,6 +551,25 @@ public class FirestoreProviderConnectionRepository implements ProviderConnection
                 toInstant(data.get("connectedAt")),
                 toInstant(data.get("disconnectedAt")),
                 toInstant(data.get("createdAt")),
-                toInstant(data.get("updatedAt")));
+                toInstant(data.get("updatedAt")),
+                toEncrypted(data.get("encryptedSession")),
+                syncSchedule(data));
+    }
+
+    /** {@code null} for documents that never had server-owned scheduling (all Google Health documents). */
+    private static ProviderConnectionDocument.SyncSchedule syncSchedule(Map<String, Object> data) {
+        Map<String, Object> lease = toMap(data.get("syncLease"));
+        if (!data.containsKey("nextSyncAt") && !data.containsKey("lastSyncAttemptAt")
+                && !data.containsKey("syncLeaseSequence")) {
+            return null;
+        }
+        Long failures = toLong(data.get("syncFailureCount"));
+        return new ProviderConnectionDocument.SyncSchedule(
+                toInstant(data.get("nextSyncAt")),
+                failures == null ? 0 : failures,
+                toInstant(data.get("lastSyncAttemptAt")),
+                toStringValue(lease.get("owner")),
+                toInstant(lease.get("expiresAt")),
+                toLong(lease.get("token")));
     }
 }

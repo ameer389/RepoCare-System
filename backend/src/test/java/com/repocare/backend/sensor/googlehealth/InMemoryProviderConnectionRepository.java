@@ -69,6 +69,70 @@ class InMemoryProviderConnectionRepository implements ProviderConnectionReposito
     }
 
     @Override
+    public boolean replaceEncryptedSession(String uid, String provider, EncryptedValue expected,
+            EncryptedValue replacement, Instant now) {
+        // Google Health never stores a sealed session, so there is never a matching value to replace.
+        return false;
+    }
+
+    @Override
+    public boolean markNotConnectedIfSessionMatches(String uid, String provider, EncryptedValue expected,
+            String status, String reason, Instant now) {
+        // Same reasoning: no sealed session ever matches for Google Health.
+        return false;
+    }
+
+    @Override
+    public boolean saveConnectedIfNotSuperseded(ProviderConnectionDocument connection, Instant authorizationIssuedAt) {
+        ProviderConnectionDocument existing = connections.get(key(connection.uid(), connection.provider()));
+        if (existing != null && (isAfter(existing.connectedAt(), authorizationIssuedAt)
+                || isAfter(existing.disconnectedAt(), authorizationIssuedAt))) {
+            return false;
+        }
+        saveConnected(connection);
+        return true;
+    }
+
+    // Google Health never uses the fenced Medtronic sync lease or scheduler; a call here would be a wiring mistake.
+
+    @Override
+    public com.repocare.backend.firebase.repository.ProviderSyncLease.Attempt acquireSyncLease(String uid,
+            String provider, String owner, Instant now, Instant expiresAt, java.time.Duration minAttemptGap) {
+        throw new UnsupportedOperationException("Google Health does not use the fenced sync lease");
+    }
+
+    @Override
+    public boolean renewSyncLease(String uid, String provider, String owner, long token, Instant now,
+            Instant expiresAt) {
+        throw new UnsupportedOperationException("Google Health does not use the fenced sync lease");
+    }
+
+    @Override
+    public boolean completeSync(String uid, String provider, String owner, long token,
+            com.repocare.backend.firebase.repository.ProviderSyncLease.Completion completion) {
+        throw new UnsupportedOperationException("Google Health does not use the fenced sync lease");
+    }
+
+    @Override
+    public void releaseSyncLease(String uid, String provider, String owner, long token) {
+        throw new UnsupportedOperationException("Google Health does not use the fenced sync lease");
+    }
+
+    @Override
+    public void scheduleSync(String uid, String provider, Instant at, Instant now) {
+        throw new UnsupportedOperationException("Google Health has no server-owned scheduler");
+    }
+
+    @Override
+    public List<String> findDueSyncs(String provider, Instant now, int limit) {
+        throw new UnsupportedOperationException("Google Health has no server-owned scheduler");
+    }
+
+    private static boolean isAfter(Instant event, Instant issuedAt) {
+        return event != null && issuedAt != null && event.isAfter(issuedAt);
+    }
+
+    @Override
     public void markNotConnected(String uid, String provider, String status, String reason, Instant now) {
         ProviderConnectionDocument current = connections.get(key(uid, provider));
         if (current == null) {
