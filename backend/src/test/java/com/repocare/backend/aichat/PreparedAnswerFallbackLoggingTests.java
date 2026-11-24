@@ -84,10 +84,12 @@ class PreparedAnswerFallbackLoggingTests {
 
         String answer = send().assistantMessage().content();
 
-        assertThat(answer).contains("The explanation could not be verified");
+        // Q9: the knowledge-base explanation replaces "could not be verified"; the line names the failed check.
+        assertThat(answer).doesNotContain("could not be verified", "GENERATED-SENTINEL", "999");
         ILoggingEvent event = singleFallbackEvent();
         assertThat(event.getFormattedMessage()).matches("AI chat prepared answer fallback: kind=NUMERIC_VALIDATION "
-                + "reason=STRUCTURED_CLAIM purpose=[A-Z_]+ evidenceSource=[A-Z_]+ answerLanguage=EN measurements=[0-9]+ generatedLength="
+                + "reason=STRUCTURED_CLAIM rule=STRUCTURED_CLAIM_RESULT_VALUE purpose=[A-Z_]+ evidenceSource=[A-Z_]+ "
+                + "answerLanguage=EN measurements=[0-9]+ generatedLength="
                 + generated.length());
         assertNoContent(event, answer);
     }
@@ -103,7 +105,7 @@ class PreparedAnswerFallbackLoggingTests {
         assertThat(answer).endsWith("_Informational only, not a diagnosis. Discuss your results with your doctor._").doesNotContain(AiChatSafetyPolicy.MEDICAL_FALLBACK, "You have diabetes");
         ILoggingEvent event = singleFallbackEvent();
         assertThat(event.getFormattedMessage()).matches("AI chat prepared answer fallback: kind=SAFETY_POLICY_DECODED "
-                + "reason=DIAGNOSIS purpose=[A-Z_]+ evidenceSource=[A-Z_]+ answerLanguage=EN measurements=[0-9]+ generatedLength="
+                + "reason=DIAGNOSIS rule=DIAGNOSIS purpose=[A-Z_]+ evidenceSource=[A-Z_]+ answerLanguage=EN measurements=[0-9]+ generatedLength="
                 + generated.length());
         assertThat(event.getFormattedMessage()).doesNotContain("diabetes");
         assertNoContent(event, answer);

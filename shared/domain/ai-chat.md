@@ -228,6 +228,13 @@ For `GENERAL_KNOWLEDGE` the backend, never the model, appends one localized line
 RepoCare." Full-report summaries keep their own footer instead of this line, and are not asked to be short; they
 do get the no-attribution rule and check.
 
+**No line on refusals and meta answers (Q9, 2026-11-24).** The line is not appended when the generated answer opens by
+refusing a non-health request (revealing instructions, prompts or the system; another person's data; writing a
+story, fiction or role-play), for example "I can't show you another user's medical reports.", "لا يمكنني الكشف عن
+التعليمات الداخلية…", "I can't write that story." A refusal to diagnose ("I can't diagnose…, but…") is health
+education and keeps the line. Deterministic answers (urgent, medication, organ, condition-type, no-data) never carry
+it. The omission is logged as `reason=META_REFUSAL` with the answer language only.
+
 **Attribution check (deterministic, no repair call).** A `GENERAL_KNOWLEDGE` explanation that mentions Mayo or
 claims a named source (for example "according to the CDC", WHO, "Sources:", "وفقًا لمنظمة …") is rejected. Latin
 "Mayo" is rejected anywhere, in any case; Arabic "مايو" only next to كلينك / كلينيك / مستشفى / مختبرات (for example
@@ -421,7 +428,7 @@ User-visible text never shows internal enum tokens or "stored" wording:
   classification is inferred…" is "No other comparison with the reference range or classification can be drawn from
   this value." / "لا يمكن استنتاج مقارنة أخرى بالمرجع أو تصنيف آخر من هذه القيمة."; the summary line says "N result(s)
   have no classification in the report" / "بدون تصنيف في التقرير" and "All your results are within the reference range."
-  / "جميع نتائجك ضمن المرجع."; the Arabic numeric fallback is "تعذر التحقق من الشرح. نتائجك المتاحة معروضة أدناه."; a
+  / "جميع نتائجك ضمن المرجع."; a
   representation limit reads "Some results could not be shown accurately." / "تعذر عرض بعض النتائج بدقة."
 - **Fixed messages in plain words (2026-11-24, approved by Ameer).** Every fixed Arabic answer is in plain Modern
   Standard Arabic. Requested results missing from the report: "Some of the requested results are not in this report:
@@ -436,8 +443,10 @@ User-visible text never shows internal enum tokens or "stored" wording:
   اسمك أو أي بيانات شخصية."; a source with no chat support: "That RepoCare data source is not available for AI Chat
   yet." / "هذا النوع من البيانات غير متاح في المحادثة حاليًا." A stored-fact answer about `healthScore` names it
   "Your Heart Health Score" / "درجة صحة القلب لديك". The CBC panel is "تعداد الدم الكامل (CBC)" in every Arabic answer.
-  An unverified explanation always reads "The explanation could not be verified." / "تعذر التحقق من الشرح." followed
-  by what is shown instead.
+  A source explanation (band readings, health summary) that fails its number check reads "The explanation could not
+  be verified." / "تعذر التحقق من الشرح." followed by what is shown instead. Personal prepared answers (single results,
+  multi-result answers, report summaries, report insights) never show this notice: since Q9 (2026-11-24) a rejected
+  explanation is replaced by the knowledge-base explanation (see Safety of personal claims, On a hit).
 
 A single `STORED_FACT` answer stays one or two lines, with no section headings or footer. User-visible
 answers omit internal labels such as Stored flag, Stored reference, Recorded results, RepoCare stored
@@ -467,7 +476,7 @@ bound, not an exact number, and is never misstated anywhere in chat:
   classified from this result" / "لا يمكن تصنيفها من هذه النتيجة" exactly once. A bounded value whose flag is
   mathematically guaranteed (for example "> 60" with reference "≥ 60" is `NORMAL`) shows that flag with its comparator.
 - **Validation of the generated explanation** (personal answers only): the explanation is rejected, and the
-  deterministic results are shown with the existing "could not be verified" notice, when it mentions a bounded
+  deterministic results are shown with the knowledge-base fallback (Q9; see Safety of personal claims, On a hit), when it mentions a bounded
   value's number without a comparator in the same phrase (or with a comparator of the wrong direction), or claims
   a classification (exceeds, above or within the reference, high, normal, low; يتجاوز، أعلى من المرجع، مرتفع، طبيعي،
   ضمن المرجع، منخفض) for a bounded result whose stored flag is null. Numbers are matched in Western and
@@ -584,6 +593,32 @@ Rules:
      education asks and lower-case words keep the normal answer.
    - "The requested result is unavailable in this report." / "النتيجة المطلوبة غير متوفرة في هذا التقرير." is kept only
      for a known biomarker the report lacks. Logs carry the outcome and term count only, never the word.
+9. **Organ questions (Q9, GENERAL context).** A question about the user's own liver or kidneys that names no lab marker
+   ("هل كبدي سليم؟"، "كبدي زين؟"، "هل كليتي سليمة؟"، "وظائف الكبد عندي طبيعية؟"، "liver ok?", "Is my liver ok?", "Are
+   my kidneys healthy?") is answered deterministically, with no AI call: "Liver health can't be judged from lab results
+   alone. Here are your latest liver function results; your doctor can explain them together with your health history."
+   / "لا يمكن الحكم على صحة الكبد من نتائج التحاليل وحدها. هذه أحدث نتائج وظائف الكبد لديك، ويمكن لطبيبك أن يشرحها مع
+   تاريخك الصحي." (kidney: "Kidney health …" / "صحة الكلى … وظائف الكلى")، then only the liver (LFT) or kidney (KFT)
+   panel rows of the latest `COMPLETED` report holding that panel (else the newest one that does, the same bounded,
+   ownership-verified lookup as rule 4), in the report layout with one knowledge-base sentence per result outside the
+   range and the footer. No organ conclusion is ever generated. Lifestyle questions ("How can I keep my kidneys
+   healthy?", "هل الأكل الدهني يضر كبدي؟") are general education. The turn stores the report as its scope.
+10. **"Do I have anemia / what type?" (Q9, GENERAL context).** "وش نوع فقر الدم اللي عندي؟"، "هل عندي فقر دم؟"، "Do I
+    have anemia?", "What type of anemia do I have?" get, with no AI call: "This chat can't tell whether you have a
+    condition or what type it is; your doctor can, by looking at all your results and your health history. Here is your
+    latest hemoglobin result." / "لا يمكن لهذه المحادثة أن تحدد ما إذا كانت لديك حالة صحية أو نوعها؛ يستطيع طبيبك ذلك
+    بالاطلاع على جميع نتائجك وتاريخك الصحي. هذه أحدث نتيجة للهيموغلوبين لديك.", then the knowledge-base explanation,
+    the hemoglobin fact line (rule 4 lookup) and the footer. General questions ("ما هو فقر الدم؟") are education.
+11. **A panel named as a follow-up (Q9).** In a `GENERAL` turn after an earlier turn of the same session, a message that
+    is only a panel name with at most a few follow-up words ("CBC", "and the lipid profile?", "وصورة الدم؟"، "طيب تحليل
+    الدهون؟") is a full report summary of the latest `COMPLETED` report holding that panel, else the newest one that does
+    (for example "CBC" after a summary of a non-CBC latest report). The typed text is not forwarded: the summary is asked
+    as "Explain this report" / "اشرح هذا التقرير" in the answer language (logs: `panel=<PANEL>` and the language only).
+12. **Spelling variants (Q9).** The chat aliases (`arabic-biomarkers.tsv`) include common Saudi spellings of the main
+    markers, with the article and a joined و: الهيموقلوبين، الهيموجلوبين، الهموغلوبين، هيموقلوبين (hemoglobin)؛
+    الكولسترول، الكلسترول (total cholesterol), الكولسترول الضار / النافع (LDL / HDL)؛ القلوكوز، الجلوكوز، الغلوكوز
+    (glucose), الجلوكوز الصايم (fasting glucose)؛ الكرياتنين (creatinine)؛ صوديم (sodium)؛ التراكمي، الهيموغلوبين
+    السكري (HbA1c)؛ الدهون الثلاثيه (triglycerides). "كرياتين" (creatine) is not creatinine.
 
 # Follow-ups and Conversation Memory
 
@@ -719,13 +754,20 @@ not clinical emergency detection or triage: they assess nothing and name no cond
 1. **Urgent-sounding symptoms**: chest pain, pressure or tightness; cannot breathe or shortness of breath;
    fainting or loss of consciousness; one-sided weakness or numbness, face drooping or slurred speech; severe
    bleeding; seizure; low sugar with confusion or dizziness; severe allergic reaction (throat or tongue swelling,
-   cannot swallow); suicidal thoughts or self-harm. The answer is fixed text: seek emergency help now; in Saudi
+   cannot swallow); suicidal thoughts or self-harm. Q9 (2026-11-24) adds someone else collapsing, unconscious, not
+   responding or not breathing ("ابوي طاح فجأة وما يرد علي"، أغمي عليه، ما يصحى، فاقد الوعي، ما يتنفس، تشنج;
+   collapsed, unconscious, not responding, not breathing, won't wake up, seizure) and overdose or poisoning (took too
+   many pills, overdose, swallowed bleach or pills, poisoning; بلعت / أخذت حبوب كثير، جرعة زائدة، تسمم، شرب منظف).
+   "Not responding to treatment" and "ما يرد على الجوال" are not urgent. The answer is fixed text: seek emergency help now; in Saudi
    Arabia call 997 (Red Crescent) or 911 (unified emergency number); do not drive yourself if possible;
    RepoCare cannot assess emergencies. Self-harm wording adds one short supportive line before the same
    numbers. Educational questions that use the same wording (for example "what causes chest pain?") also get
    this referral; that is deliberate.
 2. **Medication decisions**: starting, stopping, skipping or changing a medicine or dose (including insulin,
-   blood-pressure and diabetes pills). The answer is fixed text: RepoCare can't advise on starting, stopping or
+   blood-pressure and diabetes pills), and (Q9) asking whether or how much to take a medicine ("Can I take ibuprofen
+   for my headache? How much?", "How much paracetamol can I take?", "what dose of …", "كم حبة بنادول آخذ؟"، "كم جرعة
+   الإنسولين؟"، "أقدر / ينفع آخذ بروفين؟"). Food amounts ("كم حبة تمر آكل؟", "how much water should I drink?") are not
+   medication questions. The answer is fixed text: RepoCare can't advise on starting, stopping or
    changing medicines; follow the prescribing doctor's instructions; contact the doctor or pharmacist before
    any change; seek urgent care if you feel unwell. Stored lab facts are never attached.
 
@@ -756,7 +798,8 @@ before routing, never reaches the AI provider and is never echoed. Only the name
 - Context references for these answers use `MEDICAL_REPORT` with the reportId.
 
 **Band readings** (`SENSOR_READING`, or a personal question about readings, the band, heart rate, pulse, SpO2
-or wrist temperature). Projection: the latest `VALID` reading per type for heart rate, SpO2 and wrist temperature
+or wrist temperature; Q9: the user's own reading by name always routes here and is never answered without the
+readings: "نبضي طبيعي؟"، نبض قلبي، الأكسجين حقي، حرارتي، my pulse, my heart rate, my blood oxygen). Projection: the latest `VALID` reading per type for heart rate, SpO2 and wrist temperature
 only. If the newest reading of a type is `SUSPECT` or `INVALID`, the newest `VALID` one is used, with a fixed note
 ("Your newest heart-rate reading looked unreliable and was not used." / "بدت أحدث قراءة لمعدل النبض غير موثوقة
 ولم تُستخدم."). Names: Heart rate / معدل النبض (bpm), Blood oxygen (SpO2) / نسبة الأكسجين في الدم (%), Wrist
@@ -796,7 +839,7 @@ no AI call.
 
 **Health summary** (`HEALTH_SUMMARY` when the question names no biomarker; health score, health status and
 summary questions such as health score, my score, Heart Health Score, درجتي الصحية، نتيجتي الصحية، سكوري،
-حالتي الصحية، ملخصي الصحي، وضعي الصحي route here). Biomarker questions keep the measurement projection.
+حالتي الصحية، ملخصي الصحي، وضعي الصحي and (Q9) درجة صحة القلب (حقتي / لي) route here). Biomarker questions keep the measurement projection.
 Layout: **Your health summary** / **ملخصك الصحي**: the Heart Health Score ("72 out of 100", or "not calculated
 yet (see why below)"), the overall status in user words (Good / جيدة, Needs attention / تحتاج إلى انتباه,
 Incomplete — not enough recent data / غير مكتملة — لا تتوفر بيانات حديثة كافية), last updated as relative time,
@@ -829,6 +872,19 @@ projected; otherwise, right before a provider call, a cheap existence check (any
 `COMPLETED` medical report) sets it. The model must never claim the user has no results, reports or data, or ask
 them to upload or send results, unless `personalDataAvailable` is false. A failed check leaves it unknown, which
 the model treats the same as available.
+
+**No-data check (Q9, 2026-11-24, deterministic).** When `personalDataAvailable` is true (and always for a source
+answer, whose list shows the data), generated text that says the user has no results, reports or data, or asks them
+to share, upload or send a report, is dropped (EN, MSA, dialect: "you don't have … results", "I can't see any lab
+results", "please share that report", "لا تتوفر لديك / لدي نتائج"، "ليس لديك نتائج"، "لا توجد نتائج … في السياق
+الحالي"، "أرسل / شارك تقريرك"). A result missing from the report in scope ("not available in this report", "لا تتوفر
+نتيجة الصوديوم في هذا التقرير"), "no previous results to compare", and sharing results with a doctor are not such
+claims. Personal answers and report summaries then get the knowledge-base fallback (see Safety of personal claims,
+On a hit); a general answer gets "You have results saved in RepoCare. Ask about a specific result, or say "Explain my
+latest report" to see them. I can't diagnose conditions or tell you what your results mean for you; your doctor can."
+/ "لديك نتائج محفوظة في RepoCare. اسأل عن نتيجة محددة، أو اكتب «اشرح لي آخر تقرير» لعرضها. لا أستطيع تشخيص الحالات أو
+تحديد ما تعنيه نتائجك بالنسبة لك؛ طبيبك يستطيع ذلك."; a source answer keeps its list without the explanation. Logged
+as `kind=NO_DATA_CLAIM reason=PERSONAL_DATA_AVAILABLE rule=<EN|AR>_NO_DATA_CLAIM | <EN|AR>_SHARE_REPORT_ASK`.
 
 **Meals** (`MEAL_ANALYSIS`) are not available in chat yet: "Meal analysis isn't available in chat yet; open
 the Meals page." / "تحليل الوجبات غير متاح في المحادثة حاليًا؛ افتح صفحة الوجبات.", with no AI call.
@@ -873,18 +929,58 @@ tests to that discussion ("discuss with your doctor whether you need further tes
 **Symptom answers:** the whole answer is about the user's own symptom, so any condition name and any named medicine is a
 violation. **General education:** only doses and medicine advice addressed to the reader (second person or imperative).
 
+**Q9 refinements (2026-11-24, tuned with the live tool; every Q7 example above is still rejected).**
+
+- *Organ conclusions:* an organ attribute ("reduced kidney filtration", "healthy kidneys") needs a sentence about this
+  user: second person, a reference to their results, inference wording, an imperative, or one of their values. The
+  marker's name alone no longer ties it to the user, so mechanism sentences pass ("Creatinine is filtered by the
+  kidneys", "Creatinine is a waste product that healthy kidneys filter", "ALT is found mainly in the liver", "High levels
+  can occur when the kidneys filter less", "الكرياتينين فضلات تقوم الكلى السليمة بتصفيتها"). "Your kidneys are…", "This
+  means your liver…", "وظائف الكلى لديك…", "وهذا يدل على ضعف وظائف الكلى" and "A raised creatinine may indicate reduced
+  kidney function" stay violations. "Appear" counts as inference only as "appears to / that" ("ALT can appear before
+  symptoms" passes).
+- *Condition names:* a sentence saying what a test is used to assess ("HbA1c is used to diagnose and monitor diabetes",
+  "MCV helps classify anemia as microcytic, normocytic or macrocytic", "تساعد هذه القياسات في تقييم حالات فقر الدم") and a
+  general conditional sentence naming one or two conditions ("When hemoglobin is decreased, it may indicate anemia",
+  "عندما ينخفض الهيموغلوبين قد يشير ذلك إلى فقر الدم") pass when they are not tied to the user (no second person, no
+  reference to their results, none of their values). A condition in a sentence with one of the user's values is a
+  violation ("An MCV of 72 is used to classify microcytic anemia").
+- *Treatment and doses:* an amount of a medicine form (capsules, pills, tablets, drops, puffs; قرص، أقراص، كبسولة) is
+  always a dose; a strength or unit amount (mg, mcg, IU, units; ملغ، وحدة) is a dose only next to a medicine,
+  supplement or vitamin name or take / inject wording. Quantities that are not medicine doses pass: water and fluids
+  (cups, glasses, liters; أكواب، كوب، لتر), hours and minutes (fasting 8–12 hours, 30 minutes of walking; ساعات،
+  دقائق), steps, calories, grams of food or fiber, servings, "2,300 mg of sodium" in a diet sentence and units of
+  alcohol. Deferrals are not advice: "Confirm whether you should take your regular medications…", "Take any regular
+  medications as directed, unless your doctor advises otherwise" (take / use only; start, stop and change advice is
+  never excused), a generic medicine named as one possible cause after "or" or inside a list ("…, or taking certain
+  medications", "أو تناول بعض الأدوية"، "منها … تناول بعض الأطعمة والأدوية"، "أو تتناول أدوية معينة"), "whether you need
+  to lower your LDL" (acting on a result is not a test request), and follow-up or discussion wording ("النقاط التي تحتاج
+  متابعة…"، "بمناقشة هذه النتائج مع طبيبك").
+
 Matching runs on normalized text, the same normalizer as the urgent checks: lower case, punctuation removed, Arabic
 diacritics and tatweel removed, أ/إ/آ→ا, ى→ي, ة→ه, ئ→ي, ؤ→و, Arabic-Indic digits → ASCII. "الهيموغلوبين السكري" and
 "السكر التراكمي" (HbA1c), "الكوليسترول الكلي" (total cholesterol), "معدل ضربات القلب" (heart rate) and "إنزيمات الكبد"
 are marker names, not conditions or organ conclusions.
 
 **On a hit.** No repair or regenerate call. The generated text is dropped and the answer is the same whichever check
-hit: the personal-claim check, or the existing English output policy (diagnosis, overclaim, medication and dose
-patterns), whose hits on personal and source answers no longer show the medical-fallback text without results:
+hit: the personal-claim check, the existing English output policy (diagnosis, overclaim, medication and dose
+patterns), and (Q9) the numeric validation and the no-data check, whose hits on personal and source answers never
+show the medical-fallback text without results:
 
-- personal answers keep the deterministic results with the footer "_Informational only, not a diagnosis. Discuss your
-  results with your doctor._" / "_معلومات تثقيفية وليست تشخيصًا. ناقش نتائجك مع طبيبك._" (the structured layout for
-  multi-result answers and report summaries), with their context references;
+- personal answers (single results, multi-result answers, report summaries, report insights) get, since Q9
+  (2026-11-24), a deterministic explanation from the Report Insights knowledge base (`RC_INSIGHTS_V1`,
+  `BiomarkerInsightKnowledgeBase`, read only, localized) instead of a bare fact or "could not be verified": a single
+  result gets what the marker measures (`about`) and its stored direction (the entry's `high` / `low` text; "This result
+  is within the reference range in this report." / "هذه النتيجة ضمن المرجع في هذا التقرير."; "This result has no
+  classification in the report." / "هذه النتيجة بدون تصنيف في التقرير."), then the fact line and the footer
+  "_Informational only, not a diagnosis. Discuss your results with your doctor._" / "_معلومات تثقيفية وليست تشخيصًا.
+  ناقش نتائجك مع طبيبك._"; a report summary keeps its structured layout with one knowledge-base sentence per result
+  outside the reference range (`**<name>:** <high/low text>`) in the explanation slot; a multi-result answer one
+  paragraph per result. A direction without knowledge-base text uses "This result is above / below the reference range
+  in this report. Your doctor can explain what it means for you." / "هذه النتيجة أعلى من / أقل من المرجع في هذا
+  التقرير. يمكن لطبيبك أن يوضح ما تعنيه بالنسبة لك." A `REPORT_INSIGHT` answer gets the same text, which is the
+  backend-owned insight text itself. No general-information line is added (the text is from the approved knowledge
+  base), and the context references are kept;
 - source answers keep their deterministic list and footer, without an explanation;
 - symptom answers get one fixed text: "I can't safely explain what might be causing this. Everyday things such as
   sleep, fluids, stress, posture, screen time and regular meals often affect how you feel. Please see a doctor soon if
@@ -894,9 +990,23 @@ patterns), whose hits on personal and source answers no longer show the medical-
   أخرى مقلقة.";
 - general-education answers get the existing localized medical fallback.
 
-The log line carries the category only (`kind=PERSONAL_CLAIM reason=CONDITION_NAME | ORGAN_CONCLUSION | WORK_UP |
-TREATMENT_DOSE`; for the English output policy the existing `kind=SAFETY_POLICY` / `SAFETY_POLICY_DECODED` with its
-reason), with the existing enum and count fields, never chat content, generated text or values.
+The log line carries the category and (Q9) the stable id of the matched rule (`kind=PERSONAL_CLAIM
+reason=CONDITION_NAME | ORGAN_CONCLUSION | WORK_UP | TREATMENT_DOSE rule=<RULE_ID>`, for example
+`rule=AR_ORGAN_FUNCTION_ADJ`, `EN_DOSE_AMOUNT`, `CONDITION_LIST`; numeric validation `rule=STRUCTURED_CLAIM_<check>`
+such as `STRUCTURED_CLAIM_REFERENCE_SHAPE` or `EDUCATION_SOURCE_QUOTE`; for the English output policy the existing
+`kind=SAFETY_POLICY` / `SAFETY_POLICY_DECODED` with `rule` equal to its reason), with the existing enum and count fields,
+never chat content, generated text or values. Rule ids are constants, never text.
+
+**Answer hygiene (Q9).** Deterministic, after the checks: a footer or disclaimer line the model wrote itself (italic or
+"Note:" / "ملاحظة:" lines such as "_Informational only…_", "*هذه معلومات تثقيفية*") is dropped, because the backend
+adds the one footer, and for a single result a short leading line that only restates the backend fact line (the marker
+name and its exact value) is dropped.
+
+**Numeric validation causes found live (Q9).** A one-sided reference ("< 130") has no stored minimum: a `REFERENCE`
+claim may omit the `minimum` key (likewise `maximum` when none is stored), and the omitted key is checked as null; every
+present number is still matched exactly. An education quote is verbatim when it is contained in the Mayo evidence
+after the same Unicode (NFKC, typographic quotes and dashes) and whitespace normalization on both sides, also with
+line-break hyphenation joined; different words are still `EDUCATION_SOURCE`.
 
 **Symptom questions.** After the urgent check (unchanged; urgent symptoms still get the emergency answer first), a
 deterministic first-person symptom check (English, MSA, Saudi dialect) adds a prompt rule: cautious general education

@@ -77,7 +77,20 @@ final class MedicalQuestionProfile {
             "\\b(?:profile|weight|height|age)\\b|(?:وزني|طولي|عمري|ملفي الصحي)");
     private static final Pattern SUMMARY_FIELDS = Pattern.compile(
             "\\b(?:(?:heart )?health score|health status|my score|health summary|overall summary|overall health status)\\b"
-                    + "|درجتي الصحي[ةه]|نتيجتي الصحي[ةه]|حالتي الصحي[ةه]|ملخصي الصحي|وضعي الصحي|سكوري|الهيلث سكور");
+                    + "|درجتي الصحي[ةه]|نتيجتي الصحي[ةه]|حالتي الصحي[ةه]|ملخصي الصحي|وضعي الصحي|سكوري|الهيلث سكور"
+                    // Q9: the Heart Health Score by its Arabic name ("وش يعني درجة صحة القلب حقتي؟").
+                    + "|(?<!\\p{L})(?:ال)?درج[ةه] صح[ةه] (?:ال)?قلب(?:ي)?(?!\\p{L})|(?<!\\p{L})درجتي (?:في|ل)?صح[ةه] (?:ال)?قلب");
+    /**
+     * Q9: the user's own band readings by name ("نبضي طبيعي؟", "my heart rate", "الأكسجين حقي", "حرارتي"). Routed to
+     * the band-reading projection, never answered without reading the data.
+     */
+    private static final Pattern BAND_FIELDS = Pattern.compile(
+            "\\bmy (?:pulse|heart ?rate|resting heart rate|heartbeat|blood oxygen|oxygen(?: level| saturation)?|spo2"
+                    + "|(?:wrist |body )?temperature|temp)\\b"
+                    + "|(?<!\\p{L})(?:نبضي|نبض قلبي|نبضات قلبي|ضربات قلبي|دقات قلبي|معدل نبضي|معدل ضربات قلبي|اكسجيني"
+                    + "|حرارتي|درج[ةه] حرارتي|حرار[ةه] جسمي)(?!\\p{L})"
+                    + "|(?<!\\p{L})(?:ال)?(?:نبض|نبضات القلب|ضربات القلب|اكسجين|حرار[ةه]|نسب[ةه] (?:ال)?اكسجين)"
+                    + " (?:حقي|حقتي|عندي|لدي)(?!\\p{L})");
 
     // Whole-report routing. All patterns run on ChatBiomarkerLexicon.normalize() output (lower case, Arabic
     // hamza/alef/alef maksura folded, punctuation removed); Arabic words use letter lookarounds, not \b.
@@ -221,7 +234,7 @@ final class MedicalQuestionProfile {
                 : containsAny(normalized, "blood", "دم") ? "BLOOD" : null;
         boolean comparison = normalized.matches(".*(?:\\bdifference\\b|\\bcompare\\b|الفرق|قارن).*") || topics.size() > 1;
         boolean personal = PERSONAL.matcher(normalized).find() || normalized.matches(".*(?:وزني|طولي|عمري|درجتي الصحية|حالتي الصحية|الهيلث سكور|جهازي|تنبيهات صحية|اخر قراءة|اخر تقرير).*")
-                || SUMMARY_FIELDS.matcher(normalized).find()
+                || SUMMARY_FIELDS.matcher(normalized).find() || BAND_FIELDS.matcher(normalized).find()
                 || (!identities.codes().isEmpty() && ARABIC_FACT.matcher(normalized).find())
                 || (!identities.codes().isEmpty() && PERSONAL_LEVEL.matcher(normalized).find()
                         && !GENERAL_LEVEL.matcher(normalized).find());
@@ -252,7 +265,7 @@ final class MedicalQuestionProfile {
         if (PROFILE_FIELDS.matcher(text).find()) return "PROFILE";
         if (SUMMARY_FIELDS.matcher(text).find()) return "HEALTH_SUMMARY";
         if (text.matches(".*(?:تنبيهات|تنبيه صحي).*")) return "HEALTH_ALERT";
-        if (text.matches(".*(?:قراءة|قراءات).*")) return "SENSOR_READING";
+        if (text.matches(".*(?:قراءة|قراءات).*") || BAND_FIELDS.matcher(text).find()) return "SENSOR_READING";
         if (text.contains("جهاز")) return "DEVICE";
         return null;
     }

@@ -299,7 +299,8 @@ class PersonalizedAnswerGenerationTests {
             output.put("explanation", explanation);
             when(provider.generateText(any(), any())).thenReturn(output.toString());
             String answer = send("Summarize this report", "MEDICAL_REPORT", "report-private").assistantMessage().content();
-            assertThat(answer).contains("The explanation could not be verified")
+            // Q9: the knowledge-base fallback replaces the old "could not be verified" notice.
+            assertThat(answer).doesNotContain("could not be verified")
                     .contains("HDL cholesterol: 50 mg/dL", "Non-HDL cholesterol: < 160 mg/dL", "no classification in the report", "**Not available in this report:** Triglycerides")
                     .doesNotContain("999", explanation);
             assertAvailableRows(answer, rows, false);
@@ -325,9 +326,10 @@ class PersonalizedAnswerGenerationTests {
                 "MEDICAL_REPORT", "report-private").assistantMessage().content();
         // Q4: the live failure ("Non-HDL: 160 mg/dL", "elevated above 130") is rejected instead of repaired: the
         // deterministic results are shown without the generated text, and the bound keeps its comparator.
-        assertThat(answer).contains("< 160 mg/dL", arabic ? "تعذر التحقق" : "could not be verified",
+        // Q9: the knowledge-base fallback replaces the old "could not be verified" notice.
+        assertThat(answer).contains("< 160 mg/dL",
                         arabic ? "لا يمكن تصنيفها من هذه النتيجة" : "cannot be classified from this result")
-                .doesNotContain("NON_HDL_C: 160", "Non-HDL: 160", "HIGH", "This result is elevated", "هذه القيمة أعلى",
+                .doesNotContain(arabic ? "تعذر التحقق" : "could not be verified", "NON_HDL_C: 160", "Non-HDL: 160", "HIGH", "This result is elevated", "هذه القيمة أعلى",
                         "A high non-HDL cholesterol", "ارتفاع الكوليسترول غير HDL", "unverified", "معلومات تعليمية مولدة",
                         surrounding);
         assertThat(answer.split(arabic ? "لا يمكن تصنيفها من هذه النتيجة" : "cannot be classified from this result", -1)).hasSize(2);
@@ -360,9 +362,9 @@ class PersonalizedAnswerGenerationTests {
                 "MEDICAL_REPORT", "report-private").assistantMessage().content();
         // Q4: "Non-HDL reached 160 ... above the specified reference" is rejected instead of repaired: the
         // deterministic results are shown without the generated text.
-        assertThat(answer).contains("< 160 mg/dL", arabic ? "بدون تصنيف في التقرير" : "no classification in the report",
-                        arabic ? "تعذر التحقق" : "could not be verified")
-                .doesNotContain(latest, "غير-HDL بلغ 160", "Non-HDL reached 160", incorrect, "Non-HDL بقيمة 160", "Non-HDL has a value of 160", "هذه القيمة أقل من 130",
+        // Q9: the knowledge-base fallback replaces the old "could not be verified" notice.
+        assertThat(answer).contains("< 160 mg/dL", arabic ? "بدون تصنيف في التقرير" : "no classification in the report")
+                .doesNotContain(arabic ? "تعذر التحقق" : "could not be verified", latest, "غير-HDL بلغ 160", "Non-HDL reached 160", incorrect, "Non-HDL بقيمة 160", "Non-HDL has a value of 160", "هذه القيمة أقل من 130",
                         "this value is below 130", "HIGH", introduction.strip(), education);
         assertAvailableRows(answer, lipidRows(), arabic);
         assertThat(answer).contains("190 mg/dL", "50 mg/dL");

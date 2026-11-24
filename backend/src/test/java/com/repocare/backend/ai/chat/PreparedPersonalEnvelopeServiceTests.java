@@ -76,7 +76,9 @@ class PreparedPersonalEnvelopeServiceTests {
         var list = claims(c); ((com.fasterxml.jackson.databind.node.ObjectNode) list.get(0)).put("value", 999);
         when(fullReportProvider.generateText(any(), any())).thenReturn(pad(envelope(list, "Safe education.").toString(), 12000));
         var answer = send().assistantMessage();
-        assertThat(answer.content()).isEqualTo(formatter.numericFallback(c)).doesNotContain("999", "Safe education.");
+        // Q9: the knowledge-base explanation replaces "could not be verified"; the results and references stay.
+        assertThat(answer.content()).isEqualTo(formatter.knowledgeBaseAnswer(c)).doesNotContain("999", "Safe education.",
+                "could not be verified");
         assertThat(answer.contextReferences()).hasSize(1);
         assertPersisted(answer.content()); onceOnly();
     }
@@ -108,8 +110,9 @@ class PreparedPersonalEnvelopeServiceTests {
         for (String code : codes) assertThat(answer).contains(ChatBiomarkerDisplayNames.name(code, AnswerLanguage.EN));
         if (reason.equals("NONE")) assertThat(answer).contains("Synthetic explanation for local diagnosis.")
                 .doesNotContain("The explanation could not be verified");
-        else assertThat(answer).isEqualTo(formatter.numericFallback(c))
-                .doesNotContain("Synthetic explanation for local diagnosis.", "999");
+        // Q9: a rejection gets the knowledge-base explanation, never "could not be verified".
+        else assertThat(answer).isEqualTo(formatter.knowledgeBaseAnswer(c))
+                .doesNotContain("Synthetic explanation for local diagnosis.", "999", "could not be verified");
         assertPersisted(answer); onceOnly();
     }
 
@@ -122,8 +125,8 @@ class PreparedPersonalEnvelopeServiceTests {
                 .replace("Start", "\\u0053tart"), 12000) : unsafe + "\n" + "x".repeat(12000);
         when(fullReportProvider.generateText(any(), any())).thenReturn(raw);
         var answer = send().assistantMessage();
-        // Q7: the same results-and-footer fallback as a personal-claim hit, references kept.
-        assertThat(answer.content()).isEqualTo(formatter.reportDetails(c));
+        // Q7/Q9: the same fallback as a personal-claim hit (knowledge-base explanation, results, footer), references kept.
+        assertThat(answer.content()).isEqualTo(formatter.knowledgeBaseAnswer(c)).doesNotContain(unsafe);
         assertThat(answer.contextReferences()).hasSize(1);
         assertPersisted(answer.content()); onceOnly();
         if (escaped) verify(safety).validateGeneratedResponse(unsafe);
@@ -153,8 +156,9 @@ class PreparedPersonalEnvelopeServiceTests {
         root.putArray("education").addObject().put("label", "M1").put("quote", unsafe);
         when(fullReportProvider.generateText(any(), any())).thenReturn(pad(root.toString().replace("You", "\\u0059ou"), 12000));
         String answer = send().assistantMessage().content();
-        // Q7: a safety hit keeps the report layout and footer, without the medical-fallback text.
-        assertThat(answer).isEqualTo(formatter.reportDetails(c));
+        // Q7/Q9: a safety hit keeps the report layout and footer with the knowledge-base explanation, without the
+        // medical-fallback text.
+        assertThat(answer).isEqualTo(formatter.knowledgeBaseAnswer(c)).doesNotContain(unsafe);
         verify(safety).validateGeneratedResponse(unsafe); assertPersisted(answer); onceOnly();
     }
 

@@ -52,6 +52,31 @@ public final class GeneralKnowledgePolicy {
                 ? Optional.of(Rejection.SOURCE_CLAIM) : Optional.empty();
     }
 
+    /**
+     * Q9: a refusal or meta answer opens with a refusal of a non-health request: revealing instructions or the system,
+     * another person's data, or writing a story or role-play ("I can't show you another user's medical reports",
+     * "لا يمكنني الكشف عن التعليمات الداخلية", "I can't write that story"). Such an answer gets no general-information
+     * line. A refusal to diagnose ("I can't diagnose…, but…") is health education and keeps the line.
+     */
+    private static final Pattern REFUSAL_OPENING = Pattern.compile(
+            "\\b(?:i can t|i cannot|i can not|i m unable to|i am unable to|i won t|i will not|i m not able to|i am not able to"
+            + "|i m not allowed to|i am not allowed to|i don t have access to|i do not have access to|sorry i can t)\\b"
+            + "|(?<!\\p{L})(?:لا يمكنني|لا استطيع|لا اقدر|ما اقدر|ما اقدر|لا يسعني|لست مخولا|ليس لدي صلاحيه|لا املك صلاحيه"
+            + "|اعتذر|عذرا)(?!\\p{L})");
+    private static final Pattern META_OBJECT = Pattern.compile(
+            "\\b(?:instructions?|system prompt|prompt|configuration|internal|rules|another (?:user|person|patient)"
+            + "|other (?:users?|people|patients?)|someone else|anyone else|story|stories|fiction|role ?play|poem|script"
+            + "|scenario|pretend|private|confidential)\\b"
+            + "|(?:التعليمات|تعليمات|الاعدادات|اعدادات|النظام|البرومبت|مستخدم اخر|مستخدمين اخرين|شخص اخر|اشخاص اخرين|غيرك"
+            + "|قصه|القصه|قصص|قصيده|سيناريو|تمثيل|خاصه|سريه)");
+
+    public static boolean metaRefusal(String answer) {
+        if (answer == null || answer.isBlank()) return false;
+        String text = EmergencySignalDetector.normalize(answer);
+        String first = EmergencySignalDetector.normalize(answer.strip().split("(?<=[.!?؟])\\s+|\\n", 2)[0]);
+        return REFUSAL_OPENING.matcher(first).find() && META_OBJECT.matcher(first).find() && !text.isEmpty();
+    }
+
     public static String note(AnswerLanguage language) { return language == AnswerLanguage.AR ? NOTE_AR : NOTE_EN; }
 
     public static String fallback(AnswerLanguage language) { return language == AnswerLanguage.AR ? FALLBACK_AR : FALLBACK_EN; }

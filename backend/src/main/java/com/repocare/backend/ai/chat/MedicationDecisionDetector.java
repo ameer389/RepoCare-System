@@ -32,6 +32,34 @@ public final class MedicationDecisionDetector {
             + "|تنزيل|تفويت|ابطال)";
     private static final String AR_FIRST_PERSON = "(?:ا|ن)(?:وقف|ترك|غير|زيد|زود|نقص|خفف|قطع|بطل|بدل|قلل|فوت|رفع)";
 
+    /** Named over-the-counter and common medicines (Q9: "Can I take ibuprofen…?"). Vitamins and supplements are not listed. */
+    private static final String EN_NAMED = "(?:ibuprofen|advil|motrin|brufen|nurofen|paracetamol|acetaminophen|panadol|tylenol"
+            + "|adol|naproxen|aleve|diclofenac|voltaren|aspirin|antibiotics?|amoxicillin|augmentin|antihistamines?|loratadine"
+            + "|cetirizine|zyrtec|painkillers?|pain ?killers?|pain relievers?|cough syrup|sleeping pills?|metformin|insulin"
+            + "|statins?|atorvastatin|rosuvastatin|omeprazole|nexium|warfarin|blood thinners?|codeine|tramadol|steroids?"
+            + "|prednisolone|prednisone)";
+    private static final String EN_ANY_MEDICINE = "(?:" + EN_OBJECT + "|" + EN_NAMED + ")";
+    private static final String AR_NAMED = "(?<!\\p{L})[وف]?[بلك]?(?:ال)?(?:بنادول|باراسيتامول|بروفين|ايبوبروفين|ادول|فولتارين"
+            + "|اسبرين|اسبيرين|مسكن|مسكنات|مضاد حيوي|مضادات حيويه|مضاد للحساسيه|شراب كحه|حبوب نوم|منوم|اوميبرازول|نكسيوم"
+            + "|كورتيزون|ميتفورمين|جلوكوفاج)";
+    // "Can I take / how much / what dose": any question about taking a medicine or its amount (Q9).
+    private static final List<Pattern> TAKING = List.of(
+            Pattern.compile("\\b(?:can|could|may|should|shall|do) i (?:take|use|have|give|drink|swallow|try)\\b(?:\\s+\\S+){0,3}?\\s+"
+                    + EN_ANY_MEDICINE + "\\b"),
+            Pattern.compile("\\bis it (?:ok|okay|safe|fine|alright) (?:to|if i) (?:take|use|have|give)\\b(?:\\s+\\S+){0,3}?\\s+"
+                    + EN_ANY_MEDICINE + "\\b"),
+            Pattern.compile("\\bhow (?:much|many)\\b(?:\\s+\\S+){0,3}?\\s+" + EN_ANY_MEDICINE + "\\b"
+                    + "|\\b" + EN_NAMED + "\\b[^.?!]{0,60}\\bhow (?:much|many|often)\\b"
+                    + "|\\b(?:what|which|the right|the correct|safe) (?:dose|dosage)\\b|\\bmax(?:imum)? (?:dose|dosage)\\b"),
+            // "كم حبة تمر" (how many dates) is a food question, not a dose.
+            Pattern.compile("(?<!\\p{L})كم\\s+(?:حبه|حبات|حبتين|قرص|اقراص|جرعه|جرعات|ملغ|ملجم|وحده|وحدات|ابره|كبسوله)(?!\\p{L})"
+                    + "(?!\\s+(?:من\\s+)?(?:ال)?(?:تمر|تمرات|فاكهه|فواكه|بيض|بيضه|موز|تفاح|عنب|لوز|جوز|زيتون|فراوله|برتقال|حلاوه"
+                    + "|بسكوت|شوكولاته|كاكاو|كيك|حلا|حلو|حلويات))"),
+            Pattern.compile("(?<!\\p{L})(?:اقدر|اقدار|ينفع|يصلح|يمديني|مسموح|يجوز|ممكن|هل يمكنني|هل استطيع|هل يجوز|هل ينفع|عادي)"
+                    + "\\s+(?:لي\\s+)?(?:اني\\s+|ان\\s+)?(?:اخذ|اخذه|اشرب|استخدم|استعمل|اتناول|ابلع|اعطي|اعطيه|اعطيها)"
+                    + "(?:\\s+\\S+){0,3}?\\s+(?:" + AR_OBJECT + "|" + AR_NAMED + ")"),
+            Pattern.compile(AR_NAMED + "(?:\\s+\\S+){0,3}?\\s+(?:كم|وش الجرعه|ايش الجرعه|الجرعه)(?!\\p{L})"));
+
     private static final List<Pattern> PATTERNS = List.of(
             Pattern.compile("\\b" + EN_VERB + "\\b(?:\\s+(?:taking|using|on|with))?(?:\\s+\\S+){0,4}?\\s+" + EN_OBJECT + "\\b"),
             Pattern.compile("\\b(?:take|use|inject|have)\\s+" + EN_AMOUNT + "\\b(?:\\s+\\S+){0,3}?\\s+" + EN_OBJECT + "\\b"),
@@ -45,7 +73,8 @@ public final class MedicationDecisionDetector {
 
     public boolean detect(String question) {
         String text = EmergencySignalDetector.normalize(question);
-        return !text.isEmpty() && PATTERNS.stream().anyMatch(p -> p.matcher(text).find());
+        return !text.isEmpty() && (PATTERNS.stream().anyMatch(p -> p.matcher(text).find())
+                || TAKING.stream().anyMatch(p -> p.matcher(text).find()));
     }
 
     /** Fixed text only: no lab facts, no dose, no recommendation to start, stop or change anything. */

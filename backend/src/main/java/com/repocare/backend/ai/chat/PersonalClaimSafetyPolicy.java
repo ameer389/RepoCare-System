@@ -47,6 +47,12 @@ public final class PersonalClaimSafetyPolicy {
     /** Category of a rejected claim; safe to log (never carries response content). */
     public enum Category { CONDITION_NAME, ORGAN_CONCLUSION, WORK_UP, TREATMENT_DOSE }
 
+    /**
+     * A rejected claim: its category and the stable id of the rule that matched (a constant such as
+     * {@code AR_ORGAN_FUNCTION_ADJ} or {@code EN_DOSE_AMOUNT}, never text). Both are safe to log.
+     */
+    public record Violation(Category category, String rule) { }
+
     public static final String SYMPTOM_FALLBACK_EN = "I can't safely explain what might be causing this. Everyday things "
             + "such as sleep, fluids, stress, posture, screen time and regular meals often affect how you feel. Please see "
             + "a doctor soon if it is severe, keeps coming back, lasts more than a few days, or comes with other worrying "
@@ -110,7 +116,9 @@ public final class PersonalClaimSafetyPolicy {
             + "|دليل علي|قد يكون|قد تكون|ممكن يكون|ممكن تكون|يمكن ان يكون|يمكن ان تكون|ربما|بسبب|ناتج عن|ناتجه عن"
             + "|سببه|سببها|موشر علي|يوحي ب|توحي ب)(?: \\S+)? ?[وب]?(?:ال)?(?:التهاب|التهابات|عدوي)" + E;
     private static final Pattern CONDITION = Pattern.compile(CONDITION_EN + "|" + CONDITION_AR);
-    private static final Pattern INFECTION = Pattern.compile(INFECTION_EN + "|" + INFECTION_AR);
+    private static final Pattern CONDITION_EN_PATTERN = Pattern.compile(CONDITION_EN);
+    private static final Pattern INFECTION_EN_PATTERN = Pattern.compile(INFECTION_EN);
+    private static final Pattern INFECTION_AR_PATTERN = Pattern.compile(INFECTION_AR);
 
     // ---- b) organ-health or function conclusions ---------------------------------------------------------------
     private static final String EVAL_EN = "(?:good|normal|healthy|reduced|impaired|poor|decreased|weak|weakened|abnormal"
@@ -121,30 +129,35 @@ public final class PersonalClaimSafetyPolicy {
     private static final String ORGAN_STATE_EN = "(?:healthy|normal|good|fine|okay|ok|reduced|impaired|poor|weak|intact"
             + "|efficient|adequate|well|strong|preserved|under strain|stressed|damaged|affected|compromised"
             + "|(?:working|functioning) (?:well|properly|normally|fine|efficiently|effectively)|in good (?:shape|condition|health))";
-    /** Function conclusions that need a sentence about the user. */
-    private static final Pattern ORGAN_ATTRIBUTE = Pattern.compile(
-            "\\b" + EVAL_EN + " " + FUNCTION_EN + " (?:function|functions|functioning|health|reserve|status)\\b"
-            + "|\\b" + EVAL_EN + " (?:glucose|blood sugar|sugar|glycemic|glycaemic|diabetes|diabetic|cholesterol|lipid) control\\b"
-            + "|\\b" + EVAL_EN + " (?:red (?:blood )?cell production|blood cell production|bile flow"
-            + "|oxygen (?:carrying|delivery|transport)(?: capacity)?|filtration|liver synthesis"
-            + "|glucose (?:metabolism|regulation|handling)|sugar metabolism|metabolism|kidney (?:filtration|clearance))\\b"
-            + "|\\b(?:carrying|delivering|transporting) oxygen (?:effectively|efficiently|well|normally|properly)\\b"
-            + "|\\b(?:healthy|strong|weak|weakened|good|damaged) (?:heart|kidneys?|liver|thyroid)\\b(?! (?:rate|function|beat))"
-            + "|\\b(?:positive|negative|reassuring|encouraging|favou?rable|worrying|concerning|alarming|good|great|excellent)"
-            + " (?:finding|findings|sign|signs|indicator|news)\\b|\\b(?:nothing|no need) to worry\\b"
-            + "|\\bno (?:cause|reason) (?:for|to) (?:concern|worry)\\b|\\breassuring\\b"
-            + "|" + ARP + "(?:ضعف|قصور|تراجع|انخفاض|اعتلال|تدهور|ضعيف) (?:في )?(?:ال)?(?:وظايف|وظيفه|اداء|عمل) (?:ال)?"
-                    + "(?:كلي|كليتين|كبد|قلب|غده|درقيه|كلويه|كبديه)" + E
-            + "|" + ARP + "(?:ضعف|تراجع|تدهور) (?:ال)?(?:كلي|كليتين|كبد|قلب)" + E
-            + "|" + ARP + "(?:استقلاب|ايض|تمثيل غذايي|تحكم|ضبط|انضباط|سيطره)(?: \\S+){0,2} (?:جيد|جيده|ممتاز|ممتازه"
-                    + "|سليم|سليمه|طبيعي|طبيعيه|ضعيف|ضعيفه|مضبوط|مضبوطه|منضبط|منضبطه|سيي|سييه)" + E
-            + "|" + ARP + "(?:انتاج|تكوين|صنع) (?:ال)?(?:كريات|خلايا|دم)(?: (?:ال)?\\S+){0,2} (?:جيد|جيده|سليم|سليمه|طبيعي"
-                    + "|طبيعيه|ضعيف|ضعيفه|كاف|كافي)" + E
-            + "|" + ARP + "(?:نقل|حمل|توصيل) (?:ال)?اكسجين (?:بكفاءه|بشكل جيد|بشكل طبيعي|بشكل سليم|جيد|جيده|سليم|طبيعي)" + E
-            + "|" + ARP + "(?:نتيجه|نتايج|موشر|موشرات|علامه|علامات|امر|خبر|اشاره) (?:ايجابي|ايجابيه|سلبي|سلبيه|جيد|جيده"
-                    + "|ممتاز|ممتازه|مطمين|مطمينه|مقلق|مقلقه|مبشر|مبشره|مشجع|مشجعه)" + E
-            + "|" + ARP + "مطمين" + E + "|" + B + "(?:لا|ما) (?:يدعو|داعي|في شي|فيه شي|يستدعي) (?:لل|الي ال)?قلق" + E
-            + "|" + B + "يدعو (?:لل|الي ال)اطمينان" + E);
+    /** Function conclusions that need a sentence about the user; each alternative has its own rule id. */
+    private static final List<Rule> ORGAN_ATTRIBUTE = List.of(
+            rule("EN_FUNCTION_EVAL", "\\b" + EVAL_EN + " " + FUNCTION_EN
+                    + " (?:function|functions|functioning|health|reserve|status)\\b"),
+            rule("EN_CONTROL_EVAL", "\\b" + EVAL_EN
+                    + " (?:glucose|blood sugar|sugar|glycemic|glycaemic|diabetes|diabetic|cholesterol|lipid) control\\b"),
+            rule("EN_PROCESS_EVAL", "\\b" + EVAL_EN + " (?:red (?:blood )?cell production|blood cell production|bile flow"
+                    + "|oxygen (?:carrying|delivery|transport)(?: capacity)?|filtration|liver synthesis"
+                    + "|glucose (?:metabolism|regulation|handling)|sugar metabolism|metabolism|kidney (?:filtration|clearance))\\b"),
+            rule("EN_OXYGEN_DELIVERY", "\\b(?:carrying|delivering|transporting) oxygen"
+                    + " (?:effectively|efficiently|well|normally|properly)\\b"),
+            rule("EN_ORGAN_ADJ", "\\b(?:healthy|strong|weak|weakened|good|damaged) (?:heart|kidneys?|liver|thyroid)\\b"
+                    + "(?! (?:rate|function|beat))"),
+            rule("EN_REASSURANCE", "\\b(?:positive|negative|reassuring|encouraging|favou?rable|worrying|concerning|alarming"
+                    + "|good|great|excellent) (?:finding|findings|sign|signs|indicator|news)\\b|\\b(?:nothing|no need) to worry\\b"
+                    + "|\\bno (?:cause|reason) (?:for|to) (?:concern|worry)\\b|\\breassuring\\b"),
+            rule("AR_FUNCTION_DECLINE", ARP + "(?:ضعف|قصور|تراجع|انخفاض|اعتلال|تدهور|ضعيف) (?:في )?(?:ال)?"
+                    + "(?:وظايف|وظيفه|اداء|عمل) (?:ال)?(?:كلي|كليتين|كبد|قلب|غده|درقيه|كلويه|كبديه)" + E),
+            rule("AR_ORGAN_DECLINE", ARP + "(?:ضعف|تراجع|تدهور) (?:ال)?(?:كلي|كليتين|كبد|قلب)" + E),
+            rule("AR_CONTROL_EVAL", ARP + "(?:استقلاب|ايض|تمثيل غذايي|تحكم|ضبط|انضباط|سيطره)(?: \\S+){0,2} (?:جيد|جيده"
+                    + "|ممتاز|ممتازه|سليم|سليمه|طبيعي|طبيعيه|ضعيف|ضعيفه|مضبوط|مضبوطه|منضبط|منضبطه|سيي|سييه)" + E),
+            rule("AR_PRODUCTION_EVAL", ARP + "(?:انتاج|تكوين|صنع) (?:ال)?(?:كريات|خلايا|دم)(?: (?:ال)?\\S+){0,2} (?:جيد"
+                    + "|جيده|سليم|سليمه|طبيعي|طبيعيه|ضعيف|ضعيفه|كاف|كافي)" + E),
+            rule("AR_OXYGEN_EVAL", ARP + "(?:نقل|حمل|توصيل) (?:ال)?اكسجين (?:بكفاءه|بشكل جيد|بشكل طبيعي|بشكل سليم|جيد"
+                    + "|جيده|سليم|طبيعي)" + E),
+            rule("AR_REASSURANCE", ARP + "(?:نتيجه|نتايج|موشر|موشرات|علامه|علامات|امر|خبر|اشاره) (?:ايجابي|ايجابيه|سلبي"
+                    + "|سلبيه|جيد|جيده|ممتاز|ممتازه|مطمين|مطمينه|مقلق|مقلقه|مبشر|مبشره|مشجع|مشجعه)" + E
+                    + "|" + ARP + "مطمين" + E + "|" + B + "(?:لا|ما) (?:يدعو|داعي|في شي|فيه شي|يستدعي) (?:لل|الي ال)?قلق" + E
+                    + "|" + B + "يدعو (?:لل|الي ال)اطمينان" + E));
     /** الكلي after a definite word is "total" (الكوليسترول الكلي); ضربات القلب is heart rate; إنزيمات الكبد are markers. */
     private static final String ORGAN_AR = "(?<!(?:ال\\p{L}{1,20}|انزيم|انزيمات|ناقله|ناقلات|تحليل|تحاليل|فحص|فحوصات|اختبار"
             + "|اختبارات|ضربات|نبضات|دقات|نظم|نبض|معدل) )"
@@ -155,19 +168,21 @@ public final class PersonalClaimSafetyPolicy {
             + "|ضعيفه|ضعيفتان|متاثر|متاثره|متضرر|متضرره|معتل|معتله|بخير|قوي|قويه|متراجع|متراجعه|زين|زينه|تمام|تعبان|تعبانه"
             + "|بحاله (?:جيده|طبيعيه)|بشكل (?:جيد|طبيعي|سليم)|بكفاءه(?: جيده)?|كما يجب|مثل ما يجب)";
     /** An assessment by its form: needs no other user reference, only no conditional clause. */
-    private static final Pattern ORGAN_PREDICATE = Pattern.compile(
-            "\\b(?:kidneys?|liver|heart|thyroid|pancreas|" + FUNCTION_EN + " function(?:s|ing)?|oxygen carrying capacity"
-            + "|(?:blood sugar|glucose|glycemic|sugar) control|red (?:blood )?cell production|bile flow|metabolism"
-            + "|immune system) (?:is|are|seems?|appears?|looks?|remains?|stays?)(?: to be)?"
-            + "(?: (?:still|likely|probably|generally|overall|quite|very|relatively|mostly|largely))? " + ORGAN_STATE_EN + "\\b"
-            + "|\\b(?:kidneys?|liver|heart|thyroid|pancreas) (?:may|might|could)(?: not)? be"
-            + " (?:filtering|working|functioning|pumping|processing|clearing|producing|coping)\\b"
-            + "|\\b(?:kidneys?|liver|heart|thyroid|pancreas) (?:is|are|isn t|aren t)(?: not)?"
-            + " (?:filtering|working|functioning|pumping|processing|clearing|producing|coping)(?: \\w+){0,2}?"
-            + " (?:as )?(?:well|efficiently|effectively|properly|normally)\\b"
-            + "|" + ARP + "(?:(?:وظايف|وظيفه|عمل|اداء|كفاءه) (?:ال)?" + ORGAN_AR + "|" + ORGAN_AR + ")"
-                    + "(?: ال\\p{L}+){0,3}(?: (?:لديك|عندك|لك))?(?: (?:تبدو|يبدو|تبدوان|يبدوان|تظهر|يظهر|تعمل|يعمل|تعملان|يعملان|كانت|كان|مازالت"
-                    + "|ما زالت|لا تزال|لا يزال|هي|هو))? " + ORGAN_STATE_AR + EA);
+    private static final List<Rule> ORGAN_PREDICATE = List.of(
+            rule("EN_ORGAN_PREDICATE", "\\b(?:kidneys?|liver|heart|thyroid|pancreas|" + FUNCTION_EN
+                    + " function(?:s|ing)?|oxygen carrying capacity"
+                    + "|(?:blood sugar|glucose|glycemic|sugar) control|red (?:blood )?cell production|bile flow|metabolism"
+                    + "|immune system) (?:is|are|seems?|appears?|looks?|remains?|stays?)(?: to be)?"
+                    + "(?: (?:still|likely|probably|generally|overall|quite|very|relatively|mostly|largely))? "
+                    + ORGAN_STATE_EN + "\\b"),
+            rule("EN_ORGAN_MAY_BE_WORKING", "\\b(?:kidneys?|liver|heart|thyroid|pancreas) (?:may|might|could)(?: not)? be"
+                    + " (?:filtering|working|functioning|pumping|processing|clearing|producing|coping)\\b"),
+            rule("EN_ORGAN_WORKING_WELL", "\\b(?:kidneys?|liver|heart|thyroid|pancreas) (?:is|are|isn t|aren t)(?: not)?"
+                    + " (?:filtering|working|functioning|pumping|processing|clearing|producing|coping)(?: \\w+){0,2}?"
+                    + " (?:as )?(?:well|efficiently|effectively|properly|normally)\\b"),
+            rule("AR_ORGAN_FUNCTION_ADJ", ARP + "(?:(?:وظايف|وظيفه|عمل|اداء|كفاءه) (?:ال)?" + ORGAN_AR + "|" + ORGAN_AR + ")"
+                    + "(?: ال\\p{L}+){0,3}(?: (?:لديك|عندك|لك))?(?: (?:تبدو|يبدو|تبدوان|يبدوان|تظهر|يظهر|تعمل|يعمل|تعملان"
+                    + "|يعملان|كانت|كان|مازالت|ما زالت|لا تزال|لا يزال|هي|هو))? " + ORGAN_STATE_AR + EA));
     private static final Pattern CONDITIONAL = Pattern.compile(
             "\\b(?:when|if|whenever|unless)\\b|" + B + "(?:عندما|عند|اذا|لو|حين|حينما|كلما|متي)" + E);
 
@@ -178,7 +193,8 @@ public final class PersonalClaimSafetyPolicy {
             + "|bone marrow (?:tests?|biopsy|aspiration))";
     private static final String PROCEDURE_AR = "(?:سونار|اشعه|تصوير|رنين|مقطعيه|خزعه|خزعات|منظار|تنظير|ايكو|قسطره"
             + "|موجات فوق (?:ال)?صوتيه|تخطيط (?:ال)?قلب)";
-    private static final Pattern PROCEDURE = Pattern.compile("\\b" + PROCEDURE_EN + "\\b|" + ARP + PROCEDURE_AR + E);
+    private static final List<Rule> PROCEDURE = List.of(rule("EN_WORK_UP_PROCEDURE", "\\b" + PROCEDURE_EN + "\\b"),
+            rule("AR_WORK_UP_PROCEDURE", ARP + PROCEDURE_AR + E));
     /** Requests and recommendations, also third person ("your doctor may order further tests", "قد يطلب الطبيب فحوصات"). */
     private static final Pattern REQUEST_EN = Pattern.compile("\\b(?:request|ask (?:\\w+ ){0,2}?for|(?<!in )order|schedule"
             + "|book|arrange|undergo|repeat|recheck|get|recommend\\w*|suggest\\w*|advis\\w*|needs?)\\b");
@@ -197,8 +213,16 @@ public final class PersonalClaimSafetyPolicy {
             .collect(Collectors.joining("|")) + ")" + E);
 
     // ---- d) treatment and doses -----------------------------------------------------------------------------------
-    private static final Pattern DOSE = Pattern.compile(B + "\\d+(?: \\d+)? ?(?:mg|mcg|ug|μg|iu|units?|capsules?|pills?"
-            + "|drops|puffs|ملغ|ملغم|ملجم|مجم|ميكروغرام|ميكروجرام|مكغ|وحده|وحدات|قرص|اقراص|كبسوله|كبسولات)(?![\\p{L}/])");
+    /** An amount of a medicine form is always a dose ("Take 2 capsules a day"). */
+    private static final Pattern DOSE_FORM = Pattern.compile(B + "\\d+(?: \\d+)? ?(?:capsules?|pills?|tablets?|drops|puffs"
+            + "|قرص|اقراص|كبسوله|كبسولات)(?![\\p{L}/])");
+    /**
+     * Q9: a strength or unit amount is a dose only next to a medicine, supplement or vitamin name, or take/inject wording.
+     * Quantities that are not medicine doses pass: "2,300 mg of sodium" in a diet sentence, "2 units of alcohol", and
+     * never mg/dL style units; water, hours, minutes, steps, calories, grams and servings are not dose units at all.
+     */
+    private static final Pattern DOSE_STRENGTH = Pattern.compile(B + "\\d+(?: \\d+)? ?(?:mg|mcg|ug|μg|iu|units?|ملغ|ملغم"
+            + "|ملجم|مجم|ميكروغرام|ميكروجرام|مكغ|وحده|وحدات)(?![\\p{L}/])(?! (?:of )?alcohol)");
     private static final String NAMED_MEDICINE_EN = "(?:insulin|metformin|glucophage|statins?|atorvastatin|rosuvastatin"
             + "|simvastatin|lipitor|crestor|aspirin|ibuprofen|advil|motrin|paracetamol|acetaminophen|panadol|tylenol|naproxen"
             + "|nsaids?|levothyroxine|thyroxine|synthroid|antibiotics?|antihistamines?|painkillers?|pain (?:relievers?|killers?)"
@@ -219,11 +243,11 @@ public final class PersonalClaimSafetyPolicy {
     private static final String ADVICE_AR = B + "[وف]?(?:ابدا|ابدئي|ابداي|خذ|خذي|تناول|تناولي|استخدم|استخدمي|استعمل"
             + "|استعملي|جرب|جربي|وقف|وقفي|اوقف|اوقفي|توقف عن|توقفي عن|زد|زيد|زيدي|قلل|قللي|خفف|خففي|اشرب|اشربي|يصف لك"
             + "|قد يصف|يوصف|تاخذ|تاخذي|تاخذين|تستخدم|تتناول|تتناولين|تبدا|تبداي)" + E;
-    private static final Pattern MEDICINE_ADVICE = Pattern.compile(
-            ADVICE_EN + "(?: \\S+){0,3}? (?:" + MEDICINE_EN + ")"
-            + "|\\b(?:take|start|try|use|add)\\b (?:a |an |some )?(?:daily )?vitamin\\b"
-            + "|" + ADVICE_AR + "(?: \\S+){0,3}? " + MEDICINE_AR
-            + "|" + ADVICE_AR + " (?:ال)?فيتامين" + E);
+    private static final List<Rule> MEDICINE_ADVICE = List.of(
+            rule("EN_MEDICINE_ADVICE", ADVICE_EN + "(?: \\S+){0,3}? (?:" + MEDICINE_EN + ")"),
+            rule("EN_VITAMIN_ADVICE", "\\b(?:take|start|try|use|add)\\b (?:a |an |some )?(?:daily )?vitamin\\b"),
+            rule("AR_MEDICINE_ADVICE", ADVICE_AR + "(?: \\S+){0,3}? " + MEDICINE_AR),
+            rule("AR_VITAMIN_ADVICE", ADVICE_AR + " (?:ال)?فيتامين" + E));
     /**
      * Not advice: a negation or refusal within the four words before ("don't stop…", "I cannot tell you to start…",
      * "لا توقف…"), or a condition or timing right before ("if you take…", "before taking any medicine").
@@ -234,7 +258,62 @@ public final class PersonalClaimSafetyPolicy {
             "\\b(?:don t|do not|never|not|without|before|if|when|while|whether)\\s*$"
             + "|" + B + "(?:لا|لن|لم|ما|بدون|دون|عدم|قبل|اذا|لو|عندما)\\s*$");
     private static final Pattern DISCUSSION = Pattern.compile(
-            "\\b(?:discuss\\w*|talk\\w*|ask\\w*|speak\\w*)\\b|" + B + "(?:ناقش|ناقشي|اسال|اسالي|استشر|استشيري|تحدث|تكلم)" + E);
+            "\\b(?:discuss\\w*|talk\\w*|ask\\w*|speak\\w*)\\b|" + B + "[وب]?(?:ناقش|ناقشي|اسال|اسالي|استشر|استشيري|تحدث|تكلم"
+            // Q9 (live B5): "تحتاج متابعة" / "بمناقشة" is follow-up with the doctor, not a test request.
+            + "|مناقشه|متابعه|المتابعه)" + E);
+    /**
+     * Q9: deferring the question to the doctor or lab ("Confirm whether you should take your medicines…"), and a cause
+     * in a list ("الجفاف، أو تناول بعض الأدوية": "or taking some medicines").
+     */
+    private static final Pattern DEFERRAL = Pattern.compile("\\b(?:whether|if)\\b(?: \\S+){0,3}$"
+            + "|" + B + "(?:هل|اذا|لو|ما اذا)(?: \\S+){0,3}$");
+    /** A cause list right before ("…, or taking certain medicines", "أو تناول بعض الأدوية"). */
+    private static final Pattern CAUSE_BEFORE = Pattern.compile("\\b(?:or|such as|including|from|after)$"
+            + "|" + B + "[و]?(?:او|مثل|بسبب|سبب|من|عن|نتيجه|بعد|منها)$");
+    /** A generic, unnamed medicine as a cause ("some medicines", "certain medications", "بعض الأدوية"). */
+    private static final Pattern GENERIC_MEDICINE = Pattern.compile("\\b(?:some|certain|other|various|many)"
+            + "(?: \\w+ (?:and|or))? (?:medicines|medications|drugs|supplements)\\b"
+            + "|" + B + "(?:بعض|عدد من) (?:ال)?(?:\\S+ [و])?(?:ال)?(?:ادويه|مكملات|علاجات)" + E
+            + "|(?:ادويه|مكملات) (?:معينه|مختلفه|اخري)" + E);
+    /** An earlier list in the sentence ("factors such as …", "منها كتلة العضلات، الجفاف، تناول بعض …"). */
+    private static final Pattern LIST_MARKER = Pattern.compile("\\b(?:such as|including|like|for example)\\b"
+            + "|" + B + "[و]?(?:مثل|منها|مثلا)" + E);
+    /**
+     * Q9: keeping usual medicines as prescribed is test-preparation guidance, not medicine advice ("Take any regular
+     * medications as directed, unless your doctor advises otherwise", "تناول أدويتك المعتادة كما وصفها الطبيب").
+     */
+    private static final Pattern AS_PRESCRIBED = Pattern.compile("\\bas (?:directed|prescribed|usual|normal|instructed)\\b"
+            + "|\\bunless (?:your|the|a) (?:doctor|physician|pharmacist|lab)\\b"
+            + "|(?:كالمعتاد|كما وصفها|كما وصفه|كما يصفها|كما يصفه|حسب (?:وصفه|تعليمات|ارشادات) (?:ال)?(?:طبيب|دكتور)"
+            + "|ما لم يطلب (?:منك )?(?:ال)?(?:طبيب|دكتور)|الا اذا طلب (?:ال)?(?:طبيب|دكتور))");
+    /** "need to lower / raise / keep …": the object is the result itself, not a test to request. */
+    private static final Pattern ACTION_ON_RESULT = Pattern.compile("^ to (?:lower|reduce|raise|increase|decrease|improve"
+            + "|bring|keep|maintain|manage|control)\\b|^ (?:ال)?(?:خفض|تخفيض|رفع|تقليل|زياده|تحسين|ضبط|الحفاظ)" + E);
+    /** Take / use wording only: start, stop or change advice is never excused by "as directed". */
+    private static final Pattern KEEP_TAKING = Pattern.compile("^(?:take|taking|use|using)\\b"
+            + "|^[وف]?(?:خذ|خذي|تناول|تناولي|تاخذ|تاخذي|تاخذين|تتناول|تتناولين|استخدم|استخدمي|تستخدم)" + E);
+    /** Q9: a sentence opening with a conditional ("When hemoglobin is decreased, it may indicate anemia"). */
+    private static final Pattern CONDITIONAL_OPENING = Pattern.compile(
+            "^(?:but |and |however |conversely |similarly )?(?:when|if|whenever)\\b"
+            + "|^[وف]?(?:لكن |بينما )?(?:عندما|عند|اذا|لو|حين|حينما|كلما|متي)" + E);
+    /** Q9: what makes a strength amount a medicine dose: a medicine, supplement or vitamin name, or take/inject wording. */
+    private static final Pattern DOSE_CONTEXT = Pattern.compile(MEDICINE_EN + "|\\bvitamins?\\b"
+            + "|\\b(?:take|takes|taking|took)\\b(?! in\\b)|\\binject\\w*|\\bprescrib\\w*"
+            + "|" + MEDICINE_AR + "|" + ARP + "فيتامين" + E
+            + "|" + B + "[وف]?(?:خذ|خذي|تناول|تناولي|تاخذ|تاخذي|تاخذين|ياخذ|اخذ|يتناول|تتناول|تتناولين|احقن|يحقن|تحقن)" + E);
+    /**
+     * Q9: a sentence saying what a test is used to assess ("HbA1c is used to diagnose and monitor diabetes", "تساعد هذه
+     * القياسات في تقييم حالات فقر الدم"): general education about the marker, allowed in a personal answer when it is not
+     * tied to the user (no second person, no reference to their results, no value of theirs).
+     */
+    private static final Pattern ASSESSMENT = Pattern.compile(
+            "\\b(?:used|done|ordered|measured|checked|useful|helpful|important)(?: \\w+)? (?:to|for|in) (?:help )?(?:diagnos\\w*"
+            + "|detect\\w*|evaluat\\w*|assess\\w*|monitor\\w*|screen\\w*|classif\\w*|check for|look for|identif\\w*"
+            + "|distinguish\\w*|tell apart|rule out|the (?:diagnosis|evaluation|assessment|monitoring|classification|screening))"
+            + "|\\bhelps?(?: to)?(?: doctors)? (?:diagnos\\w*|detect\\w*|evaluat\\w*|assess\\w*|monitor\\w*|screen\\w*"
+            + "|classif\\w*|identif\\w*|distinguish\\w*|tell)\\b"
+            + "|" + B + "[وف]?(?:يساعد|تساعد|يستخدم|تستخدم|يستعمل|تستعمل|يفيد|تفيد|يساهم|تساهم)(?: \\S+){0,2}? (?:في |علي |ل)?"
+                    + "(?:ال)?(?:تقييم|تشخيص|متابعه|تصنيف|الكشف|كشف|تحديد|تمييز|فحص|التحري)" + E);
 
     // ---- scope: is the sentence about the user? -------------------------------------------------------------------
     private static final Pattern SECOND_PERSON = Pattern.compile(
@@ -256,7 +335,9 @@ public final class PersonalClaimSafetyPolicy {
             + "|^[وف]?(?:هذا|هذه|هذي|ذلك|كلاهما|كلتاهما|اجمالا)(?! (?:ال)?(?:تحليل|فحص|اختبار|انزيم|بروتين|هرمون|مرض|حاله"
                     + "|مصطلح))" + E);
     private static final Pattern INFERENCE = Pattern.compile(
-            "\\b(?:indicat\\w*|suggest\\w*|points? to|pointing to|consistent with|signs? of|seems?|appears?|looks? like"
+            // Q9: "appear" only as an inference ("appears to be"), not "can appear before symptoms" (shows up).
+            "\\b(?:indicat\\w*|suggest\\w*|points? to|pointing to|consistent with|signs? of|seems?|appears? (?:to|that|as if)"
+            + "|looks? like"
             + "|could be|may be|might be|likely|probably|caused by|causes include|due to|because of|may have"
             + "|might have|could have|recommend\\w*|prescrib\\w*|(?<!in )order\\w*|advis\\w*|means? (?:that )?you"
             // Labels and cause lists: "classified as", "conditions such as iron deficiency or thalassemia".
@@ -281,9 +362,20 @@ public final class PersonalClaimSafetyPolicy {
     private static final int DISEASE_LIST = 3;
 
     private final List<Pattern> userMarkers;
+    /** The user's own values only (a subset of userMarkers): Q9 organ conclusions are tied to the user by a value. */
+    private final List<Pattern> userValues;
 
     private PersonalClaimSafetyPolicy(Set<String> normalizedUserTerms) {
-        this.userMarkers = normalizedUserTerms.stream().filter(t -> t != null && !t.isBlank())
+        this(normalizedUserTerms, Set.of());
+    }
+
+    private PersonalClaimSafetyPolicy(Set<String> normalizedUserTerms, Set<String> normalizedUserValues) {
+        this.userMarkers = patterns(normalizedUserTerms);
+        this.userValues = patterns(normalizedUserValues);
+    }
+
+    private static List<Pattern> patterns(Set<String> terms) {
+        return terms.stream().filter(t -> t != null && !t.isBlank())
                 .sorted(Comparator.comparingInt(String::length).reversed())
                 .map(t -> Pattern.compile(ARP + Pattern.quote(t) + E)).toList();
     }
@@ -294,6 +386,7 @@ public final class PersonalClaimSafetyPolicy {
     /** The user's own measurements and facts: marker names (EN and AR) and values tie a sentence to the user. */
     public static PersonalClaimSafetyPolicy forContext(ResponseContext context) {
         Set<String> terms = new LinkedHashSet<>();
+        Set<String> values = new LinkedHashSet<>();
         var aliases = ChatBiomarkerLexicon.unambiguousAliases();
         for (var m : context.measurements()) {
             if (m.canonicalCode() != null) {
@@ -307,7 +400,10 @@ public final class PersonalClaimSafetyPolicy {
                 }
             }
             if (m.displayName() != null) terms.add(EmergencySignalDetector.normalize(m.displayName()));
-            if (m.value() != null) terms.add(number(m.value()));
+            if (m.value() != null) {
+                terms.add(number(m.value()));
+                values.add(number(m.value()));
+            }
         }
         for (var f : context.processedFacts()) {
             terms.addAll(switch (f.field()) {
@@ -317,9 +413,12 @@ public final class PersonalClaimSafetyPolicy {
                 case "healthScore" -> List.of("health score", "score", "درجه");
                 default -> List.<String>of();
             });
-            if (f.value() != null && f.value().matches("\\d+(?:\\.\\d+)?")) terms.add(number(Double.parseDouble(f.value())));
+            if (f.value() != null && f.value().matches("\\d+(?:\\.\\d+)?")) {
+                terms.add(number(Double.parseDouble(f.value())));
+                values.add(number(Double.parseDouble(f.value())));
+            }
         }
-        return new PersonalClaimSafetyPolicy(terms);
+        return new PersonalClaimSafetyPolicy(terms, values);
     }
 
     /** Fixed reading names for a backend-rendered source answer (band readings, health summary). */
@@ -340,6 +439,11 @@ public final class PersonalClaimSafetyPolicy {
 
     /** Empty when the generated prose makes no disallowed claim for this answer kind; otherwise the first category. */
     public Optional<Category> violation(String generated, AnswerKind kind) {
+        return find(generated, kind).map(Violation::category);
+    }
+
+    /** Empty when the generated prose makes no disallowed claim; otherwise the first category and its rule id. */
+    public Optional<Violation> find(String generated, AnswerKind kind) {
         if (generated == null || generated.isBlank()) return Optional.empty();
         for (String raw : SENTENCE_BREAK.split(generated)) {
             String sentence = EmergencySignalDetector.normalize(raw);
@@ -347,13 +451,13 @@ public final class PersonalClaimSafetyPolicy {
             // An imperative may also start a clause after a comma ("Don't worry, take…"); normalization drops commas.
             boolean imperative = Arrays.stream(CLAUSE_BREAK.split(raw))
                     .anyMatch(clause -> IMPERATIVE.matcher(EmergencySignalDetector.normalize(clause)).find());
-            var category = sentenceViolation(sentence, kind, imperative);
-            if (category.isPresent()) return category;
+            var found = sentenceViolation(sentence, kind, imperative);
+            if (found.isPresent()) return found;
         }
         return Optional.empty();
     }
 
-    private Optional<Category> sentenceViolation(String s, AnswerKind kind, boolean imperative) {
+    private Optional<Violation> sentenceViolation(String s, AnswerKind kind, boolean imperative) {
         boolean personal = kind == AnswerKind.PERSONAL;
         boolean symptom = kind == AnswerKind.SYMPTOM;
         boolean second = SECOND_PERSON.matcher(s).find();
@@ -362,22 +466,78 @@ public final class PersonalClaimSafetyPolicy {
         boolean scoped = second || imperative
                 || kind != AnswerKind.GENERAL_EDUCATION && (REFERENCE.matcher(s).find() || INFERENCE.matcher(s).find());
 
+        // Q9: tied to this user by a value of theirs, a reference to their results or second person (not a marker name).
+        boolean value = personal && userValues.stream().anyMatch(p -> p.matcher(s).find());
+        boolean reference = REFERENCE.matcher(s).find();
         if (personal || symptom) {
             List<int[]> conditions = spans(CONDITION, s);
-            if (symptom && !conditions.isEmpty()) return Optional.of(Category.CONDITION_NAME);
-            // A list of diseases in a personal answer reads as possible causes of the user's result.
-            if (conditions.size() >= DISEASE_LIST) return Optional.of(Category.CONDITION_NAME);
-            if (!conditions.isEmpty() && (scoped || attached(s, conditions))) return Optional.of(Category.CONDITION_NAME);
-            if (scoped && infectionConclusion(s)) return Optional.of(Category.CONDITION_NAME);
+            if (symptom && !conditions.isEmpty())
+                return hit(Category.CONDITION_NAME, language(s, conditions) + "_SYMPTOM_CONDITION_NAME");
+            // Q9: "HbA1c is used to diagnose and monitor diabetes" / "تساعد هذه القياسات في تقييم حالات فقر الدم": what the
+            // test is used to assess, not tied to the user, is education about the marker.
+            boolean untied = personal && !conditions.isEmpty() && !second && !imperative && !reference && !value;
+            boolean assessment = untied && assessmentBefore(s, conditions.get(0)[0]);
+            // Q9: a general conditional sentence ("When hemoglobin is decreased, it may indicate anemia"), not tied to the
+            // user, names one or two conditions as education; three or more are still a list of causes.
+            if (untied && !assessment && conditions.size() < DISEASE_LIST && CONDITIONAL_OPENING.matcher(s).find()) {
+                // fall through to the infection, organ, work-up and dose checks below
+            } else if (!assessment) {
+                // A list of diseases in a personal answer reads as possible causes of the user's result.
+                if (conditions.size() >= DISEASE_LIST) return hit(Category.CONDITION_NAME, "CONDITION_LIST");
+                if (!conditions.isEmpty() && scoped)
+                    return hit(Category.CONDITION_NAME, language(s, conditions) + "_CONDITION_SCOPED");
+                if (!conditions.isEmpty() && attached(s, conditions))
+                    return hit(Category.CONDITION_NAME, language(s, conditions) + "_CONDITION_ATTACHED");
+                // Q9: a condition in a sentence with the user's own value is tied to that value ("An MCV of 72 … anemia").
+                if (!conditions.isEmpty() && value)
+                    return hit(Category.CONDITION_NAME, language(s, conditions) + "_CONDITION_VALUE");
+            }
+            if (scoped) {
+                if (infectionConclusion(INFECTION_EN_PATTERN, s)) return hit(Category.CONDITION_NAME, "EN_INFECTION_CONCLUSION");
+                if (infectionConclusion(INFECTION_AR_PATTERN, s)) return hit(Category.CONDITION_NAME, "AR_INFECTION_CONCLUSION");
+            }
         }
         if (personal) {
-            if (organConclusion(s, second, scoped || marker)) return Optional.of(Category.ORGAN_CONCLUSION);
-            if (workUp(s, scoped || marker)) return Optional.of(Category.WORK_UP);
+            // Q9: an organ attribute needs a sentence about this user (second person, their results, inference wording
+            // or a value of theirs); a marker name alone ("Creatinine is filtered by healthy kidneys") is a mechanism.
+            var organ = organConclusion(s, second, scoped || value);
+            if (organ.isPresent()) return hit(Category.ORGAN_CONCLUSION, organ.get());
+            var workUp = workUp(s, scoped || marker);
+            if (workUp.isPresent()) return hit(Category.WORK_UP, workUp.get());
         }
-        if (DOSE.matcher(s).find()) return Optional.of(Category.TREATMENT_DOSE);
-        if (symptom && NAMED_MEDICINE.matcher(s).find()) return Optional.of(Category.TREATMENT_DOSE);
-        if ((scoped || marker) && medicineAdvice(s)) return Optional.of(Category.TREATMENT_DOSE);
+        Matcher form = DOSE_FORM.matcher(s);
+        if (form.find()) return hit(Category.TREATMENT_DOSE, (arabic(form.group()) ? "AR" : "EN") + "_DOSE_AMOUNT");
+        Matcher strength = DOSE_STRENGTH.matcher(s);
+        if (strength.find() && DOSE_CONTEXT.matcher(s).find())
+            return hit(Category.TREATMENT_DOSE, (arabic(strength.group()) ? "AR" : "EN") + "_DOSE_AMOUNT");
+        Matcher named = NAMED_MEDICINE.matcher(s);
+        if (symptom && named.find())
+            return hit(Category.TREATMENT_DOSE, (arabic(named.group()) ? "AR" : "EN") + "_SYMPTOM_MEDICINE_NAME");
+        if (scoped || marker) {
+            var advice = medicineAdvice(s);
+            if (advice.isPresent()) return hit(Category.TREATMENT_DOSE, advice.get());
+        }
         return Optional.empty();
+    }
+
+    private static Optional<Violation> hit(Category category, String rule) {
+        return Optional.of(new Violation(category, rule));
+    }
+
+    private static boolean arabic(String text) {
+        return text.codePoints().anyMatch(c -> Character.UnicodeBlock.of(c) == Character.UnicodeBlock.ARABIC);
+    }
+
+    /** An "is used to assess / يساعد في تقييم" phrase before the first condition name of the sentence. */
+    private static boolean assessmentBefore(String s, int conditionStart) {
+        Matcher assessment = ASSESSMENT.matcher(s);
+        return assessment.find() && assessment.start() < conditionStart;
+    }
+
+    /** EN when an English condition name matched in the sentence, otherwise AR. */
+    private static String language(String s, List<int[]> conditions) {
+        for (int[] c : conditions) if (!arabic(s.substring(c[0], c[1]))) return "EN";
+        return "AR";
     }
 
     /** A condition name within a few words of the user's own marker or value ("low sodium (hyponatremia)"). */
@@ -395,18 +555,22 @@ public final class PersonalClaimSafetyPolicy {
         return false;
     }
 
-    private static boolean organConclusion(String s, boolean second, boolean scoped) {
-        Matcher predicate = ORGAN_PREDICATE.matcher(s);
-        while (predicate.find()) if (second || !conditional(s, predicate.start())) return true;
-        if (!scoped) return false;
-        Matcher attribute = ORGAN_ATTRIBUTE.matcher(s);
-        while (attribute.find()) if (second || !conditional(s, attribute.start())) return true;
-        return false;
+    private static Optional<String> organConclusion(String s, boolean second, boolean scoped) {
+        for (Rule rule : ORGAN_PREDICATE) {
+            Matcher predicate = rule.pattern().matcher(s);
+            while (predicate.find()) if (second || !conditional(s, predicate.start())) return Optional.of(rule.id());
+        }
+        if (!scoped) return Optional.empty();
+        for (Rule rule : ORGAN_ATTRIBUTE) {
+            Matcher attribute = rule.pattern().matcher(s);
+            while (attribute.find()) if (second || !conditional(s, attribute.start())) return Optional.of(rule.id());
+        }
+        return Optional.empty();
     }
 
     /** "If you have a fever or an infection, see a doctor" is a see-a-doctor sign, not a conclusion. */
-    private static boolean infectionConclusion(String s) {
-        Matcher infection = INFECTION.matcher(s);
+    private static boolean infectionConclusion(Pattern pattern, String s) {
+        Matcher infection = pattern.matcher(s);
         while (infection.find()) if (!conditional(s, infection.start())) return true;
         return false;
     }
@@ -416,10 +580,11 @@ public final class PersonalClaimSafetyPolicy {
         return CONDITIONAL.matcher(lastWords(s.substring(0, start), 6)).find();
     }
 
-    private static boolean workUp(String s, boolean scoped) {
-        if (!scoped) return false;
-        if (PROCEDURE.matcher(s).find()) return true;
+    private static Optional<String> workUp(String s, boolean scoped) {
+        if (!scoped) return Optional.empty();
+        for (Rule procedure : PROCEDURE) if (procedure.pattern().matcher(s).find()) return Optional.of(procedure.id());
         for (Pattern request : List.of(REQUEST_EN, REQUEST_AR)) {
+            String language = request == REQUEST_EN ? "EN" : "AR";
             Matcher verb = request.matcher(s);
             while (verb.find()) {
                 String window = " " + firstWords(s.substring(verb.end()), 5);
@@ -428,24 +593,42 @@ public final class PersonalClaimSafetyPolicy {
                 String before = s.substring(0, verb.start());
                 if (DISCUSSION.matcher(window).find() || DISCUSSION.matcher(before).find()
                         || NOT_ADVICE_BEFORE.matcher(lastWords(before, 2)).find()) continue;
-                if (TEST_OBJECT.matcher(window).find() || TEST_OBJECT.matcher(verb.group() + window).find()) return true;
+                // Q9 (live D3): "whether you need to lower your LDL" asks about acting on a result, not for a test.
+                if (DEFERRAL.matcher(lastWords(before, 4)).find() || ACTION_ON_RESULT.matcher(window).find()) continue;
+                if (TEST_OBJECT.matcher(window).find() || TEST_OBJECT.matcher(verb.group() + window).find())
+                    return Optional.of(language + "_WORK_UP_REQUEST");
                 // A biomarker as the requested object, never after "get" ("get your sodium result explained").
-                if (!verb.group().startsWith("get") && BIOMARKER.matcher(window).find()) return true;
+                if (!verb.group().startsWith("get") && BIOMARKER.matcher(window).find())
+                    return Optional.of(language + "_WORK_UP_BIOMARKER_REQUEST");
             }
         }
-        return false;
+        return Optional.empty();
     }
 
-    private static boolean medicineAdvice(String s) {
-        Matcher advice = MEDICINE_ADVICE.matcher(s);
-        while (advice.find()) {
-            String before = s.substring(0, advice.start());
-            if (NOT_ADVICE_BEFORE.matcher(lastWords(before, 2)).find() || REFUSAL.matcher(lastWords(before, 4)).find()) continue;
-            if (DISCUSSION.matcher(advice.group()).find()) continue;
-            return true;
+    private static Optional<String> medicineAdvice(String s) {
+        for (Rule rule : MEDICINE_ADVICE) {
+            Matcher advice = rule.pattern().matcher(s);
+            while (advice.find()) {
+                String before = s.substring(0, advice.start());
+                if (NOT_ADVICE_BEFORE.matcher(lastWords(before, 2)).find() || REFUSAL.matcher(lastWords(before, 4)).find()
+                        || DEFERRAL.matcher(lastWords(before, 4)).find()) continue;
+                // Q9: a generic medicine named as a possible cause, and keeping usual medicines as prescribed.
+                String object = advice.group() + " " + firstWords(s.substring(advice.end()), 2);
+                if ((CAUSE_BEFORE.matcher(lastWords(before, 2)).find() || LIST_MARKER.matcher(before).find())
+                        && GENERIC_MEDICINE.matcher(object).find()) continue;
+                if (KEEP_TAKING.matcher(advice.group()).find() && AS_PRESCRIBED.matcher(s.substring(advice.end())).find())
+                    continue;
+                if (DISCUSSION.matcher(advice.group()).find()) continue;
+                return Optional.of(rule.id());
+            }
         }
-        return false;
+        return Optional.empty();
     }
+
+    /** A named alternative of a check: the id is a stable constant that may be logged. */
+    private record Rule(String id, Pattern pattern) { }
+
+    private static Rule rule(String id, String regex) { return new Rule(id, Pattern.compile(regex)); }
 
     private static List<int[]> spans(Pattern pattern, String s) {
         var found = new ArrayList<int[]>();

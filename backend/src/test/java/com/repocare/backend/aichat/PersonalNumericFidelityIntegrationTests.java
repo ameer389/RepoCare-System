@@ -57,12 +57,17 @@ class PersonalNumericFidelityIntegrationTests {
             assertPersisted(answer);
         }
         String fallback = "**نتيجة الكوليسترول HDL:** \u2066< 160 mg/dL\u2069 — منخفض ↓ (\u206640–60\u2069).\n"
-                + "تعذر التحقق من الشرح. نتائجك المتاحة معروضة أدناه.";
+                + "";
+        // Q9: a rejected explanation gets the knowledge-base explanation, the fact line and the footer, never
+        // "could not be verified".
+        String fact = fallback.strip();
         for (String invalid : List.of("```json\n" + result("HDL_C", "999", "LT", "mg/dL") + "\n```",
                 "```json\n" + json, "Here is the answer:\n```json\n" + json + "\n```")) {
             when(provider.generateText(any(), any())).thenReturn(invalid);
             String answer = send("اشرح نتيجة HDL عندي").assistantMessage().content();
-            assertThat(answer).isEqualTo(fallback);
+            assertThat(answer).startsWith("يُسمّى HDL").contains("انخفاض HDL قد يرتبط", "\n\n" + fact + "\n\n")
+                    .endsWith("_معلومات تثقيفية وليست تشخيصًا. ناقش نتائجك مع طبيبك._")
+                    .doesNotContain("تعذر التحقق من الشرح", explanation);
             assertPersisted(answer);
         }
         verify(provider, times(5)).generateText(any(), any());
@@ -115,13 +120,14 @@ class PersonalNumericFidelityIntegrationTests {
         for (String bad : invalid) {
             when(provider.generateText(any(), any())).thenReturn(bad);
             String answer = send("Explain my HDL").assistantMessage().content();
-            assertThat(answer).contains("< 160", "The explanation could not be verified")
-                    .doesNotContain("999", "٩٩٩", "x".repeat(50), "HDL carries cholesterol");
+            // Q9: the knowledge-base explanation replaces "could not be verified".
+            assertThat(answer).contains("< 160", "A low HDL can be related to")
+                    .doesNotContain("999", "٩٩٩", "x".repeat(50), "HDL carries cholesterol", "could not be verified");
         }
         var persisted = ArgumentCaptor.forClass(ChatMessageDocument.class);
         verify(repository, times(invalid.size())).appendExchange(eq(owner.uid()), any(), any(), persisted.capture());
-        for (var message : persisted.getAllValues()) assertThat(message.content()).contains("The explanation could not be verified")
-                .doesNotContain("999", "٩٩٩", "x".repeat(50), "HDL carries cholesterol");
+        for (var message : persisted.getAllValues()) assertThat(message.content()).contains("A low HDL can be related to")
+                .doesNotContain("999", "٩٩٩", "x".repeat(50), "HDL carries cholesterol", "could not be verified");
         verify(provider, times(invalid.size())).generateText(any(), any());
         verifyNoMoreInteractions(provider);
     }
@@ -202,15 +208,16 @@ class PersonalNumericFidelityIntegrationTests {
             when(provider.generateText(any(), any())).thenReturn(bad);
             var response = send("Explain my HDL and LDL");
             String answer = response.assistantMessage().content();
-            assertThat(answer).contains("< 160", "≥ 110", "The explanation could not be verified")
+            // Q9: one knowledge-base paragraph per requested result replaces "could not be verified".
+            assertThat(answer).contains("< 160", "≥ 110", "**HDL cholesterol:** HDL is often called", "**LDL cholesterol:** LDL is")
                     .doesNotContain("999", "one hundred sixty", "HDL cholesterol:** ≤ 160", "HDL cholesterol: ≤ 160",
-                            "potassium", "\"claims\"");
+                            "potassium", "\"claims\"", "could not be verified");
             assertThat(answer).isNotEqualTo(bad);
         }
         var persisted = ArgumentCaptor.forClass(ChatMessageDocument.class);
         verify(repository, times(invalid.size())).appendExchange(eq(owner.uid()), any(), any(), persisted.capture());
-        for (var message : persisted.getAllValues()) assertThat(message.content()).contains("< 160", "The explanation could not be verified")
-                .doesNotContain("999", "one hundred sixty", "potassium", "\"overview\"");
+        for (var message : persisted.getAllValues()) assertThat(message.content()).contains("< 160", "HDL is often called")
+                .doesNotContain("999", "one hundred sixty", "potassium", "\"overview\"", "could not be verified");
         verify(provider, times(invalid.size())).generateText(any(), any());
         verifyNoMoreInteractions(provider);
     }
@@ -222,8 +229,9 @@ class PersonalNumericFidelityIntegrationTests {
         assertThat(valid.assistantMessage().content()).contains("< 160 mg/dL", "منخفض ↓");
         when(provider.generateText(any(), any())).thenReturn(result("HDL_C", "١٦٠", "أقل من أو يساوي", "ملغ/دل"));
         var invalid = send("اشرح نتيجة HDL عندي");
-        assertThat(invalid.assistantMessage().content()).contains("< 160 mg/dL", "تعذر التحقق من الشرح")
-                .doesNotContain("≤ 160");
+        // Q9: the localized knowledge-base explanation replaces "تعذر التحقق من الشرح".
+        assertThat(invalid.assistantMessage().content()).contains("< 160 mg/dL", "انخفاض HDL قد يرتبط")
+                .doesNotContain("≤ 160", "تعذر التحقق من الشرح");
         assertPersisted(invalid.assistantMessage().content());
         verify(provider, times(2)).generateText(any(), any());
     }
@@ -236,7 +244,8 @@ class PersonalNumericFidelityIntegrationTests {
                 "{\"claims\":[{\"kind\":\"FLAG\",\"index\":1,\"canonicalCode\":\"LDL_C\",\"flag\":\"NORMAL\"}],\"education\":[]}")) {
             when(provider.generateText(any(), any())).thenReturn(invalid);
             var response = service.sendMessage(owner, "private-session", new SendChatMessageRequest("Summarize my full report", "MEDICAL_REPORT", "private-report"));
-            assertThat(response.assistantMessage().content()).contains("explanation could not be verified", "< 160",
+            // Q9: one knowledge-base sentence per result outside the range replaces "could not be verified".
+            assertThat(response.assistantMessage().content()).contains("**HDL cholesterol:** A low HDL", "< 160",
                     "≥ 110", "no classification in the report", "_Informational only, not a diagnosis.")
                     .doesNotContain("INVALID_OVERVIEW", "23", "marked NORMAL", "AST: 0", "Stored flag: NORMAL");
             assertPersisted(response.assistantMessage().content());
@@ -263,7 +272,9 @@ class PersonalNumericFidelityIntegrationTests {
                 {"claims":[{"kind":"REFERENCE","index":0,"canonicalCode":"HDL_C","rule":"RANGE","minimum":40,"maximum":60,"unit":"mg/dL"}],"education":[]}
                 """);
         var response = send("Explain my HDL");
-        assertThat(response.assistantMessage().content()).contains("< 160", "The explanation could not be verified").doesNotContain("40–60");
+        // Q9: the knowledge-base explanation replaces "could not be verified"; the borrowed reference is still never shown.
+        assertThat(response.assistantMessage().content()).contains("< 160", "A low HDL can be related to")
+                .doesNotContain("40–60", "could not be verified");
         assertPersisted(response.assistantMessage().content());
     }
 

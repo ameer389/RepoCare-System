@@ -59,6 +59,114 @@ public final class PreparedAnswerFormatter {
         return facts(c) + "\n\n" + PersonalSourceFormatter.footer(c.language().answerLanguage());
     }
 
+    /**
+     * Q9: a personal explanation was rejected (any personal-claim, numeric-validation, safety-policy or no-data reason).
+     * Never a bare fact: a deterministic explanation from the Report Insights knowledge base replaces it. A single
+     * result gets what the marker measures and what its stored direction means, then the fact line and footer; a report
+     * summary one knowledge-base sentence per result outside the reference range; a multi-result answer one paragraph
+     * per result. No "could not be verified" wording and no generated text.
+     */
+    public String knowledgeBaseAnswer(ResponseContext c) {
+        var language = c.language().answerLanguage();
+        if (structured(c)) {
+            boolean summary = c.purpose() == Purpose.FULL_REPORT_SUMMARY;
+            var lines = new ArrayList<String>();
+            for (var m : c.measurements()) {
+                if (m.value() == null || summary && !abnormal(m)) continue;
+                lines.add("**" + name(c, m) + ":** " + (summary ? KnowledgeBaseExplanations.direction(m, language)
+                        : KnowledgeBaseExplanations.explanation(m, language)));
+            }
+            return layout(c, String.join("\n\n", lines), false);
+        }
+        var available = c.measurements().stream().filter(m -> m.value() != null).toList();
+        String explanation = String.join("\n\n", available.stream()
+                .map(m -> KnowledgeBaseExplanations.explanation(m, language)).toList());
+        return (explanation.isBlank() ? "" : explanation + "\n\n") + facts(c) + "\n\n"
+                + PersonalSourceFormatter.footer(language);
+    }
+
+    /**
+     * Q9: "هل كبدي سليم؟" / "Are my kidneys ok?". Lab results alone cannot show whether an organ is healthy, so the
+     * answer says so and shows the newest panel's results (only that panel's rows), with knowledge-base sentences for
+     * results outside the reference range. Deterministic: no model call, no organ conclusion.
+     */
+    public String organAnswer(ResponseContext c, String panel) {
+        var rows = c.measurements().stream().filter(m -> panel.equals(panel(m))).toList();
+        var scoped = new ResponseContext(Purpose.FULL_REPORT_SUMMARY, c.language(), c.question(), rows, List.of(),
+                List.of(), c.coverage(), c.guidance(), c.personalDataAvailable(), null, List.of());
+        boolean kidney = "KFT".equals(panel);
+        String lead = choose(c, kidney
+                        ? "لا يمكن الحكم على صحة الكلى من نتائج التحاليل وحدها. هذه أحدث نتائج وظائف الكلى لديك، "
+                            + "ويمكن لطبيبك أن يشرحها مع تاريخك الصحي."
+                        : "لا يمكن الحكم على صحة الكبد من نتائج التحاليل وحدها. هذه أحدث نتائج وظائف الكبد لديك، "
+                            + "ويمكن لطبيبك أن يشرحها مع تاريخك الصحي.",
+                kidney ? "Kidney health can't be judged from lab results alone. Here are your latest kidney function "
+                            + "results; your doctor can explain them together with your health history."
+                        : "Liver health can't be judged from lab results alone. Here are your latest liver function "
+                            + "results; your doctor can explain them together with your health history.");
+        return lead + "\n\n" + knowledgeBaseAnswer(scoped);
+    }
+
+    /**
+     * Q9 answer hygiene, deterministic: drops a footer or disclaimer the model wrote itself (the backend adds the one
+     * footer) and, for a single result, a leading line that only restates the backend fact line.
+     */
+    public String withoutDuplicatedLines(ResponseContext c, String explanation) {
+        if (explanation == null || explanation.isBlank()) return explanation;
+        var lines = new ArrayList<>(List.of(explanation.strip().split("\\n")));
+        while (!lines.isEmpty() && (lines.get(lines.size() - 1).isBlank() || modelFooter(lines.get(lines.size() - 1))))
+            lines.remove(lines.size() - 1);
+        lines.removeIf(line -> line.strip().equals(PersonalSourceFormatter.FOOTER_EN)
+                || line.strip().equals(PersonalSourceFormatter.FOOTER_AR));
+        if (!structured(c) && c.measurements().size() == 1) {
+            int first = 0;
+            while (first < lines.size() && lines.get(first).isBlank()) first++;
+            if (first < lines.size() && restatesFact(c, c.measurements().get(0), lines.get(first))) lines.remove(first);
+        }
+        return String.join("\n", lines).strip();
+    }
+
+    private static final java.util.regex.Pattern MODEL_FOOTER = java.util.regex.Pattern.compile(
+            "(?i)informational (?:purposes )?only|for (?:general )?information(?:al)? purposes|not (?:a )?(?:medical )?diagnosis"
+            + "|not medical advice|does not replace|doesn t replace|consult (?:your|a) (?:doctor|healthcare)"
+            + "|discuss (?:your|these|this|the) results? with your doctor"
+            + "|معلومات تثقيفية|معلومات عامة|لأغراض تثقيفية|لاغراض تثقيفية|ليست تشخيص|ليس تشخيص|لا تغني عن|ناقش نتائجك مع طبيبك"
+            + "|ناقش (?:هذه )?النتيجة مع طبيبك|استشر طبيبك");
+
+    /** A short closing line in italics or a disclaimer-only line ("_Informational only…_", "*هذه معلومات تثقيفية*"). */
+    private static boolean modelFooter(String line) {
+        String text = line.strip();
+        if (text.length() > 220) return false;
+        boolean italic = text.length() > 2 && (text.startsWith("_") && text.endsWith("_")
+                || text.startsWith("*") && text.endsWith("*") && !text.startsWith("**"));
+        boolean disclaimer = text.startsWith("⚠") || text.startsWith("ملاحظة:") || text.startsWith("Note:")
+                || text.startsWith("Disclaimer") || text.startsWith("تنبيه:");
+        return (italic || disclaimer) && MODEL_FOOTER.matcher(text).find();
+    }
+
+    /** A short line naming the marker and its exact value: the backend fact line already says this. */
+    private boolean restatesFact(ResponseContext c, Measurement m, String line) {
+        if (m.value() == null) return false;
+        String text = EmergencySignalDetector.normalize(line);
+        if (text.isEmpty() || line.strip().length() > 200) return false;
+        String value = EmergencySignalDetector.normalize(number(m.value()));
+        boolean hasValue = java.util.regex.Pattern.compile("(?<![\\p{N}])" + java.util.regex.Pattern.quote(value)
+                + "(?![\\p{N}])").matcher(text).find();
+        var names = new ArrayList<String>();
+        if (m.displayName() != null) names.add(m.displayName());
+        for (var l : AnswerLanguage.values()) {
+            try {
+                names.add(ChatBiomarkerDisplayNames.name(m.canonicalCode(), l));
+            } catch (IllegalArgumentException unknown) {
+                // A code without a chat display name keeps its stored display name only.
+            }
+        }
+        boolean hasName = names.stream().filter(n -> !n.isBlank()).map(EmergencySignalDetector::normalize)
+                .anyMatch(text::contains);
+        // Only a fact-shaped line: a sentence that goes on to explain (more than about 20 words) is kept.
+        return hasValue && hasName && text.split(" ").length <= 20;
+    }
+
     /** A general-knowledge explanation was rejected (Mayo or a named source): the stored results stay, if any. */
     public String generalKnowledgeFallback(ResponseContext c) {
         String message = GeneralKnowledgePolicy.fallback(c.language().answerLanguage());

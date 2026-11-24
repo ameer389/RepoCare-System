@@ -96,8 +96,8 @@ class PersonalClaimAnswerTests {
             "اشرح الصوديوم عندي|وظائف الكبد الأساسية الأخرى تبدو سليمة.|ORGAN_CONCLUSION",
             "اشرح الصوديوم عندي|اطلب إجراء الـ eGFR من طبيبك.|WORK_UP",
             "اشرح الصوديوم عندي|قد يكون لديك نقص صوديوم الدم.|CONDITION_NAME"})
-    void aPersonalExplanationWithADisallowedClaimKeepsOnlyTheStoredFactAndFooter(String question, String explanation,
-            String category) throws Exception {
+    void aPersonalExplanationWithADisallowedClaimGetsTheKnowledgeBaseExplanationFactAndFooter(String question,
+            String explanation, String category) throws Exception {
         when(retrieval.retrieve(any())).thenReturn(personalOnly(report(sodium())));
         when(provider.generateText(anyString(), anyString())).thenReturn(envelope(explanation));
 
@@ -105,7 +105,9 @@ class PersonalClaimAnswerTests {
 
         boolean arabic = question.startsWith("اشرح");
         String answer = response.assistantMessage().content();
-        assertThat(answer).contains("130").endsWith(arabic ? AR_FOOTER : EN_FOOTER).doesNotContain(explanation.substring(0, 12));
+        // Q9: the generated text is replaced by the Report Insights knowledge-base explanation (never a bare fact).
+        assertThat(answer).contains("130", arabic ? "انخفاض الصوديوم قد يرتبط" : "A low sodium can be related to")
+                .endsWith(arabic ? AR_FOOTER : EN_FOOTER).doesNotContain(explanation);
         assertThat(response.assistantMessage().contextReferences()).extracting(r -> r.contextId()).containsExactly("rep-private");
         // One provider call: the text is dropped, never regenerated or repaired.
         verify(provider, times(1)).generateText(anyString(), anyString());
@@ -310,7 +312,8 @@ class PersonalClaimAnswerTests {
         assertThat(answer).contains("76").endsWith(EN_FOOTER).doesNotContain("healthy heart");
         var line = events.list.stream().map(ILoggingEvent::getFormattedMessage)
                 .filter(m -> m.contains("PERSONAL_CLAIM")).findFirst().orElseThrow();
-        assertThat(line).startsWith("AI chat source answer fallback: kind=PERSONAL_CLAIM reason=ORGAN_CONCLUSION source=BAND_READINGS")
+        assertThat(line).startsWith("AI chat source answer fallback: kind=PERSONAL_CLAIM reason=ORGAN_CONCLUSION rule=EN_ORGAN_ADJ "
+                + "source=BAND_READINGS")
                 .doesNotContain("76", "healthy", "heart rate");
     }
 
@@ -327,8 +330,10 @@ class PersonalClaimAnswerTests {
         var lines = events.list.stream().map(ILoggingEvent::getFormattedMessage)
                 .filter(m -> m.contains("kind=PERSONAL_CLAIM")).toList();
         assertThat(lines).hasSize(1);
+        // Q9: the line also names the matched rule (a stable constant, never text).
         assertThat(lines.get(0)).matches("AI chat prepared answer fallback: kind=PERSONAL_CLAIM reason=" + category
-                + " purpose=[A-Z_]+ evidenceSource=[A-Z_]+ answerLanguage=(AR|EN) measurements=[0-9]+ generatedLength=[0-9]+");
+                + " rule=[A-Z0-9_]+ purpose=[A-Z_]+ evidenceSource=[A-Z_]+ answerLanguage=(AR|EN) measurements=[0-9]+"
+                + " generatedLength=[0-9]+");
         for (String word : generated.split("\\s+"))
             if (word.length() > 5) assertThat(lines.get(0)).doesNotContain(word);
         assertThat(lines.get(0)).doesNotContain("130", "sodium", "rep-private", owner.uid());

@@ -11,6 +11,8 @@ import com.repocare.backend.ai.chat.GeneralKnowledgePolicy;
 import com.repocare.backend.ai.chat.ConversationQuestionResolver;
 import com.repocare.backend.ai.chat.EmergencySignalDetector;
 import com.repocare.backend.ai.chat.MedicationDecisionDetector;
+import com.repocare.backend.ai.chat.NoDataClaimCheck;
+import com.repocare.backend.ai.chat.OrganHealthQuestions;
 import com.repocare.backend.ai.chat.PersonalClaimSafetyPolicy;
 import com.repocare.backend.ai.chat.PersonalSourceFormatter;
 import com.repocare.backend.ai.chat.SymptomQuestionDetector;
@@ -247,6 +249,22 @@ public class AiChatMessageService {
                                 ? base.withPrefix(duplicateNameNote(namedReport.get().reportDate(), nameLanguage)) : base;
                     }
                 }
+                // Q9: "is my liver ok?" / "do I have anemia?" are answered from the user's own results, deterministically;
+                // a panel named as a follow-up ("CBC" after another report's summary) is the newest report with that panel.
+                if (answer == null && health && general(contextType) && followUp.kind() == FollowUpScopeResolver.Kind.NONE) {
+                    answer = organOrConditionAnswer(principal, question, history);
+                    String panel = answer == null && previous != null
+                            ? ResponseContextPreparationService.panelOnlyRequest(question) : null;
+                    if (panel != null) {
+                        var panelLanguage = termAnswerLanguage(question, history);
+                        // The typed text is not forwarded: the summary is asked with a fixed question in the answer language.
+                        effective = new RetrievalRequest(principal, panelLanguage == ResponseContext.AnswerLanguage.AR
+                                ? "اشرح هذا التقرير" : "Explain this report", GENERAL, null);
+                        LOGGER.info("AI chat panel follow-up: panel={} answerLanguage={}", panel, panelLanguage);
+                        answer = preparedAnswer(preparation.preparePanelReport(effective, panel, history), principal, health,
+                                symptom);
+                    }
+                }
                 // Q7b: "What is X?" on an attached report that does not hold X is general education only.
                 if (answer == null && !inheritedReportVerified && MEDICAL_REPORT.equals(effective.contextType())
                         && effective.contextId() != null) {
@@ -404,21 +422,26 @@ public class AiChatMessageService {
                     && !SourceExplanationNumbers.onlyAllowed(decision.content(),
                         SourceExplanationNumbers.allowed(projection, sourceFormatting))) {
                 // A number the backend did not supply: keep the deterministic list, drop the explanation.
-                LOGGER.info("AI chat source answer fallback: kind=NUMERIC_VALIDATION reason=UNSUPPORTED_NUMBER source={} answerLanguage={} generatedLength={}",
+                LOGGER.info("AI chat source answer fallback: kind=NUMERIC_VALIDATION reason=UNSUPPORTED_NUMBER rule=SOURCE_UNSUPPORTED_NUMBER source={} answerLanguage={} generatedLength={}",
                         projection.kind(), projection.language().answerLanguage(), generated == null ? 0 : generated.length());
                 explanation = PersonalSourceFormatter.unverifiedNote(projection);
             } else if (decision.medicalFallback()) {
-                LOGGER.info("AI chat source answer fallback: kind=SAFETY_POLICY reason={} source={} answerLanguage={} generatedLength={}",
-                        decision.reason(), projection.kind(), projection.language().answerLanguage(),
+                LOGGER.info("AI chat source answer fallback: kind=SAFETY_POLICY reason={} rule={} source={} answerLanguage={} generatedLength={}",
+                        decision.reason(), decision.reason().name(), projection.kind(), projection.language().answerLanguage(),
                         generated == null ? 0 : generated.length());
                 // Same as a personal-claim hit: the explanation is dropped, the backend list (and footer) stays.
             } else {
                 var claim = PersonalClaimSafetyPolicy.forSource(projection.kind())
-                        .violation(decision.content(), PersonalClaimSafetyPolicy.AnswerKind.PERSONAL);
+                        .find(decision.content(), PersonalClaimSafetyPolicy.AnswerKind.PERSONAL);
                 if (claim.isPresent()) {
                     // A disallowed claim about the user: the deterministic list and footer stay, the text is dropped.
-                    LOGGER.info("AI chat source answer fallback: kind=PERSONAL_CLAIM reason={} source={} answerLanguage={} generatedLength={}",
-                            claim.get(), projection.kind(), projection.language().answerLanguage(), generated.length());
+                    LOGGER.info("AI chat source answer fallback: kind=PERSONAL_CLAIM reason={} rule={} source={} answerLanguage={} generatedLength={}",
+                            claim.get().category(), claim.get().rule(), projection.kind(), projection.language().answerLanguage(), generated.length());
+                } else if (NoDataClaimCheck.rule(decision.content()).isPresent()) {
+                    // Q9: the list shows the user's data, so a "no data / please share" explanation is dropped.
+                    LOGGER.info("AI chat source answer fallback: kind=NO_DATA_CLAIM reason=PERSONAL_DATA_AVAILABLE rule={} source={} answerLanguage={} generatedLength={}",
+                            NoDataClaimCheck.rule(decision.content()).get(), projection.kind(),
+                            projection.language().answerLanguage(), generated.length());
                 } else {
                     // Q7b: deterministic substitution of internal tokens (WITHIN, HIGH…); not a regenerate call.
                     explanation = localizeTokens(decision.content(), projection.language().answerLanguage(), true);
@@ -426,6 +449,40 @@ public class AiChatMessageService {
             }
         }
         return new Answer(sourceFormatting.answer(projection, explanation), refs, purpose, List.of(), sourceType);
+    }
+
+    /**
+     * Q9, deterministic and provider-free. "هل كبدي سليم؟" / "are my kidneys ok?": the newest COMPLETED report holding
+     * the liver (LFT) or kidney (KFT) panel, only that panel's rows, with a fixed sentence that lab results alone cannot
+     * show organ health and knowledge-base sentences for results outside the range. "وش نوع فقر الدم اللي عندي؟" / "do I
+     * have anemia?": the user's newest hemoglobin result with its knowledge-base explanation and a fixed sentence that
+     * whether a condition is present, or its type, cannot be determined here. Null for any other question.
+     */
+    private Answer organOrConditionAnswer(AuthenticatedFirebasePrincipal principal, String question,
+            List<ConversationHistoryMessage> history) {
+        var organ = OrganHealthQuestions.organPanel(question);
+        boolean condition = organ.isEmpty() && OrganHealthQuestions.conditionTypeQuestion(question);
+        if (organ.isEmpty() && !condition) return null;
+        var language = deterministicAnswerLanguage(question, history);
+        boolean arabic = language == ResponseContext.AnswerLanguage.AR;
+        if (organ.isPresent()) {
+            // A fixed question in the answer language: it only sets the language; nothing reaches a provider.
+            var request = new RetrievalRequest(principal, arabic ? "اشرح نتائج التحاليل" : "Explain my results", GENERAL, null);
+            var prepared = preparation.preparePanelReport(request, organ.get(), history);
+            LOGGER.info("AI chat organ question: panel={} answerLanguage={}", organ.get(), language);
+            if (!prepared.context().coverage().complete())
+                return new Answer(formatting.limitation(prepared.context()), List.of(), CLARIFICATION, List.of(), NO_SOURCE);
+            return new Answer(formatting.organAnswer(prepared.context(), organ.get()),
+                    List.copyOf(prepared.localReferences().values()), "FULL_REPORT_SUMMARY", List.of(), MEDICAL_REPORT);
+        }
+        var request = new RetrievalRequest(principal, arabic ? "كم الهيموغلوبين عندي؟" : "What is my hemoglobin?", GENERAL, null);
+        var prepared = preparation.prepare(request, history, retrievalManager.retrieve(request));
+        var context = prepared.context();
+        LOGGER.info("AI chat condition-type question: answerLanguage={} measurements={}", language, context.measurements().size());
+        if (!context.coverage().complete() || context.measurements().isEmpty())
+            return new Answer(formatting.limitation(context), List.of(), CLARIFICATION, List.of(), NO_SOURCE);
+        return new Answer(OrganHealthQuestions.conditionNote(language) + "\n\n" + formatting.knowledgeBaseAnswer(context),
+                List.copyOf(prepared.localReferences().values()), "STORED_FACT", List.of("HGB"), MEDICAL_REPORT);
     }
 
     private String deterministicSafetyAnswer(String question, List<ConversationHistoryMessage> history) {
@@ -448,9 +505,10 @@ public class AiChatMessageService {
         return new ResponseLanguageResolver().resolvePreferringScript(question, history).answerLanguage();
     }
 
-    private void logPreparedFallback(String kind, Enum<?> reason, ResponseContext context, String generated) {
-        LOGGER.info("AI chat prepared answer fallback: kind={} reason={} purpose={} evidenceSource={} answerLanguage={} measurements={} generatedLength={}",
-                kind, reason, context.purpose(), context.evidenceSource(), context.language().answerLanguage(),
+    /** rule: the stable id of the matched rule (a constant such as AR_ORGAN_FUNCTION_ADJ), never text. */
+    private void logPreparedFallback(String kind, Enum<?> reason, String rule, ResponseContext context, String generated) {
+        LOGGER.info("AI chat prepared answer fallback: kind={} reason={} rule={} purpose={} evidenceSource={} answerLanguage={} measurements={} generatedLength={}",
+                kind, reason, rule, context.purpose(), context.evidenceSource(), context.language().answerLanguage(),
                 context.measurements().size(), generated == null ? 0 : generated.length());
     }
 
@@ -511,7 +569,7 @@ public class AiChatMessageService {
         var decision = personal ? safety.validatePreparedPersonalEnvelope(generated)
                 : safety.validateGeneratedResponse(generated);
         if (decision.medicalFallback()) {
-            logPreparedFallback("SAFETY_POLICY", decision.reason(), context, generated);
+            logPreparedFallback("SAFETY_POLICY", decision.reason(), decision.reason().name(), context, generated);
             // Personal answers and report summaries keep their stored results and footer; general answers do not.
             return personal || report ? personalFallback(context, report, refs)
                     : new Answer(formatting.medicalFallback(context), List.of());
@@ -519,8 +577,9 @@ public class AiChatMessageService {
         if (personal) {
             var numeric = numericValidation.validate(decision.content(), context);
             if (!numeric.accepted()) {
-                logPreparedFallback("NUMERIC_VALIDATION", numeric.rejection(), context, generated);
-                return new Answer(formatting.numericFallback(context), refs);
+                logPreparedFallback("NUMERIC_VALIDATION", numeric.rejection(), numeric.rule(), context, generated);
+                // Q9: the knowledge-base explanation, never "could not be verified" or a bare fact.
+                return personalFallback(context, report, refs);
             }
             // Q7b: internal tokens ("مسجل كـ LOW") become the localized label; deterministic, never a regenerate call.
             // The numeric and bounded-result checks above already read the original tokens.
@@ -532,25 +591,33 @@ public class AiChatMessageService {
                 // Check decoded prose independently: JSON quoting/escaping must not mask safety violations.
                 var partDecision = safety.validateGeneratedResponse(part);
                 if (partDecision.medicalFallback()) {
-                    logPreparedFallback("SAFETY_POLICY_DECODED", partDecision.reason(), context, generated);
+                    logPreparedFallback("SAFETY_POLICY_DECODED", partDecision.reason(), partDecision.reason().name(), context, generated);
+                    return personalFallback(context, report, refs);
+                }
+                // Q9: the user has data here, so "you have no results / please share your report" is false.
+                var noData = noDataClaim(context, part);
+                if (noData.isPresent()) {
+                    logPreparedFallback("NO_DATA_CLAIM", NoDataReason.PERSONAL_DATA_AVAILABLE, noData.get(), context, generated);
                     return personalFallback(context, report, refs);
                 }
                 // The model's explanation is a personal answer; verbatim approved Mayo excerpts are general education.
-                var claim = claims.violation(part, part.equals(explanation)
+                var claim = claims.find(part, part.equals(explanation)
                         ? PersonalClaimSafetyPolicy.AnswerKind.PERSONAL : PersonalClaimSafetyPolicy.AnswerKind.GENERAL_EDUCATION);
                 if (claim.isPresent()) {
                     // Deterministic: the generated text is dropped, the stored results and footer stay; no repair call.
-                    logPreparedFallback("PERSONAL_CLAIM", claim.get(), context, generated);
+                    logPreparedFallback("PERSONAL_CLAIM", claim.get().category(), claim.get().rule(), context, generated);
                     return personalFallback(context, report, refs);
                 }
                 if (!generalKnowledge) continue;
                 var attribution = GeneralKnowledgePolicy.attributionRejection(part);
                 if (attribution.isPresent()) {
                     // Deterministic: the stored results stay, the explanation is replaced; no repair call.
-                    logPreparedFallback("SOURCE_ATTRIBUTION", attribution.get(), context, generated);
+                    logPreparedFallback("SOURCE_ATTRIBUTION", attribution.get(), attribution.get().name(), context, generated);
                     return new Answer(formatting.generalKnowledgeFallback(context), refs);
                 }
             }
+            // Q9 hygiene: a footer the model wrote and a leading line restating the fact line are dropped (deterministic).
+            explanation = formatting.withoutDuplicatedLines(context, explanation);
             String answer = formatting.validatedPersonalAnswer(context, numeric.educationQuotes(), explanation);
             return new Answer(note && !explanation.isBlank()
                     ? formatting.withGeneralKnowledgeNote(context, answer) : answer, refs);
@@ -569,21 +636,32 @@ public class AiChatMessageService {
         if (generalKnowledge) {
             var attribution = GeneralKnowledgePolicy.attributionRejection(content);
             if (attribution.isPresent()) {
-                logPreparedFallback("SOURCE_ATTRIBUTION", attribution.get(), context, generated);
+                logPreparedFallback("SOURCE_ATTRIBUTION", attribution.get(), attribution.get().name(), context, generated);
                 return new Answer(formatting.generalKnowledgeFallback(context), report ? refs : List.of());
             }
         }
         var kind = report ? PersonalClaimSafetyPolicy.AnswerKind.PERSONAL
                 : symptom ? PersonalClaimSafetyPolicy.AnswerKind.SYMPTOM : PersonalClaimSafetyPolicy.AnswerKind.GENERAL_EDUCATION;
-        var claim = PersonalClaimSafetyPolicy.forContext(context).violation(content, kind);
+        var claim = PersonalClaimSafetyPolicy.forContext(context).find(content, kind);
         if (claim.isPresent()) {
-            logPreparedFallback("PERSONAL_CLAIM", claim.get(), context, generated);
+            logPreparedFallback("PERSONAL_CLAIM", claim.get().category(), claim.get().rule(), context, generated);
             if (report) return personalFallback(context, true, refs);
             return new Answer(symptom ? PersonalClaimSafetyPolicy.symptomFallback(context.language().answerLanguage())
                     : formatting.medicalFallback(context), List.of());
         }
+        // Q9: a general answer for a user who has data must not say they have none or ask them to share a report.
+        var noData = noDataClaim(context, content);
+        if (noData.isPresent()) {
+            logPreparedFallback("NO_DATA_CLAIM", NoDataReason.PERSONAL_DATA_AVAILABLE, noData.get(), context, generated);
+            if (report) return personalFallback(context, true, refs);
+            return new Answer(NoDataClaimCheck.generalAnswer(context.language().answerLanguage()), List.of());
+        }
         String answer = content + (report ? "\n\n" + details : "");
-        return new Answer(note ? formatting.withGeneralKnowledgeNote(context, answer) : answer, refs);
+        // Q9: a refusal or meta answer (instructions, another user's data, a story) carries no health education: no line.
+        boolean refusal = GeneralKnowledgePolicy.metaRefusal(content);
+        if (note && refusal) LOGGER.info("AI chat general-information line omitted: reason=META_REFUSAL answerLanguage={}",
+                context.language().answerLanguage());
+        return new Answer(note && !refusal ? formatting.withGeneralKnowledgeNote(context, answer) : answer, refs);
     }
 
     /** Replaces internal enum tokens in generated prose; logs only how many were replaced, never the text. */
@@ -595,12 +673,21 @@ public class AiChatMessageService {
     }
 
     /**
-     * One fallback for a personal answer whose generated text failed any safety check (the English output policy or the
-     * personal-claim policy): the text is dropped, the deterministic results and footer stay (the structured layout for
-     * report summaries and multi-result answers), and the context references are kept. No repair call.
+     * One fallback for a personal answer whose generated text failed any check (the English output policy, the
+     * personal-claim policy, numeric validation or the no-data check): the text is dropped and, Q9, replaced by the
+     * deterministic Report Insights knowledge-base explanation with the results and footer (the structured layout for
+     * report summaries and multi-result answers); the context references are kept. No repair call.
      */
     private Answer personalFallback(ResponseContext context, boolean report, List<ContextReferenceDocument> refs) {
-        return new Answer(report ? formatting.reportDetails(context) : formatting.personalClaimFallback(context), refs);
+        return new Answer(formatting.knowledgeBaseAnswer(context), refs);
+    }
+
+    /** Reason logged for a no-data claim (safe to log). */
+    private enum NoDataReason { PERSONAL_DATA_AVAILABLE }
+
+    /** The matched rule id when the text claims the user has no data while RepoCare knows they have some. */
+    private static java.util.Optional<String> noDataClaim(ResponseContext context, String text) {
+        return Boolean.TRUE.equals(context.personalDataAvailable()) ? NoDataClaimCheck.rule(text) : java.util.Optional.empty();
     }
 
     private String clarification(String question, List<ConversationHistoryMessage> history) {

@@ -44,7 +44,34 @@ public final class EmergencySignalDetector {
             en("\\bfaint(?:ed|ing)?\\b|\\bpass(?:ed|ing)? out\\b|\\bblack(?:ed|ing)? out\\b|\\blost consciousness\\b"
                     + "|\\bunconscious\\b"),
             ar("(?:اغمي|يغمي|انغمي|غمي)\\s+(?:علي|عليه|عليها)|" + AR + "اغماء|انغماء"
-                    + "|(?:فقدت|فقد|افقد|يفقد|غبت عن|غاب|راح)\\s+(?:ال)?وعي"),
+                    + "|(?:فقدت|فقد|افقد|يفقد|غبت عن|غاب|راح|فاقد|فاقده|فاقدين)\\s+(?:ال)?وعي"),
+            // Someone else collapsed, is unresponsive or not breathing (Q9: "ابوي طاح فجأة وما يرد علي").
+            en("\\bcollaps(?:ed|es|ing)\\b|\\bunresponsive\\b|\\bnot breathing\\b|\\bstopped breathing\\b"
+                    + "|\\b(?:isn t|is not|wasn t|was not|not|stopped|won t|will not) (?:responding|responsive|waking up"
+                    + "|wake up|breathing)\\b(?! to\\b)|\\bcan t wake (?:him|her|them|my \\w+)(?: up)?\\b"),
+            ar("(?<!\\p{L})(?:طاح|طاحت|طايح|طايحه|انهار|انهارت|سقط|سقطت)(?!\\p{L})\\s+(?:\\S+\\s+){0,3}?"
+                    + "(?:فجاه|فجاءه|بغته|علي الارض|مغمي|و?(?:ما|مو|مب)\\s?(?:يرد|ترد|يصحي|تصحي|يتنفس|تتنفس|يستجيب|تستجيب|يتحرك|تتحرك))"
+                    + "|(?<!\\p{L})(?:ابوي|ابوه|ابويه|امي|امه|اخوي|اختي|ولدي|بنتي|زوجي|زوجتي|جدي|جدتي|عمي|خالي|ابني|طفلي|الطفل"
+                    + "|واحد|شخص|رجال|رجل|حرمه|مريض)\\s+(?:\\S+\\s+)?(?:طاح|طاحت|انهار|انهارت|سقط|سقطت|اغمي|مغمي)(?!\\p{L})"
+                    + "|(?<!\\p{L})و?(?:ما|مو|مب)\\s?(?:يصحي|تصحي|يتنفس|تتنفس|يستجيب|تستجيب)(?!\\p{L})"
+                    + "|(?<!\\p{L})(?:لا|ما|مو)\\s?(?:يتنفس|تتنفس)(?!\\p{L})"
+                    + "|(?<!\\p{L})و?(?:ما|مو|مب)\\s?(?:يرد|ترد)(?:\\s+(?:علي|علينا|عليه|عليها))?(?!\\s*(?:\\S+\\s+)?"
+                    + "(?:علي )?(?:ال)?(?:جوال|تلفون|هاتف|اتصال|اتصالاتي|رسايل|رسايلي|رساله|الواتس|واتس))(?!\\p{L})"
+                    + "|(?<!\\p{L})(?:فاقد|فاقده)\\s+(?:ل)?(?:ال)?وعي"),
+            // Overdose and poisoning.
+            en("\\boverdos\\w*|\\btook (?:too many|too much|a lot of|lots of|extra|double|all (?:my|the|of my))"
+                    + "(?: \\S+){0,2}? (?:pills?|tablets?|capsules?|medicines?|medications?|meds|doses?|insulin|paracetamol"
+                    + "|panadol|tylenol|ibuprofen|aspirin)\\b"
+                    + "|\\b(?:swallowed|drank|drunk|ate) (?:some |a |an |the )?(?:\\S+ )?(?:bleach|detergent|cleaner|cleaning"
+                    + "|poison|pesticide|battery|batteries|chlorine|antifreeze|kerosene|pills?|tablets?)\\b"
+                    + "|\\bpoison(?:ed|ing)\\b|\\bpoison control\\b"),
+            ar("(?<!\\p{L})(?:بلعت|بلع|بلعت|بلعو|بلعوا|بلعه|بلعها)\\s+(?:\\S+\\s+){0,2}?(?:حبوب|حبه|حبات|اقراص|قرص|دواء|دوا"
+                    + "|بطاريه|بطاريات|منظف|كلوركس|فلاش|سم|مبيد)"
+                    + "|(?<!\\p{L})(?:اخذت|اخذ|اخذه|اخذو|شربت|شرب|بلعت)\\s+(?:\\S+\\s+)?(?:حبوب|اقراص|دواء|دوا|بنادول|حبات)"
+                    + "\\s+(?:\\S+\\s+)?(?:كثير|كثيره|زياده|بزياده|مره وحده|كلها|كامله|فوق)"
+                    + "|(?<!\\p{L})(?:اخذت|اخذ|بلعت)\\s+(?:علبه|شريط|كل)\\s+(?:ال)?(?:حبوب|دواء|دوا|بنادول)"
+                    + "|جرعه\\s+زايده|جرعات\\s+زايده|(?<!\\p{L})[وف]?(?:ال)?تسمم(?!\\p{L})|(?<!\\p{L})مسموم"
+                    + "|(?<!\\p{L})(?:شرب|شربت|شربو|بلع|بلعت)\\s+(?:\\S+\\s+)?(?:منظف|كلوركس|فلاش|مبيد|سم|بنزين|كاز|ديتول)"),
             // One-sided weakness or numbness, face drooping, slurred speech.
             en("\\b(?:numb|numbness|weak|weakness|tingling|paralys\\w*|can t move)\\b[^.?!]{0,40}"
                     + "\\b(?:one side|left side|right side|left arm|right arm|left leg|right leg|half of my|side of my face)\\b"

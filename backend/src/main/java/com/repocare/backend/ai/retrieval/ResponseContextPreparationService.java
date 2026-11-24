@@ -105,6 +105,53 @@ public final class ResponseContextPreparationService {
                 List.of(owned), List.of(), decision), null, true);
     }
 
+    /**
+     * Q9: the owned latest COMPLETED report when it holds the panel, otherwise the newest COMPLETED report that does
+     * (bounded, ownership-verified), prepared as a full report summary. Used for a panel named as a follow-up ("CBC"
+     * after a summary of another report) and for "is my liver / are my kidneys ok?" (LFT / KFT). The request question
+     * only sets the answer language; ownership comes from the principal.
+     */
+    public PreparedResponse preparePanelReport(RetrievalRequest request, String panel,
+            List<ConversationHistoryMessage> boundedHistory) {
+        if (!PANELS.contains(panel) || !general(request.contextType())) throw malformed();
+        var owned = personalRetrieval.retrieveLatestMedicalReport(request.principal());
+        if (!holdsPanel(owned, panel)) {
+            owned = personalRetrieval.retrieveNewestMedicalReportWithPanel(request.principal(), panel)
+                    .orElseThrow(() -> new RequestedPanelNotFoundException(panel));
+        }
+        validateReport(request, owned, false);
+        var summary = MedicalQuestionProfile.fromValidated(request.question(), Set.of(),
+                MedicalQuestionProfile.Intent.INTERPRETATION, true, null, false, true);
+        return compose(request, boundedHistory, new RetrievalResult(RetrievalMode.PERSONAL_ONLY,
+                List.of(owned), List.of(), ResponseQuestionDecision.from(summary)), null, true);
+    }
+
+    /** Words a panel-only follow-up may carry besides the panel name ("and CBC?", "طيب وصورة الدم؟"). */
+    private static final Set<String> PANEL_FOLLOW_UP_WORDS = Set.of("and", "what", "about", "how", "the", "my", "then",
+            "ok", "okay", "so", "please", "report", "و", "طيب", "وش", "ايش", "عن", "ماذا", "حقي", "عندي", "بس", "يعني",
+            "تحليل", "تقرير", "لو", "سمحت", "ممكن");
+
+    /**
+     * Q9: CBC, LIPID_PROFILE, KFT, LFT or BLOOD_GLUCOSE when the message is only a panel name, possibly with a few
+     * follow-up words ("CBC", "and the lipid profile?", "وصورة الدم؟"); otherwise null. A panel with a biomarker, latest
+     * wording or a source of its own keeps its existing route.
+     */
+    public static String panelOnlyRequest(String question) {
+        if (question == null || question.isBlank()) return null;
+        var profile = MedicalQuestionProfile.analyze(question);
+        String panel = profile.requestedPanel();
+        if (panel == null || !profile.specificBiomarkers().isEmpty() || profile.latestReportWording()
+                || profile.personalSource() != null || profile.identityAmbiguous()) return null;
+        String rest = profile.textWithoutPanels();
+        if (rest.split(" ").length > 6) return null;
+        for (String word : rest.split(" ")) {
+            String plain = word.startsWith("و") && word.length() > 1 && !PANEL_FOLLOW_UP_WORDS.contains(word)
+                    ? word.substring(1) : word;
+            if (!plain.isBlank() && !PANEL_FOLLOW_UP_WORDS.contains(plain)) return null;
+        }
+        return panel;
+    }
+
     private static boolean holdsPanel(RetrievedPersonalContext context, String panel) {
         if (context == null || !(context.payload() instanceof MedicalReportContext report)) return true;
         return panel.equals(report.reportType()) || (report.biomarkers() != null && report.biomarkers().stream()

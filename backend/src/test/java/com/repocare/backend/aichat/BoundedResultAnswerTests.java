@@ -70,8 +70,10 @@ class BoundedResultAnswerTests {
         when(generation.generateText(anyString(), anyString())).thenReturn(mapper.writeValueAsString(Map.of(
                 "claims", List.of(), "explanation", "## Non-HDL Cholesterol (160 mg/dL)\n" + generated)));
         String answer = send(question, "MEDICAL_REPORT", "report-private");
-        assertThat(answer).contains(fallback, "< 160 mg/dL", "190 mg/dL", "50 mg/dL")
-                .doesNotContain(generated, "Non-HDL Cholesterol (160", "exceeds");
+        // Q9: the rejected explanation gets the knowledge-base fallback (one sentence per result outside the range; none
+        // here), never the old "could not be verified" notice.
+        assertThat(answer).contains("< 160 mg/dL", "190 mg/dL", "50 mg/dL")
+                .doesNotContain(fallback, generated, "Non-HDL Cholesterol (160", "exceeds");
         assertThat(BARE_160.matcher(answer).find()).as(answer).isFalse();
         assertThat(answer.split(phrase, -1)).hasSize(2);
         var prompt = ArgumentCaptor.forClass(String.class);
