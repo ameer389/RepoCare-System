@@ -240,10 +240,11 @@ class PersonalNumericFidelityIntegrationTests {
         }
         when(provider.generateText(any(), any())).thenReturn(empty);
         var verified = service.sendMessage(owner, "private-session", new SendChatMessageRequest("Summarize this report", "MEDICAL_REPORT", "private-report"));
+        // Q4: the LDL bound's uncertainty is stated once in its result row, not in an extra paragraph.
         assertThat(verified.assistantMessage().content()).contains("**Summary:**", "< 160",
-                "Your LDL cholesterol result", "greater than or equal to 110 mg/dL",
-                "The recorded reference is less than or equal to 160 mg/dL", "the actual value could fall within or outside")
-                .doesNotContain("Your HDL Cholesterol result");
+                "LDL cholesterol: ≥ 110 mg/dL (reference ≤ 160) — no stored classification; cannot be classified from this result")
+                .doesNotContain("Your HDL Cholesterol result", "the actual value could fall within or outside");
+        assertThat(verified.assistantMessage().content().split("cannot be classified from this result", -1)).hasSize(2);
         verify(provider, times(4)).generateText(any(), any());
         verifyNoInteractions(retrieval);
     }

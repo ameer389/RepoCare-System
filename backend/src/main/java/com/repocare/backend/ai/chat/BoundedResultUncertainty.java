@@ -31,6 +31,24 @@ final class BoundedResultUncertainty {
                 ValueComparator.valueOf(m.valueComparator()), m.unit()), reference) == null;
     }
 
+    /**
+     * An available bounded value without a stored flag that cannot be classified: the bound straddles the reference
+     * ({@link #applies}) or there is no usable reference to compare with.
+     */
+    static boolean indeterminate(Measurement m) {
+        if (!"AVAILABLE".equals(m.availability()) || !finite(m.value()) || m.storedFlag() != null
+                || !Set.of("LT", "LTE", "GT", "GTE").contains(m.valueComparator() == null ? "" : m.valueComparator()))
+            return false;
+        if (applies(m)) return true;
+        String rule = m.referenceRule() == null ? "NONE" : m.referenceRule();
+        return switch (rule) {
+            case "RANGE" -> !(finite(m.referenceMin()) && finite(m.referenceMax()) && m.referenceMin() < m.referenceMax());
+            case "LT", "LTE" -> !finite(m.referenceMax());
+            case "GT", "GTE" -> !finite(m.referenceMin());
+            default -> true;
+        };
+    }
+
     private static boolean finite(Double n) { return n != null && Double.isFinite(n); }
     private static BigDecimal decimal(Double n) { return n == null ? null : BigDecimal.valueOf(n); }
 }

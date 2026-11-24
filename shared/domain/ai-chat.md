@@ -330,6 +330,36 @@ If needed, reduce the explanation at complete paragraph boundaries, preserving e
 If even the deterministic result set cannot fit, ask the user to narrow the result group instead of
 presenting an incomplete report as complete. No clinical classifications or numerical facts are generated.
 
+## Bounded results
+
+A result stored with `valueComparator` `LT`, `LTE`, `GT` or `GTE` (for example Non-HDL "< 160 mg/dL") is a
+bound, not an exact number, and is never misstated anywhere in chat:
+
+- **Provider JSON**: a bounded value is sent only as a display string with its comparator in the answer language
+  (`display`: "< 160 mg/dL" / "أقل من 160 mg/dL"); there is no bare `value`. A value whose comparator is missing is
+  not sent as a number either. One-sided references are display strings too (`reference`: "< 130" / "أقل من 130");
+  only `RANGE` references keep numeric bounds. `classification` is the stored flag, or `INDETERMINATE` when an
+  available result has no stored flag. The prompt tells the model to keep the comparator, that the results list
+  already marks `INDETERMINATE` bounded results as "cannot be classified" (so it need not repeat that sentence),
+  and never to classify such a result or compare a bound with the reference.
+- **Deterministic output** (report rows, single-fact and older-report answers): the comparator is always shown;
+  a null flag is "no stored classification" / "بدون تصنيف محفوظ" and is never called normal, high or low. When the
+  bound cannot be classified against the reference (or there is no usable reference), the row adds "cannot be
+  classified from this result" / "لا يمكن تصنيفها من هذه النتيجة" exactly once. A bounded value whose flag is
+  mathematically guaranteed (for example "> 60" with reference "≥ 60" is `NORMAL`) shows that flag with its comparator.
+- **Validation of the generated explanation** (personal answers only): the explanation is rejected, and the
+  deterministic results are shown with the existing "could not be verified" notice, when it mentions a bounded
+  value's number without a comparator in the same phrase (or with a comparator of the wrong direction), or claims
+  a classification (exceeds, above or within the reference, high, normal, low; يتجاوز، أعلى من المرجع، مرتفع، طبيعي،
+  ضمن المرجع، منخفض) for a bounded result whose stored flag is null. Numbers are matched in Western and
+  Arabic-Indic digits, with either decimal separator; chat does no unit conversion. A number counts as that
+  marker's value only when the nearest marker name in its sentence (or a sentence pointing back to it, such as "it
+  was ...") is that marker; the same number as another marker's exact value, an unrelated educational number, or a
+  reference bound introduced as the reference is not a value mention. Classification words count only for this
+  user's result (your / لديك, the value itself, or a classification directly after the marker) and not in a
+  sentence that expresses uncertainty ("cannot be classified", "لا يمكن") or general education ("generally
+  considered").
+
 ---
 
 # Report and Result Routing

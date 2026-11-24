@@ -94,7 +94,11 @@ class PreparedPersonalEnvelopeBudgetTests {
                 10.0, 20.0, null, null, "AVAILABLE"));
         c = withRows(c, rows);
         String base = formatter.validatedPersonalAnswer(c, List.of(), "a");
-        assertThat(base.length()).isGreaterThan(formatter.reportDetails(c).length() + 100);
+        // Q4: the bounded uncertainty is part of the authoritative result row (once), not an extra narrative paragraph.
+        String phrase = language == AnswerLanguage.AR ? "لا يمكن تصنيفها من هذه النتيجة" : "cannot be classified from this result";
+        assertThat(formatter.reportDetails(c).split(phrase, -1)).hasSize(2);
+        assertThat(base.split(phrase, -1)).hasSize(2);
+        assertThat(base.length()).isGreaterThan(formatter.reportDetails(c).length());
         int narrativeLength = 8000 - (base.length() - 1);
         for (int extra : List.of(0, 1)) {
             String text = "a".repeat(narrativeLength + extra);

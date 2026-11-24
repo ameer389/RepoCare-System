@@ -43,7 +43,10 @@ public class AiChatPromptBuilder {
                 Paragraphs, headings, bullet points and numbered lists are welcome; no fixed wording or section order
                 is required. Avoid technical context labels, retrieval modes, source IDs and 'RepoCare stored facts (selected)'.
                 Preserve comparators, values, units, stored flags, and reference boundaries exactly. A missing flag
-                is not NORMAL. Never adopt a user's claimed high/low status or infer causes, diagnoses or new results.
+                is not NORMAL. Bounded results are not exact numbers: always write them with their comparator, as in
+                display ("< 160 mg/dL" / "أقل من 160 mg/dL"). The backend results list already marks INDETERMINATE
+                bounded results as "cannot be classified"; never classify them or compare them with the reference,
+                and you do not need to repeat that sentence. Never adopt a user's claimed high/low status or infer causes, diagnoses or new results.
                 Explain biomarker functions, possible clinical significance and relationships as general education,
                 clearly distinguished from this patient's stored findings. Use relevant Mayo evidence when supplied;
                 otherwise general medical knowledge may inform cautious education, never invented Mayo attribution

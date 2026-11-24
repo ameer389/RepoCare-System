@@ -81,35 +81,6 @@ public final class PreparedAnswerFormatter {
         return facts(c);
     }
 
-    String uncertainty(ResponseContext c, Measurement m) {
-        String name = name(c, m);
-        String result = arabic(c) ? isolate(c, operator(m.valueComparator()) + number(m.value()) + unit(m.unit()))
-                : comparison(c, m.valueComparator()) + number(m.value()) + unit(m.unit());
-        String reference = "RANGE".equals(m.referenceRule())
-                ? number(m.referenceMin()) + "–" + number(m.referenceMax()) + unit(m.unit())
-                : comparison(c, m.referenceRule()) + number(
-                        m.referenceMin() == null ? m.referenceMax() : m.referenceMin()) + unit(m.unit());
-        if (arabic(c)) reference = isolate(c, reference(c, m) + unit(m.unit()));
-        return choose(c,
-                "نتيجة " + name + " مسجلة في المختبر على أنها " + result
-                        + "، وليست قيمة دقيقة. المرجع المسجل هو " + reference
-                        + "؛ وقد تقع القيمة الفعلية ضمن المرجع أو خارجه، فلا تكفي المعلومات المتاحة لتحديد ذلك. "
-                        + "لا يوجد تصنيف محفوظ. راجع هذه النتيجة تحديدًا مع مختص صحي للحصول على تفسير أدق.",
-                "Your " + name + " result was reported by the laboratory as " + result
-                        + ", not as an exact measurement. The recorded reference is " + reference
-                        + "; the actual value could fall within or outside it, so the available information cannot determine which. "
-                        + "No classification is stored. Consider reviewing this specific result with your healthcare professional for a more precise interpretation.");
-    }
-
-    private String comparison(ResponseContext c, String comparator) {
-        return switch (comparator) {
-            case "LT" -> choose(c, "أقل من ", "less than ");
-            case "LTE" -> choose(c, "أقل من أو يساوي ", "less than or equal to ");
-            case "GT" -> choose(c, "أكبر من ", "greater than ");
-            case "GTE" -> choose(c, "أكبر من أو يساوي ", "greater than or equal to ");
-            default -> throw new IllegalArgumentException("Unsupported bounded comparison.");
-        };
-    }
     public String facts(ResponseContext c) {
         if (structured(c)) return layout(c, "", false);
         var lines = new ArrayList<String>();
@@ -153,8 +124,14 @@ public final class PreparedAnswerFormatter {
         String label = "**" + choose(c, "نتيجة " + name(c, m), "Your " + name(c, m)) + ":** ";
         if (m.value() == null) return label + choose(c, "غير متوفرة في هذا التقرير.", "Not available in this report.");
         return label + value(c, m) + " — " + ("NORMAL".equals(m.storedFlag())
-                ? choose(c, "ضمن المرجع", "within the reference range") : flag(c, m))
+                ? choose(c, "ضمن المرجع", "within the reference range") : flag(c, m)) + indeterminate(c, m)
                 + referenceSuffix(c, m, false) + "." + olderReportDate(c, m);
+    }
+
+    /** The one place a bounded value without a stored flag is called unclassifiable; printed once per value. */
+    private String indeterminate(ResponseContext c, Measurement m) {
+        return BoundedResultUncertainty.indeterminate(m)
+                ? choose(c, "؛ لا يمكن تصنيفها من هذه النتيجة", "; cannot be classified from this result") : "";
     }
 
     // A result taken from an older report than the latest one names that report's date.
@@ -248,10 +225,9 @@ public final class PreparedAnswerFormatter {
 
     private String otherResult(ResponseContext c, Measurement m, boolean compact) {
         String result = "- " + name(c, m) + ": " + value(c, m);
-        if (compact) return result;
+        if (compact) return result + (m.storedFlag() == null ? indeterminate(c, m) : "");
         result += referenceSuffix(c, m, m.storedFlag() == null);
-        if (m.storedFlag() == null) result += " — " + flag(c, m)
-                + (BoundedResultUncertainty.applies(m) ? choose(c, "؛ لا يمكن تصنيفها", "; cannot be classified") : "");
+        if (m.storedFlag() == null) result += " — " + flag(c, m) + indeterminate(c, m);
         return result;
     }
 

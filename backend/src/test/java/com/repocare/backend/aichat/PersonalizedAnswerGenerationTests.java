@@ -316,15 +316,15 @@ class PersonalizedAnswerGenerationTests {
                         "value", 160, "comparator", "LT", "unit", "mg/dL")), "explanation", erroneous)));
         String answer = send(arabic ? "اشرح التقرير الطبي كامل" : "Explain my entire medical report",
                 "MEDICAL_REPORT", "report-private").assistantMessage().content();
-        assertThat(answer).contains("< 160 mg/dL", arabic ? "\u2066< 130 mg/dL\u2069" : "less than 130 mg/dL")
+        // Q4: the live failure ("Non-HDL: 160 mg/dL", "elevated above 130") is rejected instead of repaired: the
+        // deterministic results are shown without the generated text, and the bound keeps its comparator.
+        assertThat(answer).contains("< 160 mg/dL", arabic ? "تعذر التحقق" : "could not be verified",
+                        arabic ? "لا يمكن تصنيفها من هذه النتيجة" : "cannot be classified from this result")
                 .doesNotContain("NON_HDL_C: 160", "Non-HDL: 160", "HIGH", "This result is elevated", "هذه القيمة أعلى",
-                        "A high non-HDL cholesterol", "ارتفاع الكوليسترول غير HDL", "unverified", "معلومات تعليمية مولدة");
-        assertThat(answer).contains(arabic ? "وليست قيمة دقيقة" : "not as an exact measurement",
-                arabic ? "لا يوجد تصنيف محفوظ" : "No classification is stored",
-                arabic ? "المرجع المسجل هو \u2066< 130" : "The recorded reference is less than 130");
+                        "A high non-HDL cholesterol", "ارتفاع الكوليسترول غير HDL", "unverified", "معلومات تعليمية مولدة",
+                        surrounding);
+        assertThat(answer.split(arabic ? "لا يمكن تصنيفها من هذه النتيجة" : "cannot be classified from this result", -1)).hasSize(2);
         assertAvailableRows(answer, lipidRows(), arabic);
-        assertThat(answer).contains(surrounding);
-        assertThat(answer).doesNotContain("تعذر التحقق", "could not be verified");
         verify(repository).appendExchange(eq(principal.uid()), any(), any(), argThat(m -> answer.equals(m.content())));
     }
 
@@ -351,15 +351,16 @@ class PersonalizedAnswerGenerationTests {
                 "explanation", introduction + latest + " " + incorrect + ". " + education)));
         String answer = send(arabic ? "اشرح لي هذا التقرير الطبي" : "Explain my entire medical report",
                 "MEDICAL_REPORT", "report-private").assistantMessage().content();
-        assertThat(answer).contains(introduction, education, "< 160 mg/dL", arabic ? "\u2066< 130 mg/dL\u2069" : "less than 130 mg/dL",
-                arabic ? "بدون تصنيف محفوظ" : "no stored classification")
+        // Q4: "Non-HDL reached 160 ... above the specified reference" is rejected instead of repaired: the
+        // deterministic results are shown without the generated text.
+        assertThat(answer).contains("< 160 mg/dL", arabic ? "بدون تصنيف محفوظ" : "no stored classification",
+                        arabic ? "تعذر التحقق" : "could not be verified")
                 .doesNotContain(latest, "غير-HDL بلغ 160", "Non-HDL reached 160", incorrect, "Non-HDL بقيمة 160", "Non-HDL has a value of 160", "هذه القيمة أقل من 130",
-                        "this value is below 130", "HIGH", "تعذر التحقق", "could not be verified");
+                        "this value is below 130", "HIGH", introduction.strip(), education);
         assertAvailableRows(answer, lipidRows(), arabic);
         assertThat(answer).contains("190 mg/dL", "50 mg/dL");
-        String notice = arabic ? "راجع هذه النتيجة تحديدًا" : "reviewing this specific result";
+        String notice = arabic ? "لا يمكن تصنيفها من هذه النتيجة" : "cannot be classified from this result";
         assertThat(answer.split(java.util.regex.Pattern.quote(notice), -1)).hasSize(2);
-        assertThat(answer).contains(arabic ? "المرجع المسجل هو \u2066< 130" : "The recorded reference is less than 130");
         verify(repository).appendExchange(eq(principal.uid()), any(), any(), argThat(m -> answer.equals(m.content())));
     }
 

@@ -31,7 +31,8 @@ public final class PersonalMedicalNumericValidator {
     public enum Rejection {
         NONE, MISSING_OUTPUT, OUTPUT_LIMIT, INCOMPLETE_COVERAGE, FENCE_FORMAT, JSON_PARSE, SCHEMA,
         STRUCTURED_CLAIM, NARRATIVE_TYPE, NARRATIVE_PLACEHOLDER,
-        EDUCATION_SCHEMA, EDUCATION_SOURCE, INVALID_EVIDENCE
+        EDUCATION_SCHEMA, EDUCATION_SOURCE, INVALID_EVIDENCE,
+        BOUNDED_VALUE_WITHOUT_COMPARATOR, BOUNDED_UNSTORED_CLASSIFICATION
     }
     public record Decision(boolean accepted, List<String> educationQuotes, String explanation,
             Rejection rejection, String exceptionClass) {
@@ -71,6 +72,12 @@ public final class PersonalMedicalNumericValidator {
                 // or operators; validate claims above and render authoritative facts from context.
                 if (explanation.contains("{{") || explanation.contains("}}")
                         || explanation.contains("RepoCare stored facts (selected)")) return rejected(Rejection.NARRATIVE_PLACEHOLDER);
+                // Bounded results (< 160, > 60): never a bare bound number, never an unstored classification.
+                switch (BoundedResultNarrativeCheck.check(explanation, context)) {
+                    case BOUND_WITHOUT_COMPARATOR -> { return rejected(Rejection.BOUNDED_VALUE_WITHOUT_COMPARATOR); }
+                    case UNSTORED_CLASSIFICATION -> { return rejected(Rejection.BOUNDED_UNSTORED_CLASSIFICATION); }
+                    case ACCEPTED -> { }
+                }
             }
             List<String> quotes = new ArrayList<>();
             for (JsonNode education : educationItems) {

@@ -1,4 +1,5 @@
-# Arabic chat aliases only. Identities and English aliases come from BiomarkerCatalog.
+# Chat aliases. Identities and English report aliases come from BiomarkerCatalog; this file adds Arabic
+# aliases and the chat display names below.
 HGB	هيموغلوبين|هيموجلوبين|خضاب الدم
 RBC	كريات الدم الحمراء|عدد كريات الدم الحمراء
 HCT	هيماتوكريت|حجم الخلايا المرصوصة
@@ -60,3 +61,45 @@ GLUCOSE_RANDOM	سكر عشوائي|السكر العشوائي
 GLUCOSE_UNSPECIFIED	سكر|السكر|سكر الدم
 HBA1C	السكر التراكمي|هيموغلوبين سكري|هيموجلوبين سكري
 GLUCOSE_POSTPRANDIAL_2H	السكر بعد الاكل بساعتين|سكر بعد ساعتين
+# Chat display names (ChatBiomarkerDisplayNames, English and Arabic) that were not already aliases, so a name the app
+# itself shows resolves to exactly its own code; longer names win over the shorter names they contain.
+HGB	الهيموغلوبين
+HCT	الهيماتوكريت
+MCV	Mean corpuscular volume (MCV)|متوسط حجم كريات الدم الحمراء (MCV)
+MCH	Mean corpuscular hemoglobin (MCH)|متوسط هيموغلوبين الكرية (MCH)
+MCHC	Mean corpuscular hemoglobin concentration (MCHC)|متوسط تركيز هيموغلوبين الكرية (MCHC)
+PLT	عدد الصفائح الدموية
+LYMPH_PCT	نسبة الخلايا اللمفاوية
+BASO_PCT	نسبة الخلايا القاعدية
+RDW_CV	Red cell distribution width (RDW-CV)|عرض توزيع كريات الدم الحمراء (RDW-CV)
+RDW_SD	Red cell distribution width (RDW-SD)|عرض توزيع كريات الدم الحمراء (RDW-SD)
+MPV	Mean platelet volume (MPV)|متوسط حجم الصفائح (MPV)
+PDW_CV	Platelet distribution width (PDW-CV)|عرض توزيع الصفائح (PDW-CV)
+PCT	Plateletcrit (PCT)|نسبة حجم الصفائح (PCT)
+LYMPH_ABS	العدد المطلق للخلايا اللمفاوية
+BASO_ABS	العدد المطلق للخلايا القاعدية
+ALT	ALT (Alanine aminotransferase)|إنزيم ALT
+AST	AST (Aspartate aminotransferase)|إنزيم AST
+ALP	Alkaline phosphatase (ALP)|الفوسفاتاز القلوي (ALP)
+GGT	Gamma-glutamyl transferase (GGT)|إنزيم GGT
+GLOBULIN	الغلوبولين
+EGFR	معدل الترشيح الكبيبي المقدر (eGFR)
+BUN	Blood urea nitrogen (BUN)|نيتروجين يوريا الدم (BUN)
+SODIUM	الصوديوم
+POTASSIUM	البوتاسيوم
+CHLORIDE	الكلوريد
+BICARBONATE	البيكربونات
+CALCIUM	الكالسيوم
+PHOSPHORUS	الفوسفور
+BUN_CREATININE_RATIO	نسبة نيتروجين يوريا الدم إلى الكرياتينين
+HDL_C	الكوليسترول HDL
+LDL_C	الكوليسترول LDL
+VLDL_C	الكوليسترول VLDL
+NON_HDL_C	الكوليسترول غير HDL
+CHOL_HDL_RATIO	نسبة الكوليسترول الكلي إلى HDL
+LDL_HDL_RATIO	نسبة LDL إلى HDL
+GLUCOSE_FASTING	سكر الدم الصائم
+GLUCOSE_RANDOM	سكر الدم العشوائي
+GLUCOSE_UNSPECIFIED	Glucose (timing unspecified)|سكر الدم (التوقيت غير محدد)
+HBA1C	السكر التراكمي (HbA1c)
+GLUCOSE_POSTPRANDIAL_2H	Glucose two hours after a meal|سكر الدم بعد الأكل بساعتين

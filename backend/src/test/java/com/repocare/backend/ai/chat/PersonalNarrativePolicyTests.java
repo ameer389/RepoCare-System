@@ -143,9 +143,10 @@ class PersonalNarrativePolicyTests {
         String answer = formatter.validatedPersonalAnswer(bound, List.of(), "Natural educational explanation.");
         assertThat(answer).contains("Natural educational explanation.", "no stored classification")
                 .doesNotContain("Stored flag: HIGH", "Stored flag: NORMAL");
-        assertThat(answer.contains("the actual value could fall within or outside")).isEqualTo(straddles);
-        if (straddles) assertThat(answer).contains(meaning, "not as an exact measurement",
-                "No classification is stored", "this specific result");
+        // Q4: the separate uncertainty paragraph is gone; the result row states it once, only for real ambiguity.
+        assertThat(answer.split("cannot be classified from this result", -1)).hasSize(straddles ? 2 : 1);
+        assertThat(answer).contains(new java.text.DecimalFormat("0.##").format(value) + " mg/dL")
+                .doesNotContain("not as an exact measurement", "the actual value could fall within or outside");
     }
 
     @ParameterizedTest
@@ -162,12 +163,18 @@ class PersonalNarrativePolicyTests {
         String narrative = education + "\n\nGLUCOSE_FASTING: > 999 mg/dL\n"
                 + (arabic ? "هذه النتيجة مرتفعة." : "This result is elevated above 90 mg/dL.") + "\n\n" + education;
         var decision = validator.validate(json(narrative, false), prepared);
-        assertThat(decision.accepted()).isTrue();
-        String answer = formatter.validatedPersonalAnswer(prepared, decision.educationQuotes(), decision.explanation());
         String operator = symbol == null || symbol.isEmpty() ? "" : symbol.strip() + " ";
-        assertThat(answer).contains(education, operator + "100 mg/dL",
-                arabic ? "بدون تصنيف محفوظ" : "no stored classification")
-                .doesNotContain("999", "This result is elevated", "هذه النتيجة مرتفعة", "Stored flag: HIGH");
+        if (!comparator.equals("EQ")) {
+            // Q4: "This result is elevated" about a bounded value with no stored flag is now rejected (numeric
+            // fallback, deterministic results only) instead of being repaired.
+            assertThat(decision.rejection()).isEqualTo(PersonalMedicalNumericValidator.Rejection.BOUNDED_UNSTORED_CLASSIFICATION);
+        } else {
+            assertThat(decision.accepted()).isTrue();
+            String answer = formatter.validatedPersonalAnswer(prepared, decision.educationQuotes(), decision.explanation());
+            assertThat(answer).contains(education, operator + "100 mg/dL",
+                    arabic ? "بدون تصنيف محفوظ" : "no stored classification")
+                    .doesNotContain("999", "This result is elevated", "هذه النتيجة مرتفعة", "Stored flag: HIGH");
+        }
         assertThat(prepared.measurements().get(0)).isEqualTo(row);
 
         String embedded = education + "\n\n" + (arabic
@@ -207,10 +214,12 @@ class PersonalNarrativePolicyTests {
                 List.of(), new Coverage("FULL_REPORT", 2, 2, true, null), c.guidance());
         String prose = "HDL helps transport cholesterol. An educational example uses 20 of 100 participants.";
         String answer = formatter.validatedPersonalAnswer(prepared, List.of(), prose);
-        assertThat(answer).contains(prose).contains("Your HDL cholesterol result", "Your Fasting glucose result",
-                "The recorded reference is less than 100 mg/dL", "The recorded reference is 60–120 mg/dL",
-                "HDL cholesterol: < 120 mg/dL", "Fasting glucose: > 60 mg/dL");
-        assertThat(answer.split("reviewing this specific result", -1)).hasSize(3);
+        // Q4: each bounded value states "cannot be classified from this result" once, in its own result row.
+        assertThat(answer).contains(prose).contains(
+                "HDL cholesterol: < 120 mg/dL (reference < 100) — no stored classification; cannot be classified from this result",
+                "Fasting glucose: > 60 mg/dL (reference 60–120) — no stored classification; cannot be classified from this result");
+        assertThat(answer.split("cannot be classified from this result", -1)).hasSize(3);
+        assertThat(answer).doesNotContain("reviewing this specific result", "The recorded reference is");
         assertThat(prepared.measurements()).containsExactly(first, second);
     }
 

@@ -182,18 +182,18 @@ class ResponseContextPreparationServiceTests {
 
     @Test
     void exactUtf8ByteLimitAcceptedAndOneByteOverflowFailsClosed() {
-        String question = "لخص هذا التقرير";
-        when(personal.retrieveMedicalReport(owner, "rep_secret")).thenReturn(report(List.of(withUnit(""))));
-        var initial = service.prepareReport(request(question, "MEDICAL_REPORT", "rep_secret"), List.of());
-        int padding = ResponseContextSerializer.MAX_UTF8_BYTES - bytes(initial.providerReadyJson());
-        String unit = "ع".repeat(padding / 2) + "x".repeat(padding % 2);
-        when(personal.retrieveMedicalReport(owner, "rep_secret")).thenReturn(report(List.of(withUnit(unit))));
+        // Q4: the unit now appears twice (unit and display), so the padding goes into the question, which the
+        // provider JSON carries exactly once.
+        String base = "لخص هذا التقرير";
+        when(personal.retrieveMedicalReport(owner, "rep_secret")).thenReturn(report(List.of(withUnit("U/L"))));
+        var initial = service.prepareReport(request(base, "MEDICAL_REPORT", "rep_secret"), List.of());
+        int padding = ResponseContextSerializer.MAX_UTF8_BYTES - bytes(initial.providerReadyJson()) - 1;
+        String question = base + " " + "ع".repeat(padding / 2) + "x".repeat(padding % 2);
         var exact = service.prepareReport(request(question, "MEDICAL_REPORT", "rep_secret"), List.of());
         assertThat(bytes(exact.providerReadyJson())).isEqualTo(65536);
         assertThat(exact.context().coverage().complete()).isTrue();
         assertThat(exact.providerReadyJson().length()).isLessThan(65536);
-        when(personal.retrieveMedicalReport(owner, "rep_secret")).thenReturn(report(List.of(withUnit(unit + "x"))));
-        var overflow = service.prepareReport(request(question, "MEDICAL_REPORT", "rep_secret"), List.of());
+        var overflow = service.prepareReport(request(question + "x", "MEDICAL_REPORT", "rep_secret"), List.of());
         assertThat(overflow.context().coverage().limitationReason()).isEqualTo("UTF8_LIMIT_EXCEEDED");
         assertThat(overflow.context().measurements()).isEmpty();
         assertThat(bytes(overflow.providerReadyJson())).isLessThan(65536);

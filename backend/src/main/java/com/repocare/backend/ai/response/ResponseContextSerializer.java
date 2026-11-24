@@ -6,6 +6,7 @@ import com.repocare.backend.ai.AiProviderException;
 import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
 
 /** Explicit allowlist: never serialize a prepared envelope or a source payload. No provider calls. */
 public final class ResponseContextSerializer {
@@ -21,13 +22,7 @@ public final class ResponseContextSerializer {
                 "language", fields("answerLanguage", c.language().answerLanguage().name(), "mixedInput", c.language().mixedInput()),
                 "question", fields("minimizedCurrentQuestion", q.minimizedCurrentQuestion(), "canonicalCodes", q.canonicalCodes(),
                         "resolvedTopic", q.resolvedTopic(), "evidenceIntent", q.evidenceIntent(), "explanationRequested", q.explanationRequested()),
-                "measurements", c.measurements().stream().map(m -> fields("sourceLabel", m.sourceLabel(),
-                        "canonicalCode", m.canonicalCode(), "displayName",
-                        com.repocare.backend.ai.chat.ChatBiomarkerDisplayNames.name(m.canonicalCode(), c.language().answerLanguage()),
-                        "panelType", m.panelType(),
-                        "value", m.value(), "valueComparator", m.valueComparator(), "unit", m.unit(),
-                        "referenceRule", m.referenceRule(), "referenceMin", m.referenceMin(), "referenceMax", m.referenceMax(),
-                        "storedFlag", m.storedFlag(), "reportDate", m.reportDate(), "availability", m.availability())).toList(),
+                "measurements", c.measurements().stream().map(m -> measurement(m, c.language().answerLanguage())).toList(),
                 "processedFacts", c.processedFacts().stream().map(f -> fields("sourceLabel", f.sourceLabel(),
                         "field", f.field(), "value", f.value(), "provenance", f.provenance())).toList(),
                 "mayoEvidence", c.mayoEvidence().stream().map(m -> fields("label", m.label(), "source", "Mayo Clinic Laboratories",
@@ -39,6 +34,55 @@ public final class ResponseContextSerializer {
                         "medicalLimitations", guidance.medicalLimitations()),
                 "personalDataAvailable", c.personalDataAvailable()));
     }
+
+    /**
+     * A bounded result (LT, LTE, GT, GTE) is sent only as a display string with its comparator in the answer language
+     * ("< 160 mg/dL" / "أقل من 160 mg/dL"), never as a bare number. One-sided references are display strings too
+     * ("< 130" / "أقل من 130"); only RANGE references keep numeric bounds. classification is the stored flag, or
+     * INDETERMINATE when an available result has no stored flag.
+     */
+    private static Map<String, Object> measurement(ResponseContext.Measurement m, ResponseContext.AnswerLanguage language) {
+        boolean arabic = language == ResponseContext.AnswerLanguage.AR;
+        // A value with a missing comparator is not exact either: it is never sent as a bare number.
+        boolean bounded = m.value() != null && !"EQ".equals(m.valueComparator());
+        boolean available = "AVAILABLE".equals(m.availability()) && m.value() != null;
+        Map<String, Object> row = fields("sourceLabel", m.sourceLabel(), "canonicalCode", m.canonicalCode(), "displayName",
+                com.repocare.backend.ai.chat.ChatBiomarkerDisplayNames.name(m.canonicalCode(), language),
+                "panelType", m.panelType());
+        if (!bounded) row.put("value", m.value());
+        row.put("valueComparator", m.valueComparator());
+        row.put("display", available ? comparatorText(m.valueComparator(), arabic) + number(m.value()) + unitText(m.unit()) : null);
+        row.put("unit", m.unit());
+        row.put("referenceRule", m.referenceRule());
+        boolean oneSided = m.referenceRule() != null && Set.of("LT", "LTE", "GT", "GTE").contains(m.referenceRule());
+        Double bound = "LT".equals(m.referenceRule()) || "LTE".equals(m.referenceRule()) ? m.referenceMax() : m.referenceMin();
+        if (oneSided) row.put("reference", bound == null ? null : comparatorText(m.referenceRule(), arabic) + number(bound));
+        else {
+            row.put("referenceMin", m.referenceMin());
+            row.put("referenceMax", m.referenceMax());
+        }
+        row.put("storedFlag", m.storedFlag());
+        row.put("classification", !available ? null : m.storedFlag() == null ? "INDETERMINATE" : m.storedFlag());
+        row.put("reportDate", m.reportDate());
+        row.put("availability", m.availability());
+        return row;
+    }
+
+    private static String comparatorText(String comparator, boolean arabic) {
+        return switch (comparator == null ? "EQ" : comparator) {
+            case "LT" -> arabic ? "أقل من " : "< ";
+            case "LTE" -> arabic ? "أقل من أو يساوي " : "≤ ";
+            case "GT" -> arabic ? "أكبر من " : "> ";
+            case "GTE" -> arabic ? "أكبر من أو يساوي " : "≥ ";
+            default -> "";
+        };
+    }
+
+    private static String number(Double value) {
+        return java.math.BigDecimal.valueOf(value).stripTrailingZeros().toPlainString();
+    }
+
+    private static String unitText(String unit) { return unit == null || unit.isBlank() ? "" : " " + unit; }
 
     public int utf8Bytes(ResponseContext context) { return serialize(context).getBytes(StandardCharsets.UTF_8).length; }
     public boolean withinBound(ResponseContext context) { return utf8Bytes(context) <= MAX_UTF8_BYTES; }

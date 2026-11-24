@@ -438,8 +438,10 @@ class AiChatMessageServiceTests {
                     .doesNotContain("generated personal interpretation has not been verified", "\"claims\"");
             var prompt = ArgumentCaptor.forClass(String.class);
             verify(provider).generateText(anyString(), prompt.capture());
-            assertThat(prompt.getValue()).contains("CREATININE", "Mayo reference text", "60.0", "NORMAL", "\"valueComparator\":\"GT\"")
-                    .doesNotContain("private-report", "private-context", "PRIVATE_", "conversationHistory");
+            // Q4: a bounded value reaches the model only as its comparator display, never as a bare 60.0.
+            assertThat(prompt.getValue()).contains("CREATININE", "Mayo reference text", "\"display\":\"> 60 mL/min/1.73m²\"",
+                            "NORMAL", "\"valueComparator\":\"GT\"", "\"classification\":\"NORMAL\"")
+                    .doesNotContain("private-report", "private-context", "PRIVATE_", "conversationHistory", "60.0", "\"value\":60");
             verifyNoMoreInteractions(provider);
         }
         assertThat(answer).doesNotContain("RepoCare recorded Creatinine: 60");

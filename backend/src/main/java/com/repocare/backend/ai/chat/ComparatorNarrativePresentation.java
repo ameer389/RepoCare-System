@@ -31,9 +31,11 @@ final class ComparatorNarrativePresentation {
             + "|^(?:" + FLAG + ")[.]?$");
 
     String render(String explanation, ResponseContext context, PreparedAnswerFormatter formatter) {
+        // Bounded results without a stored flag: the backend result row states the value with its comparator and
+        // "cannot be classified from this result" exactly once, so a restated narrative line is dropped, not repeated.
         Map<Measurement, String> uncertainty = new LinkedHashMap<>();
-        context.measurements().stream().filter(BoundedResultUncertainty::applies)
-                .forEach(m -> uncertainty.put(m, formatter.uncertainty(context, m)));
+        context.measurements().stream().filter(BoundedResultUncertainty::indeterminate)
+                .forEach(m -> uncertainty.put(m, ""));
         Set<Measurement> emitted = new HashSet<>();
         String[] lines = (explanation == null ? "" : explanation).split("\\n", -1);
         Measurement preceding = null;
@@ -62,10 +64,7 @@ final class ComparatorNarrativePresentation {
             lines[i] = replacement(context, m, formatter, uncertainty, emitted);
             preceding = m;
         }
-        String narrative = String.join("\n", lines).strip();
-        for (var entry : uncertainty.entrySet()) if (emitted.add(entry.getKey()))
-            narrative += (narrative.isEmpty() ? "" : "\n\n") + entry.getValue();
-        return narrative;
+        return String.join("\n", lines).strip().replaceAll("\\n{3,}", "\n\n");
     }
 
     private String embeddedSentences(String line, ResponseContext context, PreparedAnswerFormatter formatter,
@@ -114,7 +113,7 @@ final class ComparatorNarrativePresentation {
 
     private String replacement(ResponseContext c, Measurement m, PreparedAnswerFormatter formatter,
             Map<Measurement, String> uncertainty, Set<Measurement> emitted) {
-        if (uncertainty.containsKey(m) && emitted.add(m)) return uncertainty.get(m);
+        if (uncertainty.containsKey(m)) { emitted.add(m); return ""; }
         return "- " + formatter.measurement(c, m);
     }
 

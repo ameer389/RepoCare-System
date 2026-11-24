@@ -24,6 +24,16 @@ public final class ChatBiomarkerLexicon {
 
     public static Set<String> codes() { return Collections.unmodifiableSet(NAMES.keySet()); }
 
+    /** Normalized unambiguous aliases per code, for locating marker mentions in generated prose (never for routing). */
+    static Map<String, Set<String>> unambiguousAliases() {
+        Map<String, Set<String>> byCode = new LinkedHashMap<>();
+        for (Alias alias : ALIASES) {
+            if (alias.codes().size() != 1 || alias.text().length() <= 2 || GUARDED.contains(alias.text())) continue;
+            byCode.computeIfAbsent(alias.codes().iterator().next(), ignored -> new LinkedHashSet<>()).add(alias.text());
+        }
+        return byCode;
+    }
+
     /** A whole, unambiguous label only; never a mention embedded in educational prose. */
     static String exactLabelCode(String label) {
         String normalized = normalize(label);
