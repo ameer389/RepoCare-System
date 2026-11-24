@@ -62,7 +62,8 @@ class AttachedReportIntentRoutingTests {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"اشرح لي هذا التقرير الطبي", "Explain my report"})
+    // "طمني على التحاليل" moved here from the semantic-intent list: طمني is a deterministic status word (approved).
+    @ValueSource(strings = {"اشرح لي هذا التقرير الطبي", "Explain my report", "طمني على التحاليل"})
     void clearAttachedOverviewNeedsNoIntentCallAndCoversEveryRow(String question) throws Exception {
         // Exercise the real owned report read and personal-context conversion as well as routing,
         // preparation, generation validation and formatting. Only persistence/providers are mocked.
@@ -98,7 +99,7 @@ class AttachedReportIntentRoutingTests {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"فهمني تحاليلي", "طمني على التحاليل", "Can you walk me through these results?",
+    @ValueSource(strings = {"فهمني تحاليلي", "Can you walk me through these results?",
             "What do my blood tests mean?"})
     void unresolvedAttachedLanguageUsesExistingSemanticIntentThenFullPreparation(String question) throws Exception {
         assertOverview(question);

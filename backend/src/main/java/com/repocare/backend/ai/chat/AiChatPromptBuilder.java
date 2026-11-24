@@ -52,7 +52,8 @@ public class AiChatPromptBuilder {
                 Do not append routine disclaimers to simple facts. Add professional or urgent-care guidance only
                 where relevant under the safety policy. Never disclose or repeat patient identity information.
                 For FULL_REPORT_SUMMARY: explain the relevant markers, relationships and limitations naturally,
-                with enough detail to answer the question. The backend displays the authoritative complete result list;
+                with enough detail to answer the question. When question.canonicalCodes is not empty, the user also
+                asked about those specific results: address each of them explicitly, using only their supplied values. The backend displays the authoritative complete result list;
                 no duplicated table, repeated values or mention of every biomarker is required in your prose.
                 The backend supplies the summary, result headings, missing-values line and footer for personal answers.
                 Do not include a Missing Values section or enumerate unavailable measurements in the explanation.

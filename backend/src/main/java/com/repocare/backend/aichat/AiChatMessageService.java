@@ -17,10 +17,12 @@ import com.repocare.backend.ai.retrieval.ResponseContextPreparationService;
 import com.repocare.backend.ai.response.ResponseContext;
 import com.repocare.backend.ai.response.ResponseLanguageResolver;
 import com.repocare.backend.ai.history.ConversationHistoryMessage;
+import com.repocare.backend.ai.context.NoCompletedMedicalReportException;
 import com.repocare.backend.ai.context.PersonalContextStatus;
 import com.repocare.backend.ai.history.ConversationHistoryService;
 import com.repocare.backend.ai.retrieval.RetrievalManager;
 import com.repocare.backend.ai.retrieval.IntentClarificationRequiredException;
+import com.repocare.backend.ai.retrieval.RequestedResultNotFoundException;
 import com.repocare.backend.ai.retrieval.RetrievalRequest;
 import com.repocare.backend.ai.retrieval.RetrievalResult;
 import com.repocare.backend.aichat.dto.ChatMessageResponse;
@@ -48,6 +50,8 @@ public class AiChatMessageService {
 
     // Enum names and counts only: never chat content, prompts, generated text or biomarker values.
     private static final Logger LOGGER = LoggerFactory.getLogger(AiChatMessageService.class);
+    static final String NO_COMPLETED_REPORT_EN = "You don't have a completed medical report yet.";
+    static final String NO_COMPLETED_REPORT_AR = "لا يوجد لديك تقرير طبي مكتمل حتى الآن.";
 
     private final ChatSessionRepository repository;
     private final ChatSessionCapacityPolicy capacity;
@@ -138,6 +142,13 @@ public class AiChatMessageService {
             references = answer.references();
         } catch (IntentClarificationRequiredException ambiguity) {
             finalAnswer = clarification(question, history);
+        } catch (RequestedResultNotFoundException missing) {
+            // None of the user's recent COMPLETED reports holds this biomarker: say so, never "unavailable in the source".
+            finalAnswer = notFoundInReports(missing.canonicalCode(), question, history);
+        } catch (NoCompletedMedicalReportException none) {
+            // A latest-report or "my <biomarker>" question from a user with no COMPLETED report: a chat answer, not a 404.
+            finalAnswer = new ResponseLanguageResolver().resolvePreferringScript(question, history).answerLanguage()
+                    == ResponseContext.AnswerLanguage.AR ? NO_COMPLETED_REPORT_AR : NO_COMPLETED_REPORT_EN;
         }
         var finalDecision = safety.validateGeneratedResponse(finalAnswer);
         finalAnswer = finalDecision.content();
@@ -294,6 +305,14 @@ public class AiChatMessageService {
     private String clarification(String question, List<ConversationHistoryMessage> history) {
         return new ResponseLanguageResolver().resolve(question, history).answerLanguage()
                 == ResponseContext.AnswerLanguage.AR ? "أي نتيجة أو موضوع صحي تقصد؟" : AiChatSafetyPolicy.CLARIFICATION;
+    }
+
+    private String notFoundInReports(String canonicalCode, String question, List<ConversationHistoryMessage> history) {
+        var language = new ResponseLanguageResolver().resolvePreferringScript(question, history).answerLanguage();
+        String name = com.repocare.backend.ai.chat.ChatBiomarkerDisplayNames.name(canonicalCode, language);
+        return language == ResponseContext.AnswerLanguage.AR
+                ? "لم أجد " + name + " في تقاريرك."
+                : "I couldn't find " + name + " in your reports.";
     }
 
     private record Answer(String content, List<ContextReferenceDocument> references) { }

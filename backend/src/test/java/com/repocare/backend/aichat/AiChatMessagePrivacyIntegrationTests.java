@@ -117,7 +117,11 @@ class AiChatMessagePrivacyIntegrationTests {
                         List.of(), List.of(), List.of(), null, null)));
         when(personal.retrieveLatestMedicalReport(principal)).thenReturn(RetrievedPersonalContext.available(
                 "MEDICAL_REPORT", "backend-selected", "Current report",
-                new MedicalReportContext("backend-selected", "Current report", "CBC", "COMPLETED", null, List.of())));
+                // The latest report holds the asked results, so no older report is searched.
+                new MedicalReportContext("backend-selected", "Current report", "CBC", "COMPLETED", null, List.of(
+                        new MedicalReportBiomarkerContext("ALT", "ALT", "LFT", 30.0, "EQ", "U/L", 7.0, 56.0, "RANGE", "NORMAL"),
+                        new MedicalReportBiomarkerContext("CREATININE", "Creatinine", "KFT", 1.0, "EQ", "mg/dL", 0.7, 1.3, "RANGE", "NORMAL"),
+                        new MedicalReportBiomarkerContext("GLUCOSE_UNSPECIFIED", "Glucose", "BLOOD_GLUCOSE", 90.0, "EQ", "mg/dL", 70.0, 140.0, "RANGE", "NORMAL")))));
         when(embedding.embed(anyString())).thenReturn(new EmbeddingResult("fake", 1, new double[] {1}));
         when(vectors.findNearest(any(), eq(12))).thenReturn(List.of());
         var resolution = new ConversationQuestionResolver().resolve(current, List.of(

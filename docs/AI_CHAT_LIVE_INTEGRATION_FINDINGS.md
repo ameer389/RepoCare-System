@@ -133,6 +133,8 @@ Original finding:
   `contextType=MEDICAL_REPORT` and a `contextId`.
 - **Effect:** general personal questions depend on Health Summary, which is still the empty state on `main`.
   This will improve when Health Summary generation is implemented (backend task), not through AI changes alone.
+- **Status (2026-11-24):** reports are now also retrieved from GENERAL context for latest-report and
+  "my <biomarker>" questions. See `shared/domain/ai-chat.md`, "Report and Result Routing".
 
 ### F6 — Mayo content not relevant to the question
 

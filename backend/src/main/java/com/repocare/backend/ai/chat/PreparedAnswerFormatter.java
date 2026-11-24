@@ -154,8 +154,17 @@ public final class PreparedAnswerFormatter {
         if (m.value() == null) return label + choose(c, "غير متوفرة في هذا التقرير.", "Not available in this report.");
         return label + value(c, m) + " — " + ("NORMAL".equals(m.storedFlag())
                 ? choose(c, "ضمن المرجع", "within the reference range") : flag(c, m))
-                + referenceSuffix(c, m, false) + ".";
+                + referenceSuffix(c, m, false) + "." + olderReportDate(c, m);
     }
+
+    // A result taken from an older report than the latest one names that report's date.
+    private String olderReportDate(ResponseContext c, Measurement m) {
+        if (m.reportDate() == null || !NEWEST_REPORT_WITH_RESULT.equals(c.coverage().scope())) return "";
+        return choose(c, " من تقريرك بتاريخ " + isolate(c, m.reportDate()) + ".", " From your report dated " + m.reportDate() + ".");
+    }
+
+    /** Mirrors ResponseContextPreparationService.NEWEST_REPORT_WITH_RESULT. */
+    static final String NEWEST_REPORT_WITH_RESULT = "NEWEST_REPORT_WITH_RESULT";
 
     private boolean structured(ResponseContext c) {
         return c.purpose() == Purpose.FULL_REPORT_SUMMARY || c.purpose() == Purpose.MULTI_RESULT_REQUEST

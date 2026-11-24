@@ -147,11 +147,14 @@ public class HybridRetrievalManager implements RetrievalManager {
         if (clearlyNonmedical(question)) return new RetrievalResult(RetrievalMode.NONE, List.of(), List.of(),
                 ResponseQuestionDecision.from(deterministicProfile));
         boolean attachedReport = MEDICAL_REPORT.equals(personalHint) && deterministicPlan.contextDependency();
-        if (attachedReport && deterministicProfile.attachedReportSummaryRequested()) {
+        boolean latestSummary = personalHint == null && deterministicProfile.latestReportSummaryRequested();
+        if ((attachedReport && deterministicProfile.attachedReportSummaryRequested()) || latestSummary) {
             var summary = MedicalQuestionProfile.fromValidated(request.question(), java.util.Set.of(),
                     MedicalQuestionProfile.Intent.INTERPRETATION, true, null, false, true);
+            // GENERAL latest-report wording selects the owned latest COMPLETED report, never a named one.
             return new RetrievalResult(RetrievalMode.PERSONAL_ONLY,
-                    List.of(personalRetrieval.retrieveMedicalReport(request.principal(), request.contextId())),
+                    List.of(latestSummary ? personalRetrieval.retrieveLatestMedicalReport(request.principal())
+                            : personalRetrieval.retrieveMedicalReport(request.principal(), request.contextId())),
                     List.of(), ResponseQuestionDecision.from(summary));
         }
         var semantic = intentUnderstanding.understand(request.question(), deterministicProfile,
@@ -177,7 +180,7 @@ public class HybridRetrievalManager implements RetrievalManager {
                 && !MEAL_RESOURCE.matcher(question).find();
         String inferredSource = deterministicProfile.personalSource() != null
                 ? deterministicProfile.personalSource()
-                : labRequest ? HEALTH_SUMMARY : selectSource(question);
+                : labRequest ? HEALTH_SUMMARY : selectSource(deterministicProfile.textWithoutPanels());
         boolean latestReport = personal && personalHint == null && HEALTH_SUMMARY.equals(inferredSource)
                 && (LATEST_REPORT.matcher(question).find() || deterministicProfile.latestReportWording()
                         || (!deterministicProfile.canonicalBiomarkers().isEmpty()
@@ -190,10 +193,22 @@ public class HybridRetrievalManager implements RetrievalManager {
         }
 
         // Resolve owned personal resources first; failures must not trigger embedding or fallback.
-        List<RetrievedPersonalContext> personalContexts = personal
-                ? List.of(latestReport ? personalRetrieval.retrieveLatestMedicalReport(request.principal())
-                        : retrievePersonal(request, personalHint != null ? personalHint : inferredSource))
-                : List.of();
+        RetrievedPersonalContext ownedContext = !personal ? null : latestReport
+                ? personalRetrieval.retrieveLatestMedicalReport(request.principal())
+                : retrievePersonal(request, personalHint != null ? personalHint : inferredSource);
+        // "my <biomarker>" without latest-report wording: when the latest report holds no value for that one
+        // biomarker, use the newest COMPLETED report that does (bounded, ownership-verified), else say not found.
+        boolean resultFromOlderReport = false;
+        if (latestReport && deterministicProfile.canonicalBiomarkers().size() == 1
+                && !LATEST_REPORT.matcher(question).find() && !deterministicProfile.latestReportWording()) {
+            String code = deterministicProfile.canonicalBiomarkers().iterator().next();
+            if (!holdsValue(ownedContext, code)) {
+                ownedContext = personalRetrieval.retrieveNewestMedicalReportWith(request.principal(), code)
+                        .orElseThrow(() -> new RequestedResultNotFoundException(code));
+                resultFromOlderReport = true;
+            }
+        }
+        List<RetrievedPersonalContext> personalContexts = personal ? List.of(ownedContext) : List.of();
         boolean broadLatestReport = (LATEST_REPORT.matcher(question).find() || deterministicProfile.latestReportWording())
                 && personalContexts.stream().anyMatch(context -> MEDICAL_REPORT.equals(context.contextType()));
         if ((latestReport || broadLatestReport) && deterministicProfile.topicIds().isEmpty()
@@ -208,7 +223,15 @@ public class HybridRetrievalManager implements RetrievalManager {
         if (sourceProjection) mayo = false;
         List<MayoKnowledgeSearchResult> mayoKnowledge = mayo ? retrieveMayo(profile) : List.of();
         RetrievalMode mode = mode(personal, mayo);
-        return new RetrievalResult(mode, personalContexts, mayoKnowledge, ResponseQuestionDecision.from(profile));
+        return new RetrievalResult(mode, personalContexts, mayoKnowledge, ResponseQuestionDecision.from(profile),
+                resultFromOlderReport);
+    }
+
+    /** True unless the owned report is known to lack a value for the code; unknown payloads are left to preparation. */
+    private static boolean holdsValue(RetrievedPersonalContext context, String code) {
+        if (context == null || !(context.payload() instanceof com.repocare.backend.ai.context.MedicalReportContext report)) return true;
+        return report.biomarkers() != null && report.biomarkers().stream().anyMatch(b -> b != null && b.value() != null
+                && code.equals(ChatBiomarkerLexicon.storedCode(b.code())));
     }
 
     private DeterministicPlan deterministicPlan(String question, MedicalQuestionProfile profile,

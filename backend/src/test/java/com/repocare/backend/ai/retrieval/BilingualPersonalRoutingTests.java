@@ -94,11 +94,12 @@ class BilingualPersonalRoutingTests {
         verifyNoInteractions(classifier);
     }
 
+    // Q3 follow-up 1: "وش آخر تقرير عندي؟" was a clarification; it now summarizes the fresh owned latest report.
     @Test
-    void arabicLatestReportClarifiesItsSubjectAfterFreshOwnedLookup() {
+    void arabicLatestReportQuestionSummarizesTheFreshOwnedLatestReport() {
         stub("MEDICAL_REPORT");
-        assertThatThrownBy(() -> manager(false).retrieve(new RetrievalRequest(OWNER, "وش آخر تقرير عندي؟", null, null)))
-                .isInstanceOf(IntentClarificationRequiredException.class);
+        var result = manager(false).retrieve(new RetrievalRequest(OWNER, "وش آخر تقرير عندي؟", null, null));
+        assertThat(result.questionDecision().purpose()).isEqualTo("FULL_REPORT_SUMMARY");
         verify(personal).retrieveLatestMedicalReport(OWNER);
         verifyNoInteractions(embedding, vectors, classifier);
     }

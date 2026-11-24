@@ -250,6 +250,8 @@ class PersonalizedAnswerGenerationTests {
         var routed = new RetrievalResult(RetrievalMode.PERSONAL_ONLY, List.of(report(rows)), List.of(),
                 new ResponseQuestionDecision(List.of(), "INTERPRETATION", "FULL_REPORT_SUMMARY", true));
         when(retrieval.retrieve(any())).thenReturn(routed);
+        // An attached "explain my report" is now pre-routed to the ownership-verified report seam.
+        when(personal.retrieveMedicalReport(principal, "report-private")).thenReturn(report(rows));
         var approved = new ResponseContextPreparationService(personal, mapper).prepare(request, List.of(), routed);
         String overview = arabic
                 ? "## فهم تقرير الدهون\nيساعد HDL على نقل الكوليسترول إلى الكبد. بعض القياسات غير متوفرة؛ لا يمكن استنتاجها.\n\n1. مثال تعليمي: 20 من 100 تعني 20٪ وليست تقديرًا لخطر المريض.\n2. ناقش النتائج مع طبيبك والغذاء المتوازن والنشاط المناسب."

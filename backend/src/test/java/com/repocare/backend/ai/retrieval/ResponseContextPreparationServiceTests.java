@@ -67,8 +67,9 @@ class ResponseContextPreparationServiceTests {
         assertThat(result.mode()).isEqualTo(RetrievalMode.PERSONAL_ONLY);
         assertThat(result.questionDecision().canonicalCodes()).containsExactly("HDL_C");
         assertThat(result.questionDecision().purpose()).isEqualTo("STORED_FACT");
-        assertThatThrownBy(() -> manager.retrieve(request("Summarize my latest report", null, null)))
-                .isInstanceOf(IntentClarificationRequiredException.class);
+        // Q3 A: latest-report wording plus a review action is a summary of the owned latest report (was a clarification).
+        assertThat(manager.retrieve(request("Summarize my latest report", null, null)).questionDecision().purpose())
+                .isEqualTo("FULL_REPORT_SUMMARY");
         assertThatThrownBy(() -> manager.retrieve(request("Show my ALT AST HDL LDL HGB values", null, null)))
                 .isInstanceOf(IntentClarificationRequiredException.class);
         verifyNoInteractions(embedding, mayoRepository);
@@ -305,7 +306,9 @@ class ResponseContextPreparationServiceTests {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"Tell me about this report", "What is a report summary?", "Do not summarize my report", "Explain this report"})
+    // "Explain this report" left this list in Q3 B: on an attached report it is a report summary.
+    @ValueSource(strings = {"Tell me about this report", "What is a report summary?", "Do not summarize my report",
+            "Don't summarize my report", "لا تلخص التقرير"})
     void vagueOrNegatedReportRequestsDoNotAuthorizeSummary(String question) {
         assertThatThrownBy(() -> service.prepareReport(request(question, "MEDICAL_REPORT", "rep_secret"), List.of()))
                 .isInstanceOf(IntentClarificationRequiredException.class);

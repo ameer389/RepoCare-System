@@ -162,13 +162,27 @@ class HybridRetrievalManagerTests {
         verifyNoMoreInteractions(personal);
     }
 
+    // Q3 follow-up 1: "What is/was my latest report?" now summarizes the latest report (see the test below).
     @ParameterizedTest
-    @ValueSource(strings = {"What was my latest report?", "What is my latest report?"})
+    @ValueSource(strings = {"When was my latest report?", "When was my last test?"})
     void broadLatestReportRequestsResolveTheReportButClarifyTheSubject(String question) {
         when(personal.retrieveLatestMedicalReport(PRINCIPAL)).thenReturn(
                 RetrievedPersonalContext.available("MEDICAL_REPORT", "latest", "Synthetic", "safe payload"));
         assertThatThrownBy(() -> manager.retrieve(request(question, null, null)))
                 .isInstanceOf(IntentClarificationRequiredException.class);
+        verify(personal).retrieveLatestMedicalReport(PRINCIPAL);
+        verifyNoMoreInteractions(personal);
+        verifyNoInteractions(formatter, embedding, repository);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"What was my latest report?", "What is my latest report?"})
+    void latestReportWhatQuestionsSummarizeTheVerifiedLatestReport(String question) {
+        var context = RetrievedPersonalContext.available("MEDICAL_REPORT", "latest", "Synthetic", "safe payload");
+        when(personal.retrieveLatestMedicalReport(PRINCIPAL)).thenReturn(context);
+        var result = manager.retrieve(request(question, null, null));
+        assertThat(result.questionDecision().purpose()).isEqualTo("FULL_REPORT_SUMMARY");
+        assertThat(result.personalContexts()).containsExactly(context);
         verify(personal).retrieveLatestMedicalReport(PRINCIPAL);
         verifyNoMoreInteractions(personal);
         verifyNoInteractions(formatter, embedding, repository);

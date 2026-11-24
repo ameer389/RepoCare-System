@@ -1,10 +1,12 @@
 package com.repocare.backend.ai.context;
 
+import com.repocare.backend.ai.chat.ChatBiomarkerLexicon;
 import com.repocare.backend.alert.HealthAlertService;
 import com.repocare.backend.alert.dto.AlertResponse;
 import com.repocare.backend.common.exception.ResourceNotFoundException;
 import com.repocare.backend.device.DeviceService;
 import com.repocare.backend.device.dto.DeviceResponse;
+import com.repocare.backend.firebase.document.MedicalReportDocument;
 import com.repocare.backend.firebase.repository.MedicalReportReadRepository;
 import com.repocare.backend.healthsummary.HealthSummaryService;
 import com.repocare.backend.healthsummary.dto.GetHealthSummaryResponse;
@@ -25,6 +27,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
@@ -48,6 +51,8 @@ public class PersonalContextRetrievalService {
     public static final List<String> BAND_READING_TYPES = List.of("heartRate", "spo2", "bodyTemperature");
     // Enough history to step past a run of unreliable readings to the newest VALID one.
     private static final int BAND_READINGS_PER_TYPE = 20;
+    /** Most recent COMPLETED reports searched for a single requested biomarker. */
+    public static final int MAX_REPORTS_SEARCHED_FOR_RESULT = 20;
 
     private final HealthSummaryService healthSummaryService;
     private final MedicalReportService medicalReportService;
@@ -121,9 +126,30 @@ public class PersonalContextRetrievalService {
                 .min(EvidenceReports.ORDER)
                 .map(EvidenceReport::reportId)
                 .filter(id -> !id.isBlank())
-                .orElseThrow(() -> new ResourceNotFoundException("Medical report not found."));
+                .orElseThrow(NoCompletedMedicalReportException::new);
         // Revalidate ownership and COMPLETED status; deletion/invalidation must not select an older report.
         return retrieveMedicalReport(principal, reportId);
+    }
+
+    /**
+     * The newest COMPLETED report of this user holding a value for the canonical code, in evidence order (newest
+     * first) among at most {@link #MAX_REPORTS_SEARCHED_FOR_RESULT} reports. UID-scoped read; the chosen report is
+     * re-read through the ownership- and status-verified report seam. Empty when none of them holds it.
+     */
+    public Optional<RetrievedPersonalContext> retrieveNewestMedicalReportWith(AuthenticatedFirebasePrincipal principal,
+            String canonicalCode) {
+        Optional<String> reportId = medicalReportReadRepository.findByUidOrderByUploadedAtDesc(principal.uid()).stream()
+                .filter(report -> principal.uid().equals(report.uid()))
+                .filter(report -> EvidenceReports.COMPLETED.equals(report.status()))
+                .filter(report -> report.reportId() != null && !report.reportId().isBlank())
+                .sorted(Comparator.comparing(report -> new EvidenceReport(report.reportId(), report.status(),
+                        report.reportDate(), report.uploadedAt(), report.processedAt(), List.of()), EvidenceReports.ORDER))
+                .limit(MAX_REPORTS_SEARCHED_FOR_RESULT)
+                .filter(report -> report.biomarkers().stream().anyMatch(biomarker -> biomarker != null
+                        && biomarker.value() != null && canonicalCode.equals(ChatBiomarkerLexicon.storedCode(biomarker.code()))))
+                .map(MedicalReportDocument::reportId)
+                .findFirst();
+        return reportId.map(id -> retrieveMedicalReport(principal, id));
     }
 
     public RetrievedPersonalContext retrieveHealthSummary(AuthenticatedFirebasePrincipal principal) {

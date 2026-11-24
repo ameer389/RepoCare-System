@@ -4,16 +4,26 @@ import com.repocare.backend.ai.context.RetrievedPersonalContext;
 import com.repocare.backend.ai.knowledge.mayo.persistence.MayoKnowledgeSearchResult;
 import java.util.List;
 
+/**
+ * @param resultFromOlderReport true when a single requested result was taken from the newest COMPLETED report
+ *        holding it because the latest report did not; the answer then shows that report's date.
+ */
 public record RetrievalResult(
         RetrievalMode mode,
         List<RetrievedPersonalContext> personalContexts,
         List<MayoKnowledgeSearchResult> mayoKnowledge,
-        ResponseQuestionDecision questionDecision
+        ResponseQuestionDecision questionDecision,
+        boolean resultFromOlderReport
 ) {
 
     public RetrievalResult(RetrievalMode mode, List<RetrievedPersonalContext> personalContexts,
             List<MayoKnowledgeSearchResult> mayoKnowledge) {
-        this(mode, personalContexts, mayoKnowledge, null);
+        this(mode, personalContexts, mayoKnowledge, null, false);
+    }
+
+    public RetrievalResult(RetrievalMode mode, List<RetrievedPersonalContext> personalContexts,
+            List<MayoKnowledgeSearchResult> mayoKnowledge, ResponseQuestionDecision questionDecision) {
+        this(mode, personalContexts, mayoKnowledge, questionDecision, false);
     }
 
     public RetrievalResult {

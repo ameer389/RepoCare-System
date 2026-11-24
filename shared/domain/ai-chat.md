@@ -332,6 +332,69 @@ presenting an incomplete report as complete. No clinical classifications or nume
 
 ---
 
+# Report and Result Routing
+
+Report and own-result questions are routed deterministically in English, Arabic MSA and Saudi/Gulf dialect
+(Arabic is normalized as for the urgent checks). Urgent and medication-decision questions are answered first
+(see Safety Behavior). The optional semantic intent classifier (`REPOCARE_AI_INTENT_ENABLED`, default false)
+never widens these routes or the reports they may read.
+
+Vocabulary:
+
+- **Review actions**: explain, summarize, review, analyze, interpret, go through / go over, break down, give me
+  a summary / overview; اشرح، وضح، لخص، حلل، راجع، فسر (also with a joined suffix such as اشرحلي، حللي)، اعطني
+  ملخص. "What does it / my report say" and وش يقول، وش فيه carry their own subject.
+- **Status asks** about the results as a whole: are my results okay / fine / normal / good, is everything
+  normal, how are my results; هل نتائجي طبيعية / سليمة / زينة / كويسة، زين؟، تمام؟، وش وضعي، وش رايك في،
+  طمني على. "Is my ALT high?"
+  is a single-biomarker ask, not a status ask.
+- **Report subjects**: report, results, tests, labs, panel, everything; تقرير، نتائج، تحاليل، تحليلي، فحوصات.
+- **Panel words** name a whole panel and never one biomarker: lipid profile / panel, cholesterol panel, CBC /
+  complete blood count, kidney or liver function (tests / panel), sugar or glucose panel; الدهون (not الدهون
+  الثلاثية)، صورة الدم، وظائف الكلى، وظائف الكبد. الكوليسترول and السكر are panel words only after a report noun
+  (تحليل السكر، تقرير الكوليسترول); alone they are the biomarker. A lipid profile is never the health profile.
+- **Latest-report wording**: latest / last / most recent / newest report, results, tests or labs; آخر / أحدث
+  تقرير، تحليل، تحاليل، نتائج، فحص; تقريري / تحاليلي / نتائجي الأخير(ة).
+- **Negations** of an action (don't / do not / never / no need to summarize or explain; لا / بدون / بلاش / ما
+  ابي + تلخص، تشرح، تحلل) never produce a summary; the rest of the question routes normally.
+
+Rules:
+
+1. **Latest report (GENERAL context).** Latest-report wording plus a review action or status ask is a full
+   report summary of the user's latest `COMPLETED` report, without "full" or "كامل" (for example the app chips
+   "Explain my latest report" and "اشرح لي آخر تقرير"). With latest-report wording, show / display / see / view /
+   what is and وريني، اعرض، شف، طمني، وش / ايش (وش في، وش صار)، ابي اعرف also count as review actions ("Show my
+   latest results", "What is my last report?", "وريني آخر نتائجي", "طمني على آخر تحاليلي"). Latest-report
+   wording with no ask at all ("When was my last test?") still asks which result is meant.
+   A user with no `COMPLETED` report who asks a latest-report or "my <biomarker>" question gets "You don't have
+   a completed medical report yet." / "لا يوجد لديك تقرير طبي مكتمل حتى الآن." as a normal chat answer, with no AI
+   call and no context reference. A missing or foreign attached report is still not found.
+2. **Attached report** (`MEDICAL_REPORT`, or `REPORT_INSIGHT` projected as its report). A review action or
+   status ask about the report, its results or one of its panels is a full report summary of that owned report
+   (for example "Analyze my lipid profile report. Are my results okay?", "حلل لي تقرير الدهون حقي"، "هل نتائجي
+   طبيعية؟"، "تحاليلي زينة؟"، "وش وضعي؟"). A bare status word with no subject ("زين؟", "is it ok?") is not a
+  summary: it is left to follow-up resolution, because after "what is my LDL?" it refers to LDL. A
+  `REPORT_INSIGHT` question naming no biomarker is a summary as before.
+3. **One specific biomarker.** A question naming a biomarker with a specific ask stays a single-biomarker
+   answer ("what is my LDL?", "كم الهيموغلوبين عندي؟", "is my ALT high?", "Explain my LDL in my latest report").
+   When the review action governs the report or panel itself and the question also names a biomarker ("حلل لي
+   تقرير الدهون حقي، الكوليسترول عندي زين؟"), the answer is the full report summary; the named biomarkers are
+   sent as the question focus (`question.canonicalCodes`) so the explanation addresses them, and every report
+   row is still listed.
+4. **"My <biomarker>" (GENERAL context, no latest-report wording).** Personal wording is my / عندي / حقي /
+   نتيجتي / مستواي, or a fact question such as كم / وش مستوى (not "normal level" / "المستوى الطبيعي" wording,
+   which is general education). The latest `COMPLETED` report is used when it holds a value for that biomarker;
+   otherwise the newest `COMPLETED` report of the user that holds one (newest first in Health Summary evidence
+   order, at most 20 reports, a UID-scoped list read followed by the ownership- and status-verified report read).
+   That single result names its report date ("From your report dated 2026-09-01." / "من تقريرك بتاريخ
+   2026-09-01."). When none holds it, the answer is "I couldn't find <name> in your reports." / "لم أجد <name>
+   في تقاريرك." with the reviewed display name, no AI call and no context reference. With latest-report
+   wording only the latest report is used; a question naming two or more biomarkers keeps using the latest report.
+5. **General education** ("What is LDL?", "ما هو الهيموغلوبين؟", "What does a lipid profile measure?") reads no
+   personal data.
+
+---
+
 # Safety Behavior
 
 If the user asks for diagnosis, medication decisions, emergency interpretation, or treatment plans, the AI assistant should provide a safe informational response and recommend consulting a qualified healthcare professional.
@@ -378,7 +441,8 @@ before routing, never reaches the AI provider and is never echoed. Only the name
   answered for that biomarker only: its value, flag and reference (the single-fact layout), then a short
   explanation. Other abnormal results are not included unless asked for.
 - A question naming no biomarker ("explain these insights", "وش معنى النتائج") gets the report summary layout,
-  with results outside the reference range first.
+  with results outside the reference range first. So does a question that reviews the report or a panel as a
+  whole while also naming a biomarker (see Report and Result Routing).
 - Context references for these answers use `MEDICAL_REPORT` with the reportId.
 
 **Band readings** (`SENSOR_READING`, or a personal question about readings, the band, heart rate, pulse, SpO2

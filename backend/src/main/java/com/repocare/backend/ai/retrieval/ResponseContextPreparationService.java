@@ -25,6 +25,8 @@ public final class ResponseContextPreparationService {
     public static final int MAX_MEASUREMENT_ROWS = 128;
     /** Most active alerts a chat answer lists. */
     public static final int MAX_CHAT_ALERTS = 5;
+    /** Coverage scope of a single result taken from an older report than the latest one. */
+    public static final String NEWEST_REPORT_WITH_RESULT = "NEWEST_REPORT_WITH_RESULT";
     private static final Pattern PROFILE_FIELD = Pattern.compile("\\b(?:weight|height|age)\\b|وزني|طولي|عمري");
     // Enum-like source fields reach the provider only from these allowlists; anything else becomes null/unknown.
     private static final Set<String> OVERALL_STATUSES = Set.of("GOOD", "ATTENTION", "INCOMPLETE");
@@ -57,25 +59,44 @@ public final class ResponseContextPreparationService {
         public PreparedResponse { localReferences = Collections.unmodifiableMap(new LinkedHashMap<>(localReferences)); }
     }
 
-    /** Only this explicit intent may bypass ordinary-query guards; authorization still happens in prepareReport. */
+    /**
+     * Only this explicit intent may bypass ordinary-query guards; authorization still happens in prepareReport.
+     * Attached report: a review action or status ask about the report or a panel as a whole. GENERAL: latest-report
+     * wording plus a review action or status ask. Any context: an explicit full/whole-report summary.
+     */
     public boolean isReportSummaryRequest(RetrievalRequest request) {
-        return MedicalQuestionProfile.analyze(request.question()).fullReportSummaryRequested();
+        return reportSummaryRequested(MedicalQuestionProfile.analyze(request.question()), request.contextType());
     }
+
+    private static boolean reportSummaryRequested(MedicalQuestionProfile profile, String contextType) {
+        if (profile.fullReportSummaryRequested()) return true;
+        if ("MEDICAL_REPORT".equals(contextType)) return profile.attachedReportSummaryRequested();
+        return general(contextType) && profile.latestReportSummaryRequested();
+    }
+
+    private static boolean general(String contextType) { return contextType == null || "GENERAL".equals(contextType); }
 
     public PreparedResponse prepareReport(RetrievalRequest request, List<ConversationHistoryMessage> boundedHistory) {
         var profile = MedicalQuestionProfile.analyze(request.question());
         boolean attached = "MEDICAL_REPORT".equals(request.contextType());
-        boolean latest = (request.contextType() == null || "GENERAL".equals(request.contextType()))
-                && profile.explicitLatestReportSummary();
-        if (!profile.fullReportSummaryRequested() || (!attached && !latest)
+        boolean latest = general(request.contextType()) && profile.explicitLatestReportSummary();
+        if (!reportSummaryRequested(profile, request.contextType()) || (!attached && !latest)
                 || profile.identityAmbiguous() || ChatBiomarkerLexicon.unsupportedStoredSpecimen(request.question())) {
             throw new IntentClarificationRequiredException();
         }
         var owned = attached ? personalRetrieval.retrieveMedicalReport(request.principal(), request.contextId())
                 : personalRetrieval.retrieveLatestMedicalReport(request.principal());
         validateReport(request, owned, attached);
+        // Explicit full-report wording keeps its existing decision. The attached/latest summary routes use the same
+        // decision as the attached-report retrieval route; a mixed question ("analyze my lipid report, is my
+        // cholesterol ok?") names the biomarkers the explanation should address (panel words are not such names).
+        // All report rows are projected either way.
+        var decision = profile.fullReportSummaryRequested() ? ResponseQuestionDecision.from(profile)
+                : new ResponseQuestionDecision(List.copyOf(profile.specificBiomarkers()),
+                        MedicalQuestionProfile.Intent.INTERPRETATION.name(),
+                        MedicalQuestionProfile.Purpose.FULL_REPORT_SUMMARY.name(), true);
         return compose(request, boundedHistory, new RetrievalResult(RetrievalMode.PERSONAL_ONLY,
-                List.of(owned), List.of(), ResponseQuestionDecision.from(profile)), null, true);
+                List.of(owned), List.of(), decision), null, true);
     }
 
     /**
@@ -247,15 +268,20 @@ public final class ResponseContextPreparationService {
                 || (!authorizedRetrieval.personalContexts().isEmpty()
                     && !profile.canonicalBiomarkers().containsAll(decision.canonicalCodes())))) throw malformed();
         if (decision != null && "FULL_REPORT_SUMMARY".equals(decision.purpose())) {
-            // Intent selects the operation only. Retrieval must still supply the exact attached owned report.
-            if (!"MEDICAL_REPORT".equals(request.contextType()) || !decision.canonicalCodes().isEmpty()
-                    || !profile.topicIds().isEmpty() || authorizedRetrieval.personalContexts().size() != 1)
+            // Intent selects the operation only. Retrieval must still supply the exact attached owned report,
+            // or, for deterministic latest-report wording in GENERAL context, the owned latest report.
+            boolean attached = "MEDICAL_REPORT".equals(request.contextType());
+            boolean deterministic = attached ? profile.attachedReportSummaryRequested()
+                    : general(request.contextType()) && profile.latestReportSummaryRequested();
+            if ((!attached && !deterministic) || !decision.canonicalCodes().isEmpty()
+                    || (!profile.topicIds().isEmpty() && !deterministic) || authorizedRetrieval.personalContexts().size() != 1)
                 throw malformed();
-            validateReport(request, authorizedRetrieval.personalContexts().get(0), true);
+            validateReport(request, authorizedRetrieval.personalContexts().get(0), attached);
             return compose(request, boundedHistory, authorizedRetrieval, null, true);
         }
         var retrieval = decision == null ? new RetrievalResult(authorizedRetrieval.mode(),
-                authorizedRetrieval.personalContexts(), authorizedRetrieval.mayoKnowledge(), ResponseQuestionDecision.from(profile))
+                authorizedRetrieval.personalContexts(), authorizedRetrieval.mayoKnowledge(), ResponseQuestionDecision.from(profile),
+                authorizedRetrieval.resultFromOlderReport())
                 : authorizedRetrieval;
         // Full-report preparation requires the separate ownership-verified seam, never legacy broad data.
         if (profile.fullReportSummaryRequested()) return clarification(request, boundedHistory);
@@ -372,8 +398,10 @@ public final class ResponseContextPreparationService {
                     || "EXPLANATION".equals(decision.purpose()) || "INTERPRETATION".equals(decision.purpose()));
         // Known without a read when values were projected; otherwise checked only before a provider call.
         Boolean personalDataAvailable = !rows.isEmpty() || !facts.isEmpty() || fullReport ? Boolean.TRUE : null;
+        // The single result came from the newest report holding it, not the latest report: the answer shows its date.
+        String scope = fullReport ? "FULL_REPORT" : retrieval.resultFromOlderReport() ? NEWEST_REPORT_WITH_RESULT : "QUESTION";
         return finish(new ResponseContext(purpose, languages.resolve(questionText, history), question, rows, facts, mayo,
-                new Coverage(fullReport ? "FULL_REPORT" : "QUESTION", total, rows.size(), limitation == null, limitation),
+                new Coverage(scope, total, rows.size(), limitation == null, limitation),
                 guidance(purpose), personalDataAvailable), refs);
     }
 
