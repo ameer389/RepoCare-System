@@ -408,11 +408,11 @@ class PersonalizedAnswerGenerationTests {
     @Test
     void attachedReportWinsAndUnsafeOrOverflowProjectionNeverReachesProvider() {
         when(personal.retrieveMedicalReport(any(), eq("report-private"))).thenReturn(report(Collections.nCopies(129, row("ALT", "EQ", "HIGH"))));
-        assertThat(send("Summarize my latest report", "MEDICAL_REPORT", "report-private").assistantMessage().content()).contains("current limits");
+        assertThat(send("Summarize my latest report", "MEDICAL_REPORT", "report-private").assistantMessage().content()).contains("Try asking about one group of results");
         verify(personal, never()).retrieveLatestMedicalReport(any());
         principal = new AuthenticatedFirebasePrincipal(principal.uid(), principal.email(), "ALT", true);
         stub(List.of(row("ALT", "EQ", "HIGH")), true);
-        assertThat(send("Explain my ALT result", null, null).assistantMessage().content()).contains("preserving privacy");
+        assertThat(send("Explain my ALT result", null, null).assistantMessage().content()).contains("without your name or other personal details");
         verifyNoInteractions(provider);
     }
 
@@ -422,7 +422,7 @@ class PersonalizedAnswerGenerationTests {
                 "MEDICAL_REPORT", "report-private", "Report", new MedicalReportContext("report-private", "Report", "LAB", "PROCESSING", null, List.of())));
         assertThatThrownBy(() -> send("Summarize this report", "MEDICAL_REPORT", "report-private")).isInstanceOf(AiProviderException.class);
         when(personal.retrieveMedicalReport(any(), eq("report-private"))).thenReturn(report(Collections.nCopies(128, row("ALT", "EQ", "HIGH"))));
-        assertThat(send("Summarize this report", "MEDICAL_REPORT", "report-private").assistantMessage().content()).contains("current limits");
+        assertThat(send("Summarize this report", "MEDICAL_REPORT", "report-private").assistantMessage().content()).contains("Try asking about one group of results");
         verifyNoInteractions(provider);
     }
 

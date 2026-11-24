@@ -65,6 +65,7 @@ public class ConversationHistoryService {
     }
 
     private ConversationHistoryMessage toHistoryMessage(ChatMessageDocument message) {
-        return new ConversationHistoryMessage(message.role(), message.content().strip());
+        return new ConversationHistoryMessage(message.role(), message.content().strip(),
+                "USER".equals(message.role()) && message.scope() != null && message.scope().reportNameTurn());
     }
 }

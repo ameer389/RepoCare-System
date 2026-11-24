@@ -242,7 +242,8 @@ public class FirestoreChatSessionRepository implements ChatSessionRepository {
         List<String> codes = data.get("canonicalCodes") instanceof List<?> values
                 ? values.stream().filter(String.class::isInstance).map(String.class::cast).toList() : List.of();
         return new ChatTurnScopeDocument(toStringValue(data.get("contextType")), toStringValue(data.get("contextId")),
-                codes, toStringValue(data.get("sourceType")), toStringValue(data.get("purpose")));
+                codes, toStringValue(data.get("sourceType")), toStringValue(data.get("purpose")),
+                data.get("nameLookup") instanceof Boolean marker ? marker : null);
     }
 
     private List<ContextReferenceDocument> toContextReferences(Object value) {
@@ -278,6 +279,8 @@ public class FirestoreChatSessionRepository implements ChatSessionRepository {
             scope.put("canonicalCodes", message.scope().canonicalCodes());
             scope.put("sourceType", message.scope().sourceType());
             scope.put("purpose", message.scope().purpose());
+            // true: a typed report name that must never reach an AI provider. Absent only on older messages.
+            if (message.scope().nameLookup() != null) scope.put("nameLookup", message.scope().nameLookup());
             data.put("scope", scope);
         }
         return data;

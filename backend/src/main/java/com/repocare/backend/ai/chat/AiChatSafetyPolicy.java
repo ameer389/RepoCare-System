@@ -15,8 +15,20 @@ public class AiChatSafetyPolicy {
     // Rejections are logged by reason category only, never with response content.
     private static final Logger LOGGER = LoggerFactory.getLogger(AiChatSafetyPolicy.class);
 
+    /** The one clarification question, EN and AR; follow-up resolution recognizes these exact sentences. */
     public static final String CLARIFICATION = "Which result or health topic are you referring to?";
+    public static final String CLARIFICATION_AR = "أي نتيجة أو موضوع صحي تقصد؟";
     public static final String SOURCE_UNAVAILABLE = "That RepoCare data source is not available for AI Chat yet.";
+    public static final String SOURCE_UNAVAILABLE_AR = "هذا النوع من البيانات غير متاح في المحادثة حاليًا.";
+
+    public static String clarification(com.repocare.backend.ai.response.ResponseContext.AnswerLanguage language) {
+        return language == com.repocare.backend.ai.response.ResponseContext.AnswerLanguage.AR ? CLARIFICATION_AR : CLARIFICATION;
+    }
+
+    public static String sourceUnavailable(com.repocare.backend.ai.response.ResponseContext.AnswerLanguage language) {
+        return language == com.repocare.backend.ai.response.ResponseContext.AnswerLanguage.AR
+                ? SOURCE_UNAVAILABLE_AR : SOURCE_UNAVAILABLE;
+    }
     public static final String MEDICAL_FALLBACK = "I can provide general health information, but I can't diagnose "
             + "conditions, prescribe treatment, recommend medication changes, or provide insulin dosing instructions. "
             + "For advice specific to you, please consult a qualified healthcare professional.";

@@ -716,6 +716,7 @@ messages[]
     canonicalCodes[]
     sourceType
     purpose
+    nameLookup         true when the message was a typed report name (never sent to an AI provider); false otherwise; absent on older messages
 contextReferences[]
 ```
 

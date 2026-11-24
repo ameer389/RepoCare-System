@@ -1,7 +1,7 @@
 # Report Insights V1 — Design
 
 **Date:** 2026-10-15
-**Owner:** Ameer (backend and content). The AI team does not generate insights; it may use the texts as chat context. AI owner (Faisal) informed.
+**Owner:** Ameer (backend and content). The AI team does not generate insights; chat answers insight questions from the owned report's biomarkers, not from the insight texts (section 6). AI owner (Faisal) informed.
 **Status:** approved by Ameer; content verified against sources (2026-10-16); implemented on 2026-10-17 in four phases
 (contracts, knowledge base, compute-on-read endpoint, final check). Current rules: `shared/domain/report-insights.md`.
 

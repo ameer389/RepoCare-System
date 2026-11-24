@@ -160,6 +160,72 @@ class LiveChatQualityQ7bTests {
     }
 
     @Test
+    void aLatinReportNameInANewSessionIsAnsweredInEnglish() {
+        // Same script rule as the term answers: a Latin-only message with no conversation is answered in English.
+        names.put("cbc4", new PersonalContextRetrievalService.NamedMedicalReport(cbc(CBC, LocalDate.of(2026, 11, 1)),
+                LocalDate.of(2026, 11, 1), 2));
+        var turn = send("cbc4");
+        assertThat(turn.answer()).startsWith("You have more than one report with this name; this is the newest one, dated 2026-11-01.");
+        assertThat(turn.prompt().path("question").path("minimizedCurrentQuestion").asText()).isEqualTo("Explain this report");
+    }
+
+    // ---- 2a) A typed report name never reaches the model in a later turn --------------------------------------------
+
+    @Test
+    void aReportNameTurnIsMarkedAndAGeneralQuestionAfterItNeverSendsTheName() {
+        names.put("cbc4", new PersonalContextRetrievalService.NamedMedicalReport(cbc(CBC, LocalDate.of(2026, 11, 1)),
+                LocalDate.of(2026, 11, 1), 1));
+        var name = send("cbc4");
+        assertThat(name.scope().nameLookup()).isTrue();
+        var general = send("What is diabetes?");
+        assertThat(general.prompt().toString()).doesNotContainIgnoringCase("cbc4");
+        assertThat(texts(general, "USER")).containsExactly("[report selected by name]");
+        // The assistant reply of that turn is still continuity context.
+        assertThat(texts(general, "ASSISTANT")).hasSize(1);
+        assertThat(general.scope().nameLookup()).isFalse();
+    }
+
+    @Test
+    void aSameReportFollowUpAfterAReportNameNeverSendsTheName() {
+        names.put("cbc4", new PersonalContextRetrievalService.NamedMedicalReport(cbc(CBC, LocalDate.of(2026, 11, 1)),
+                LocalDate.of(2026, 11, 1), 1));
+        send("cbc4", "تحليل");
+        var followUp = send("Is my hemoglobin low?");
+        assertThat(route(followUp)).isEqualTo("PERSONAL_INTERPRETATION[HGB] cbc-report");
+        assertThat(followUp.prompt().toString()).doesNotContainIgnoringCase("cbc4");
+        assertThat(texts(followUp, "USER")).contains("[report selected by name]");
+        // An Arabic answer uses the Arabic placeholder.
+        var arabic = send("وش يعني هذا؟");
+        assertThat(arabic.prompt().toString()).doesNotContainIgnoringCase("cbc4");
+        assertThat(texts(arabic, "USER")).contains("[تم اختيار تقرير بالاسم]");
+    }
+
+    @Test
+    void anOlderUnmarkedReportNameIsWithheldButOtherMessagesAreUnchanged() {
+        // Stored before the marker existed: no nameLookup field, its scope records the CBC report.
+        seed("cbc4", new ChatTurnScopeDocument("MEDICAL_REPORT", CBC, List.of(), "MEDICAL_REPORT", "FULL_REPORT_SUMMARY"),
+                "**Summary:** 1 of your 3 results is outside the reference range.");
+        seed("What is my hemoglobin?", new ChatTurnScopeDocument("MEDICAL_REPORT", CBC, List.of("HGB"), "MEDICAL_REPORT",
+                "STORED_FACT", false), "Your hemoglobin: 12.1 g/dL — Low ↓.");
+        when(personal.isNameOfOwnedReport(owner, CBC, "cbc4")).thenReturn(true);
+        var turn = send("What is diabetes?");
+        assertThat(turn.prompt().toString()).doesNotContainIgnoringCase("cbc4");
+        assertThat(texts(turn, "USER")).containsExactly("[report selected by name]", "What is my hemoglobin?");
+        // A message with an explicit false marker is never read again; a question is never looked up as a name.
+        verify(personal, times(1)).isNameOfOwnedReport(eq(owner), anyString(), anyString());
+    }
+
+    @Test
+    void anUnmarkedMessageThatIsNotTheReportNameKeepsItsText() {
+        seed("cbc", new ChatTurnScopeDocument("MEDICAL_REPORT", CBC, List.of(), "MEDICAL_REPORT", "FULL_REPORT_SUMMARY"),
+                "**Summary:** 1 of your 3 results is outside the reference range.");
+        var turn = send("What is diabetes?");
+        // "cbc" is a panel word, so it is never treated as a typed report name and needs no read.
+        assertThat(texts(turn, "USER")).containsExactly("cbc");
+        verify(personal, never()).isNameOfOwnedReport(any(), anyString(), anyString());
+    }
+
+    @Test
     void aReportNamedLikeAPanelKeepsThePanelRouting() {
         names.put("cbc", new PersonalContextRetrievalService.NamedMedicalReport(cbc(OLDER_CBC, LocalDate.of(2026, 6, 1)),
                 LocalDate.of(2026, 6, 1), 1));
@@ -360,6 +426,15 @@ class LiveChatQualityQ7bTests {
     private static String route(Turn turn) {
         return turn.scope().purpose() + turn.scope().canonicalCodes().toString().replace(" ", "") + " "
                 + (turn.referenceIds().isEmpty() ? "-" : String.join(",", turn.referenceIds()));
+    }
+
+    /** conversationContext texts of one role in the provider JSON of a turn. */
+    private static List<String> texts(Turn turn, String role) {
+        var texts = new ArrayList<String>();
+        turn.prompt().path("conversationContext").forEach(t -> {
+            if (role.equals(t.path("role").asText())) texts.add(t.path("text").asText());
+        });
+        return texts;
     }
 
     private List<String> messages() {

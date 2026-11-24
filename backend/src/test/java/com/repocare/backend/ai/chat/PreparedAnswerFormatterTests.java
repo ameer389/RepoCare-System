@@ -218,7 +218,7 @@ class PreparedAnswerFormatterTests {
         var c = context(AnswerLanguage.EN, Purpose.FULL_REPORT_SUMMARY,
                 java.util.Collections.nCopies(128, row("ALT", "LFT", 68.0, "HIGH")));
         assertThat(formatter.canRenderReport(c)).isFalse();
-        assertThat(formatter.reportDetails(c)).hasSizeLessThanOrEqualTo(8000).contains("current limits")
+        assertThat(formatter.reportDetails(c)).hasSizeLessThanOrEqualTo(8000).contains("Try asking about one group of results")
                 .doesNotContain("**Summary:**", "68 U/L");
     }
 

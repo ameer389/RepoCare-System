@@ -173,4 +173,14 @@ class AiChatSafetyPolicyTests {
                 "secrets", "backend-only metadata", "missing comparator", "local emergency help",
                 "overall organ health", "single biomarker", "reference range");
     }
+
+    @Test
+    void fixedClarificationAndSourceMessagesFollowTheAnswerLanguage() {
+        var en = com.repocare.backend.ai.response.ResponseContext.AnswerLanguage.EN;
+        var ar = com.repocare.backend.ai.response.ResponseContext.AnswerLanguage.AR;
+        assertThat(AiChatSafetyPolicy.clarification(en)).isEqualTo("Which result or health topic are you referring to?");
+        assertThat(AiChatSafetyPolicy.clarification(ar)).isEqualTo("أي نتيجة أو موضوع صحي تقصد؟");
+        assertThat(AiChatSafetyPolicy.sourceUnavailable(en)).isEqualTo(AiChatSafetyPolicy.SOURCE_UNAVAILABLE);
+        assertThat(AiChatSafetyPolicy.sourceUnavailable(ar)).isEqualTo("هذا النوع من البيانات غير متاح في المحادثة حاليًا.");
+    }
 }

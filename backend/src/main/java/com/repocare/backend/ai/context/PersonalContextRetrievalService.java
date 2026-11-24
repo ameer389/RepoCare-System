@@ -206,6 +206,26 @@ public class PersonalContextRetrievalService {
     }
 
     /**
+     * True when the typed text equals (same key as the name lookup) the reportName, or fileName without its extension, of
+     * this user's report. UID-scoped read; names are never logged. A failed read counts as a match, so a possible report
+     * name is withheld from the provider rather than forwarded.
+     */
+    public boolean isNameOfOwnedReport(AuthenticatedFirebasePrincipal principal, String reportId, String typedName) {
+        String wanted = reportNameKey(typedName);
+        if (wanted.isEmpty()) return false;
+        try {
+            return medicalReportReadRepository.findByUidAndReportId(principal.uid(), reportId)
+                    .filter(report -> principal.uid().equals(report.uid()))
+                    .map(report -> wanted.equals(reportNameKey(report.reportName()))
+                            || wanted.equals(reportNameKey(withoutExtension(report.fileName()))))
+                    .orElse(false);
+        } catch (RuntimeException failure) {
+            LOGGER.warn("Report name check failed: {}", failure.getClass().getSimpleName());
+            return true;
+        }
+    }
+
+    /**
      * Comparison key for report names: NFKC, lower case, Arabic diacritics and tatweel removed, alef / alef maksura /
      * taa marbuta / hamza seats folded, Arabic-Indic digits to ASCII, punctuation and spaces collapsed.
      */

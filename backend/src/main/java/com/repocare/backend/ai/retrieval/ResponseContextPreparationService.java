@@ -112,14 +112,9 @@ public final class ResponseContextPreparationService {
     }
 
     /**
-     * Ownership re-check for a reportId reused from an earlier turn of the session: true only when the report is
-     * owned by this principal and COMPLETED (the same verified report seam as every report read).
+     * Ownership re-check for a reportId reused from an earlier turn of the session (or attached to this request): the
+     * report when it is owned by this principal and COMPLETED (the same verified report seam as every report read).
      */
-    public boolean ownsCompletedReport(com.repocare.backend.security.AuthenticatedFirebasePrincipal principal, String reportId) {
-        return ownedCompletedReport(principal, reportId).isPresent();
-    }
-
-    /** As {@link #ownsCompletedReport}, returning the owned COMPLETED report when the check passes. */
     public Optional<RetrievedPersonalContext> ownedCompletedReport(
             com.repocare.backend.security.AuthenticatedFirebasePrincipal principal, String reportId) {
         if (reportId == null || reportId.isBlank()) return Optional.empty();
@@ -146,15 +141,35 @@ public final class ResponseContextPreparationService {
      */
     public Optional<PersonalContextRetrievalService.NamedMedicalReport> reportNamedBy(
             com.repocare.backend.security.AuthenticatedFirebasePrincipal principal, String message) {
-        String text = com.repocare.backend.ai.chat.EmergencySignalDetector.normalize(message);
-        if (text.isBlank() || message.strip().length() > 80 || text.split(" ").length > 6
-                || QUESTION_START.matcher(text).find() || namesOwnSubject(message)) return Optional.empty();
+        if (!reportNameShaped(message)) return Optional.empty();
         try {
             var named = personalRetrieval.retrieveNewestMedicalReportNamed(principal, message);
             return named == null ? Optional.empty() : named;
         } catch (com.repocare.backend.common.exception.ResourceNotFoundException notOwned) {
             return Optional.empty();
         }
+    }
+
+    /** Most characters of a message that may be looked up as a report name. */
+    public static final int MAX_REPORT_NAME_CHARACTERS = 80;
+
+    /** A message that could be a typed report name: short, no question wording and no subject of its own. */
+    public static boolean reportNameShaped(String message) {
+        if (message == null) return false;
+        String text = com.repocare.backend.ai.chat.EmergencySignalDetector.normalize(message);
+        return !text.isBlank() && message.strip().length() <= MAX_REPORT_NAME_CHARACTERS && text.split(" ").length <= 6
+                && !QUESTION_START.matcher(text).find() && !namesOwnSubject(message);
+    }
+
+    /**
+     * For messages stored before the report-name marker: true when a prior USER message equals (same normalization as
+     * the lookup) the reportName, or fileName without its extension, of the owned report recorded in its scope. Such a
+     * message is then never forwarded to a provider. UID-scoped read; the text is never logged.
+     */
+    public boolean isNameOfOwnedReport(com.repocare.backend.security.AuthenticatedFirebasePrincipal principal,
+            String reportId, String message) {
+        if (reportId == null || reportId.isBlank() || !reportNameShaped(message)) return false;
+        return personalRetrieval.isNameOfOwnedReport(principal, reportId, message);
     }
 
     /**
@@ -491,7 +506,11 @@ public final class ResponseContextPreparationService {
                     List.of(), List.of(), List.of(), new Coverage(fullReport ? "FULL_REPORT" : "QUESTION",
                     total, 0, false, identityProjection.limitation()), guidance(purpose)), Map.of());
         }
-        var conversation = conversationContext(history, secrets, request.principal().displayName());
+        // General (non-personal) answers follow the Q1 script rule: a Latin-only question is answered in English.
+        var language = personal || fullReport ? languages.resolve(questionText, history)
+                : languages.resolvePreferringScript(questionText, history);
+        var conversation = conversationContext(history, secrets, request.principal().displayName(),
+                language.answerLanguage());
         var question = new Question(minimize(identityProjection.text(), secrets), decision.canonicalCodes(), topic,
                 decision.evidenceIntent(), fullReport || decision.explanationRequested()
                     || "EXPLANATION".equals(decision.purpose()) || "INTERPRETATION".equals(decision.purpose()));
@@ -499,9 +518,6 @@ public final class ResponseContextPreparationService {
         Boolean personalDataAvailable = !rows.isEmpty() || !facts.isEmpty() || fullReport ? Boolean.TRUE : null;
         // The single result came from the newest report holding it, not the latest report: the answer shows its date.
         String scope = fullReport ? "FULL_REPORT" : retrieval.resultFromOlderReport() ? NEWEST_REPORT_WITH_RESULT : "QUESTION";
-        // General (non-personal) answers follow the Q1 script rule: a Latin-only question is answered in English.
-        var language = personal || fullReport ? languages.resolve(questionText, history)
-                : languages.resolvePreferringScript(questionText, history);
         return finish(new ResponseContext(purpose, language, question, rows, facts, mayo,
                 new Coverage(scope, total, rows.size(), limitation == null, limitation),
                 guidance(purpose), personalDataAvailable, null, conversation), refs);
@@ -579,17 +595,29 @@ public final class ResponseContextPreparationService {
      * The last two USER/ASSISTANT pairs of the session, oldest first, for continuity only. Each text gets the same
      * known-name redaction and minimize() as the current question (identifiers, contact data, secrets, file names)
      * and whitespace is collapsed. When the total exceeds {@link #MAX_CONVERSATION_CONTEXT_CHARACTERS}, assistant
-     * texts are truncated first (oldest first), then user texts. No ids, no stored scope.
+     * texts are truncated first (oldest first), then user texts. No ids, no stored scope. A USER message that was a
+     * typed report name is never forwarded: it becomes a neutral placeholder in the answer language.
      */
     List<ConversationTurn> conversationContext(List<ConversationHistoryMessage> history, List<String> secrets,
             String displayName) {
+        return conversationContext(history, secrets, displayName, ResponseContext.AnswerLanguage.EN);
+    }
+
+    static final String REPORT_NAME_PLACEHOLDER_EN = "[report selected by name]";
+    static final String REPORT_NAME_PLACEHOLDER_AR = "[تم اختيار تقرير بالاسم]";
+
+    List<ConversationTurn> conversationContext(List<ConversationHistoryMessage> history, List<String> secrets,
+            String displayName, ResponseContext.AnswerLanguage language) {
+        String placeholder = language == ResponseContext.AnswerLanguage.AR
+                ? REPORT_NAME_PLACEHOLDER_AR : REPORT_NAME_PLACEHOLDER_EN;
         if (history == null || history.isEmpty()) return List.of();
         var pairs = new ArrayList<List<ConversationTurn>>();
         for (int i = history.size() - 1; i > 0 && pairs.size() < CONVERSATION_PAIRS; i--) {
             var reply = history.get(i);
             var asked = history.get(i - 1);
             if (reply == null || asked == null || !"ASSISTANT".equals(reply.role()) || !"USER".equals(asked.role())) continue;
-            pairs.add(0, List.of(new ConversationTurn("USER", redactTurn(asked.content(), secrets, displayName)),
+            pairs.add(0, List.of(new ConversationTurn("USER", asked.reportName() ? placeholder
+                            : redactTurn(asked.content(), secrets, displayName)),
                     new ConversationTurn("ASSISTANT", redactTurn(reply.content(), secrets, displayName))));
             i--;
         }

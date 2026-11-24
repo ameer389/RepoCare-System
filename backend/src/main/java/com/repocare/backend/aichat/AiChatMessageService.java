@@ -126,7 +126,8 @@ public class AiChatMessageService {
                 .filter(session -> principal.uid().equals(session.uid()) && sessionId.equals(session.sessionId()))
                 .orElseThrow(() -> new ResourceNotFoundException("Chat session not found."));
         capacity.precheck(ownedSession.messages(), originalQuestion);
-        var history = historyService.load(principal, sessionId);
+        var history = withReportNamesMarked(principal, ownedSession.messages(), historyService.load(principal, sessionId));
+        boolean nameLookup = false;
         // The scope this turn resolves to; stored on the USER message (never returned) for the next follow-up.
         String scopeContextType = received.contextType() == null ? GENERAL : received.contextType();
         RetrievalRequest effective = validated;
@@ -219,12 +220,16 @@ public class AiChatMessageService {
                         // After "which result?", a pending biomarker question is answered from that report.
                         String pending = pendingBiomarkerQuestion(previous);
                         // The typed name is never forwarded: a summary is asked with a fixed question in the answer language.
-                        String summaryQuestion = new ResponseLanguageResolver().resolve(question, history).answerLanguage()
-                                == ResponseContext.AnswerLanguage.AR ? "اشرح هذا التقرير" : "Explain this report";
+                        // A Latin-only name follows the conversation, else English (the same rule as the term answers).
+                        var nameLanguage = termAnswerLanguage(question, history);
+                        String summaryQuestion = nameLanguage == ResponseContext.AnswerLanguage.AR
+                                ? "اشرح هذا التقرير" : "Explain this report";
                         effective = new RetrievalRequest(principal, pending != null ? pending : summaryQuestion, MEDICAL_REPORT,
                                 reportId);
                         scopeContextType = MEDICAL_REPORT;
                         inheritedReportVerified = true;
+                        // Marks the stored USER message: later turns never forward its text to a provider.
+                        nameLookup = true;
                         LOGGER.info("AI chat report name match: matches={} pendingQuestion={}", namedReport.get().matches(),
                                 pending != null);
                         Answer base;
@@ -239,7 +244,7 @@ public class AiChatMessageService {
                                             pendingRoute.retrievalQuestion(), MEDICAL_REPORT, reportId)), pendingRoute, false, health, symptom);
                         }
                         answer = namedReport.get().matches() > 1
-                                ? base.withPrefix(duplicateNameNote(namedReport.get().reportDate(), question, history)) : base;
+                                ? base.withPrefix(duplicateNameNote(namedReport.get().reportDate(), nameLanguage)) : base;
                     }
                 }
                 // Q7b: "What is X?" on an attached report that does not hold X is general education only.
@@ -339,7 +344,7 @@ public class AiChatMessageService {
         finalAnswer = finalDecision.content();
         if (finalDecision.medicalFallback()) references = List.of();
         ChatTurnScopeDocument scope = turnScope(scopeContextType, effective, answer, references,
-                inheritedReportVerified);
+                inheritedReportVerified, nameLookup);
         Instant assistantCreatedAt = Instant.now();
         ChatMessageDocument user = new ChatMessageDocument("msg_" + UUID.randomUUID(), "USER",
                 originalQuestion, List.of(), userCreatedAt, scope);
@@ -355,8 +360,6 @@ public class AiChatMessageService {
      * Sources the backend renders itself (band readings, alerts, health summary, devices, profile overview) use their
      * own minimized projection; unsupported meals get a fixed message; everything else is a prepared answer.
      * There is no legacy general-explanation route: a source with no projection fails closed.
-     */
-    /**
      * resolution: the resolution used for retrieval. custom: it differs from what preparation derives from the question
      * and history itself (a follow-up that reuses the previous turn's scope), so it is passed on.
      */
@@ -369,7 +372,7 @@ public class AiChatMessageService {
         if (!contexts.isEmpty() && contexts.stream().allMatch(c -> c.status() == PersonalContextStatus.UNSUPPORTED)) {
             var language = new ResponseLanguageResolver().resolvePreferringScript(validated.question(), history).answerLanguage();
             boolean meal = contexts.stream().anyMatch(c -> "MEAL_ANALYSIS".equals(c.contextType()));
-            return new Answer(meal ? PersonalSourceFormatter.mealUnavailable(language) : AiChatSafetyPolicy.SOURCE_UNAVAILABLE,
+            return new Answer(meal ? PersonalSourceFormatter.mealUnavailable(language) : AiChatSafetyPolicy.sourceUnavailable(language),
                     List.of(), "SOURCE_UNAVAILABLE", List.of(), meal ? "MEAL_ANALYSIS" : NO_SOURCE);
         }
         var prepared = custom ? preparation.prepare(validated, history, retrieval, resolution)
@@ -601,14 +604,13 @@ public class AiChatMessageService {
     }
 
     private String clarification(String question, List<ConversationHistoryMessage> history) {
-        return new ResponseLanguageResolver().resolve(question, history).answerLanguage()
-                == ResponseContext.AnswerLanguage.AR ? "أي نتيجة أو موضوع صحي تقصد؟" : AiChatSafetyPolicy.CLARIFICATION;
+        return AiChatSafetyPolicy.clarification(new ResponseLanguageResolver().resolve(question, history).answerLanguage());
     }
 
     private String panelNotFound(String panel, String question, List<ConversationHistoryMessage> history) {
         var language = new ResponseLanguageResolver().resolvePreferringScript(question, history).answerLanguage();
         if (language == ResponseContext.AnswerLanguage.AR) return switch (panel) {
-            case "CBC" -> "لم أجد تقريرًا مكتملًا لصورة الدم (CBC) في تقاريرك.";
+            case "CBC" -> "لم أجد تقريرًا مكتملًا لتعداد الدم الكامل (CBC) في تقاريرك.";
             case "KFT" -> "لم أجد تقريرًا مكتملًا لوظائف الكلى في تقاريرك.";
             case "LFT" -> "لم أجد تقريرًا مكتملًا لوظائف الكبد في تقاريرك.";
             case "BLOOD_GLUCOSE" -> "لم أجد تقريرًا مكتملًا لتحليل السكر في تقاريرك.";
@@ -629,7 +631,8 @@ public class AiChatMessageService {
      * report it used. No extra read is made for this: safety answers, declines and clarifications keep no contextId.
      */
     private static ChatTurnScopeDocument turnScope(String contextType,
-            RetrievalRequest effective, Answer answer, List<ContextReferenceDocument> references, boolean inheritedVerified) {
+            RetrievalRequest effective, Answer answer, List<ContextReferenceDocument> references, boolean inheritedVerified,
+            boolean nameLookup) {
         String type = contextType;
         String id = null;
         var reportRefs = references.stream().filter(r -> MEDICAL_REPORT.equals(r.contextType()) && r.contextId() != null).toList();
@@ -644,7 +647,36 @@ public class AiChatMessageService {
         }
         List<String> codes = answer.codes().stream()
                 .filter(com.repocare.backend.ai.chat.ChatBiomarkerLexicon.codes()::contains).distinct().limit(4).toList();
-        return new ChatTurnScopeDocument(type, id, codes, answer.sourceType(), answer.purpose());
+        // Always stored (true or false): an absent marker means a message written before the marker existed.
+        return new ChatTurnScopeDocument(type, id, codes, answer.sourceType(), answer.purpose(), nameLookup);
+    }
+
+    /** Session messages examined for older (unmarked) report-name turns: the same window as the loaded history. */
+    private static final int REPORT_NAME_WINDOW = 8;
+
+    /**
+     * Marks history USER messages that were typed report names, so conversationContext never forwards them. Marked
+     * messages come from their stored scope. Messages stored before the marker existed (no nameLookup field) are checked
+     * against the report recorded in their scope (owned, UID-scoped read), only when the text is shaped like a report
+     * name. Messages with an explicit false marker are never read again.
+     */
+    private List<ConversationHistoryMessage> withReportNamesMarked(AuthenticatedFirebasePrincipal principal,
+            List<ChatMessageDocument> messages, List<ConversationHistoryMessage> history) {
+        if (messages == null || messages.isEmpty() || history.isEmpty()) return history;
+        var names = new java.util.HashSet<String>();
+        for (var message : messages.subList(Math.max(0, messages.size() - REPORT_NAME_WINDOW), messages.size())) {
+            if (message == null || !"USER".equals(message.role()) || message.content() == null || message.scope() == null)
+                continue;
+            var scope = message.scope();
+            String text = message.content().strip();
+            if (scope.reportNameTurn()) names.add(text);
+            else if (scope.nameLookup() == null && MEDICAL_REPORT.equals(scope.contextType()) && scope.contextId() != null
+                    && !names.contains(text)
+                    && preparation.isNameOfOwnedReport(principal, scope.contextId(), text)) names.add(text);
+        }
+        if (names.isEmpty()) return history;
+        return history.stream().map(m -> "USER".equals(m.role()) && !m.reportName() && names.contains(m.content())
+                ? m.asReportName() : m).toList();
     }
 
     /** The newest USER message of the session, its stored scope (null for older messages) and the reply after it. */
@@ -692,10 +724,8 @@ public class AiChatMessageService {
     }
 
     /** Several of the user's reports share the typed name: the newest one is used and its date is said. */
-    private String duplicateNameNote(java.time.LocalDate date, String question, List<ConversationHistoryMessage> history) {
-        boolean arabic = new ResponseLanguageResolver().resolve(question, history).answerLanguage()
-                == ResponseContext.AnswerLanguage.AR;
-        if (arabic) return "لديك أكثر من تقرير بهذا الاسم؛ هذا أحدثها" + (date == null ? "" : " بتاريخ ⁦" + date + "⁩") + ".";
+    private static String duplicateNameNote(java.time.LocalDate date, ResponseContext.AnswerLanguage language) {
+        if (language == ResponseContext.AnswerLanguage.AR) return "لديك أكثر من تقرير بهذا الاسم؛ هذا أحدثها" + (date == null ? "" : " بتاريخ ⁦" + date + "⁩") + ".";
         return "You have more than one report with this name; this is the newest one" + (date == null ? "" : ", dated " + date) + ".";
     }
 

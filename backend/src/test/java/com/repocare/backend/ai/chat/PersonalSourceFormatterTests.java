@@ -100,8 +100,8 @@ class PersonalSourceFormatterTests {
                 .doesNotContain("HIGH", "MEDIUM", "LOW", "UNKNOWN_LEVEL", "SOMETHING_NEW", "ABNORMAL_BIOMARKER");
         String ar = formatter.answer(alerts(AR, alerts), null);
         assertThat(ar).startsWith("**تنبيهاتك الصحية النشطة**")
-                .contains("- **تقرير طبي يحتاج انتباه** — مهم. ⁦3⁩ نتائج في هذا التقرير خارج المرجع. (⁦2026-11-24⁩، تاريخ التقرير ⁦2026-11-02⁩)",
-                        "- **تعذرت معالجة التقرير** — يحتاج انتباه.", "- **نوع التقرير غير مدعوم** — للاطلاع.", "- **تنبيه صحي**")
+                .contains("- **تقرير طبي يحتاج انتباهًا** — مهم. ⁦3⁩ نتائج في هذا التقرير خارج المرجع. (⁦2026-11-24⁩، تاريخ التقرير ⁦2026-11-02⁩)",
+                        "- **تعذرت معالجة التقرير** — يحتاج انتباهًا.", "- **نوع التقرير غير مدعوم** — للاطلاع.", "- **تنبيه صحي**")
                 .doesNotContain("HIGH", "MEDIUM", "LOW", "Stored English text", "Medical report needs attention");
     }
 
@@ -110,7 +110,7 @@ class PersonalSourceFormatterTests {
         assertThat(formatter.empty(emptyBand(EN))).isEqualTo("No recent valid readings from your band yet.");
         assertThat(formatter.empty(emptyBand(AR))).isEqualTo("لا توجد قراءات حديثة صالحة من السوار حتى الآن.");
         assertThat(PersonalSourceFormatter.mealUnavailable(EN)).isEqualTo("Meal analysis isn't available in chat yet; open the Meals page.");
-        assertThat(PersonalSourceFormatter.mealUnavailable(AR)).isEqualTo("تحليل الوجبات غير متاح في المحادثة حالياً؛ افتح صفحة الوجبات.");
+        assertThat(PersonalSourceFormatter.mealUnavailable(AR)).isEqualTo("تحليل الوجبات غير متاح في المحادثة حاليًا؛ افتح صفحة الوجبات.");
     }
 
     private SourceProjection band(ResponseContext.AnswerLanguage language, List<String> unreliable) {

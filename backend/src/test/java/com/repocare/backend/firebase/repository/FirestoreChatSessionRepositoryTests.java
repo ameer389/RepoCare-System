@@ -448,6 +448,35 @@ class FirestoreChatSessionRepositoryTests {
                 .containsEntry("canonicalCodes", List.of("SODIUM")).containsEntry("purpose", "STORED_FACT");
         // The assistant message never carries a scope.
         assertThat(written.get(4)).doesNotContainKey("scope");
+        // A scope without a report-name marker (older shape) writes no nameLookup field and reads back as absent.
+        assertThat((Map<String, Object>) written.get(3).get("scope")).doesNotContainKey("nameLookup");
+        assertThat(result.messages().get(2).scope().nameLookup()).isNull();
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void reportNameMarkerIsWrittenAndReadBack() {
+        var fixture = new TransactionFixture();
+        Map<String, Object> marked = messageDataWithId("marked");
+        marked.put("scope", new LinkedHashMap<>(Map.of("contextType", "MEDICAL_REPORT", "contextId", "rep-1",
+                "canonicalCodes", List.of(), "sourceType", "MEDICAL_REPORT", "purpose", "FULL_REPORT_SUMMARY",
+                "nameLookup", true)));
+        Map<String, Object> unmarked = messageDataWithId("unmarked");
+        unmarked.put("scope", new LinkedHashMap<>(Map.of("contextType", "GENERAL", "canonicalCodes", List.of(),
+                "sourceType", "NONE", "purpose", "GENERAL_EXPLANATION", "nameLookup", false)));
+        fixture.data.put("messages", List.of(marked, unmarked));
+        var scope = new com.repocare.backend.firebase.document.ChatTurnScopeDocument("MEDICAL_REPORT", "rep-1",
+                List.of(), "MEDICAL_REPORT", "FULL_REPORT_SUMMARY", true);
+        var user = new ChatMessageDocument("new-user", "USER", "cbc4", List.of(), Instant.parse("2026-11-01T00:00:00Z"), scope);
+        var result = fixture.repository.appendExchange(UID, new ChatSessionDocument("resolved-doc", UID, "session-1",
+                "Title", Instant.EPOCH, Instant.EPOCH, List.of(), List.of()), user, fixture.assistant);
+        assertThat(result.messages().get(0).scope().reportNameTurn()).isTrue();
+        assertThat(result.messages().get(1).scope().nameLookup()).isFalse();
+        assertThat(result.messages().get(2).scope()).isEqualTo(scope);
+        ArgumentCaptor<Map<String, Object>> captured = ArgumentCaptor.forClass(Map.class);
+        verify(fixture.transaction).update(eq(fixture.reference), captured.capture());
+        var written = (List<Map<String, Object>>) captured.getValue().get("messages");
+        assertThat((Map<String, Object>) written.get(2).get("scope")).containsEntry("nameLookup", true);
     }
 
     @Test

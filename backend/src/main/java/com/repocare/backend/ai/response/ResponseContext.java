@@ -46,10 +46,6 @@ public record ResponseContext(Purpose purpose, Language language, Question quest
         return new ResponseContext(purpose, language, question, measurements, processedFacts, mayoEvidence, coverage,
                 guidance, personalDataAvailable, source, conversationContext);
     }
-    public ResponseContext withConversationContext(List<ConversationTurn> turns) {
-        return new ResponseContext(purpose, language, question, measurements, processedFacts, mayoEvidence, coverage,
-                guidance, personalDataAvailable, evidenceSource, turns);
-    }
     /** One minimized prior turn: role USER or ASSISTANT, oldest first. No ids, no stored scope. */
     public record ConversationTurn(String role, String text) { }
     public enum Purpose { STORED_FACT, GENERAL_EXPLANATION, PERSONAL_INTERPRETATION,

@@ -138,7 +138,7 @@ class SourceProjectionAnswerTests {
         String answer = send("عندي تنبيهات صحية؟", null, null).assistantMessage().content();
 
         assertThat(answer).startsWith("**تنبيهاتك الصحية النشطة**")
-                .contains("- **تقرير طبي يحتاج انتباه** — يحتاج انتباه. نتيجتان في هذا التقرير خارج المرجع.",
+                .contains("- **تقرير طبي يحتاج انتباهًا** — يحتاج انتباهًا. نتيجتان في هذا التقرير خارج المرجع.",
                         "تاريخ التقرير ⁦2026-11-02⁩", "- **تعذرت معالجة التقرير** — مهم.",
                         "EXPLANATION-SENTINEL", "_معلومات تثقيفية وليست تشخيصًا. ناقش نتائجك مع طبيبك._")
                 .doesNotContain("MEDIUM", "HIGH", "Stored health alert", "Medical report needs attention", "severity");

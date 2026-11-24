@@ -11,10 +11,23 @@ import java.util.List;
  * @param canonicalCodes canonical chat biomarker codes the turn was about (at most four)
  * @param sourceType    the personal source that answered (MEDICAL_REPORT, HEALTH_SUMMARY, SENSOR_READING, ...) or NONE
  * @param purpose       the answer route (STORED_FACT, PERSONAL_INTERPRETATION, FULL_REPORT_SUMMARY, CLARIFICATION, ...)
+ * @param nameLookup    true when the message text was the name of one of the user's reports (Q7b): that text never
+ *                      reaches an AI provider, not even as later conversation context. False for other new messages;
+ *                      null only for messages stored before the marker existed.
  */
 public record ChatTurnScopeDocument(String contextType, String contextId, List<String> canonicalCodes,
-        String sourceType, String purpose) {
+        String sourceType, String purpose, Boolean nameLookup) {
     public ChatTurnScopeDocument {
         canonicalCodes = canonicalCodes == null ? List.of() : List.copyOf(canonicalCodes);
+    }
+
+    public ChatTurnScopeDocument(String contextType, String contextId, List<String> canonicalCodes,
+            String sourceType, String purpose) {
+        this(contextType, contextId, canonicalCodes, sourceType, purpose, null);
+    }
+
+    /** True only for a message marked as a typed report name. */
+    public boolean reportNameTurn() {
+        return Boolean.TRUE.equals(nameLookup);
     }
 }

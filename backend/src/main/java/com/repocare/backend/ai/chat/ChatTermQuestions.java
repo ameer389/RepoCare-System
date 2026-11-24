@@ -31,7 +31,7 @@ import java.util.regex.Pattern;
 public final class ChatTermQuestions {
     private ChatTermQuestions() { }
 
-    public static final String UNRECOGNIZED_AR = "ما عرفت أي تحليل تقصد. اكتب اسمه مثل ما يظهر في التقرير.";
+    public static final String UNRECOGNIZED_AR = "لم أتعرّف على التحليل الذي تقصده. اكتب اسمه كما يظهر في التقرير.";
     public static final String UNRECOGNIZED_EN = "I couldn't tell which test you mean. Please write its name as it appears in your report.";
 
     /** A suggested canonical code and the abbreviation the user sees ("MCV"). */

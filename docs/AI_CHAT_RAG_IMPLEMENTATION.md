@@ -100,7 +100,8 @@ Examples:
 
 - `healthSummary`
 - `medicalReports`
-- Report Insights (computed on read from `medicalReports`; the legacy `reportInsights` collection is not read)
+- Report Insights: a `REPORT_INSIGHT` request projects the same owned `COMPLETED` report as `MEDICAL_REPORT`;
+  insight texts are not retrieved and never reach the AI provider (the legacy `reportInsights` collection is not read)
 - `healthAlerts`
 - `mealAnalyses`
 - `sensorReadings`
@@ -494,7 +495,8 @@ doses, scoped by answer type (personal, symptom question, general education). A 
 the deterministic results; there is no regenerate call. Rules: `shared/domain/ai-chat.md`, Safety of personal claims.
 
 Since Q7b, prepared measurement rows carry a localized `classificationLabel` and a deterministic substitution replaces
-internal enum tokens (HIGH, LOW, STORED_FACT…) left in generated prose; a typed report name selects that owned report;
+internal enum tokens (HIGH, LOW, STORED_FACT…) left in generated prose; a typed report name selects that owned report
+(the USER message is marked `nameLookup` and later `conversationContext` shows a placeholder instead of the name);
 "what is X?" in a report-scoped turn adds the user's value line; and unknown or misspelled test names get a
 did-you-mean suggestion (report-scoped, distance 1) or a clear "which test do you mean" answer instead of an
 "unavailable" message. Rules: `shared/domain/ai-chat.md`, Answer wording, Report and Result Routing (rules 6–8) and

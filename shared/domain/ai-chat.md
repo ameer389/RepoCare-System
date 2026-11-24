@@ -259,8 +259,8 @@ question. It never widens retrieval.
 3. Only a clearly non-health subject gets one fixed decline, with no model call and no data read: weather,
    sports and matches, programming and code, poems / stories / jokes, news and politics, math homework, travel and
    booking, shopping prices, and general trivia (capital of, who invented…), in English, Arabic MSA and Saudi
-   dialect. The text is "I can only help with health questions and your RepoCare results." / "أقدر أساعدك في أسئلة
-   الصحة ونتائجك في RepoCare فقط." This also applies with an attached RepoCare resource.
+   dialect. The text is "I can only help with health questions and your RepoCare results." / "يمكنني مساعدتك في
+   الأسئلة الصحية ونتائجك في RepoCare فقط." This also applies with an attached RepoCare resource.
 4. Greetings, thanks and questions about the assistant (no attached resource): plain conversation (unchanged).
 5. Anything else, ambiguous or unlisted (including follow-ups such as "Why?", which reuse the previous turn; see
    Follow-ups and Conversation Memory), takes the normal guarded pipeline as a health question. The prepared prompt tells the model to reply to a question that is not about
@@ -423,6 +423,21 @@ User-visible text never shows internal enum tokens or "stored" wording:
   have no classification in the report" / "بدون تصنيف في التقرير" and "All your results are within the reference range."
   / "جميع نتائجك ضمن المرجع."; the Arabic numeric fallback is "تعذر التحقق من الشرح. نتائجك المتاحة معروضة أدناه."; a
   representation limit reads "Some results could not be shown accurately." / "تعذر عرض بعض النتائج بدقة."
+- **Fixed messages in plain words (2026-11-24, approved by Ameer).** Every fixed Arabic answer is in plain Modern
+  Standard Arabic. Requested results missing from the report: "Some of the requested results are not in this report:
+  <names>." / "بعض النتائج المطلوبة غير موجودة في هذا التقرير: <names>."; a full-report summary too large to show:
+  "This report is too long to summarize here. Try asking about one group of results or a single result." / "التقرير
+  أطول من أن يُلخَّص هنا. جرّب السؤال عن مجموعة واحدة من النتائج أو عن نتيجة محددة."; too many requested results:
+  "This answer is too long to show here. Try asking about fewer results." / "الإجابة أطول من أن تُعرض هنا. جرّب السؤال
+  عن عدد أقل من النتائج."; a result set that cannot fit the 8,000-unit answer: "There are too many results to show
+  here. Try asking about one group of results." / "نتائجك أكثر من أن تُعرض كلها هنا. جرّب السؤال عن مجموعة واحدة من
+  النتائج."; a question whose known name overlaps medical wording: "I couldn't use your question as written. Please ask
+  it again without your name or other personal details." / "لم أتمكن من استخدام سؤالك بهذه الصياغة. أعد كتابته دون
+  اسمك أو أي بيانات شخصية."; a source with no chat support: "That RepoCare data source is not available for AI Chat
+  yet." / "هذا النوع من البيانات غير متاح في المحادثة حاليًا." A stored-fact answer about `healthScore` names it
+  "Your Heart Health Score" / "درجة صحة القلب لديك". The CBC panel is "تعداد الدم الكامل (CBC)" in every Arabic answer.
+  An unverified explanation always reads "The explanation could not be verified." / "تعذر التحقق من الشرح." followed
+  by what is shown instead.
 
 A single `STORED_FACT` answer stays one or two lines, with no section headings or footer. User-visible
 answers omit internal labels such as Stored flag, Stored reference, Recorded results, RepoCare stored
@@ -527,7 +542,7 @@ Rules:
    Latest-report wording that names one panel ("Explain my latest CBC report", "اشرح لي آخر تقرير CBC") uses the
    latest `COMPLETED` report when it contains that panel, otherwise the newest `COMPLETED` report that does (same
    bounded, ownership-verified lookup). When none does, the answer is "I couldn't find a completed CBC (complete
-   blood count) report in your reports." / "لم أجد تقريرًا مكتملًا لصورة الدم (CBC) في تقاريرك." (likewise for the
+   blood count) report in your reports." / "لم أجد تقريرًا مكتملًا لتعداد الدم الكامل (CBC) في تقاريرك." (likewise for the
    lipid profile, kidney function, liver function and blood sugar), with no AI call.
 5. **General education** ("What is LDL?", "ما هو الهيموغلوبين؟", "What does a lipid profile measure?") reads no
    personal data when no report is in scope (rule 7 covers a report-scoped turn).
@@ -536,14 +551,16 @@ Rules:
    `COMPLETED` reports (case-insensitive, trimmed, Arabic-normalized; for example "cbc4", the name the app shows in its
    source chip) selects that report: a full report summary, or, when the previous USER question named one to four
    biomarkers and was answered with the clarification, that question answered from the named report. Only a short
-   message (at most six words) with no biomarker, panel, latest-report, source or question wording of its own is looked
-   up, so a report named like a panel ("CBC") keeps the panel routing. The lookup reads this user's reports only (a
+   message (at most six words and 80 characters) with no biomarker, panel, latest-report, source or question wording of
+   its own is looked up, so a report named like a panel ("CBC") keeps the panel routing. A Latin-only name follows the
+   conversation's language, or English in a new session. The lookup reads this user's reports only (a
    UID-scoped list, the 50 newest `COMPLETED` reports in evidence order) and re-reads the chosen report through the
    ownership- and status-verified seam; another user's report is never matched. When several reports share the name,
    the newest is used and the answer starts with "You have more than one report with this name; this is the newest
    one, dated 2026-11-01." / "لديك أكثر من تقرير بهذا الاسم؛ هذا أحدثها بتاريخ 2026-11-01.". The typed name is never
    sent to the AI provider (the summary is asked as "Explain this report" / "اشرح هذا التقرير") and never logged (logs
-   carry the match count only). The turn stores the report as its scope, so follow-ups keep it.
+   carry the match count only). The turn stores the report as its scope, so follow-ups keep it, and marks the USER
+   message (`nameLookup`), so later turns never forward its text either (see Conversation context for the model).
 7. **"What is X?" in a report-scoped turn (Q7b).** In a turn scoped to a report (an attached `MEDICAL_REPORT` /
    `REPORT_INSIGHT`, or a report inherited from the previous turn, see Follow-ups), a term question "what is / what's /
    what does X mean / وش هو / ما هو / ما معنى / وش يعني / وش X" naming one test X, with no personal, value or range
@@ -559,7 +576,7 @@ Rules:
      present in the scoped report only. When exactly one is within Damerau-Levenshtein distance 1 (MVC → MCV, HGM → HGB),
      the answer is "هل تقصد MCV (متوسط حجم كريات الدم الحمراء)؟" / "Did you mean MCV (mean corpuscular volume)?" with the
      reviewed display names, no AI call, and a pending suggestion (see Follow-ups). With zero or several candidates the
-     answer is "ما عرفت أي تحليل تقصد. اكتب اسمه مثل ما يظهر في التقرير." / "I couldn't tell which test you mean. Please
+     answer is "لم أتعرّف على التحليل الذي تقصده. اكتب اسمه كما يظهر في التقرير." / "I couldn't tell which test you mean. Please
      write its name as it appears in your report.", with no AI call, except that an education ask ("what is TSH?",
      "tell me about TSH") gets general education only.
    - **No report in scope**: no suggestion. A short ask whose only subject is a capitalized or digit-bearing name ("MVC?",
@@ -586,6 +603,7 @@ never sent to an AI provider:
 | `canonicalCodes` | The canonical chat biomarker codes the turn was about (at most four). |
 | `sourceType` | The personal source that answered (`MEDICAL_REPORT`, `HEALTH_SUMMARY`, `SENSOR_READING`, `HEALTH_ALERT`, `DEVICE`, `PROFILE`) or `NONE`. |
 | `purpose` | The answer route: `STORED_FACT`, `PERSONAL_INTERPRETATION`, `MULTI_RESULT_REQUEST`, `FULL_REPORT_SUMMARY`, `GENERAL_EXPLANATION`, `SOURCE_PROJECTION`, `CLARIFICATION`, `NOT_FOUND`, `NO_REPORT`, `SAFETY`, `NON_HEALTH`, `DID_YOU_MEAN` (its single code is the pending suggestion), `UNKNOWN_TERM`, … |
+| `nameLookup` | `true` when the message was the name of one of the user's reports (Report and Result Routing, rule 6); `false` for every other new message; absent on messages stored before it existed. |
 
 Older messages have no `scope`; for them the biomarkers are derived from the stored question text and no report
 is inherited. Stored scope is treated as untrusted: unknown codes and context types are dropped, and a reused
@@ -666,6 +684,12 @@ earlier turns: the last two USER/ASSISTANT pairs, oldest first, as `{role, text}
 - Each text gets the same minimization as the current question: the user's known name, uid, report ids and labels,
   identifier-shaped strings, e-mail addresses, URLs and storage paths, keys and tokens, and file names are redacted.
   No message ids, scope or context references are included.
+- A USER message that was a typed report name is never forwarded, whatever the current turn reads: its text is
+  replaced by "[report selected by name]" / "[تم اختيار تقرير بالاسم]" (in the answer language). Messages marked
+  `nameLookup` are replaced directly. A message stored before the marker existed is replaced when, within the last eight
+  session messages, it is shaped like a report name and equals (same normalization as the lookup) the `reportName`, or
+  `fileName` without its extension, of the owned report recorded in its scope; that check is one UID-scoped read and
+  applies only to unmarked messages.
 - The total is at most 1,500 characters. Assistant texts are shortened first (oldest first), then user texts;
   a shortened text ends with "…".
 - The system prompt labels it as untrusted prior conversation: it only explains what the current question refers to,
@@ -759,12 +783,12 @@ must never compute or contradict it. A single reading is not a diagnosis; activi
 readings; see a doctor if unwell. Wrist temperature is not body temperature; no fever judgement. Every number in
 the generated text must be a supplied value, a supplied range bound or a number from the supplied relative time;
 otherwise the explanation is replaced by "The explanation could not be verified. Your latest readings are shown
-above." / "تعذر التحقق من الشرح المولد. قراءاتك الأخيرة معروضة أعلاه." and the list stays.
+above." / "تعذر التحقق من الشرح. قراءاتك الأخيرة معروضة أعلاه." and the list stays.
 
 **Health alerts** (`HEALTH_ALERT`, or a personal question about alerts). Projection: the latest five alerts that
 are not dismissed (or the one attached alert). The backend renders a localized list (**Your active health
 alerts** / **تنبيهاتك الصحية النشطة**): title and message from the alert reason, severity in user words
-(`HIGH` important / مهم, `MEDIUM` needs attention / يحتاج انتباه, `LOW` for your information / للاطلاع),
+(`HIGH` important / مهم, `MEDIUM` needs attention / يحتاج انتباهًا, `LOW` for your information / للاطلاع),
 the alert date, and the linked report's date when there is one. Raw enum names are never printed. Then the
 short explanation and the footer. The provider sees only the alert count and the minimized question. With no
 active alerts: "You have no active health alerts right now." / "لا توجد لديك تنبيهات صحية نشطة حاليًا.", with
@@ -783,7 +807,7 @@ simply unavailable. Then the short explanation and the footer. The provider sees
 score-basis rows (component, status, points, reason code) and attention items (type, panel, count): no report
 ids, dates or biomarker names. Numbers in the explanation are limited to the score, points, counts and the fixed
 scale numbers (0, 3, 20, 100); anything else uses "The explanation could not be verified. Your health summary is
-shown above." / "تعذر التحقق من الشرح المولد. ملخصك الصحي معروض أعلاه."
+shown above." / "تعذر التحقق من الشرح. ملخصك الصحي معروض أعلاه."
 
 **Devices** (`DEVICE`). Projection: stored devices plus a linked Google Health connection. Names are fixed by
 type, never the stored device name (RepoCare Band / سوار RepoCare, Heart-rate sensor, Pulse oximeter, Stress
@@ -807,7 +831,7 @@ them to upload or send results, unless `personalDataAvailable` is false. A faile
 the model treats the same as available.
 
 **Meals** (`MEAL_ANALYSIS`) are not available in chat yet: "Meal analysis isn't available in chat yet; open
-the Meals page." / "تحليل الوجبات غير متاح في المحادثة حالياً؛ افتح صفحة الوجبات.", with no AI call.
+the Meals page." / "تحليل الوجبات غير متاح في المحادثة حاليًا؛ افتح صفحة الوجبات.", with no AI call.
 
 ## Safety of personal claims
 
@@ -1085,7 +1109,7 @@ contextReferences[]
 
 Each message holds `messageId`, `role`, `content`, `contextReferences` and `createdAt`. A USER message written
 since Q6 also holds an internal, optional `scope` map (`contextType`, `contextId`, `canonicalCodes`, `sourceType`,
-`purpose`; see Follow-ups and Conversation Memory). It is backward compatible: older messages have no `scope`, a
+`purpose`, `nameLookup`; see Follow-ups and Conversation Memory). It is backward compatible: older messages have no `scope`, a
 malformed one is ignored, and it is never returned through the API.
 
 Messages may be embedded in the chat session document for the prototype.

@@ -27,13 +27,16 @@ public final class PersonalSourceFormatter {
     public PersonalSourceFormatter() { this(Clock.systemUTC()); }
     public PersonalSourceFormatter(Clock clock) { this.clock = clock; }
 
+    /** The one footer of personal answers and source answers, EN and AR. */
+    public static final String FOOTER_EN = "_Informational only, not a diagnosis. Discuss your results with your doctor._";
+    public static final String FOOTER_AR = "_معلومات تثقيفية وليست تشخيصًا. ناقش نتائجك مع طبيبك._";
+
     public static String footer(AnswerLanguage language) {
-        return choose(language, "_معلومات تثقيفية وليست تشخيصًا. ناقش نتائجك مع طبيبك._",
-                "_Informational only, not a diagnosis. Discuss your results with your doctor._");
+        return choose(language, FOOTER_AR, FOOTER_EN);
     }
 
     public static String mealUnavailable(AnswerLanguage language) {
-        return choose(language, "تحليل الوجبات غير متاح في المحادثة حالياً؛ افتح صفحة الوجبات.",
+        return choose(language, "تحليل الوجبات غير متاح في المحادثة حاليًا؛ افتح صفحة الوجبات.",
                 "Meal analysis isn't available in chat yet; open the Meals page.");
     }
 
@@ -71,9 +74,9 @@ public final class PersonalSourceFormatter {
     public static String unverifiedNote(SourceProjection p) {
         AnswerLanguage l = p.language().answerLanguage();
         return p.kind() == SourceProjection.Kind.BAND_READINGS
-                ? choose(l, "تعذر التحقق من الشرح المولد. قراءاتك الأخيرة معروضة أعلاه.",
+                ? choose(l, "تعذر التحقق من الشرح. قراءاتك الأخيرة معروضة أعلاه.",
                         "The explanation could not be verified. Your latest readings are shown above.")
-                : choose(l, "تعذر التحقق من الشرح المولد. ملخصك الصحي معروض أعلاه.",
+                : choose(l, "تعذر التحقق من الشرح. ملخصك الصحي معروض أعلاه.",
                         "The explanation could not be verified. Your health summary is shown above.");
     }
 
@@ -158,7 +161,7 @@ public final class PersonalSourceFormatter {
         }
         if (!s.attentionItems().isEmpty()) {
             lines.add("");
-            lines.add(choose(l, "**قد يحتاج انتباه**", "**May need attention**"));
+            lines.add(choose(l, "**قد يحتاج انتباهًا**", "**May need attention**"));
             lines.add("");
             for (var a : s.attentionItems()) lines.add("- " + attention(a, l));
         }
@@ -210,10 +213,10 @@ public final class PersonalSourceFormatter {
     }
 
     private String attention(SourceProjection.AttentionRow a, AnswerLanguage l) {
-        if ("PROFILE_BMI".equals(a.type())) return choose(l, "مؤشر كتلة الجسم لديك قد يحتاج انتباه.", "Your BMI may need attention.");
+        if ("PROFILE_BMI".equals(a.type())) return choose(l, "مؤشر كتلة الجسم لديك قد يحتاج انتباهًا.", "Your BMI may need attention.");
         int n = a.count() == null || a.count() < 1 ? 1 : a.count();
         String panel = switch (a.panel() == null ? "" : a.panel()) {
-            case "CBC" -> choose(l, "تعداد الدم (CBC)", "your blood count (CBC)");
+            case "CBC" -> choose(l, "تعداد الدم الكامل (CBC)", "your blood count (CBC)");
             case "LFT" -> choose(l, "وظائف الكبد (LFT)", "your liver function tests (LFT)");
             case "KFT" -> choose(l, "وظائف الكلى (KFT)", "your kidney function tests (KFT)");
             case "LIPID_PROFILE" -> choose(l, "تحليل الدهون", "your lipid profile");
@@ -223,7 +226,7 @@ public final class PersonalSourceFormatter {
         String date = a.reportDate() == null ? "" : choose(l, " (تاريخ التقرير " + date(a.reportDate(), l) + ")",
                 " (report dated " + date(a.reportDate(), l) + ")");
         return choose(l,
-                (n == 1 ? "نتيجة واحدة" : n == 2 ? "نتيجتان" : isolate(l, "" + n) + " نتائج") + " في " + panel + " قد تحتاج انتباه" + date + ".",
+                (n == 1 ? "نتيجة واحدة" : n == 2 ? "نتيجتان" : isolate(l, "" + n) + " نتائج") + " في " + panel + " قد تحتاج انتباهًا" + date + ".",
                 n + (n == 1 ? " result" : " results") + " in " + panel + " may need attention" + date + ".");
     }
 
@@ -334,7 +337,7 @@ public final class PersonalSourceFormatter {
         if (severity == null) return null;
         return switch (severity) {
             case "HIGH" -> choose(l, "مهم", "important");
-            case "MEDIUM" -> choose(l, "يحتاج انتباه", "needs attention");
+            case "MEDIUM" -> choose(l, "يحتاج انتباهًا", "needs attention");
             case "LOW" -> choose(l, "للاطلاع", "for your information");
             default -> null;
         };
@@ -343,7 +346,7 @@ public final class PersonalSourceFormatter {
     private String alertTitle(SourceProjection.AlertItem a, AnswerLanguage l) {
         String code = a.reasonCode() == null ? "" : a.reasonCode();
         return switch (code) {
-            case "ABNORMAL_BIOMARKER" -> choose(l, "تقرير طبي يحتاج انتباه", "Medical report needs attention");
+            case "ABNORMAL_BIOMARKER" -> choose(l, "تقرير طبي يحتاج انتباهًا", "Medical report needs attention");
             case "REPORT_PROCESSING_FAILED" -> choose(l, "تعذرت معالجة التقرير", "Report processing failed");
             case "REPORT_UNSUPPORTED" -> choose(l, "نوع التقرير غير مدعوم", "Report type not supported");
             default -> l == AnswerLanguage.AR || plain(a.title()).isEmpty() ? choose(l, "تنبيه صحي", "Health alert")

@@ -23,7 +23,7 @@ public final class ChatTopicClassifier {
     public enum Topic { HEALTH, CONVERSATION, NON_HEALTH }
 
     public static final String DECLINE_EN = "I can only help with health questions and your RepoCare results.";
-    public static final String DECLINE_AR = "أقدر أساعدك في أسئلة الصحة ونتائجك في RepoCare فقط.";
+    public static final String DECLINE_AR = "يمكنني مساعدتك في الأسئلة الصحية ونتائجك في RepoCare فقط.";
 
     // All patterns run on EmergencySignalDetector.normalize() output: lower case, punctuation removed, Arabic
     // hamza/alef/alef maksura/taa marbuta folded (أ→ا, ى→ي, ئ→ي, ؤ→و, ة→ه).

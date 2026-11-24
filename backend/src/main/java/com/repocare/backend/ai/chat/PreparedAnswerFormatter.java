@@ -14,26 +14,26 @@ public final class PreparedAnswerFormatter {
             .all().stream().collect(java.util.stream.Collectors.toUnmodifiableMap(d -> d.code(), d -> d.panelType().name()));
     public boolean arabic(ResponseContext c) { return c.language().answerLanguage() == AnswerLanguage.AR; }
     public String choose(ResponseContext c, String ar, String en) { return arabic(c) ? ar : en; }
-    public String clarification(ResponseContext c) { return choose(c, "أي نتيجة أو موضوع صحي تقصد؟", AiChatSafetyPolicy.CLARIFICATION); }
+    public String clarification(ResponseContext c) { return AiChatSafetyPolicy.clarification(c.language().answerLanguage()); }
     public String limitation(ResponseContext c) {
         if (c.purpose() == Purpose.CLARIFICATION) return clarification(c);
         if ("KNOWN_IDENTITY_OVERLAPS_MEDICAL_MEANING".equals(c.coverage().limitationReason()))
-            return choose(c, "تعذر تجهيز السؤال مع الحفاظ على الخصوصية والمعنى الطبي. أعد صياغته دون معلومات تعريفية.",
-                    "I could not prepare this question while preserving privacy and medical meaning. Please rephrase it without identifying information.");
+            return choose(c, "لم أتمكن من استخدام سؤالك بهذه الصياغة. أعد كتابته دون اسمك أو أي بيانات شخصية.",
+                    "I couldn't use your question as written. Please ask it again without your name or other personal details.");
         if (c.purpose() == Purpose.FULL_REPORT_SUMMARY)
-            return choose(c, "لا أستطيع تقديم ملخص كامل ودقيق لهذا التقرير ضمن الحدود الحالية. اسأل عن مجموعة محددة من النتائج أو تحليل بعينه.",
-                    "I cannot provide a complete, accurate summary of this report within the current limits. Please ask about a specific panel or result.");
+            return choose(c, "التقرير أطول من أن يُلخَّص هنا. جرّب السؤال عن مجموعة واحدة من النتائج أو عن نتيجة محددة.",
+                    "This report is too long to summarize here. Try asking about one group of results or a single result.");
         if ("ROW_LIMIT_EXCEEDED".equals(c.coverage().limitationReason()) || "UTF8_LIMIT_EXCEEDED".equals(c.coverage().limitationReason()))
-            return choose(c, "لا يمكن تغطية جميع النتائج المطلوبة ضمن الحدود الحالية. اسأل عن نتائج أقل.",
-                    "All requested results cannot be covered within the current limits. Please ask about fewer results.");
+            return choose(c, "الإجابة أطول من أن تُعرض هنا. جرّب السؤال عن عدد أقل من النتائج.",
+                    "This answer is too long to show here. Try asking about fewer results.");
         if (!c.measurements().isEmpty()) {
             if (!"REQUESTED_MEASUREMENT_UNAVAILABLE".equals(c.coverage().limitationReason()))
                 return facts(c) + "\n" + choose(c, "تعذر عرض بعض النتائج بدقة.", "Some results could not be shown accurately.");
             var included = c.measurements().stream().map(Measurement::canonicalCode).toList();
             String missing = String.join(", ", c.question().canonicalCodes().stream().filter(code -> !included.contains(code))
                     .map(code -> ChatBiomarkerDisplayNames.name(code, c.language().answerLanguage())).toList());
-            return facts(c) + "\n" + choose(c, "النتائج المطلوبة غير المتاحة في التقرير المحدد: ",
-                    "Requested results unavailable in the selected report: ") + missing + ".";
+            return facts(c) + "\n" + choose(c, "بعض النتائج المطلوبة غير موجودة في هذا التقرير: ",
+                    "Some of the requested results are not in this report: ") + missing + ".";
         }
         return choose(c, "النتيجة المطلوبة غير متوفرة في هذا التقرير.", "The requested result is unavailable in this report.");
     }
@@ -106,7 +106,8 @@ public final class PreparedAnswerFormatter {
                 case "weightKg" -> choose(c, "الوزن المسجل", "Recorded weight");
                 case "heightCm" -> choose(c, "الطول المسجل", "Recorded height");
                 case "age" -> choose(c, "العمر المسجل", "Recorded age");
-                case "healthScore" -> choose(c, "درجتك الصحية المسجلة", "Your recorded health score");
+                // healthScore is the Heart Health Score (shared/domain/health-summary.md); same name as everywhere else.
+                case "healthScore" -> choose(c, "درجة صحة القلب لديك", "Your Heart Health Score");
                 case "overallStatus" -> choose(c, "الحالة الصحية المسجلة", "Recorded health status");
                 default -> throw new IllegalArgumentException("Unsupported prepared fact.");
             };
@@ -172,8 +173,7 @@ public final class PreparedAnswerFormatter {
         if (!c.processedFacts().isEmpty()) sections.add(String.join("\n", processedFacts(c)));
         String missing = missing(c);
         if (!missing.isEmpty()) sections.add(missing);
-        sections.add(choose(c, "_معلومات تثقيفية وليست تشخيصًا. ناقش نتائجك مع طبيبك._",
-                "_Informational only, not a diagnosis. Discuss your results with your doctor._"));
+        sections.add(PersonalSourceFormatter.footer(c.language().answerLanguage()));
         String answer = String.join("\n\n", sections);
         if (answer.length() <= 8000) return answer;
         // Preserve every abnormal result. Compact other rows before reducing explanation space.
@@ -188,8 +188,8 @@ public final class PreparedAnswerFormatter {
     }
 
     private String outputLimit(ResponseContext c) {
-        return choose(c, "لا يمكن عرض جميع النتائج ضمن الحدود الحالية. اسأل عن مجموعة محددة من النتائج.",
-                "All results cannot fit within the current limits. Please ask about a specific group of results.");
+        return choose(c, "نتائجك أكثر من أن تُعرض كلها هنا. جرّب السؤال عن مجموعة واحدة من النتائج.",
+                "There are too many results to show here. Try asking about one group of results.");
     }
 
     private String completeParagraphs(String text, int budget) {

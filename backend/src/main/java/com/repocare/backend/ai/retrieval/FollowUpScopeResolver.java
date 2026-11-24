@@ -74,7 +74,6 @@ public final class FollowUpScopeResolver {
         }
     }
 
-    public static final String CLARIFICATION_AR = "أي نتيجة أو موضوع صحي تقصد؟";
     private static final String GENERAL = "GENERAL";
     private static final String MEDICAL_REPORT = "MEDICAL_REPORT";
     private static final String REPORT_INSIGHT = "REPORT_INSIGHT";
@@ -268,7 +267,7 @@ public final class FollowUpScopeResolver {
     public static boolean clarification(String assistantContent) {
         if (assistantContent == null) return false;
         String text = assistantContent.strip();
-        return text.equals(AiChatSafetyPolicy.CLARIFICATION) || text.equals(CLARIFICATION_AR);
+        return text.equals(AiChatSafetyPolicy.CLARIFICATION) || text.equals(AiChatSafetyPolicy.CLARIFICATION_AR);
     }
 
     /**

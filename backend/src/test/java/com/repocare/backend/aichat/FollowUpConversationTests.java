@@ -192,7 +192,7 @@ class FollowUpConversationTests {
         assertThat(route(send("Explain this report", "MEDICAL_REPORT", ATTACHED)))
                 .isEqualTo("FULL_REPORT_SUMMARY[] attached-kft");
         assertThat(stored.get(0).scope()).isEqualTo(new ChatTurnScopeDocument("MEDICAL_REPORT", ATTACHED, List.of(),
-                "MEDICAL_REPORT", "FULL_REPORT_SUMMARY"));
+                "MEDICAL_REPORT", "FULL_REPORT_SUMMARY", false));
 
         var okay = send("Is it okay?");
         assertThat(route(okay)).isEqualTo("FULL_REPORT_SUMMARY[] attached-kft");
@@ -349,7 +349,7 @@ class FollowUpConversationTests {
         assertThat(route(high)).isEqualTo("PERSONAL_INTERPRETATION[CREATININE] latest-kft");
         // The new turn now stores its scope; it is never part of a response.
         assertThat(high.scope()).isEqualTo(new ChatTurnScopeDocument("GENERAL", null, List.of("CREATININE"),
-                "MEDICAL_REPORT", "PERSONAL_INTERPRETATION"));
+                "MEDICAL_REPORT", "PERSONAL_INTERPRETATION", false));
         assertThat(Arrays.stream(ChatMessageResponse.class.getRecordComponents()).map(c -> c.getName()))
                 .doesNotContain("scope", "canonicalCodes", "purpose", "sourceType");
     }
