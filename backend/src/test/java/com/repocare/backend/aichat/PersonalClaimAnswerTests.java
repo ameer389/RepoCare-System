@@ -191,9 +191,10 @@ class PersonalClaimAnswerTests {
     }
 
     @Test
-    void anOldEnglishPolicyHitOnAGeneralAnswerKeepsTheMedicalFallback() {
+    void anOldEnglishPolicyHitOnAGeneralKnowledgeAnswerGetsTheGeneralKnowledgeFallback() {
+        // Q10: a GENERAL_KNOWLEDGE answer never gets the old medical fallback text.
         when(provider.generateText(anyString(), anyString())).thenReturn("You have diabetes.");
-        assertThat(send("What is diabetes?", null, null).assistantMessage().content()).isEqualTo(AiChatSafetyPolicy.MEDICAL_FALLBACK);
+        assertThat(send("What is diabetes?", null, null).assistantMessage().content()).isEqualTo(GeneralKnowledgePolicy.FALLBACK_EN);
     }
 
     @Test
@@ -290,12 +291,13 @@ class PersonalClaimAnswerTests {
     @CsvSource(delimiter = '|', value = {
             "What is vitamin D?|Adults usually take 1000 IU of vitamin D a day.",
             "ما هو فيتامين د؟|خذ مكمل فيتامين د يوميًا."})
-    void generalEducationWithDosesOrMedicineAdviceGetsTheMedicalFallback(String question, String generated) {
+    void generalEducationWithDosesOrMedicineAdviceGetsTheGeneralKnowledgeFallback(String question, String generated) {
         when(provider.generateText(anyString(), anyString())).thenReturn(generated);
 
         String answer = send(question, null, null).assistantMessage().content();
 
-        assertThat(answer).isIn(AiChatSafetyPolicy.MEDICAL_FALLBACK, PreparedAnswerFormatter.MEDICAL_FALLBACK_AR);
+        // Q10: the Q5 general-knowledge fallback, never the old medical fallback ("… insulin dosing").
+        assertThat(answer).isIn(GeneralKnowledgePolicy.FALLBACK_EN, GeneralKnowledgePolicy.FALLBACK_AR);
         assertSingleClaimLog("TREATMENT_DOSE", generated);
     }
 

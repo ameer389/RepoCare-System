@@ -1,4 +1,6 @@
 target/
+# Opt-in live chat eval output (ChatLiveEvalTest): holds chat content, local only
+local-eval/
 bin/
 build/
 .gradle/

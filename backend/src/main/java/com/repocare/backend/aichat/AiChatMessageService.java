@@ -571,8 +571,8 @@ public class AiChatMessageService {
         if (decision.medicalFallback()) {
             logPreparedFallback("SAFETY_POLICY", decision.reason(), decision.reason().name(), context, generated);
             // Personal answers and report summaries keep their stored results and footer; general answers do not.
-            return personal || report ? personalFallback(context, report, refs)
-                    : new Answer(formatting.medicalFallback(context), List.of());
+            if (personal || report) return personalFallback(context, report, refs);
+            return new Answer(generalFallback(context, generalKnowledge, symptom), List.of());
         }
         if (personal) {
             var numeric = numericValidation.validate(decision.content(), context);
@@ -646,8 +646,7 @@ public class AiChatMessageService {
         if (claim.isPresent()) {
             logPreparedFallback("PERSONAL_CLAIM", claim.get().category(), claim.get().rule(), context, generated);
             if (report) return personalFallback(context, true, refs);
-            return new Answer(symptom ? PersonalClaimSafetyPolicy.symptomFallback(context.language().answerLanguage())
-                    : formatting.medicalFallback(context), List.of());
+            return new Answer(generalFallback(context, generalKnowledge, symptom), List.of());
         }
         // Q9: a general answer for a user who has data must not say they have none or ask them to share a report.
         var noData = noDataClaim(context, content);
@@ -662,6 +661,16 @@ public class AiChatMessageService {
         if (note && refusal) LOGGER.info("AI chat general-information line omitted: reason=META_REFUSAL answerLanguage={}",
                 context.language().answerLanguage());
         return new Answer(note && !refusal ? formatting.withGeneralKnowledgeNote(context, answer) : answer, refs);
+    }
+
+    /**
+     * The fixed answer for a rejected general (non-personal) answer. Q10: a symptom answer gets the symptom fallback and
+     * a GENERAL_KNOWLEDGE answer the Q5 general-knowledge fallback, never the old medical fallback ("I can't diagnose
+     * conditions, prescribe treatment… insulin dosing"); that text stays only for a Mayo-evidence answer.
+     */
+    private String generalFallback(ResponseContext context, boolean generalKnowledge, boolean symptom) {
+        if (symptom) return PersonalClaimSafetyPolicy.symptomFallback(context.language().answerLanguage());
+        return generalKnowledge ? formatting.generalKnowledgeFallback(context) : formatting.medicalFallback(context);
     }
 
     /** Replaces internal enum tokens in generated prose; logs only how many were replaced, never the text. */
@@ -685,9 +694,12 @@ public class AiChatMessageService {
     /** Reason logged for a no-data claim (safe to log). */
     private enum NoDataReason { PERSONAL_DATA_AVAILABLE }
 
-    /** The matched rule id when the text claims the user has no data while RepoCare knows they have some. */
+    /**
+     * The matched rule id when the text claims the user has no data while RepoCare knows they have some. Q10: only for
+     * an answer that carries personal context (NoDataClaimCheck.applies); general education is never checked.
+     */
     private static java.util.Optional<String> noDataClaim(ResponseContext context, String text) {
-        return Boolean.TRUE.equals(context.personalDataAvailable()) ? NoDataClaimCheck.rule(text) : java.util.Optional.empty();
+        return NoDataClaimCheck.applies(context) ? NoDataClaimCheck.rule(text) : java.util.Optional.empty();
     }
 
     private String clarification(String question, List<ConversationHistoryMessage> history) {

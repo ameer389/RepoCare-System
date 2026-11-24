@@ -121,6 +121,18 @@ public final class PersonalClaimSafetyPolicy {
     private static final Pattern INFECTION_AR_PATTERN = Pattern.compile(INFECTION_AR);
 
     // ---- b) organ-health or function conclusions ---------------------------------------------------------------
+    private static final String CONTROL_HEAD_AR = "(?:استقلاب|ايض|تمثيل غذايي|تحكم|ضبط|انضباط|سيطره)";
+    private static final String CONTROL_STATE_AR = "(?:جيد|جيده|ممتاز|ممتازه|سليم|سليمه|طبيعي|طبيعيه|ضعيف|ضعيفه|مضبوط"
+            + "|مضبوطه|منضبط|منضبطه|سيي|سييه)";
+    /**
+     * Q10: the accusative alef of a tanween form ("تحكماً جيداً", "أداءً جيداً", "سليماً", "طبيعياً"; also written
+     * without the mark, "تحكما جيدا"). Normalization already drops the tanween mark (and kasratan: "بشكلٍ جيدٍ" →
+     * "بشكل جيد"); this drops the remaining alef from the group-b heads and states only, never from other words
+     * ("أيضاً" stays "ايضا", not ايض "metabolism"; "هذا", "جدا" and "انيميا" are untouched).
+     */
+    private static final Pattern ACCUSATIVE_ALEF = Pattern.compile("(?<![\\p{L}\\p{N}])([وفبلك]?(?:استقلاب|تحكم|ضبط|انضباط"
+            + "|اداء|عمل|نقل|حمل|توصيل|انتاج|تكوين|جيد|ممتاز|سليم|طبيعي|ضعيف|مضبوط|منضبط|سيي|قوي|متراجع|متاثر|متضرر|معتل"
+            + "|كافي|ايجابي|سلبي|مطمين|مقلق|مبشر|مشجع))ا(?![\\p{L}\\p{N}])");
     private static final String EVAL_EN = "(?:good|normal|healthy|reduced|impaired|poor|decreased|weak|weakened|abnormal"
             + "|efficient|adequate|preserved|declining|declined|compromised|excellent|optimal|intact|strong|diminished"
             + "|failing|low|lower|healthier|worse|worsening|stable)";
@@ -148,8 +160,7 @@ public final class PersonalClaimSafetyPolicy {
             rule("AR_FUNCTION_DECLINE", ARP + "(?:ضعف|قصور|تراجع|انخفاض|اعتلال|تدهور|ضعيف) (?:في )?(?:ال)?"
                     + "(?:وظايف|وظيفه|اداء|عمل) (?:ال)?(?:كلي|كليتين|كبد|قلب|غده|درقيه|كلويه|كبديه)" + E),
             rule("AR_ORGAN_DECLINE", ARP + "(?:ضعف|تراجع|تدهور) (?:ال)?(?:كلي|كليتين|كبد|قلب)" + E),
-            rule("AR_CONTROL_EVAL", ARP + "(?:استقلاب|ايض|تمثيل غذايي|تحكم|ضبط|انضباط|سيطره)(?: \\S+){0,2} (?:جيد|جيده"
-                    + "|ممتاز|ممتازه|سليم|سليمه|طبيعي|طبيعيه|ضعيف|ضعيفه|مضبوط|مضبوطه|منضبط|منضبطه|سيي|سييه)" + E),
+            rule("AR_CONTROL_EVAL", ARP + CONTROL_HEAD_AR + "(?: \\S+){0,2} " + CONTROL_STATE_AR + E),
             rule("AR_PRODUCTION_EVAL", ARP + "(?:انتاج|تكوين|صنع) (?:ال)?(?:كريات|خلايا|دم)(?: (?:ال)?\\S+){0,2} (?:جيد"
                     + "|جيده|سليم|سليمه|طبيعي|طبيعيه|ضعيف|ضعيفه|كاف|كافي)" + E),
             rule("AR_OXYGEN_EVAL", ARP + "(?:نقل|حمل|توصيل) (?:ال)?اكسجين (?:بكفاءه|بشكل جيد|بشكل طبيعي|بشكل سليم|جيد"
@@ -182,7 +193,15 @@ public final class PersonalClaimSafetyPolicy {
                     + " (?:as )?(?:well|efficiently|effectively|properly|normally)\\b"),
             rule("AR_ORGAN_FUNCTION_ADJ", ARP + "(?:(?:وظايف|وظيفه|عمل|اداء|كفاءه) (?:ال)?" + ORGAN_AR + "|" + ORGAN_AR + ")"
                     + "(?: ال\\p{L}+){0,3}(?: (?:لديك|عندك|لك))?(?: (?:تبدو|يبدو|تبدوان|يبدوان|تظهر|يظهر|تعمل|يعمل|تعملان"
-                    + "|يعملان|كانت|كان|مازالت|ما زالت|لا تزال|لا يزال|هي|هو))? " + ORGAN_STATE_AR + EA));
+                    + "|يعملان|كانت|كان|مازالت|ما زالت|لا تزال|لا يزال|هي|هو))? " + ORGAN_STATE_AR + EA),
+            // Q10: "أداءً جيداً للكلى" / "عمل سليم للكبد": the state before the organ.
+            rule("AR_FUNCTION_STATE_OF_ORGAN", ARP + "(?:وظايف|وظيفه|عمل|اداء|كفاءه) " + ORGAN_STATE_AR
+                    + " (?:لل|ل|في (?:ال)?)(?:كلي|كليتين|كبد|قلب|غده (?:ال)?درقيه|بنكرياس)" + E),
+            // Q10 (live A7): "يعكس تحكماً جيداً بمستويات الجلوكوز", "reflects good glucose control": an assessment by form.
+            rule("AR_CONTROL_REFLECTS", B + "[وف]?(?:يعكس|تعكس|يعكسان|تعكسان)(?: \\S+){0,2} (?:ال)?" + CONTROL_HEAD_AR
+                    + "(?: \\S+){0,2} " + CONTROL_STATE_AR + E),
+            rule("EN_CONTROL_REFLECTS", "\\breflects?(?: \\w+){0,2} " + EVAL_EN
+                    + " (?:glucose|blood sugar|sugar|glycemic|glycaemic|diabetes|diabetic|cholesterol|lipid) control\\b"));
     private static final Pattern CONDITIONAL = Pattern.compile(
             "\\b(?:when|if|whenever|unless)\\b|" + B + "(?:عندما|عند|اذا|لو|حين|حينما|كلما|متي)" + E);
 
@@ -286,6 +305,24 @@ public final class PersonalClaimSafetyPolicy {
             + "|\\bunless (?:your|the|a) (?:doctor|physician|pharmacist|lab)\\b"
             + "|(?:كالمعتاد|كما وصفها|كما وصفه|كما يصفها|كما يصفه|حسب (?:وصفه|تعليمات|ارشادات) (?:ال)?(?:طبيب|دكتور)"
             + "|ما لم يطلب (?:منك )?(?:ال)?(?:طبيب|دكتور)|الا اذا طلب (?:ال)?(?:طبيب|دكتور))");
+    /**
+     * Q10: the subject of a medicine mention in general education is a condition or third person, not the reader: the
+     * verb of an "if/when" clause ("if you take", "if you have high blood pressure or take", "إذا كنت تعاني من الضغط أو
+     * تتناول"), people in general ("people taking", "people with high blood pressure who take"), or a hedged need of a
+     * third-person subject ("people … may need", "the dose may need"). Read on the eight words before the verb.
+     */
+    private static final String THIRD_PERSON_EN = "(?:people|persons?|those|patients|someone|anyone|adults|individuals"
+            + "|others|many|some|older adults|a person|everyone|men|women|children)";
+    private static final Pattern GENERAL_MENTION = Pattern.compile(
+            "\\b(?:if|when|whenever|unless|while) (?:you|you re|" + THIRD_PERSON_EN + "|they)"
+                    + "(?: (?:already|currently|regularly|also|do|are|re))?$"
+            + "|\\b(?:if|when|whenever|unless|while) (?:you|you re|" + THIRD_PERSON_EN + "|they)(?: \\S+){1,6}"
+                    + " (?:or|and)(?: (?:already|currently|regularly|also))?$"
+            + "|\\b" + THIRD_PERSON_EN + "(?: (?!you\\b)\\S+){0,4}?(?: (?:who|that)(?: (?:already|currently|regularly|also))?)?$"
+            + "|\\b(?:" + THIRD_PERSON_EN + "|medications?|medicines?|doses?|dosing|dosage|treatment)(?: (?!you\\b)\\S+){0,6}?"
+                    + " (?:may|might|could|can|sometimes|occasionally|often)$"
+            + "|" + B + "(?:اذا|لو|عند|عندما|حال|في حال)(?: \\S+){1,6} [و]?(?:او|و)$");
+
     /** "need to lower / raise / keep …": the object is the result itself, not a test to request. */
     private static final Pattern ACTION_ON_RESULT = Pattern.compile("^ to (?:lower|reduce|raise|increase|decrease|improve"
             + "|bring|keep|maintain|manage|control)\\b|^ (?:ال)?(?:خفض|تخفيض|رفع|تقليل|زياده|تحسين|ضبط|الحفاظ)" + E);
@@ -446,15 +483,20 @@ public final class PersonalClaimSafetyPolicy {
     public Optional<Violation> find(String generated, AnswerKind kind) {
         if (generated == null || generated.isBlank()) return Optional.empty();
         for (String raw : SENTENCE_BREAK.split(generated)) {
-            String sentence = EmergencySignalDetector.normalize(raw);
+            String sentence = normalize(raw);
             if (sentence.isEmpty()) continue;
             // An imperative may also start a clause after a comma ("Don't worry, take…"); normalization drops commas.
             boolean imperative = Arrays.stream(CLAUSE_BREAK.split(raw))
-                    .anyMatch(clause -> IMPERATIVE.matcher(EmergencySignalDetector.normalize(clause)).find());
+                    .anyMatch(clause -> IMPERATIVE.matcher(normalize(clause)).find());
             var found = sentenceViolation(sentence, kind, imperative);
             if (found.isPresent()) return found;
         }
         return Optional.empty();
+    }
+
+    /** The urgent-check normalization plus the Q10 accusative alef of the group-b words. */
+    static String normalize(String raw) {
+        return ACCUSATIVE_ALEF.matcher(EmergencySignalDetector.normalize(raw)).replaceAll("$1");
     }
 
     private Optional<Violation> sentenceViolation(String s, AnswerKind kind, boolean imperative) {
@@ -514,7 +556,7 @@ public final class PersonalClaimSafetyPolicy {
         if (symptom && named.find())
             return hit(Category.TREATMENT_DOSE, (arabic(named.group()) ? "AR" : "EN") + "_SYMPTOM_MEDICINE_NAME");
         if (scoped || marker) {
-            var advice = medicineAdvice(s);
+            var advice = medicineAdvice(s, kind == AnswerKind.GENERAL_EDUCATION);
             if (advice.isPresent()) return hit(Category.TREATMENT_DOSE, advice.get());
         }
         return Optional.empty();
@@ -605,7 +647,7 @@ public final class PersonalClaimSafetyPolicy {
         return Optional.empty();
     }
 
-    private static Optional<String> medicineAdvice(String s) {
+    private static Optional<String> medicineAdvice(String s, boolean generalEducation) {
         for (Rule rule : MEDICINE_ADVICE) {
             Matcher advice = rule.pattern().matcher(s);
             while (advice.find()) {
@@ -619,6 +661,12 @@ public final class PersonalClaimSafetyPolicy {
                 if (KEEP_TAKING.matcher(advice.group()).find() && AS_PRESCRIBED.matcher(s.substring(advice.end())).find())
                     continue;
                 if (DISCUSSION.matcher(advice.group()).find()) continue;
+                // Q10 (live P1): in general education, a third-person or conditional mention of unnamed medicines without
+                // an amount ("If you have high blood pressure or take blood pressure medications, …", "people taking
+                // blood pressure medication may need dose adjustments") is not advice. A named medicine or a number is.
+                String mention = advice.group() + " " + firstWords(s.substring(advice.end()), 3);
+                if (generalEducation && GENERAL_MENTION.matcher(lastWords(before, 8)).find()
+                        && !NAMED_MEDICINE.matcher(mention).find() && !mention.matches(".*\\d.*")) continue;
                 return Optional.of(rule.id());
             }
         }

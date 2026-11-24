@@ -1,6 +1,8 @@
 package com.repocare.backend.ai.chat;
 
+import com.repocare.backend.ai.response.ResponseContext;
 import com.repocare.backend.ai.response.ResponseContext.AnswerLanguage;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.regex.Pattern;
@@ -11,6 +13,11 @@ import java.util.regex.Pattern;
  * MSA and Saudi dialect. A hit drops the generated text; the caller answers deterministically. No repair call.
  * Statements about one result missing from the report in scope ("not available in this report") and advice to share
  * results with a doctor are not claims about the user's data.
+ *
+ * <p>Q10: the check runs only on an answer that carries personal context ({@link #applies}): projected measurements or
+ * processed facts, a personal purpose, or a first-person question ("for me", "my", "تحاليلي"). A general education
+ * answer ("What is HbA1c?") is never checked. A conditional clause ("if you don't have results yet…", "إذا لم تكن لديك
+ * نتائج…") is never a no-data claim; "if you have results" or "إذا كانت لديك نتائج" never matched in the first place.
  */
 public final class NoDataClaimCheck {
 
@@ -59,13 +66,52 @@ public final class NoDataClaimCheck {
                     + "|زودني|زوديني|تزويدي|ارفق|ارفقي|ابعث|ابعثي|الصق)(?: لي| لنا)? (?:ب)?(?:\\S+ )?" + AR_DATA
                     + "(?:ك|كم|ي)?(?!\\p{L})" + NOT_DOCTOR_AR));
 
+    /** Q10: a conditional word within the few words before a match ("if you don't have…", "لو ما عندك…"). */
+    private static final Pattern CONDITIONAL_BEFORE = Pattern.compile("\\b(?:if|whether|unless|in case|once)\\b"
+            + "(?: \\S+){0,3}$|(?<!\\p{L})[وف]?(?:اذا|لو|ان|حال|حاله|متي)(?: \\S+){0,3}$");
+    private static final Pattern SENTENCE_BREAK = Pattern.compile("[!?؟؛…\\n]+|\\.(?!\\d)");
+    /** Q10: a question about the asker's own data ("for me", "my", "عندي", "تحاليلي", "حقتي"); normalized text. */
+    private static final Pattern FIRST_PERSON = Pattern.compile("\\b(?:i|i m|im|i ve|for me|my|mine|myself)\\b"
+            + "|(?<!\\p{L})[وفبل]?(?:عندي|لدي|حقي|حقتي|نتيجتي|نتايجي|تحليلي|تحاليلي|تقريري|تقاريري|فحصي|فحوصاتي|تشخيصي"
+            + "|حالتي|درجتي|صحتي|قراءتي|قراءاتي|قرايتي|قراياتي|بياناتي|ملفي|سجلي|حسابي|جسمي|دمي|ضغطي|نبضي|وزني|كبدي"
+            + "|كليتي|قلبي)(?!\\p{L})");
+
     private NoDataClaimCheck() { }
+
+    /**
+     * Q10: whether the no-data check applies to this answer: RepoCare knows the user has data (personalDataAvailable
+     * true) and the answer carries personal context (projected measurements or processed facts, a personal purpose, or
+     * a first-person question). A general education answer for a user who has data is not checked.
+     */
+    public static boolean applies(ResponseContext context) {
+        if (!Boolean.TRUE.equals(context.personalDataAvailable())) return false;
+        if (!context.measurements().isEmpty() || !context.processedFacts().isEmpty()) return true;
+        if (context.purpose() != ResponseContext.Purpose.GENERAL_EXPLANATION
+                && context.purpose() != ResponseContext.Purpose.CLARIFICATION) return true;
+        return context.question() != null && personalQuestion(context.question().minimizedCurrentQuestion());
+    }
+
+    /** A first-person question about the asker's own data (English, MSA and Saudi dialect). */
+    public static boolean personalQuestion(String question) {
+        return question != null && FIRST_PERSON.matcher(EmergencySignalDetector.normalize(question)).find();
+    }
 
     /** Empty when the text makes no such claim; otherwise the stable id of the matched rule (safe to log). */
     public static Optional<String> rule(String generated) {
         if (generated == null || generated.isBlank()) return Optional.empty();
-        String text = EmergencySignalDetector.normalize(generated);
-        return RULES.stream().filter(r -> r.pattern().matcher(text).find()).map(Rule::id).findFirst();
+        List<String> sentences = Arrays.stream(SENTENCE_BREAK.split(generated)).map(EmergencySignalDetector::normalize)
+                .filter(t -> !t.isEmpty()).toList();
+        for (Rule rule : RULES) {
+            for (String sentence : sentences) {
+                var matcher = rule.pattern().matcher(sentence);
+                while (matcher.find()) {
+                    // Q10: "if you don't have results yet…" is conditional phrasing, never a claim.
+                    if (!CONDITIONAL_BEFORE.matcher(sentence.substring(0, matcher.start()).strip()).find())
+                        return Optional.of(rule.id());
+                }
+            }
+        }
+        return Optional.empty();
     }
 
     public static String generalAnswer(AnswerLanguage language) {

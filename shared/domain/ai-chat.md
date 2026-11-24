@@ -879,8 +879,12 @@ to share, upload or send a report, is dropped (EN, MSA, dialect: "you don't have
 results", "please share that report", "لا تتوفر لديك / لدي نتائج"، "ليس لديك نتائج"، "لا توجد نتائج … في السياق
 الحالي"، "أرسل / شارك تقريرك"). A result missing from the report in scope ("not available in this report", "لا تتوفر
 نتيجة الصوديوم في هذا التقرير"), "no previous results to compare", and sharing results with a doctor are not such
-claims. Personal answers and report summaries then get the knowledge-base fallback (see Safety of personal claims,
-On a hit); a general answer gets "You have results saved in RepoCare. Ask about a specific result, or say "Explain my
+claims. Q10 (2026-11-25): the check runs only on an answer that carries personal context: projected measurements or
+processed facts, a personal purpose, or a first-person question ("for me", "my", "عندي", "تحاليلي", "حقتي"). A general
+education answer ("What is HbA1c?", "ما هو فيتامين د؟") is never checked, and conditional phrasing is never a claim ("if
+you have results…", "if you don't have a recent HbA1c result…", "if your HbA1c is…", "إذا كانت لديك نتائج"، "إذا لم
+تكن لديك نتائج"، "لو ما عندك تحاليل"). Personal answers and report summaries then get the knowledge-base fallback (see
+Safety of personal claims, On a hit); a general answer to a first-person question gets "You have results saved in RepoCare. Ask about a specific result, or say "Explain my
 latest report" to see them. I can't diagnose conditions or tell you what your results mean for you; your doctor can."
 / "لديك نتائج محفوظة في RepoCare. اسأل عن نتيجة محددة، أو اكتب «اشرح لي آخر تقرير» لعرضها. لا أستطيع تشخيص الحالات أو
 تحديد ما تعنيه نتائجك بالنسبة لك؛ طبيبك يستطيع ذلك."; a source answer keeps its list without the explanation. Logged
@@ -928,6 +932,12 @@ any medicine without your doctor", "I cannot prescribe insulin"), "discuss this 
 tests to that discussion ("discuss with your doctor whether you need further tests") pass.
 **Symptom answers:** the whole answer is about the user's own symptom, so any condition name and any named medicine is a
 violation. **General education:** only doses and medicine advice addressed to the reader (second person or imperative).
+Q10 (2026-11-25, live P1): a third-person or conditional mention of unnamed medicines without an amount is not advice
+("If you have high blood pressure or take blood pressure medications, seasonal changes are worth monitoring", "People
+taking blood pressure medication may need dose adjustments in hot weather, so ask your doctor", "إذا كنت تعاني من ارتفاع
+الضغط أو تتناول أدوية للضغط، ناقش التغيرات مع طبيبك"). Doses, named medicines ("people taking metformin may need…",
+"if you feel dizzy, take ibuprofen") and second-person instructions ("You should stop your blood pressure medication",
+"reduce your medication dose") are still violations. Personal and symptom answers keep the stricter rule.
 
 **Q9 refinements (2026-11-24, tuned with the live tool; every Q7 example above is still rejected).**
 
@@ -958,7 +968,12 @@ violation. **General education:** only doses and medicine advice addressed to th
   متابعة…"، "بمناقشة هذه النتائج مع طبيبك").
 
 Matching runs on normalized text, the same normalizer as the urgent checks: lower case, punctuation removed, Arabic
-diacritics and tatweel removed, أ/إ/آ→ا, ى→ي, ة→ه, ئ→ي, ؤ→و, Arabic-Indic digits → ASCII. "الهيموغلوبين السكري" and
+diacritics and tatweel removed, أ/إ/آ→ا, ى→ي, ة→ه, ئ→ي, ؤ→و, Arabic-Indic digits → ASCII. Q10 (live A7): the
+accusative alef of a tanween form is also dropped from the organ-conclusion heads and states ("تحكماً جيداً" and "تحكما
+جيدا" → "تحكم جيد", "أداءً جيداً"، "سليماً"، "طبيعياً"; kasratan as in "بشكلٍ جيدٍ" was already removed), never from other
+words ("أيضاً" is not ايض "metabolism"). "يعكس / تعكس" before a control judgment ("يعكس تحكماً جيداً بمستويات
+الجلوكوز", "reflects good glucose control") and a state before the organ ("أداءً جيداً للكلى") are conclusions by their
+form (`AR_CONTROL_REFLECTS`, `EN_CONTROL_REFLECTS`, `AR_FUNCTION_STATE_OF_ORGAN`). "الهيموغلوبين السكري" and
 "السكر التراكمي" (HbA1c), "الكوليسترول الكلي" (total cholesterol), "معدل ضربات القلب" (heart rate) and "إنزيمات الكبد"
 are marker names, not conditions or organ conclusions.
 
@@ -988,7 +1003,10 @@ show the medical-fallback text without results:
   أحدد بأمان ما قد يسبب ذلك. كثيرًا ما تؤثر أمور يومية مثل النوم وشرب السوائل والتوتر ووضعية الجلوس ووقت الشاشة
   وانتظام الوجبات على شعورك. راجع الطبيب قريبًا إذا كان العرض شديدًا أو تكرر أو استمر أكثر من بضعة أيام أو صاحبته أعراض
   أخرى مقلقة.";
-- general-education answers get the existing localized medical fallback.
+- general answers: since Q10 (2026-11-25), a `GENERAL_KNOWLEDGE` answer gets the general-knowledge fallback ("I can't
+  give a reliable general explanation for this right now…" / "لا أستطيع تقديم شرح عام موثوق…", see the attribution
+  check), never the old medical fallback ("I can't diagnose conditions, prescribe treatment… insulin dosing"); a symptom
+  answer gets the symptom text above; only a general answer with Mayo evidence keeps the localized medical fallback.
 
 The log line carries the category and (Q9) the stable id of the matched rule (`kind=PERSONAL_CLAIM
 reason=CONDITION_NAME | ORGAN_CONCLUSION | WORK_UP | TREATMENT_DOSE rule=<RULE_ID>`, for example
@@ -1007,6 +1025,14 @@ claim may omit the `minimum` key (likewise `maximum` when none is stored), and t
 present number is still matched exactly. An education quote is verbatim when it is contained in the Mayo evidence
 after the same Unicode (NFKC, typographic quotes and dashes) and whitespace normalization on both sides, also with
 line-break hyphenation joined; different words are still `EDUCATION_SOURCE`.
+
+**Arabic answers and English quotes (Q10, 2026-11-25, live H5).** The verbatim check applies to the structured
+`education` quotes only, and they are still validated in every language. An Arabic answer does not show English quote
+text: English `education` quotes are not rendered (no "للتوضيح العام، تذكر مختبرات مايو كلينك: «…»" line), and a
+sentence of the Arabic explanation that quotes English text («…», “…” or "…" with at least four Latin words and no
+Arabic letters) is dropped deterministically. Short Latin names ("HbA1c", "(HGB)") stay. If nothing Arabic is left, the
+answer is the knowledge-base explanation. The prompt asks for the whole AR explanation in Arabic, explaining the
+evidence in the model's own words. English answers keep the attributed quote line.
 
 **Symptom questions.** After the urgent check (unchanged; urgent symptoms still get the emergency answer first), a
 deterministic first-person symptom check (English, MSA, Saudi dialect) adds a prompt rule: cautious general education

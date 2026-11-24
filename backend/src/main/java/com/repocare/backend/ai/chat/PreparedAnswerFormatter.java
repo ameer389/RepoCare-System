@@ -183,6 +183,18 @@ public final class PreparedAnswerFormatter {
     public String validatedPersonalAnswer(ResponseContext c, java.util.List<String> educationQuotes, String explanation) {
         String narrative = cleanLabels(c, new ComparatorNarrativePresentation().render(
                 omitDuplicateMissingList(c, explanation), c, this));
+        // Q10 (live H5): an Arabic answer never shows English quotation text. The structured quotes were already
+        // validated as verbatim; they stay out of the visible Arabic answer, and so does a quoted English span the
+        // model pasted into its Arabic explanation (that sentence is dropped).
+        if (arabic(c)) {
+            String withoutQuotes = withoutEnglishQuotations(narrative);
+            var arabicQuotes = educationQuotes.stream().filter(q -> !englishText(q)).toList();
+            boolean removed = !withoutQuotes.equals(narrative) || arabicQuotes.size() < educationQuotes.size();
+            narrative = withoutQuotes;
+            educationQuotes = arabicQuotes;
+            // Nothing Arabic left to explain: the Q9 knowledge-base explanation, never a bare fact line.
+            if (removed && narrative.isBlank() && educationQuotes.isEmpty()) return knowledgeBaseAnswer(c);
+        }
         for (String quote : educationQuotes) {
             // Never rewrite an attributed verbatim excerpt to remove internal wording.
             if (!quote.equals(cleanLabels(c, quote))) continue;
@@ -193,6 +205,39 @@ public final class PreparedAnswerFormatter {
         narrative = narrative.strip();
         if (!structured(c)) return narrative.isBlank() ? facts(c) : narrative + "\n\n" + facts(c);
         return layout(c, narrative, false);
+    }
+
+    /** A quoted span of at least four words: «…», “…” or "…". */
+    private static final java.util.regex.Pattern QUOTED = java.util.regex.Pattern.compile("[«“\"]([^«»“”\"\\n]{12,})[»”\"]");
+
+    /** English text: Latin letters, no Arabic letters, at least four words. */
+    static boolean englishText(String text) {
+        if (text == null) return false;
+        boolean latin = text.codePoints().anyMatch(cp -> Character.UnicodeScript.of(cp) == Character.UnicodeScript.LATIN);
+        boolean arabic = text.codePoints().anyMatch(cp -> Character.UnicodeScript.of(cp) == Character.UnicodeScript.ARABIC);
+        return latin && !arabic && text.strip().split("\\s+").length >= 4;
+    }
+
+    /** Q10: drops each sentence of an Arabic explanation that quotes English text (deterministic; no repair call). */
+    static String withoutEnglishQuotations(String text) {
+        if (text == null || text.isEmpty()) return text == null ? "" : text;
+        StringBuilder out = new StringBuilder();
+        var m = QUOTED.matcher(text);
+        int kept = 0, from = 0;
+        while (from < text.length() && m.find(from)) {
+            if (!englishText(m.group(1))) { from = m.end(); continue; }
+            int start = m.start();
+            while (start > kept && ".!?؟\n".indexOf(text.charAt(start - 1)) < 0) start--;
+            int end = m.end();
+            while (end < text.length() && ".!?؟\n".indexOf(text.charAt(end)) < 0) end++;
+            if (end < text.length() && text.charAt(end) != '\n') end++;
+            out.append(text, kept, start);
+            kept = end;
+            from = end;
+        }
+        if (kept == 0) return text;
+        out.append(text.substring(kept));
+        return out.toString().replaceAll("[ \\t]+\\n", "\n").replaceAll("\\n{3,}", "\n\n").replaceAll(" {2,}", " ").strip();
     }
 
     public String personalFindings(ResponseContext c) {

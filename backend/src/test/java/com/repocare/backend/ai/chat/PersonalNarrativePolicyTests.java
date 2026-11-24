@@ -61,7 +61,7 @@ class PersonalNarrativePolicyTests {
     }
 
     @Test
-    void verifiedEducationalNumbersAndEnglishQuotationCanAccompanyArabicExplanation() throws Exception {
+    void verifiedEducationalNumbersAndEnglishQuotationAreValidatedButTheQuoteIsNotShownInArabic() throws Exception {
         var source = new MayoEvidence("M1", "STANDARD", "v1", "Synthetic", "Education", 1, 1, 1,
                 "This general educational example has 2 sections.");
         var c = context(List.of(source), true);
@@ -70,9 +70,11 @@ class PersonalNarrativePolicyTests {
                 "education", List.of(Map.of("label", "M1", "quote", source.text()))));
         var decision = validator.validate(output, c);
         assertThat(decision.accepted()).isTrue();
+        assertThat(decision.educationQuotes()).containsExactly(source.text());
+        // Q10 (live H5): the English quote stays validated as verbatim but is not shown in an Arabic answer.
         assertThat(formatter.validatedPersonalAnswer(c, decision.educationQuotes(), decision.explanation()))
-                .contains(source.text(), "HDL", "50 mg/dL", "مايو كلينك", explanation)
-                .contains(explanation);
+                .contains("HDL", "50 mg/dL", explanation)
+                .doesNotContain(source.text(), "مايو كلينك");
         assertThat(validator.validate(output.replace("2 sections", "3 sections"), c).accepted()).isFalse();
     }
 

@@ -219,6 +219,9 @@ public class AiChatPromptBuilder {
                 Do not equate a bound with an exact value or infer a classification when the stored flag is null.
                 Optional legacy education items remain exact source excerpts: {"label":"M1","quote":"verbatim excerpt"},
                 at most two items of 1000 characters each. Omit education or use [] unless quoting supplied evidence.
+                For AR, write the whole explanation in Arabic: explain supplied evidence in your own Arabic words and never
+                copy or quote English evidence text inside explanation. English education quotes are checked but are not
+                shown in Arabic answers.
                 Never invent attribution. Backend-rendered results provide the authoritative numerical presentation.
                 Use concise, valid JSON. The internal processing ceiling is %d UTF-16 code units, including whitespace
                 and any code fence; this is a safety bound, not a desired output length. Keep the natural explanation
