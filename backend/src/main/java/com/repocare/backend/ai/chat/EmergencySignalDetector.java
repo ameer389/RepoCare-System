@@ -112,7 +112,7 @@ public final class EmergencySignalDetector {
     }
 
     /** The chat lexicon normalization plus taa marbuta and hamza-seat folding for dialect spelling. */
-    static String normalize(String question) {
+    public static String normalize(String question) {
         return ChatBiomarkerLexicon.normalize(question).replace('ة', 'ه').replace('ئ', 'ي').replace('ؤ', 'و');
     }
 

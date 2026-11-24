@@ -152,6 +152,27 @@ public class PersonalContextRetrievalService {
         return reportId.map(id -> retrieveMedicalReport(principal, id));
     }
 
+    /**
+     * The newest COMPLETED report of this user that contains the panel (CBC, LIPID_PROFILE, KFT, LFT or BLOOD_GLUCOSE),
+     * among at most {@link #MAX_REPORTS_SEARCHED_FOR_RESULT} reports in evidence order. UID-scoped read; the chosen
+     * report is re-read through the ownership- and status-verified report seam. Empty when none of them holds it.
+     */
+    public Optional<RetrievedPersonalContext> retrieveNewestMedicalReportWithPanel(AuthenticatedFirebasePrincipal principal,
+            String panel) {
+        Optional<String> reportId = medicalReportReadRepository.findByUidOrderByUploadedAtDesc(principal.uid()).stream()
+                .filter(report -> principal.uid().equals(report.uid()))
+                .filter(report -> EvidenceReports.COMPLETED.equals(report.status()))
+                .filter(report -> report.reportId() != null && !report.reportId().isBlank())
+                .sorted(Comparator.comparing(report -> new EvidenceReport(report.reportId(), report.status(),
+                        report.reportDate(), report.uploadedAt(), report.processedAt(), List.of()), EvidenceReports.ORDER))
+                .limit(MAX_REPORTS_SEARCHED_FOR_RESULT)
+                .filter(report -> report.biomarkers().stream().anyMatch(biomarker -> biomarker != null
+                        && biomarker.panelType() != null && panel.equals(biomarker.panelType().name())))
+                .map(MedicalReportDocument::reportId)
+                .findFirst();
+        return reportId.map(id -> retrieveMedicalReport(principal, id));
+    }
+
     public RetrievedPersonalContext retrieveHealthSummary(AuthenticatedFirebasePrincipal principal) {
         GetHealthSummaryResponse summary = healthSummaryService.getHealthSummary(principal);
         return RetrievedPersonalContext.available(

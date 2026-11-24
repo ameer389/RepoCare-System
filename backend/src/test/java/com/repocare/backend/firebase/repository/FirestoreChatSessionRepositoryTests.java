@@ -419,6 +419,38 @@ class FirestoreChatSessionRepositoryTests {
         }
     }
     @Test
+    @SuppressWarnings("unchecked")
+    void optionalFollowUpScopeIsWrittenOnUserMessagesAndOlderMessagesWithoutItStillMap() {
+        var fixture = new TransactionFixture();
+        Map<String, Object> malformed = messageDataWithId("malformed");
+        malformed.put("scope", "not-a-map");
+        Map<String, Object> scoped = messageDataWithId("scoped");
+        scoped.put("scope", new LinkedHashMap<>(Map.of("contextType", "MEDICAL_REPORT", "contextId", "rep-1",
+                "canonicalCodes", List.of("CREATININE", 7), "sourceType", "MEDICAL_REPORT", "purpose", "STORED_FACT")));
+        fixture.data.put("messages", List.of(messageData(), malformed, scoped));
+        var scope = new com.repocare.backend.firebase.document.ChatTurnScopeDocument("GENERAL", null,
+                List.of("SODIUM"), "MEDICAL_REPORT", "STORED_FACT");
+        var user = new ChatMessageDocument("new-user", "USER", "and my sodium?", List.of(),
+                Instant.parse("2026-09-01T00:00:00Z"), scope);
+        var result = fixture.repository.appendExchange(UID, new ChatSessionDocument("resolved-doc", UID, "session-1",
+                "Title", Instant.EPOCH, Instant.EPOCH, List.of(), List.of()), user, fixture.assistant);
+        // Older messages have no scope; malformed values are ignored; stored scope maps back with valid codes only.
+        assertThat(result.messages().get(0).scope()).isNull();
+        assertThat(result.messages().get(1).scope()).isNull();
+        assertThat(result.messages().get(2).scope().contextId()).isEqualTo("rep-1");
+        assertThat(result.messages().get(2).scope().canonicalCodes()).containsExactly("CREATININE");
+        assertThat(result.messages().get(3).scope()).isEqualTo(scope);
+        ArgumentCaptor<Map<String, Object>> captured = ArgumentCaptor.forClass(Map.class);
+        verify(fixture.transaction).update(eq(fixture.reference), captured.capture());
+        var written = (List<Map<String, Object>>) captured.getValue().get("messages");
+        assertThat(written.get(0)).doesNotContainKey("scope");
+        assertThat((Map<String, Object>) written.get(3).get("scope")).containsEntry("contextType", "GENERAL")
+                .containsEntry("canonicalCodes", List.of("SODIUM")).containsEntry("purpose", "STORED_FACT");
+        // The assistant message never carries a scope.
+        assertThat(written.get(4)).doesNotContainKey("scope");
+    }
+
+    @Test
     void transactionAllowsExactly100AndClearsStaleSessionReferences() {
         var fixture = new TransactionFixture();
         fixture.data.put("messages", Collections.nCopies(98, messageData()));

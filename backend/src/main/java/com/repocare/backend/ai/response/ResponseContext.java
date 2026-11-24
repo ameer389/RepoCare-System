@@ -2,11 +2,17 @@ package com.repocare.backend.ai.response;
 
 import java.util.List;
 
-/** Immutable preparation data. No raw source payload, history, or resource identifiers. */
+/**
+ * Immutable preparation data. No raw source payload or resource identifiers. conversationContext holds at most the
+ * last two prior USER/ASSISTANT pairs of the same session, minimized like the question and capped in length; it is
+ * untrusted prior conversation, never a source of personal data (only measurements and processedFacts are).
+ */
 public record ResponseContext(Purpose purpose, Language language, Question question,
         List<Measurement> measurements, List<Fact> processedFacts, List<MayoEvidence> mayoEvidence,
-        Coverage coverage, Guidance guidance, Boolean personalDataAvailable, EvidenceSource evidenceSource) {
+        Coverage coverage, Guidance guidance, Boolean personalDataAvailable, EvidenceSource evidenceSource,
+        List<ConversationTurn> conversationContext) {
     public ResponseContext {
+        conversationContext = conversationContext == null ? List.of() : List.copyOf(conversationContext);
         measurements = List.copyOf(measurements);
         processedFacts = List.copyOf(processedFacts);
         mayoEvidence = List.copyOf(mayoEvidence);
@@ -14,6 +20,12 @@ public record ResponseContext(Purpose purpose, Language language, Question quest
         if (evidenceSource == null) evidenceSource = mayoEvidence.isEmpty() ? EvidenceSource.GENERAL_KNOWLEDGE : EvidenceSource.MAYO;
         if (mayoEvidence.isEmpty() == (evidenceSource == EvidenceSource.MAYO))
             throw new IllegalArgumentException("Evidence source does not match the supplied evidence.");
+    }
+    public ResponseContext(Purpose purpose, Language language, Question question, List<Measurement> measurements,
+            List<Fact> processedFacts, List<MayoEvidence> mayoEvidence, Coverage coverage, Guidance guidance,
+            Boolean personalDataAvailable, EvidenceSource evidenceSource) {
+        this(purpose, language, question, measurements, processedFacts, mayoEvidence, coverage, guidance,
+                personalDataAvailable, evidenceSource, List.of());
     }
     public ResponseContext(Purpose purpose, Language language, Question question, List<Measurement> measurements,
             List<Fact> processedFacts, List<MayoEvidence> mayoEvidence, Coverage coverage, Guidance guidance,
@@ -28,12 +40,18 @@ public record ResponseContext(Purpose purpose, Language language, Question quest
     }
     public ResponseContext withPersonalDataAvailable(Boolean available) {
         return new ResponseContext(purpose, language, question, measurements, processedFacts, mayoEvidence, coverage,
-                guidance, available, evidenceSource);
+                guidance, available, evidenceSource, conversationContext);
     }
     public ResponseContext withEvidenceSource(EvidenceSource source) {
         return new ResponseContext(purpose, language, question, measurements, processedFacts, mayoEvidence, coverage,
-                guidance, personalDataAvailable, source);
+                guidance, personalDataAvailable, source, conversationContext);
     }
+    public ResponseContext withConversationContext(List<ConversationTurn> turns) {
+        return new ResponseContext(purpose, language, question, measurements, processedFacts, mayoEvidence, coverage,
+                guidance, personalDataAvailable, evidenceSource, turns);
+    }
+    /** One minimized prior turn: role USER or ASSISTANT, oldest first. No ids, no stored scope. */
+    public record ConversationTurn(String role, String text) { }
     public enum Purpose { STORED_FACT, GENERAL_EXPLANATION, PERSONAL_INTERPRETATION,
         MULTI_RESULT_REQUEST, FULL_REPORT_SUMMARY, CLARIFICATION }
     /**

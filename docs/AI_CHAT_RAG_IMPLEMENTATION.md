@@ -436,6 +436,11 @@ History for continuity; trusted sources for truth.
 
 Previous messages may help resolve follow-up wording. Previous assistant responses are not treated as the medical source of truth. Health facts should be re-retrieved from approved backend sources when needed.
 
+Since Q6, follow-ups reuse the internal scope stored on the previous USER message (biomarkers, an ownership-verified
+report, source and purpose), and prepared provider JSON carries the last two USER/ASSISTANT pairs as minimized,
+untrusted `conversationContext` (at most 1,500 characters). Rules: `shared/domain/ai-chat.md`, Follow-ups and
+Conversation Memory.
+
 AI Chat v1 does not implement vectorized conversation memory, long-term semantic chat memory, or conversation summarization unless future evaluation justifies it.
 
 Exact message and token limits remain evaluation-driven.

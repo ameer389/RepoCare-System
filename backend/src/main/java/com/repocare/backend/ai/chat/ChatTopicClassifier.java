@@ -157,6 +157,14 @@ public final class ChatTopicClassifier {
                 || text.equals(DECLINE_AR.substring(0, DECLINE_AR.length() - 1));
     }
 
+    /**
+     * True when the question carries health vocabulary of its own (English or Arabic medical words, a biomarker name),
+     * that is, a subject of its own rather than only a reference to the previous turn.
+     */
+    public static boolean healthVocabulary(String question) {
+        return medical(question);
+    }
+
     private static boolean medical(String question) {
         String text = EmergencySignalDetector.normalize(question);
         var identities = ChatBiomarkerLexicon.match(question);

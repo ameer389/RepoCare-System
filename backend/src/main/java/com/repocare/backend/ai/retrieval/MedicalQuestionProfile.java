@@ -130,8 +130,8 @@ final class MedicalQuestionProfile {
                     + "|(?:kidney|renal|liver) function|lft|kft|rft"
                     + "|(?<!blood )(?:sugar|glucose) (?:panel|profile|report|tests))\\b"
                     + "|" + AR_START + AR_REPORT_NOUN + "?(?:[وبلف]?ال)?دهون(?! (?:ال)?ثلاثي)" + AR_END
-                    + "|" + AR_START + AR_REPORT_NOUN + "?(?:صوره|صورة) (?:ال)?دم" + AR_END
-                    + "|" + AR_START + AR_REPORT_NOUN + "?(?:وظائف|وظايف) (?:ال)?(?:كلي|كلى|كبد)" + AR_END
+                    + "|" + AR_START + AR_REPORT_NOUN + "?و?(?:صوره|صورة) (?:ال)?دم" + AR_END
+                    + "|" + AR_START + AR_REPORT_NOUN + "?و?(?:وظائف|وظايف) (?:ال)?(?:كلي|كلى|كبد)" + AR_END
                     + "|" + AR_START + AR_REPORT_NOUN + "(?:ال)?(?:سكر|كوليسترول|كولسترول|كلسترول)" + AR_END);
     // With a specific biomarker in the question, the review verb must govern the report/panel itself:
     // "حلل لي تقرير الدهون، الكوليسترول عندي زين؟" is a report request; "explain my LDL results" is not.
@@ -293,6 +293,26 @@ final class MedicalQuestionProfile {
         Set<String> specific = new LinkedHashSet<>(canonicalCodes);
         specific.removeAll(panelOnly);
         return specific;
+    }
+
+    /** True when the question names a whole panel (lipid profile, CBC, kidney or liver function, sugar panel). */
+    boolean namesPanel() { return PANEL_PHRASE.matcher(normalized).find(); }
+
+    /**
+     * The single panel the question names (CBC, LIPID_PROFILE, KFT, LFT or BLOOD_GLUCOSE), or null when it names none
+     * or more than one.
+     */
+    String requestedPanel() {
+        var matcher = PANEL_PHRASE.matcher(normalized);
+        Set<String> panels = new LinkedHashSet<>();
+        while (matcher.find()) {
+            String phrase = matcher.group();
+            panels.add(phrase.matches(".*(?:cbc|blood count|صوره|صورة).*") ? "CBC"
+                    : phrase.matches(".*(?:kidney|renal|kft|rft|كلي|كلى).*") ? "KFT"
+                    : phrase.matches(".*(?:liver|lft|كبد).*") ? "LFT"
+                    : phrase.matches(".*(?:sugar|glucose|سكر).*") ? "BLOOD_GLUCOSE" : "LIPID_PROFILE");
+        }
+        return panels.size() == 1 ? panels.iterator().next() : null;
     }
 
     private String withoutPanels() {

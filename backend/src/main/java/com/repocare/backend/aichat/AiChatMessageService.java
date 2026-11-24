@@ -23,6 +23,8 @@ import com.repocare.backend.ai.context.NoCompletedMedicalReportException;
 import com.repocare.backend.ai.context.PersonalContextStatus;
 import com.repocare.backend.ai.history.ConversationHistoryService;
 import com.repocare.backend.ai.retrieval.RetrievalManager;
+import com.repocare.backend.ai.retrieval.FollowUpScopeResolver;
+import com.repocare.backend.ai.retrieval.RequestedPanelNotFoundException;
 import com.repocare.backend.ai.retrieval.IntentClarificationRequiredException;
 import com.repocare.backend.ai.retrieval.RequestedResultNotFoundException;
 import com.repocare.backend.ai.retrieval.RetrievalRequest;
@@ -35,6 +37,7 @@ import com.repocare.backend.aichat.dto.SendChatMessageResponse;
 import com.repocare.backend.common.exception.ResourceNotFoundException;
 import com.repocare.backend.firebase.document.ChatMessageDocument;
 import com.repocare.backend.firebase.document.ChatSessionDocument;
+import com.repocare.backend.firebase.document.ChatTurnScopeDocument;
 import com.repocare.backend.firebase.document.ContextReferenceDocument;
 import com.repocare.backend.firebase.FirestorePersistenceException;
 import com.repocare.backend.firebase.repository.ChatSessionRepository;
@@ -71,6 +74,7 @@ public class AiChatMessageService {
     private final MedicationDecisionDetector medicationDecisions = new MedicationDecisionDetector();
     private final PersonalSourceFormatter sourceFormatting = new PersonalSourceFormatter();
     private final ChatTopicClassifier topics = new ChatTopicClassifier();
+    private final FollowUpScopeResolver followUps = new FollowUpScopeResolver();
 
     public AiChatMessageService(ChatSessionRepository repository, ChatSessionCapacityPolicy capacity,
             ConversationHistoryService historyService, ConversationQuestionResolver resolver,
@@ -118,55 +122,116 @@ public class AiChatMessageService {
                 .orElseThrow(() -> new ResourceNotFoundException("Chat session not found."));
         capacity.precheck(ownedSession.messages(), originalQuestion);
         var history = historyService.load(principal, sessionId);
-        String finalAnswer;
-        List<ContextReferenceDocument> references = List.of();
+        // The scope this turn resolves to; stored on the USER message (never returned) for the next follow-up.
+        String scopeContextType = received.contextType() == null ? GENERAL : received.contextType();
+        RetrievalRequest effective = validated;
+        boolean inheritedReportVerified = false;
+        boolean customResolution = false;
+        Answer answer;
         // Urgent and medication-decision questions are answered first: no resolver, retrieval or provider call.
         String safetyAnswer = deterministicSafetyAnswer(question, history);
         if (safetyAnswer != null) {
-            finalAnswer = safetyAnswer;
+            answer = new Answer(safetyAnswer, List.of(), "SAFETY", List.of(), NO_SOURCE);
         } else try {
             var resolution = resolver.resolve(question, history);
             var named = com.repocare.backend.ai.chat.ChatBiomarkerLexicon.match(question);
             // Clearly non-health questions get one fixed decline, with no personal-data read and no provider call.
-            // Ambiguous or unlisted questions take the normal guarded pipeline.
+            // Ambiguous or unlisted questions take the normal guarded pipeline. The gate sees the current message only.
             var topic = topics.classify(question, resolution.retrievalQuestion(), validated.contextType());
             boolean health = topic == ChatTopicClassifier.Topic.HEALTH;
-            Answer answer;
             if (topic == ChatTopicClassifier.Topic.NON_HEALTH) {
                 var language = deterministicAnswerLanguage(question, history);
                 LOGGER.info("AI chat non-health decline: source=GATE answerLanguage={}", language);
-                answer = new Answer(ChatTopicClassifier.decline(language), List.of());
-            } else if (insight && named.codes().isEmpty() && !named.ambiguous()) {
-                // An insight question naming no biomarker summarizes the attached owned report, abnormal results first.
-                answer = preparedAnswer(preparation.prepareAttachedReportSummary(validated, history), principal, health);
-            } else if (preparation.isReportSummaryRequest(validated)) {
-                answer = preparedAnswer(preparation.prepareReport(validated, history), principal, health);
-            } else if (resolution.requiresClarification()) {
-                answer = new Answer(clarification(question, history), List.of());
+                answer = new Answer(ChatTopicClassifier.decline(language), List.of(), "NON_HEALTH", List.of(), NO_SOURCE);
             } else {
-                String retrievalQuestion = resolution.retrievalQuestion();
-                RetrievalResult retrieval = retrievalManager.retrieve(new RetrievalRequest(principal, retrievalQuestion,
-                        validated.contextType(), validated.contextId()));
-                answer = retrievedAnswer(validated, question, retrievalQuestion, history, retrieval, health);
+                // Follow-ups reuse the previous USER turn's stored scope; a new topic never does.
+                var followUp = health ? followUps.resolve(question, validated.contextType(), validated.contextId(),
+                        previousTurn(ownedSession.messages()))
+                        : new FollowUpScopeResolver.FollowUp(FollowUpScopeResolver.Kind.NONE, question, null, null,
+                            null, null, List.of(), false);
+                String contextType = validated.contextType();
+                String contextId = validated.contextId();
+                String inherited = null;
+                if (followUp.inheritedContextType() != null && (contextType == null || GENERAL.equals(contextType))) {
+                    if (MEDICAL_REPORT.equals(followUp.inheritedContextType())) {
+                        // A reportId from an earlier turn passes the ownership check again before any use.
+                        var owned = preparation.ownedCompletedReport(principal, followUp.inheritedContextId());
+                        if (owned.isEmpty()) {
+                            LOGGER.info("AI chat follow-up: inherited report rejected by ownership check");
+                        } else if (followUp.kind() == FollowUpScopeResolver.Kind.REPORT_BIOMARKER
+                                && !ResponseContextPreparationService.holdsValues(owned.get(), followUp.canonicalCodes())) {
+                            // The inherited report lacks this result: the normal GENERAL "my X" route answers.
+                            LOGGER.info("AI chat follow-up: inherited report does not hold the requested result");
+                        } else {
+                            contextType = MEDICAL_REPORT;
+                            contextId = followUp.inheritedContextId();
+                            inheritedReportVerified = true;
+                            inherited = MEDICAL_REPORT;
+                        }
+                    } else {
+                        contextType = followUp.inheritedContextType();
+                        contextId = null;
+                        inherited = contextType;
+                    }
+                }
+                if (inherited != null) scopeContextType = inherited;
+                effective = new RetrievalRequest(principal, followUp.question(), contextType, contextId);
+                if (followUp.kind() != FollowUpScopeResolver.Kind.NONE)
+                    LOGGER.info("AI chat follow-up: kind={} inheritedContext={} carriedCodes={}", followUp.kind(),
+                            inherited == null ? "NONE" : inherited, followUp.canonicalCodes().size());
+                // The fixed follow-ups the existing resolver already resolves keep its result (including its
+                // specimen-qualified topics); otherwise the scope template, the clarification reply, or the question.
+                boolean resolvedByResolver = !resolution.requiresClarification()
+                        && !resolution.retrievalQuestion().equals(question);
+                ConversationQuestionResolver.Resolution routed = followUp.retrievalQuestion() != null && !resolvedByResolver
+                        ? new ConversationQuestionResolver.Resolution(followUp.retrievalQuestion(), followUp.resolvedTopic(), false)
+                        : followUp.kind() == FollowUpScopeResolver.Kind.CLARIFICATION_REPLY ? resolver.resolve(followUp.question(), history)
+                        // A follow-up the conversation context explains is not a new clarification request.
+                        : followUp.kind() != FollowUpScopeResolver.Kind.NONE && resolution.requiresClarification()
+                            ? new ConversationQuestionResolver.Resolution(question, null, false)
+                        : resolution;
+                // Only a resolution that differs from what preparation would derive itself is passed on.
+                customResolution = routed != resolution && followUp.kind() != FollowUpScopeResolver.Kind.CLARIFICATION_REPLY;
+                if (insight && named.codes().isEmpty() && !named.ambiguous() && followUp.canonicalCodes().isEmpty()) {
+                    // An insight question naming no biomarker summarizes the attached owned report, abnormal results first.
+                    answer = preparedAnswer(preparation.prepareAttachedReportSummary(validated, history), principal, health);
+                } else if (followUp.reportSummary() && MEDICAL_REPORT.equals(effective.contextType())) {
+                    // "Why?" after a report summary: the same owned report, explained for the follow-up question.
+                    answer = preparedAnswer(preparation.prepareAttachedReportSummary(effective, history), principal, health);
+                } else if (preparation.isReportSummaryRequest(effective)) {
+                    answer = preparedAnswer(preparation.prepareReport(effective, history), principal, health);
+                } else if (routed.requiresClarification()) {
+                    answer = new Answer(clarification(question, history), List.of(), CLARIFICATION, List.of(), NO_SOURCE);
+                } else {
+                    RetrievalResult retrieval = retrievalManager.retrieve(new RetrievalRequest(principal,
+                            routed.retrievalQuestion(), effective.contextType(), effective.contextId()));
+                    answer = retrievedAnswer(effective, history, retrieval, routed, customResolution, health);
+                }
             }
-            finalAnswer = answer.content();
-            references = answer.references();
         } catch (IntentClarificationRequiredException ambiguity) {
-            finalAnswer = clarification(question, history);
+            answer = new Answer(clarification(question, history), List.of(), CLARIFICATION, List.of(), NO_SOURCE);
         } catch (RequestedResultNotFoundException missing) {
             // None of the user's recent COMPLETED reports holds this biomarker: say so, never "unavailable in the source".
-            finalAnswer = notFoundInReports(missing.canonicalCode(), question, history);
+            answer = new Answer(notFoundInReports(missing.canonicalCode(), question, history), List.of(), "NOT_FOUND",
+                    List.of(missing.canonicalCode()), NO_SOURCE);
+        } catch (RequestedPanelNotFoundException missing) {
+            answer = new Answer(panelNotFound(missing.panel(), question, history), List.of(), "NOT_FOUND", List.of(), NO_SOURCE);
         } catch (NoCompletedMedicalReportException none) {
             // A latest-report or "my <biomarker>" question from a user with no COMPLETED report: a chat answer, not a 404.
-            finalAnswer = new ResponseLanguageResolver().resolvePreferringScript(question, history).answerLanguage()
-                    == ResponseContext.AnswerLanguage.AR ? NO_COMPLETED_REPORT_AR : NO_COMPLETED_REPORT_EN;
+            answer = new Answer(new ResponseLanguageResolver().resolvePreferringScript(question, history).answerLanguage()
+                    == ResponseContext.AnswerLanguage.AR ? NO_COMPLETED_REPORT_AR : NO_COMPLETED_REPORT_EN,
+                    List.of(), "NO_REPORT", List.of(), NO_SOURCE);
         }
+        String finalAnswer = answer.content();
+        List<ContextReferenceDocument> references = answer.references();
         var finalDecision = safety.validateGeneratedResponse(finalAnswer);
         finalAnswer = finalDecision.content();
         if (finalDecision.medicalFallback()) references = List.of();
+        ChatTurnScopeDocument scope = turnScope(scopeContextType, effective, answer, references,
+                inheritedReportVerified);
         Instant assistantCreatedAt = Instant.now();
         ChatMessageDocument user = new ChatMessageDocument("msg_" + UUID.randomUUID(), "USER",
-                originalQuestion, List.of(), userCreatedAt);
+                originalQuestion, List.of(), userCreatedAt, scope);
         ChatMessageDocument assistant = new ChatMessageDocument("msg_" + UUID.randomUUID(), "ASSISTANT",
                 finalAnswer, List.copyOf(references), assistantCreatedAt);
         ChatSessionDocument persisted = repository.appendExchange(principal.uid(), ownedSession, user, assistant);
@@ -180,17 +245,23 @@ public class AiChatMessageService {
      * own minimized projection; unsupported meals get a fixed message; everything else is a prepared answer.
      * There is no legacy general-explanation route: a source with no projection fails closed.
      */
-    private Answer retrievedAnswer(RetrievalRequest validated, String question, String retrievalQuestion,
-            List<ConversationHistoryMessage> history, RetrievalResult retrieval, boolean health) {
-        var source = preparation.prepareSource(validated, history, retrieval, retrievalQuestion);
+    /**
+     * resolution: the resolution used for retrieval. custom: it differs from what preparation derives from the question
+     * and history itself (a follow-up that reuses the previous turn's scope), so it is passed on.
+     */
+    private Answer retrievedAnswer(RetrievalRequest validated, List<ConversationHistoryMessage> history,
+            RetrievalResult retrieval, ConversationQuestionResolver.Resolution resolution, boolean custom, boolean health) {
+        var source = preparation.prepareSource(validated, history, retrieval, resolution.retrievalQuestion());
         if (source.isPresent()) return sourceAnswer(source.get());
         var contexts = retrieval.personalContexts();
         if (!contexts.isEmpty() && contexts.stream().allMatch(c -> c.status() == PersonalContextStatus.UNSUPPORTED)) {
-            var language = new ResponseLanguageResolver().resolvePreferringScript(question, history).answerLanguage();
-            return new Answer(contexts.stream().anyMatch(c -> "MEAL_ANALYSIS".equals(c.contextType()))
-                    ? PersonalSourceFormatter.mealUnavailable(language) : AiChatSafetyPolicy.SOURCE_UNAVAILABLE, List.of());
+            var language = new ResponseLanguageResolver().resolvePreferringScript(validated.question(), history).answerLanguage();
+            boolean meal = contexts.stream().anyMatch(c -> "MEAL_ANALYSIS".equals(c.contextType()));
+            return new Answer(meal ? PersonalSourceFormatter.mealUnavailable(language) : AiChatSafetyPolicy.SOURCE_UNAVAILABLE,
+                    List.of(), "SOURCE_UNAVAILABLE", List.of(), meal ? "MEAL_ANALYSIS" : NO_SOURCE);
         }
-        var prepared = preparation.prepare(validated, history, retrieval);
+        var prepared = custom ? preparation.prepare(validated, history, retrieval, resolution)
+                : preparation.prepare(validated, history, retrieval);
         if ("NO_MINIMIZED_PROJECTION_FOR_SOURCE".equals(prepared.context().coverage().limitationReason()))
             // Fail closed: a source without a minimized projection never reaches a provider.
             throw new AiProviderException(AiProviderException.Reason.INVALID_REQUEST, "Unable to prepare response context.");
@@ -199,7 +270,15 @@ public class AiChatMessageService {
 
     private Answer sourceAnswer(SourceProjection projection) {
         var refs = List.copyOf(projection.localReferences().values());
-        if (projection.empty()) return new Answer(sourceFormatting.empty(projection), List.of());
+        String sourceType = switch (projection.kind()) {
+            case BAND_READINGS -> "SENSOR_READING";
+            case HEALTH_ALERTS -> "HEALTH_ALERT";
+            case HEALTH_SUMMARY -> "HEALTH_SUMMARY";
+            case DEVICES -> "DEVICE";
+            case PROFILE_OVERVIEW -> "PROFILE";
+        };
+        String purpose = FollowUpScopeResolver.PURPOSE_SOURCE_PROJECTION;
+        if (projection.empty()) return new Answer(sourceFormatting.empty(projection), List.of(), purpose, List.of(), sourceType);
         String explanation = null;
         if (projection.minimizedQuestion() != null) {
             String generated = provider.generateText(
@@ -224,7 +303,7 @@ public class AiChatMessageService {
                 explanation = decision.content();
             }
         }
-        return new Answer(sourceFormatting.answer(projection, explanation), refs);
+        return new Answer(sourceFormatting.answer(projection, explanation), refs, purpose, List.of(), sourceType);
     }
 
     private String deterministicSafetyAnswer(String question, List<ConversationHistoryMessage> history) {
@@ -259,6 +338,16 @@ public class AiChatMessageService {
      * plain conversation such as greetings. There is no pre-generation refusal when Mayo evidence is missing.
      */
     private Answer preparedAnswer(ResponseContextPreparationService.PreparedResponse prepared,
+            AuthenticatedFirebasePrincipal principal, boolean health) {
+        var context = prepared.context();
+        var text = preparedAnswerText(prepared, principal, health);
+        String sourceType = prepared.localReferences().values().stream().map(ContextReferenceDocument::contextType)
+                .findFirst().orElse(NO_SOURCE);
+        return new Answer(text.content(), text.references(), context.purpose().name(),
+                context.question().canonicalCodes(), sourceType);
+    }
+
+    private Answer preparedAnswerText(ResponseContextPreparationService.PreparedResponse prepared,
             AuthenticatedFirebasePrincipal principal, boolean health) {
         var context = prepared.context();
         if (!context.coverage().complete()) return new Answer(formatting.limitation(context),
@@ -349,6 +438,65 @@ public class AiChatMessageService {
                 == ResponseContext.AnswerLanguage.AR ? "أي نتيجة أو موضوع صحي تقصد؟" : AiChatSafetyPolicy.CLARIFICATION;
     }
 
+    private String panelNotFound(String panel, String question, List<ConversationHistoryMessage> history) {
+        var language = new ResponseLanguageResolver().resolvePreferringScript(question, history).answerLanguage();
+        if (language == ResponseContext.AnswerLanguage.AR) return switch (panel) {
+            case "CBC" -> "لم أجد تقريرًا مكتملًا لصورة الدم (CBC) في تقاريرك.";
+            case "KFT" -> "لم أجد تقريرًا مكتملًا لوظائف الكلى في تقاريرك.";
+            case "LFT" -> "لم أجد تقريرًا مكتملًا لوظائف الكبد في تقاريرك.";
+            case "BLOOD_GLUCOSE" -> "لم أجد تقريرًا مكتملًا لتحليل السكر في تقاريرك.";
+            default -> "لم أجد تقريرًا مكتملًا للدهون في تقاريرك.";
+        };
+        return "I couldn't find a completed " + switch (panel) {
+            case "CBC" -> "CBC (complete blood count)";
+            case "KFT" -> "kidney function";
+            case "LFT" -> "liver function";
+            case "BLOOD_GLUCOSE" -> "blood sugar";
+            default -> "lipid profile";
+        } + " report in your reports.";
+    }
+
+    /**
+     * The internal scope of this turn. contextId is kept only for a report that passed the ownership check in this turn:
+     * an owned report the answer used, or an inherited report that was re-verified. A latest-report summary keeps the
+     * report it used. No extra read is made for this: safety answers, declines and clarifications keep no contextId.
+     */
+    private static ChatTurnScopeDocument turnScope(String contextType,
+            RetrievalRequest effective, Answer answer, List<ContextReferenceDocument> references, boolean inheritedVerified) {
+        String type = contextType;
+        String id = null;
+        var reportRefs = references.stream().filter(r -> MEDICAL_REPORT.equals(r.contextType()) && r.contextId() != null).toList();
+        if (MEDICAL_REPORT.equals(type) || "REPORT_INSIGHT".equals(type)) {
+            String candidate = effective.contextId();
+            boolean verified = candidate != null && (inheritedVerified
+                    || reportRefs.stream().anyMatch(r -> candidate.equals(r.contextId())));
+            id = verified ? candidate : null;
+        } else if ("FULL_REPORT_SUMMARY".equals(answer.purpose()) && reportRefs.size() == 1) {
+            type = MEDICAL_REPORT;
+            id = reportRefs.get(0).contextId();
+        }
+        List<String> codes = answer.codes().stream()
+                .filter(com.repocare.backend.ai.chat.ChatBiomarkerLexicon.codes()::contains).distinct().limit(4).toList();
+        return new ChatTurnScopeDocument(type, id, codes, answer.sourceType(), answer.purpose());
+    }
+
+    /** The newest USER message of the session, its stored scope (null for older messages) and the reply after it. */
+    private static FollowUpScopeResolver.PreviousTurn previousTurn(List<ChatMessageDocument> messages) {
+        if (messages == null) return null;
+        for (int i = messages.size() - 1; i >= 0; i--) {
+            var message = messages.get(i);
+            if (message == null || !"USER".equals(message.role()) || message.content() == null || message.content().isBlank())
+                continue;
+            var next = i + 1 < messages.size() ? messages.get(i + 1) : null;
+            String reply = next != null && "ASSISTANT".equals(next.role()) ? next.content() : null;
+            var stored = message.scope();
+            var scope = stored == null ? null : new FollowUpScopeResolver.TurnScope(stored.contextType(),
+                    stored.contextId(), stored.canonicalCodes(), stored.sourceType(), stored.purpose());
+            return new FollowUpScopeResolver.PreviousTurn(message.content(), scope, reply);
+        }
+        return null;
+    }
+
     private String notFoundInReports(String canonicalCode, String question, List<ConversationHistoryMessage> history) {
         var language = new ResponseLanguageResolver().resolvePreferringScript(question, history).answerLanguage();
         String name = com.repocare.backend.ai.chat.ChatBiomarkerDisplayNames.name(canonicalCode, language);
@@ -357,7 +505,16 @@ public class AiChatMessageService {
                 : "I couldn't find " + name + " in your reports.";
     }
 
-    private record Answer(String content, List<ContextReferenceDocument> references) { }
+    private static final String GENERAL = "GENERAL";
+    private static final String MEDICAL_REPORT = "MEDICAL_REPORT";
+    private static final String CLARIFICATION = "CLARIFICATION";
+    private static final String NO_SOURCE = "NONE";
+
+    /** content and references are user-visible; purpose, codes and sourceType only feed the internal turn scope. */
+    private record Answer(String content, List<ContextReferenceDocument> references, String purpose, List<String> codes,
+            String sourceType) {
+        Answer(String content, List<ContextReferenceDocument> references) { this(content, references, null, List.of(), NO_SOURCE); }
+    }
 
     private void validate(AuthenticatedFirebasePrincipal principal, String sessionId, SendChatMessageRequest request) {
         if (principal == null || principal.uid() == null || principal.uid().isBlank()) {

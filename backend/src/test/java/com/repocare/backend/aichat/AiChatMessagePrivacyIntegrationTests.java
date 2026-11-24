@@ -38,7 +38,7 @@ class AiChatMessagePrivacyIntegrationTests {
             "What is cholesterol?|cholesterol definition|true",
             "What about mine?|What is my creatinine value?|false"})
     void exactEmbeddingInputContainsOnlyCurrentQuestionOrControlledCanonicalTemplate(
-            String current, String query, boolean embeds) {
+            String current, String query, boolean embeds) throws Exception {
         var principal = new AuthenticatedFirebasePrincipal("secret-uid", "secret-email", null, true);
         var repository = mock(ChatSessionRepository.class);
         var personal = mock(PersonalContextRetrievalService.class);
@@ -87,10 +87,16 @@ class AiChatMessagePrivacyIntegrationTests {
             assertThat(response.assistantMessage().contextReferences()).extracting(r -> r.contextId()).containsExactly("rep_current");
             var providerPrompt = ArgumentCaptor.forClass(String.class);
             verify(provider).generateText(anyString(), providerPrompt.capture());
-            // Processed relevant facts are now approved; history, raw payload metadata and IDs remain forbidden.
+            // Processed relevant facts are now approved; raw payload metadata and IDs remain forbidden.
             assertThat(providerPrompt.getValue()).contains("CREATININE", "9876.5", "\"valueComparator\":\"EQ\"", "HIGH")
-                    .doesNotContain(priorSentence, "2.1", "Structured personal payload sentinel", "rep_current", "rep_secret_123",
-                            "secret-reference-label", "Previous assistant", "999", "secret-uid", "secret-email", "conversationHistory");
+                    .doesNotContain(priorSentence, "Structured personal payload sentinel", "rep_current", "rep_secret_123",
+                            "secret-reference-label", "secret-uid", "secret-email", "conversationHistory");
+            // Q6: prior turns reach the provider only as minimized conversationContext (ids redacted), never as data.
+            var json = new ObjectMapper().readTree(providerPrompt.getValue());
+            assertThat(json.path("question").toString() + json.path("measurements"))
+                    .doesNotContain("2.1", "last Tuesday", "Previous assistant", "999");
+            assertThat(json.path("conversationContext").toString())
+                    .contains("My serum creatinine was 2.1 last Tuesday in report [redacted]", "Previous assistant said ALT 999");
             verifyNoMoreInteractions(provider);
         } else {
             // Missing requested measurements and simple verified lookups no longer require generation.

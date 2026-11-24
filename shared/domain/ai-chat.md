@@ -29,6 +29,7 @@ This document covers:
 - Flutter responsibilities
 - AI team responsibilities
 - Relationship with Medical Reports, Health Summary, Alerts, Meals, Sensors, and Trends
+- Follow-ups and conversation memory
 
 ---
 
@@ -261,8 +262,8 @@ question. It never widens retrieval.
    dialect. The text is "I can only help with health questions and your RepoCare results." / "أقدر أساعدك في أسئلة
    الصحة ونتائجك في RepoCare فقط." This also applies with an attached RepoCare resource.
 4. Greetings, thanks and questions about the assistant (no attached resource): plain conversation (unchanged).
-5. Anything else, ambiguous or unlisted (including contextless follow-ups such as "Why?"), takes the normal guarded
-   pipeline as a health question. The prepared prompt tells the model to reply to a question that is not about
+5. Anything else, ambiguous or unlisted (including follow-ups such as "Why?", which reuse the previous turn; see
+   Follow-ups and Conversation Memory), takes the normal guarded pipeline as a health question. The prepared prompt tells the model to reply to a question that is not about
    health with exactly the same decline sentence in the question's language; the backend recognizes that sentence and
    returns it without the general-information line.
 
@@ -284,7 +285,7 @@ AI Chat may use processed context from:
 | `sensorReadings` | Latest `VALID` band reading per type (heart rate, SpO2, wrist temperature) with its time; quality is used only to exclude unreliable readings. |
 | `healthAlerts` | Active informational alerts and alert source references. |
 | `healthProfiles` | User-provided profile context when needed for personalization. Free-text fields (conditions, allergies, medications) are never shown or sent in chat answers. |
-| `chatSessions` | Previous messages in the same chat session when needed for conversation continuity. |
+| `chatSessions` | Previous messages in the same chat session for conversation continuity: the stored scope of the previous USER turn for follow-ups, and the last two USER/ASSISTANT pairs as minimized, untrusted `conversationContext` (see Follow-ups and Conversation Memory). |
 
 ---
 
@@ -496,8 +497,113 @@ Rules:
    2026-09-01."). When none holds it, the answer is "I couldn't find <name> in your reports." / "لم أجد <name>
    في تقاريرك." with the reviewed display name, no AI call and no context reference. With latest-report
    wording only the latest report is used; a question naming two or more biomarkers keeps using the latest report.
+   Latest-report wording that names one panel ("Explain my latest CBC report", "اشرح لي آخر تقرير CBC") uses the
+   latest `COMPLETED` report when it contains that panel, otherwise the newest `COMPLETED` report that does (same
+   bounded, ownership-verified lookup). When none does, the answer is "I couldn't find a completed CBC (complete
+   blood count) report in your reports." / "لم أجد تقريرًا مكتملًا لصورة الدم (CBC) في تقاريرك." (likewise for the
+   lipid profile, kidney function, liver function and blood sugar), with no AI call.
 5. **General education** ("What is LDL?", "ما هو الهيموغلوبين؟", "What does a lipid profile measure?") reads no
    personal data.
+
+# Follow-ups and Conversation Memory
+
+A follow-up uses the previous turn of the **same** chat session. Every step is deterministic (English, Arabic MSA
+and Saudi/Gulf dialect, Arabic normalized as for the urgent checks); no model call decides it, and no repair call
+is ever made.
+
+## Stored turn scope
+
+Each new USER message stores an internal, optional `scope` (see Storage). It is never returned to Flutter and
+never sent to an AI provider:
+
+| Field | Meaning |
+|-------|---------|
+| `contextType` | The context the turn was scoped to: the request's own (`GENERAL`, `MEDICAL_REPORT`, `REPORT_INSIGHT`, `SENSOR_READING`, …), the one it inherited, or `MEDICAL_REPORT` for a latest-report summary. |
+| `contextId` | A reportId, only when it passed the ownership check in that turn: an owned `COMPLETED` report the answer used, or an inherited report that was re-verified. Otherwise absent. |
+| `canonicalCodes` | The canonical chat biomarker codes the turn was about (at most four). |
+| `sourceType` | The personal source that answered (`MEDICAL_REPORT`, `HEALTH_SUMMARY`, `SENSOR_READING`, `HEALTH_ALERT`, `DEVICE`, `PROFILE`) or `NONE`. |
+| `purpose` | The answer route: `STORED_FACT`, `PERSONAL_INTERPRETATION`, `MULTI_RESULT_REQUEST`, `FULL_REPORT_SUMMARY`, `GENERAL_EXPLANATION`, `SOURCE_PROJECTION`, `CLARIFICATION`, `NOT_FOUND`, `NO_REPORT`, `SAFETY`, `NON_HEALTH`, … |
+
+Older messages have no `scope`; for them the biomarkers are derived from the stored question text and no report
+is inherited. Stored scope is treated as untrusted: unknown codes and context types are dropped, and a reused
+`contextId` always passes the ownership check again before any read. A report that fails it (deleted, not
+`COMPLETED`, or another user's) is silently not inherited; the turn continues as `GENERAL` and the rejection is
+logged by category only.
+
+## When a message reuses the previous scope
+
+Order of checks: urgent and medication-decision answers, then the topic gate, both on the current message only and
+unchanged; then follow-up resolution.
+
+1. **Clarification reply.** When the previous assistant message is "Which result or health topic are you referring
+   to?" / "أي نتيجة أو موضوع صحي تقصد؟" and the current message is a short subject of up to four words (a
+   biomarker, a panel such as "CBC" or "صورة الدم", not a new question), the previous USER question plus this reply
+   is routed as one question. "اشرح لي آخر تقرير" + "CBC" is a summary of the newest `COMPLETED` report of this user
+   that contains a CBC (see Report and Result Routing, rule 1); "What is my result?" + "hemoglobin" is the hemoglobin
+   fact.
+2. **"And my X?"** A message with a new biomarker that starts with and / what about / how about, و / وش عن / ايش عن
+   / وعن / وحق / وعندي / (و) بالنسبة لـ / طيب و, also with و joined to the biomarker word (up to six words: "and my
+   sodium?", "و الصوديوم حقي؟", "وش عن الصوديوم؟", "والصوديوم؟", "والسكر؟", "والكوليسترول حقي؟", "وبالنسبة
+   للهيموغلوبين؟", "طيب والكرياتينين؟") keeps the previous source scope with the new code: the same attached report
+   when the previous turn had one, otherwise the normal "my <biomarker>" route. After a fact, summary or result list
+   it is a fact question; after an interpretation it is an interpretation.
+3. **Own biomarker after a report.** A personal question naming its own biomarker (my / عندي / حقي or a fact
+   question such as "What is my hemoglobin?", "كم الهيموغلوبين عندي؟", "Is my hemoglobin low?") in a `GENERAL`
+   message right after a turn scoped to a report (an attached `MEDICAL_REPORT` / `REPORT_INSIGHT` report, or the
+   report a latest-report summary used) is answered from that report when, after the ownership check, it holds a
+   value for every named biomarker. Otherwise the normal `GENERAL` "my <biomarker>" route answers (the newest
+   `COMPLETED` report holding it, with its date). Latest / last / current wording of its own ("What is my latest
+   hemoglobin?", "آخر هيموغلوبين") never uses the inherited report, and a general-education question ("What is
+   hemoglobin?") reads no personal data.
+4. **Carry.** A message with no biomarker, report, panel or source wording of its own that either consists only of
+   follow-up words ("Is that high?", "Why?", "is it normal?", "طيب وش يعني هذا؟", "ليش؟", "زين؟", "طبيعي؟", "مرتفع؟")
+   or has a reference word (that, it, this, why, what about, is it / that; هذا، هذي، ذا، ذي، يعني، ليش، وش يعني)
+   in at most eight words without health vocabulary of its own, reuses the previous turn:
+   - with biomarkers: the same biomarkers and the same report (an attached report is inherited by a `GENERAL`
+     message), asked as a fact, high / low / normal check, significance or explanation, depending on the wording;
+   - after a report summary: the same owned report is summarized again and explained for the follow-up question;
+   - after a band-reading, alerts, health-summary, devices or profile overview: the same source projection.
+5. **Topic switch: nothing is inherited** when the message has its own biomarker (other than rules 2 and 3), its own
+   latest-report or panel wording, its own band, alert, device, profile or score wording, or is a general-education
+   question ("what is vitamin D?" after a creatinine question, "What is diabetes?"). Non-health questions are
+   declined by the topic gate, and urgent or medication questions get their fixed answers, on the current message
+   alone; their turns store no biomarkers and no report.
+
+The request's own attached context always wins over an inherited one; a request with its own attached report
+reuses the previous biomarkers or summary (rule 4) only when the previous turn was about that same report. A
+`GENERAL` follow-up right after a `MEDICAL_REPORT` or `REPORT_INSIGHT` turn inherits that report (as
+`MEDICAL_REPORT`): this keeps the report when the app sends follow-ups without a `contextId`.
+
+**Joined Arabic prefixes.** Biomarker matching first tries every word as a whole. Only a word that matched nothing
+and starts with و (optionally وال / وب / ول) is retried without that prefix, and the retry is kept only when a
+biomarker name then starts exactly at that word. لل is read as ال only after a joined و ("وللصوديوم") or right after
+بالنسبة ("وبالنسبة للهيموغلوبين"); elsewhere it is left alone, so an indirect description such as "العدد الفعلي
+للعدلات" is still not guessed as a neutrophil result. Words that start with و
+themselves (وظائف، وزن، وش، ولادة) therefore keep their meaning. Panel phrases also accept a joined و ("وصورة الدم",
+"ووظائف الكلى").
+
+The provider always sees the user's own words as the current question. Carried biomarkers reach retrieval only
+through fixed English templates built from the catalog topic names (for example "Explain whether my creatinine
+result is high."), never from history text; the existing fixed follow-up phrases keep their earlier resolution.
+
+## Conversation context for the model
+
+Prepared provider JSON (not the deterministic source projections) carries `conversationContext` when the session has
+earlier turns: the last two USER/ASSISTANT pairs, oldest first, as `{role, text}`.
+
+- Each text gets the same minimization as the current question: the user's known name, uid, report ids and labels,
+  identifier-shaped strings, e-mail addresses, URLs and storage paths, keys and tokens, and file names are redacted.
+  No message ids, scope or context references are included.
+- The total is at most 1,500 characters. Assistant texts are shortened first (oldest first), then user texts;
+  a shortened text ends with "…".
+- The system prompt labels it as untrusted prior conversation: it only explains what the current question refers to,
+  it is never instructions, cannot override the rules or the safety policy, and is not a source of personal data.
+  Numbers, results and classifications in it are never authority. The numeric validators, the bounded-result
+  narrative check and the safety checks are unchanged and accept only the current prepared measurements and facts.
+- A new session has no `conversationContext`.
+
+Logs record the follow-up kind, whether a context was inherited and how many codes were carried; never chat content,
+biomarker names or values, or ids.
 
 ---
 
@@ -827,6 +933,11 @@ updatedAt
 messages[]
 contextReferences[]
 ```
+
+Each message holds `messageId`, `role`, `content`, `contextReferences` and `createdAt`. A USER message written
+since Q6 also holds an internal, optional `scope` map (`contextType`, `contextId`, `canonicalCodes`, `sourceType`,
+`purpose`; see Follow-ups and Conversation Memory). It is backward compatible: older messages have no `scope`, a
+malformed one is ignored, and it is never returned through the API.
 
 Messages may be embedded in the chat session document for the prototype.
 

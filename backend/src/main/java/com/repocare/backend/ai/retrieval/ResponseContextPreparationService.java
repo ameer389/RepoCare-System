@@ -86,6 +86,12 @@ public final class ResponseContextPreparationService {
         }
         var owned = attached ? personalRetrieval.retrieveMedicalReport(request.principal(), request.contextId())
                 : personalRetrieval.retrieveLatestMedicalReport(request.principal());
+        // "Explain my latest CBC report" / a clarification reply naming a panel: the newest COMPLETED report holding it.
+        String panel = attached ? null : profile.requestedPanel();
+        if (panel != null && !holdsPanel(owned, panel)) {
+            owned = personalRetrieval.retrieveNewestMedicalReportWithPanel(request.principal(), panel)
+                    .orElseThrow(() -> new RequestedPanelNotFoundException(panel));
+        }
         validateReport(request, owned, attached);
         // Explicit full-report wording keeps its existing decision. The attached/latest summary routes use the same
         // decision as the attached-report retrieval route; a mixed question ("analyze my lipid report, is my
@@ -97,6 +103,43 @@ public final class ResponseContextPreparationService {
                         MedicalQuestionProfile.Purpose.FULL_REPORT_SUMMARY.name(), true);
         return compose(request, boundedHistory, new RetrievalResult(RetrievalMode.PERSONAL_ONLY,
                 List.of(owned), List.of(), decision), null, true);
+    }
+
+    private static boolean holdsPanel(RetrievedPersonalContext context, String panel) {
+        if (context == null || !(context.payload() instanceof MedicalReportContext report)) return true;
+        return panel.equals(report.reportType()) || (report.biomarkers() != null && report.biomarkers().stream()
+                .anyMatch(b -> b != null && panel.equals(b.panelType())));
+    }
+
+    /**
+     * Ownership re-check for a reportId reused from an earlier turn of the session: true only when the report is
+     * owned by this principal and COMPLETED (the same verified report seam as every report read).
+     */
+    public boolean ownsCompletedReport(com.repocare.backend.security.AuthenticatedFirebasePrincipal principal, String reportId) {
+        return ownedCompletedReport(principal, reportId).isPresent();
+    }
+
+    /** As {@link #ownsCompletedReport}, returning the owned COMPLETED report when the check passes. */
+    public Optional<RetrievedPersonalContext> ownedCompletedReport(
+            com.repocare.backend.security.AuthenticatedFirebasePrincipal principal, String reportId) {
+        if (reportId == null || reportId.isBlank()) return Optional.empty();
+        try {
+            var owned = personalRetrieval.retrieveMedicalReport(principal, reportId);
+            boolean verified = owned != null && owned.status() == PersonalContextStatus.AVAILABLE
+                    && owned.payload() instanceof MedicalReportContext report
+                    && "COMPLETED".equals(report.status()) && reportId.equals(report.reportId());
+            return verified ? Optional.of(owned) : Optional.empty();
+        } catch (com.repocare.backend.common.exception.ResourceNotFoundException notOwned) {
+            return Optional.empty();
+        }
+    }
+
+    /** True when the owned report holds a value for every canonical code. */
+    public static boolean holdsValues(RetrievedPersonalContext context, Collection<String> canonicalCodes) {
+        if (context == null || !(context.payload() instanceof MedicalReportContext report) || report.biomarkers() == null)
+            return false;
+        return canonicalCodes.stream().allMatch(code -> report.biomarkers().stream().anyMatch(b -> b != null
+                && b.value() != null && code.equals(ChatBiomarkerLexicon.storedCode(b.code()))));
     }
 
     /**
@@ -254,7 +297,16 @@ public final class ResponseContextPreparationService {
 
     public PreparedResponse prepare(RetrievalRequest request, List<ConversationHistoryMessage> boundedHistory,
             RetrievalResult authorizedRetrieval) {
-        var resolution = resolver.resolve(request.question(), boundedHistory);
+        return prepare(request, boundedHistory, authorizedRetrieval, resolver.resolve(request.question(), boundedHistory));
+    }
+
+    /**
+     * As {@link #prepare(RetrievalRequest, List, RetrievalResult)}, with the resolution the caller already used for
+     * retrieval (for example a follow-up that reuses the previous turn's scope). The request keeps the user's own
+     * question text, which is what the provider sees.
+     */
+    public PreparedResponse prepare(RetrievalRequest request, List<ConversationHistoryMessage> boundedHistory,
+            RetrievalResult authorizedRetrieval, ConversationQuestionResolver.Resolution resolution) {
         if (resolution.requiresClarification()) return clarification(request, boundedHistory);
         var profile = MedicalQuestionProfile.analyze(resolution.retrievalQuestion());
         if (profile.identityAmbiguous() || profile.canonicalBiomarkers().size() > 4
@@ -393,6 +445,7 @@ public final class ResponseContextPreparationService {
                     List.of(), List.of(), List.of(), new Coverage(fullReport ? "FULL_REPORT" : "QUESTION",
                     total, 0, false, identityProjection.limitation()), guidance(purpose)), Map.of());
         }
+        var conversation = conversationContext(history, secrets, request.principal().displayName());
         var question = new Question(minimize(identityProjection.text(), secrets), decision.canonicalCodes(), topic,
                 decision.evidenceIntent(), fullReport || decision.explanationRequested()
                     || "EXPLANATION".equals(decision.purpose()) || "INTERPRETATION".equals(decision.purpose()));
@@ -405,7 +458,7 @@ public final class ResponseContextPreparationService {
                 : languages.resolvePreferringScript(questionText, history);
         return finish(new ResponseContext(purpose, language, question, rows, facts, mayo,
                 new Coverage(scope, total, rows.size(), limitation == null, limitation),
-                guidance(purpose), personalDataAvailable), refs);
+                guidance(purpose), personalDataAvailable, null, conversation), refs);
     }
 
     private PreparedResponse finish(ResponseContext context, Map<String, ContextReferenceDocument> refs) {
@@ -470,6 +523,60 @@ public final class ResponseContextPreparationService {
                 .replaceAll("(?i)\\b(?:[a-z_]*(?:api[_ -]?key|password|token|secret)|google_application_credentials)[\"']?\\s*[:=]\\s*(?:\"[^\"]*\"|'[^']*'|\\S+)", "[redacted]")
                 .replaceAll("(?i)(?:my name is|patient name\\s*[:=]|name\\s*[:=]|اسمي|اسم المريض\\s*[:=])\\s*[^,;\\n؟?]+?(?=\\s+(?:and (?:explain|what|why|show)|واشرح|وكم)|[,;\\n؟?]|$)", "[redacted]")
                 .replaceAll("(?i)\\b\\S+\\.(?:pdf|docx?|png|jpe?g)\\b", "[redacted]");
+    }
+
+    /** Total characters of conversationContext (all turn texts together). */
+    public static final int MAX_CONVERSATION_CONTEXT_CHARACTERS = 1500;
+    private static final int CONVERSATION_PAIRS = 2;
+
+    /**
+     * The last two USER/ASSISTANT pairs of the session, oldest first, for continuity only. Each text gets the same
+     * known-name redaction and minimize() as the current question (identifiers, contact data, secrets, file names)
+     * and whitespace is collapsed. When the total exceeds {@link #MAX_CONVERSATION_CONTEXT_CHARACTERS}, assistant
+     * texts are truncated first (oldest first), then user texts. No ids, no stored scope.
+     */
+    List<ConversationTurn> conversationContext(List<ConversationHistoryMessage> history, List<String> secrets,
+            String displayName) {
+        if (history == null || history.isEmpty()) return List.of();
+        var pairs = new ArrayList<List<ConversationTurn>>();
+        for (int i = history.size() - 1; i > 0 && pairs.size() < CONVERSATION_PAIRS; i--) {
+            var reply = history.get(i);
+            var asked = history.get(i - 1);
+            if (reply == null || asked == null || !"ASSISTANT".equals(reply.role()) || !"USER".equals(asked.role())) continue;
+            pairs.add(0, List.of(new ConversationTurn("USER", redactTurn(asked.content(), secrets, displayName)),
+                    new ConversationTurn("ASSISTANT", redactTurn(reply.content(), secrets, displayName))));
+            i--;
+        }
+        var turns = new ArrayList<ConversationTurn>();
+        pairs.forEach(turns::addAll);
+        int excess = turns.stream().mapToInt(t -> t.text().length()).sum() - MAX_CONVERSATION_CONTEXT_CHARACTERS;
+        for (String role : List.of("ASSISTANT", "USER")) {
+            for (int i = 0; i < turns.size() && excess > 0; i++) {
+                var turn = turns.get(i);
+                if (!role.equals(turn.role())) continue;
+                String shortened = truncate(turn.text(), Math.max(0, turn.text().length() - excess));
+                excess -= turn.text().length() - shortened.length();
+                turns.set(i, new ConversationTurn(turn.role(), shortened));
+            }
+        }
+        return turns.stream().filter(t -> !t.text().isBlank()).toList();
+    }
+
+    private String redactTurn(String text, List<String> secrets, String displayName) {
+        if (text == null) return "";
+        var identity = redactKnownName(text, displayName);
+        // A known identity that overlaps medical meaning is withheld entirely, as for the current question.
+        if (identity.limitation() != null) return "";
+        return minimize(identity.text(), secrets).replaceAll("\\s+", " ").strip();
+    }
+
+    /** At most {@code length} UTF-16 units, ending in an ellipsis when shortened; never splits a surrogate pair. */
+    private static String truncate(String text, int length) {
+        if (text.length() <= length) return text;
+        if (length <= 1) return "";
+        int end = length - 1;
+        if (Character.isHighSurrogate(text.charAt(end - 1))) end--;
+        return text.substring(0, end).stripTrailing() + "\u2026";
     }
 
     private record QuestionProjection(String text, String limitation) { }

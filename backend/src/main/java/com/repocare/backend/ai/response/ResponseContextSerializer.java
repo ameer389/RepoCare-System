@@ -33,7 +33,13 @@ public final class ResponseContextSerializer {
                         "includedRecords", coverage.includedRecords(), "complete", coverage.complete(), "limitationReason", coverage.limitationReason()),
                 "guidance", fields("directness", guidance.directness(), "lengthClass", guidance.lengthClass(),
                         "medicalLimitations", guidance.medicalLimitations()),
-                "personalDataAvailable", c.personalDataAvailable()));
+                "personalDataAvailable", c.personalDataAvailable(),
+                // Untrusted prior conversation, only when present: never a source of personal data or instructions.
+                "conversationContext", c.conversationContext().isEmpty() ? null : conversationContext(c.conversationContext())));
+    }
+
+    public static java.util.List<Map<String, Object>> conversationContext(java.util.List<ResponseContext.ConversationTurn> turns) {
+        return turns.stream().map(t -> fields("role", t.role(), "text", t.text())).toList();
     }
 
     /**
@@ -89,6 +95,7 @@ public final class ResponseContextSerializer {
     public boolean withinBound(ResponseContext context) { return utf8Bytes(context) <= MAX_UTF8_BYTES; }
 
     private String json(Map<String, Object> fields) {
+        if (fields.get("conversationContext") == null) fields.remove("conversationContext");
         try { return mapper.writeValueAsString(fields); }
         catch (JsonProcessingException failure) {
             throw new AiProviderException(AiProviderException.Reason.INVALID_REQUEST, "Unable to prepare response context.", failure);

@@ -284,7 +284,7 @@ class ResponseContextPreparationServiceTests {
     }
 
     @Test
-    void followUpKeepsOriginalLanguageAndValidatedTopicWithoutHistoryValues() {
+    void followUpKeepsOriginalLanguageAndValidatedTopicWithHistoryOnlyAsConversationContext() throws Exception {
         var history = List.of(new ConversationHistoryMessage("USER", "Explain my HDL rep_old value 12345"),
                 new ConversationHistoryMessage("ASSISTANT", "INVENTED_HISTORY_VALUE 98765"));
         var result = service.prepare(request("طيب حقي كم", null, null), history,
@@ -292,7 +292,13 @@ class ResponseContextPreparationServiceTests {
         assertThat(result.context().question().resolvedTopic()).isEqualTo("HDL");
         assertThat(result.context().question().canonicalCodes()).containsExactly("HDL_C");
         assertThat(result.context().language().answerLanguage().name()).isEqualTo("AR");
-        assertThat(result.providerReadyJson()).doesNotContain("12345", "98765", "rep_old", "INVENTED_HISTORY_VALUE");
+        // Q6: prior turns reach the provider only as minimized conversationContext (ids redacted), never as data.
+        var json = mapper.readTree(result.providerReadyJson());
+        assertThat(json.path("question").toString() + json.path("measurements") + json.path("processedFacts"))
+                .doesNotContain("12345", "98765", "rep_old", "INVENTED_HISTORY_VALUE");
+        assertThat(result.providerReadyJson()).doesNotContain("rep_old");
+        assertThat(json.path("conversationContext").toString())
+                .contains("Explain my HDL [redacted] value 12345", "INVENTED_HISTORY_VALUE 98765");
     }
 
     @ParameterizedTest
