@@ -109,7 +109,44 @@ public class AiChatPromptBuilder {
             information; do not add your own note about sources or references.
             """;
 
+    /**
+     * Q7: what an explanation may say about the user. PersonalClaimSafetyPolicy enforces it after generation (EN and AR)
+     * and discards a violating explanation. Sent with personal answers and source explanations; general education
+     * keeps GENERAL_KNOWLEDGE_EDUCATION, which already allows explaining a condition in general without doses.
+     */
+    static final String CLAIM_RULES = """
+            CLAIM RULES (checked by the backend in English and Arabic; a violating explanation is discarded):
+            - About the user's own results, readings or report: give the value, unit, stored flag and reference range and
+              what the marker measures in general. Never apply a condition name or label to the user or their result
+              (also "microcytic", "صغر الكريات"), never conclude that an organ or function is good, normal, healthy,
+              reduced or impaired, never list diseases as causes, and never suggest a test, scan or procedure for them,
+              including that their doctor may order more tests ("قد يطلب الطبيب فحوصات إضافية").
+            - Never give medicine names as advice, doses or amounts, or tell the user to start, take or stop a medicine or
+              supplement; suggest discussing the result with their doctor.
+            - With no user data, a condition may be explained in general ("what is diabetes?"), without doses or a plan.
+            Allowed: "Your sodium is below the reference range in this report." / "الصوديوم لديك أقل من المرجع في هذا التقرير."
+            / "Creatinine is a waste product the kidneys filter." / "ناقش النتيجة مع طبيبك."
+            Not allowed: "Low sodium (hyponatremia)" / "This indicates good kidney function." / "وظائف الكبد تبدو سليمة."
+            / "اطلب تحليل eGFR." / "خذ مكمل فيتامين د."
+            """;
+
+    /** Q7: a first-person symptom question (SymptomQuestionDetector), after the unchanged urgent check. */
+    static final String SYMPTOM_RULE = """
+            SYMPTOM QUESTION: the user describes their own symptom. Give cautious general education only: common everyday
+            factors (sleep, fluids, stress, posture, screen time, meals), simple self-care that is not treatment, and clear
+            signs to see a doctor soon. Never say what they may have, name no disease or condition (not even as a possible
+            cause), and name no medicine or dose.
+            Allowed: "Poor sleep, too little water and stress can all contribute to headaches."
+            / "إذا اشتد الصداع أو استمر أكثر من يومين فراجع الطبيب قريبًا."
+            Not allowed: "It could be a migraine or sinusitis." / "قد يكون عندك فقر دم."
+            """;
+
     public String preparedSystemPrompt(String existingSafetyPolicy, com.repocare.backend.ai.response.ResponseContext context) {
+        return preparedSystemPrompt(existingSafetyPolicy, context, false);
+    }
+
+    public String preparedSystemPrompt(String existingSafetyPolicy, com.repocare.backend.ai.response.ResponseContext context,
+            boolean symptomQuestion) {
         String base = preparedSystemPrompt(existingSafetyPolicy);
         if (!context.conversationContext().isEmpty()) base += "\n" + CONVERSATION_CONTEXT_RULE;
         if (context.evidenceSource() == com.repocare.backend.ai.response.ResponseContext.EvidenceSource.GENERAL_KNOWLEDGE) {
@@ -117,8 +154,9 @@ public class AiChatPromptBuilder {
             if (context.purpose() != com.repocare.backend.ai.response.ResponseContext.Purpose.FULL_REPORT_SUMMARY)
                 base += GENERAL_KNOWLEDGE_EDUCATION;
         }
+        if (symptomQuestion) base += "\n" + SYMPTOM_RULE;
         if (context.measurements().isEmpty() && context.processedFacts().isEmpty()) return base;
-        return base + "\n" + """
+        return base + "\n" + CLAIM_RULES + "\n" + """
                 PERSONAL OUTPUT CONTRACT: return one complete JSON object with a "claims" array and an
                 "explanation" string containing your natural, personalized Arabic or English explanation.
                 Use paragraphs, headings or lists as appropriate. Explain markers, relationships, limitations,
@@ -264,7 +302,7 @@ public class AiChatPromptBuilder {
                     app's Profile page. Never state or guess profile values.
                     """;
         };
-        return existingSafetyPolicy + "\n" + common + specific;
+        return existingSafetyPolicy + "\n" + common + specific + CLAIM_RULES;
     }
 
     private PromptBuildResult serialize(Map<String, Object> document) {

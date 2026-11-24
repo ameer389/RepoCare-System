@@ -115,14 +115,15 @@ class PreparedPersonalEnvelopeServiceTests {
 
     @ParameterizedTest
     @ValueSource(booleans = {false, true})
-    void rawAndEscapedMedicalViolationsUseTheExistingMedicalFallback(boolean escaped) {
+    void rawAndEscapedMedicalViolationsKeepOnlyTheReportLayout(boolean escaped) {
         var c = context(AnswerLanguage.EN); prepare(c);
         String unsafe = "Start taking metformin.";
         String raw = escaped ? pad(envelope(MAPPER.createArrayNode(), unsafe).toString()
                 .replace("Start", "\\u0053tart"), 12000) : unsafe + "\n" + "x".repeat(12000);
         when(fullReportProvider.generateText(any(), any())).thenReturn(raw);
         var answer = send().assistantMessage();
-        assertThat(answer.content()).isEqualTo(formatter.medicalFallbackWithResults(c));
+        // Q7: the same results-and-footer fallback as a personal-claim hit, references kept.
+        assertThat(answer.content()).isEqualTo(formatter.reportDetails(c));
         assertThat(answer.contextReferences()).hasSize(1);
         assertPersisted(answer.content()); onceOnly();
         if (escaped) verify(safety).validateGeneratedResponse(unsafe);
@@ -152,7 +153,8 @@ class PreparedPersonalEnvelopeServiceTests {
         root.putArray("education").addObject().put("label", "M1").put("quote", unsafe);
         when(fullReportProvider.generateText(any(), any())).thenReturn(pad(root.toString().replace("You", "\\u0059ou"), 12000));
         String answer = send().assistantMessage().content();
-        assertThat(answer).isEqualTo(formatter.medicalFallbackWithResults(c));
+        // Q7: a safety hit keeps the report layout and footer, without the medical-fallback text.
+        assertThat(answer).isEqualTo(formatter.reportDetails(c));
         verify(safety).validateGeneratedResponse(unsafe); assertPersisted(answer); onceOnly();
     }
 

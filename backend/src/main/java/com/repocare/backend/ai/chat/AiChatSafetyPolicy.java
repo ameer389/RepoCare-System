@@ -55,7 +55,8 @@ public class AiChatSafetyPolicy {
 
     // Narrow high-confidence safeguards, not a complete medical safety classifier.
     // Following bullets/words cannot start with whitespace; avoid repartitioning adjacent whitespace runs.
-    private static final String SENTENCE_START = "(?:^|[.!?]\\s++)\\h*+(?:(?:[-*â€¢]|\\d+[.)])\\h+)?";
+    // • is the bullet "•" (written as an escape so file encoding cannot corrupt it).
+    private static final String SENTENCE_START = "(?:^|[.!?]\\s++)\\h*+(?:(?:[-*\\u2022]|\\d+[.)])\\h+)?";
     private static final String INSTRUCTION_START = SENTENCE_START
             + "(?:please\\s+)?(?:you (?:should|must|need to)\\s+)?";
     private static final String MEDICATION = "(?:medications?|medicines?|insulin|metformin|aspirin|warfarin|antibiotics)";

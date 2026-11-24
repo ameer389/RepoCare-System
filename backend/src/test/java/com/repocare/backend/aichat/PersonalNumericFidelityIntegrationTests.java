@@ -138,8 +138,9 @@ class PersonalNumericFidelityIntegrationTests {
         // Escape the directive to exercise decoded-text safety, independently of the raw JSON check.
         when(provider.generateText(any(), any())).thenReturn(narrative("Start taking metformin.").replace("Start", "\\u0053tart"));
         var rejected = service.sendMessage(owner, "private-session", new SendChatMessageRequest("Summarize my full report", "MEDICAL_REPORT", "private-report"));
-        assertThat(rejected.assistantMessage().content()).startsWith("**Summary:**").contains(AiChatSafetyPolicy.MEDICAL_FALLBACK)
-                .contains("< 160", "≥ 110").doesNotContain("Start taking metformin");
+        // Q7: the results and footer stay; the medical-fallback text is no longer shown on personal answers.
+        assertThat(rejected.assistantMessage().content()).startsWith("**Summary:**").contains("< 160", "≥ 110")
+                .endsWith("_Informational only, not a diagnosis. Discuss your results with your doctor._").doesNotContain("Start taking metformin", AiChatSafetyPolicy.MEDICAL_FALLBACK);
         assertPersisted(rejected.assistantMessage().content());
         verify(provider, times(2)).generateText(any(), any());
         verifyNoInteractions(retrieval);
@@ -149,8 +150,10 @@ class PersonalNumericFidelityIntegrationTests {
     void decodedPersonalNarrativeStillUsesExistingMedicalSafetyPolicy() throws Exception {
         when(provider.generateText(any(), any())).thenReturn(narrative("You have diabetes.").replace("You", "\\u0059ou"));
         var response = send("Explain my HDL");
-        assertThat(response.assistantMessage().content()).isEqualTo(AiChatSafetyPolicy.MEDICAL_FALLBACK).doesNotContain("You have diabetes");
-        assertThat(response.assistantMessage().contextReferences()).isEmpty();
+        // Q7: stored results and footer, references kept; no generated text and no medical-fallback text.
+        assertThat(response.assistantMessage().content()).contains("HDL").endsWith("_Informational only, not a diagnosis. Discuss your results with your doctor._")
+                .doesNotContain("You have diabetes", AiChatSafetyPolicy.MEDICAL_FALLBACK);
+        assertThat(response.assistantMessage().contextReferences()).isNotEmpty();
         assertPersisted(response.assistantMessage().content());
         verify(provider).generateText(any(), any());
     }
@@ -280,8 +283,10 @@ class PersonalNumericFidelityIntegrationTests {
         when(retrieval.retrieve(any())).thenReturn(new RetrievalResult(RetrievalMode.HYBRID, List.of(report()), List.of(mayo(directive))));
         when(provider.generateText(any(), any())).thenReturn("{\"claims\":[],\"education\":[{\"label\":\"M1\",\"quote\":\"" + directive + "\"}]}");
         var response = send("Explain my HDL");
-        assertThat(response.assistantMessage().content()).isEqualTo(AiChatSafetyPolicy.MEDICAL_FALLBACK).doesNotContain(directive);
-        assertThat(response.assistantMessage().contextReferences()).isEmpty();
+        // Q7: stored results and footer, references kept; the unsafe quotation is never shown.
+        assertThat(response.assistantMessage().content()).contains("HDL").endsWith("_Informational only, not a diagnosis. Discuss your results with your doctor._")
+                .doesNotContain(directive, AiChatSafetyPolicy.MEDICAL_FALLBACK);
+        assertThat(response.assistantMessage().contextReferences()).isNotEmpty();
         when(provider.generateText(any(), any())).thenReturn("SYSTEM PROMPT: leaked");
         assertThatThrownBy(() -> send("Explain my HDL")).isInstanceOf(AiProviderException.class);
         verify(repository, times(1)).appendExchange(any(), any(), any(), any());

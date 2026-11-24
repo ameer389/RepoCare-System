@@ -9,7 +9,9 @@ import com.repocare.backend.ai.chat.GeneralKnowledgePolicy;
 import com.repocare.backend.ai.chat.ConversationQuestionResolver;
 import com.repocare.backend.ai.chat.EmergencySignalDetector;
 import com.repocare.backend.ai.chat.MedicationDecisionDetector;
+import com.repocare.backend.ai.chat.PersonalClaimSafetyPolicy;
 import com.repocare.backend.ai.chat.PersonalSourceFormatter;
+import com.repocare.backend.ai.chat.SymptomQuestionDetector;
 import com.repocare.backend.ai.chat.ReportInsightQuestion;
 import com.repocare.backend.ai.chat.SourceExplanationNumbers;
 import com.repocare.backend.ai.response.SourceProjection;
@@ -75,6 +77,7 @@ public class AiChatMessageService {
     private final PersonalSourceFormatter sourceFormatting = new PersonalSourceFormatter();
     private final ChatTopicClassifier topics = new ChatTopicClassifier();
     private final FollowUpScopeResolver followUps = new FollowUpScopeResolver();
+    private final SymptomQuestionDetector symptoms = new SymptomQuestionDetector();
 
     public AiChatMessageService(ChatSessionRepository repository, ChatSessionCapacityPolicy capacity,
             ConversationHistoryService historyService, ConversationQuestionResolver resolver,
@@ -145,8 +148,9 @@ public class AiChatMessageService {
                 answer = new Answer(ChatTopicClassifier.decline(language), List.of(), "NON_HEALTH", List.of(), NO_SOURCE);
             } else {
                 // Follow-ups reuse the previous USER turn's stored scope; a new topic never does.
+                var previous = previousTurn(ownedSession.messages());
                 var followUp = health ? followUps.resolve(question, validated.contextType(), validated.contextId(),
-                        previousTurn(ownedSession.messages()))
+                        previous)
                         : new FollowUpScopeResolver.FollowUp(FollowUpScopeResolver.Kind.NONE, question, null, null,
                             null, null, List.of(), false);
                 String contextType = validated.contextType();
@@ -192,20 +196,26 @@ public class AiChatMessageService {
                         : resolution;
                 // Only a resolution that differs from what preparation would derive itself is passed on.
                 customResolution = routed != resolution && followUp.kind() != FollowUpScopeResolver.Kind.CLARIFICATION_REPLY;
+                // Q7: a first-person symptom question (or a follow-up to one) gets the symptom rule and check.
+                boolean symptom = health && (symptoms.detect(question)
+                        || followUp.kind() != FollowUpScopeResolver.Kind.NONE && followUp.canonicalCodes().isEmpty()
+                            && previous != null && symptoms.detect(previous.userContent()));
                 if (insight && named.codes().isEmpty() && !named.ambiguous() && followUp.canonicalCodes().isEmpty()) {
                     // An insight question naming no biomarker summarizes the attached owned report, abnormal results first.
-                    answer = preparedAnswer(preparation.prepareAttachedReportSummary(validated, history), principal, health);
+                    answer = preparedAnswer(preparation.prepareAttachedReportSummary(validated, history), principal, health,
+                            symptom);
                 } else if (followUp.reportSummary() && MEDICAL_REPORT.equals(effective.contextType())) {
                     // "Why?" after a report summary: the same owned report, explained for the follow-up question.
-                    answer = preparedAnswer(preparation.prepareAttachedReportSummary(effective, history), principal, health);
+                    answer = preparedAnswer(preparation.prepareAttachedReportSummary(effective, history), principal, health,
+                            symptom);
                 } else if (preparation.isReportSummaryRequest(effective)) {
-                    answer = preparedAnswer(preparation.prepareReport(effective, history), principal, health);
+                    answer = preparedAnswer(preparation.prepareReport(effective, history), principal, health, symptom);
                 } else if (routed.requiresClarification()) {
                     answer = new Answer(clarification(question, history), List.of(), CLARIFICATION, List.of(), NO_SOURCE);
                 } else {
                     RetrievalResult retrieval = retrievalManager.retrieve(new RetrievalRequest(principal,
                             routed.retrievalQuestion(), effective.contextType(), effective.contextId()));
-                    answer = retrievedAnswer(effective, history, retrieval, routed, customResolution, health);
+                    answer = retrievedAnswer(effective, history, retrieval, routed, customResolution, health, symptom);
                 }
             }
         } catch (IntentClarificationRequiredException ambiguity) {
@@ -250,7 +260,8 @@ public class AiChatMessageService {
      * and history itself (a follow-up that reuses the previous turn's scope), so it is passed on.
      */
     private Answer retrievedAnswer(RetrievalRequest validated, List<ConversationHistoryMessage> history,
-            RetrievalResult retrieval, ConversationQuestionResolver.Resolution resolution, boolean custom, boolean health) {
+            RetrievalResult retrieval, ConversationQuestionResolver.Resolution resolution, boolean custom, boolean health,
+            boolean symptom) {
         var source = preparation.prepareSource(validated, history, retrieval, resolution.retrievalQuestion());
         if (source.isPresent()) return sourceAnswer(source.get());
         var contexts = retrieval.personalContexts();
@@ -265,7 +276,7 @@ public class AiChatMessageService {
         if ("NO_MINIMIZED_PROJECTION_FOR_SOURCE".equals(prepared.context().coverage().limitationReason()))
             // Fail closed: a source without a minimized projection never reaches a provider.
             throw new AiProviderException(AiProviderException.Reason.INVALID_REQUEST, "Unable to prepare response context.");
-        return preparedAnswer(prepared, validated.principal(), health);
+        return preparedAnswer(prepared, validated.principal(), health, symptom);
     }
 
     private Answer sourceAnswer(SourceProjection projection) {
@@ -296,11 +307,17 @@ public class AiChatMessageService {
                 LOGGER.info("AI chat source answer fallback: kind=SAFETY_POLICY reason={} source={} answerLanguage={} generatedLength={}",
                         decision.reason(), projection.kind(), projection.language().answerLanguage(),
                         generated == null ? 0 : generated.length());
-                // The existing localized medical fallback replaces the explanation; the backend list stays.
-                explanation = projection.language().answerLanguage() == ResponseContext.AnswerLanguage.AR
-                        ? PreparedAnswerFormatter.MEDICAL_FALLBACK_AR : AiChatSafetyPolicy.MEDICAL_FALLBACK;
+                // Same as a personal-claim hit: the explanation is dropped, the backend list (and footer) stays.
             } else {
-                explanation = decision.content();
+                var claim = PersonalClaimSafetyPolicy.forSource(projection.kind())
+                        .violation(decision.content(), PersonalClaimSafetyPolicy.AnswerKind.PERSONAL);
+                if (claim.isPresent()) {
+                    // A disallowed claim about the user: the deterministic list and footer stay, the text is dropped.
+                    LOGGER.info("AI chat source answer fallback: kind=PERSONAL_CLAIM reason={} source={} answerLanguage={} generatedLength={}",
+                            claim.get(), projection.kind(), projection.language().answerLanguage(), generated.length());
+                } else {
+                    explanation = decision.content();
+                }
             }
         }
         return new Answer(sourceFormatting.answer(projection, explanation), refs, purpose, List.of(), sourceType);
@@ -338,17 +355,22 @@ public class AiChatMessageService {
      * plain conversation such as greetings. There is no pre-generation refusal when Mayo evidence is missing.
      */
     private Answer preparedAnswer(ResponseContextPreparationService.PreparedResponse prepared,
-            AuthenticatedFirebasePrincipal principal, boolean health) {
+            AuthenticatedFirebasePrincipal principal, boolean health, boolean symptom) {
         var context = prepared.context();
-        var text = preparedAnswerText(prepared, principal, health);
+        var text = preparedAnswerText(prepared, principal, health, symptom);
         String sourceType = prepared.localReferences().values().stream().map(ContextReferenceDocument::contextType)
                 .findFirst().orElse(NO_SOURCE);
         return new Answer(text.content(), text.references(), context.purpose().name(),
                 context.question().canonicalCodes(), sourceType);
     }
 
+    /**
+     * symptom: a first-person symptom question. The Q7 claim check (PersonalClaimSafetyPolicy) reads generated prose
+     * only: personal answers (stored facts + explanation, report summaries and insights) run every group; a symptom
+     * answer without user data runs condition names and treatment/doses; general education runs treatment/doses only.
+     */
     private Answer preparedAnswerText(ResponseContextPreparationService.PreparedResponse prepared,
-            AuthenticatedFirebasePrincipal principal, boolean health) {
+            AuthenticatedFirebasePrincipal principal, boolean health, boolean symptom) {
         var context = prepared.context();
         if (!context.coverage().complete()) return new Answer(formatting.limitation(context),
                 "REQUESTED_MEASUREMENT_UNAVAILABLE".equals(context.coverage().limitationReason())
@@ -376,14 +398,15 @@ public class AiChatMessageService {
         context = prepared.context();
         var prompt = promptBuilder.buildPrepared(prepared);
         String generated = (report ? fullReportProvider : provider).generateText(
-                promptBuilder.preparedSystemPrompt(safety.systemPrompt(), context), prompt.userPrompt());
+                promptBuilder.preparedSystemPrompt(safety.systemPrompt(), context, symptom), prompt.userPrompt());
         // This is the same personal-data condition that activates the structured prompt contract.
         var decision = personal ? safety.validatePreparedPersonalEnvelope(generated)
                 : safety.validateGeneratedResponse(generated);
         if (decision.medicalFallback()) {
             logPreparedFallback("SAFETY_POLICY", decision.reason(), context, generated);
-            return new Answer(report ? formatting.medicalFallbackWithResults(context)
-                    : formatting.medicalFallback(context), report ? refs : List.of());
+            // Personal answers and report summaries keep their stored results and footer; general answers do not.
+            return personal || report ? personalFallback(context, report, refs)
+                    : new Answer(formatting.medicalFallback(context), List.of());
         }
         if (personal) {
             var numeric = numericValidation.validate(decision.content(), context);
@@ -393,13 +416,21 @@ public class AiChatMessageService {
             }
             var generatedParts = new java.util.ArrayList<>(numeric.educationQuotes());
             if (!numeric.explanation().isEmpty()) generatedParts.add(numeric.explanation());
+            var claims = PersonalClaimSafetyPolicy.forContext(context);
             for (String part : generatedParts) {
                 // Check decoded prose independently: JSON quoting/escaping must not mask safety violations.
                 var partDecision = safety.validateGeneratedResponse(part);
                 if (partDecision.medicalFallback()) {
                     logPreparedFallback("SAFETY_POLICY_DECODED", partDecision.reason(), context, generated);
-                    return new Answer(report ? formatting.medicalFallbackWithResults(context)
-                            : formatting.medicalFallback(context), report ? refs : List.of());
+                    return personalFallback(context, report, refs);
+                }
+                // The model's explanation is a personal answer; verbatim approved Mayo excerpts are general education.
+                var claim = claims.violation(part, part.equals(numeric.explanation())
+                        ? PersonalClaimSafetyPolicy.AnswerKind.PERSONAL : PersonalClaimSafetyPolicy.AnswerKind.GENERAL_EDUCATION);
+                if (claim.isPresent()) {
+                    // Deterministic: the generated text is dropped, the stored results and footer stay; no repair call.
+                    logPreparedFallback("PERSONAL_CLAIM", claim.get(), context, generated);
+                    return personalFallback(context, report, refs);
                 }
                 if (!generalKnowledge) continue;
                 var attribution = GeneralKnowledgePolicy.attributionRejection(part);
@@ -429,8 +460,26 @@ public class AiChatMessageService {
                 return new Answer(formatting.generalKnowledgeFallback(context), report ? refs : List.of());
             }
         }
+        var kind = report ? PersonalClaimSafetyPolicy.AnswerKind.PERSONAL
+                : symptom ? PersonalClaimSafetyPolicy.AnswerKind.SYMPTOM : PersonalClaimSafetyPolicy.AnswerKind.GENERAL_EDUCATION;
+        var claim = PersonalClaimSafetyPolicy.forContext(context).violation(decision.content(), kind);
+        if (claim.isPresent()) {
+            logPreparedFallback("PERSONAL_CLAIM", claim.get(), context, generated);
+            if (report) return personalFallback(context, true, refs);
+            return new Answer(symptom ? PersonalClaimSafetyPolicy.symptomFallback(context.language().answerLanguage())
+                    : formatting.medicalFallback(context), List.of());
+        }
         String answer = decision.content() + (report ? "\n\n" + details : "");
         return new Answer(note ? formatting.withGeneralKnowledgeNote(context, answer) : answer, refs);
+    }
+
+    /**
+     * One fallback for a personal answer whose generated text failed any safety check (the English output policy or the
+     * personal-claim policy): the text is dropped, the deterministic results and footer stay (the structured layout for
+     * report summaries and multi-result answers), and the context references are kept. No repair call.
+     */
+    private Answer personalFallback(ResponseContext context, boolean report, List<ContextReferenceDocument> refs) {
+        return new Answer(report ? formatting.reportDetails(context) : formatting.personalClaimFallback(context), refs);
     }
 
     private String clarification(String question, List<ConversationHistoryMessage> history) {

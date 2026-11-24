@@ -50,8 +50,13 @@ public final class PreparedAnswerFormatter {
         return structured(c) ? layout(c, message, false) : facts(c) + "\n" + message;
     }
 
-    public String medicalFallbackWithResults(ResponseContext c) {
-        return layout(c, medicalFallback(c), false);
+    /**
+     * A personal explanation failed a safety check (PersonalClaimSafetyPolicy or the English AiChatSafetyPolicy): it is
+     * dropped and the deterministic results stay, with the informational footer. No generated text and no repair call.
+     */
+    public String personalClaimFallback(ResponseContext c) {
+        if (structured(c)) return layout(c, "", false);
+        return facts(c) + "\n\n" + PersonalSourceFormatter.footer(c.language().answerLanguage());
     }
 
     /** A general-knowledge explanation was rejected (Mayo or a named source): the stored results stay, if any. */

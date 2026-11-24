@@ -431,8 +431,10 @@ class PersonalizedAnswerGenerationTests {
         stub(List.of(row("HDL_C", "EQ", "LOW")), true);
         when(provider.generateText(any(), any())).thenReturn("You have diabetes.");
         var response = send("اشرح نتيجة HDL عندي", null, null);
-        assertThat(response.assistantMessage().content()).startsWith("يمكنني تقديم معلومات صحية عامة");
-        assertThat(response.assistantMessage().contextReferences()).isEmpty();
+        // Q7: the localized results-and-footer fallback, references kept, instead of the medical-fallback text.
+        assertThat(response.assistantMessage().content()).endsWith("_معلومات تثقيفية وليست تشخيصًا. ناقش نتائجك مع طبيبك._")
+                .doesNotContain("يمكنني تقديم معلومات صحية عامة", "diabetes");
+        assertThat(response.assistantMessage().contextReferences()).hasSize(1);
         doThrow(new com.repocare.backend.firebase.FirestorePersistenceException("synthetic failure"))
                 .when(repository).appendExchange(anyString(), any(), any(), any());
         assertThatThrownBy(() -> send("اشرح نتيجة HDL عندي", null, null)).isInstanceOf(com.repocare.backend.firebase.FirestorePersistenceException.class);
@@ -453,8 +455,10 @@ class PersonalizedAnswerGenerationTests {
         stub(List.of(row("HDL_C", "EQ", "LOW")), true);
         when(provider.generateText(any(), any())).thenReturn("You have diabetes.");
         var response = send("Explain my HDL", null, null);
-        assertThat(response.assistantMessage().content()).isEqualTo(AiChatSafetyPolicy.MEDICAL_FALLBACK);
-        assertThat(response.assistantMessage().contextReferences()).isEmpty();
+        // Q7: the stored fact and footer stay with their reference; no medical-fallback text, no repair call.
+        assertThat(response.assistantMessage().content()).endsWith("_Informational only, not a diagnosis. Discuss your results with your doctor._")
+                .doesNotContain(AiChatSafetyPolicy.MEDICAL_FALLBACK, "diabetes");
+        assertThat(response.assistantMessage().contextReferences()).hasSize(1);
         verify(provider).generateText(anyString(), anyString());
         verifyNoMoreInteractions(provider);
     }

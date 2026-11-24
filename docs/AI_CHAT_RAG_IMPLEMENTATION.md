@@ -488,6 +488,11 @@ The AI must not:
 
 Personalized claims must be grounded in retrieved user context. Mayo knowledge is general trusted knowledge, not proof that a specific user has a condition.
 
+Since Q7, the post-generation check also covers what an explanation may say about the user, in English and Arabic
+(MSA and Saudi dialect): condition names, organ or function conclusions, specific work-up, and medicine advice or
+doses, scoped by answer type (personal, symptom question, general education). A hit drops the generated text and keeps
+the deterministic results; there is no regenerate call. Rules: `shared/domain/ai-chat.md`, Safety of personal claims.
+
 ---
 
 # Medical Reports Boundary

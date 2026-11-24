@@ -211,12 +211,10 @@ class AiChatMessageServiceTests {
         when(retrieval.retrieve(any())).thenReturn(new RetrievalResult(RetrievalMode.PERSONAL_ONLY, List.of(personal()), List.of()));
         when(provider.generateText(anyString(), anyString())).thenReturn("Inject 10 units of insulin now.");
         var response = send("Explain my health profile", null, null);
-        // Q2b: the deterministic profile overview stays; the unsafe explanation becomes the medical fallback.
-        assertThat(response.assistantMessage().content()).startsWith("**Your health profile**")
-                .endsWith(AiChatSafetyPolicy.MEDICAL_FALLBACK).doesNotContain("Inject 10 units");
+        // Q7: the deterministic profile overview stays; the unsafe explanation is dropped (no medical-fallback text).
+        assertThat(response.assistantMessage().content()).isEqualTo(PROFILE_OVERVIEW_ONLY).doesNotContain("Inject 10 units");
         assertThat(response.assistantMessage().contextReferences()).hasSize(1);
-        verify(repository).appendExchange(eq("uid"), any(), any(), argThat(m -> m.content().endsWith(AiChatSafetyPolicy.MEDICAL_FALLBACK)
-                && !m.content().contains("Inject")));
+        verify(repository).appendExchange(eq("uid"), any(), any(), argThat(m -> m.content().equals(PROFILE_OVERVIEW_ONLY)));
         verify(provider).generateText(anyString(), anyString());
         verifyNoMoreInteractions(provider);
     }
@@ -301,13 +299,12 @@ class AiChatMessageServiceTests {
                 List.of(personal()), List.of()));
         when(provider.generateText(anyString(), anyString())).thenReturn(unsafe);
         var response = send("Explain my profile", "PROFILE", null);
-        // Q2b: the deterministic profile overview stays; only the unsafe explanation is replaced.
-        assertThat(response.assistantMessage().content()).startsWith("**Your health profile**")
-                .endsWith(AiChatSafetyPolicy.MEDICAL_FALLBACK);
+        // Q7: the deterministic profile overview stays; only the unsafe explanation is dropped.
+        assertThat(response.assistantMessage().content()).isEqualTo(PROFILE_OVERVIEW_ONLY);
         assertThat(response.toString()).doesNotContain(unsafe);
         verify(repository).appendExchange(eq("uid"), eq(owned),
                 argThat(m -> m.content().equals("Explain my profile")),
-                argThat(m -> m.content().endsWith(AiChatSafetyPolicy.MEDICAL_FALLBACK) && !m.content().contains(unsafe)));
+                argThat(m -> m.content().equals(PROFILE_OVERVIEW_ONLY)));
         verify(provider).generateText(anyString(), anyString());
         verifyNoMoreInteractions(provider);
     }
@@ -549,6 +546,10 @@ class AiChatMessageServiceTests {
         return new ChatSessionDocument("doc", "uid", "session", "Old title", Instant.EPOCH, Instant.EPOCH, messages,
                 List.of(new ContextReferenceDocument("MEDICAL_REPORT", "stale-ref", "Old report")));
     }
+    /** The profile list for personal(): an explanation dropped by a safety check leaves exactly this (no footer). */
+    private static final String PROFILE_OVERVIEW_ONLY = "**Your health profile**\n\n- Age: recorded\n- Height: not recorded"
+            + "\n- Weight: not recorded\n- Health goals: none recorded";
+
     private RetrievedPersonalContext personal() {
         return RetrievedPersonalContext.available("PROFILE", "retrieved-profile", "Health profile",
                 new HealthProfileContext(35, null, null, null, List.of(), List.of(), List.of(), List.of()));

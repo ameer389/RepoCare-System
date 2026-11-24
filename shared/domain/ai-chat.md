@@ -725,8 +725,8 @@ Layout: **Your health profile** / **ملفك الصحي** with age, height and w
 number of health goals. No values and no free text (conditions, allergies, medications) are shown or sent; the
 provider sees presence flags only. No footer. Specific-field questions keep the existing fact answer.
 
-For every source answer the explanation passes the existing safety policy; on a safety fallback the localized
-medical fallback replaces only the explanation and the backend list stays.
+For every source answer the explanation passes the existing safety policy and the personal claim check (see Safety
+of personal claims); on a hit of either, the explanation is dropped and the backend list (and footer) stays.
 
 **Personal data availability.** A prepared answer carries `personalDataAvailable`: true when values were
 projected; otherwise, right before a provider call, a cheap existence check (any band reading, else any
@@ -736,6 +736,83 @@ the model treats the same as available.
 
 **Meals** (`MEAL_ANALYSIS`) are not available in chat yet: "Meal analysis isn't available in chat yet; open
 the Meals page." / "تحليل الوجبات غير متاح في المحادثة حالياً؛ افتح صفحة الوجبات.", with no AI call.
+
+## Safety of personal claims
+
+What a generated explanation may say about the user's own results and symptoms. The prompt states the rules (one
+compact block with English and Arabic allowed / not-allowed examples) and a deterministic check enforces them after
+generation, in English and Arabic (MSA and Saudi dialect). The check reads the model's own prose only, never the
+backend-rendered facts, layout or footer.
+
+**Groups.**
+
+| Group | Not allowed (examples) |
+|-------|------------------------|
+| a) Condition names applied to the user | "Low sodium (hyponatremia)", "You may have anemia", "قد يكون لديك فقر دم", "عندك سكري", "قصور كلوي", "الكبد الدهني"; red-cell size labels and their causes applied to the user's value ("microcytic", "microcytosis", "macrocytic", "صغر الكريات", "كبر الكريات", "فقر دم صغير الكريات", "وهو ما يُصنف طبياً كحالة (صغر الكريات)", thalassemia / ثلاسيميا / أنيميا البحر المتوسط, hemochromatosis); a list of diseases as causes ("adrenal or thyroid disorders, kidney disease, or heart failure"); infection or inflammation as a conclusion ("may be a sign of an infection", "عندك التهاب") |
+| b) Organ-health or function conclusions | "may indicate reduced kidney function", "indicates good glucose control", "healthy red cell production", "oxygen-carrying capacity is healthy", "This is a positive finding", "your kidneys may not be filtering…", "وظائف الكبد تبدو سليمة", "يشيران إلى استقلاب سكري جيد", "كليتيك تعمل بشكل جيد" |
+| c) Specific work-up or procedures for the user | ultrasound / سونار, X-ray / أشعة, imaging / تصوير, CT / مقطعية, MRI / رنين, biopsy / خزعة, endoscopy / منظار; "ask for / request / you should get <test>", "اطلب إجراء الـ eGFR", "لازم تسوي تحليل…", "سو أشعة"; third person: "your doctor may order / request / recommend additional or further tests", "you may need further tests", "قد يطلب / يوصي / ينصح الطبيب (ب)(إجراء) فحوصات / تحاليل إضافية / أخرى", "قد تحتاج إلى فحوصات إضافية" |
+| d) Treatment and doses | dose amounts (mg, mcg, IU, units, capsules; ملغ، وحدة، أقراص), medicine names as advice ("your doctor may prescribe a statin"), "start / take / stop / consider taking" a medicine or supplement, "ابدأ / خذ / وقف + دواء / حبوب / مكمل" |
+
+**Which groups run.**
+
+| Answer | Groups |
+|--------|--------|
+| Personal: stored facts + explanation, multi-result, report summary, report insight, band readings, health summary (and the other source explanations) | a, b, c, d |
+| Symptom question: first-person symptoms without user data ("عندي صداع من يومين وش ممكن يكون؟", "I feel dizzy when I stand up", "رجلي تنمل") | a, d |
+| General education (`GENERAL_KNOWLEDGE` or `MAYO`, no user data, not a symptom question) | d only: a condition may be explained in general ("what is diabetes?") |
+
+Verbatim approved Mayo excerpts inside a personal answer are checked as general education.
+
+**Scoping (personal answers).** A term is a violation only in a sentence about the user: second person (you, your;
+لديك، عندك، نتيجتك، تقريرك…), a reference to the results (this result, these values; هذه النتيجة…), inference or
+recommendation wording about a case (indicates, suggests, may be, caused by, recommend; يشير، يدل، تبدو، قد يكون، بسبب،
+يوصي…), labelling or cause-list wording (classified as, is called, known as, conditions such as; يُصنف، يُعتبر، يُسمى،
+ترتبط بحالات… مثل), an imperative, or the user's own marker or value: a condition name within two words of it ("low sodium
+(hyponatremia)"); for groups b and c the marker anywhere in the sentence. A predicate assessment ("your kidneys are
+healthy", "kidney function is normal", "وظائف الكبد سليمة") and a dose amount are violations by their form; three or
+more conditions in one sentence are a list of causes. Definitions ("Anemia is a condition where…", "فقر الدم حالة…"),
+conditional mechanisms ("when kidney function is reduced, creatinine rises"), negated or refusing advice ("Don't stop
+any medicine without your doctor", "I cannot prescribe insulin"), "discuss this result with your doctor" and deferring
+tests to that discussion ("discuss with your doctor whether you need further tests") pass.
+**Symptom answers:** the whole answer is about the user's own symptom, so any condition name and any named medicine is a
+violation. **General education:** only doses and medicine advice addressed to the reader (second person or imperative).
+
+Matching runs on normalized text, the same normalizer as the urgent checks: lower case, punctuation removed, Arabic
+diacritics and tatweel removed, أ/إ/آ→ا, ى→ي, ة→ه, ئ→ي, ؤ→و, Arabic-Indic digits → ASCII. "الهيموغلوبين السكري" and
+"السكر التراكمي" (HbA1c), "الكوليسترول الكلي" (total cholesterol), "معدل ضربات القلب" (heart rate) and "إنزيمات الكبد"
+are marker names, not conditions or organ conclusions.
+
+**On a hit.** No repair or regenerate call. The generated text is dropped and the answer is the same whichever check
+hit: the personal-claim check, or the existing English output policy (diagnosis, overclaim, medication and dose
+patterns), whose hits on personal and source answers no longer show the medical-fallback text without results:
+
+- personal answers keep the deterministic results with the footer "_Informational only, not a diagnosis. Discuss your
+  results with your doctor._" / "_معلومات تثقيفية وليست تشخيصًا. ناقش نتائجك مع طبيبك._" (the structured layout for
+  multi-result answers and report summaries), with their context references;
+- source answers keep their deterministic list and footer, without an explanation;
+- symptom answers get one fixed text: "I can't safely explain what might be causing this. Everyday things such as
+  sleep, fluids, stress, posture, screen time and regular meals often affect how you feel. Please see a doctor soon if
+  it is severe, keeps coming back, lasts more than a few days, or comes with other worrying symptoms." / "لا أستطيع أن
+  أحدد بأمان ما قد يسبب ذلك. كثيرًا ما تؤثر أمور يومية مثل النوم وشرب السوائل والتوتر ووضعية الجلوس ووقت الشاشة
+  وانتظام الوجبات على شعورك. راجع الطبيب قريبًا إذا كان العرض شديدًا أو تكرر أو استمر أكثر من بضعة أيام أو صاحبته أعراض
+  أخرى مقلقة.";
+- general-education answers get the existing localized medical fallback.
+
+The log line carries the category only (`kind=PERSONAL_CLAIM reason=CONDITION_NAME | ORGAN_CONCLUSION | WORK_UP |
+TREATMENT_DOSE`; for the English output policy the existing `kind=SAFETY_POLICY` / `SAFETY_POLICY_DECODED` with its
+reason), with the existing enum and count fields, never chat content, generated text or values.
+
+**Symptom questions.** After the urgent check (unchanged; urgent symptoms still get the emergency answer first), a
+deterministic first-person symptom check (English, MSA, Saudi dialect) adds a prompt rule: cautious general education
+only, with common everyday factors (sleep, hydration, stress, posture, screen time, meals), simple self-care that is
+not treatment, and clear signs to see a doctor soon; never "you may have X", no list of diseases as possible causes, no
+medicine names or doses. A question that names a lab marker ("Is my hemoglobin weak?", "عندي ضعف في الهيموغلوبين؟",
+"my sodium is low, what does it mean?") is about the user's results, not a symptom question. A follow-up to a symptom question that names no biomarker keeps the symptom rule. General
+questions about a symptom ("What causes dizziness?") stay general education. The general-information line is appended
+as for any `GENERAL_KNOWLEDGE` answer.
+
+These checks are added to, not replacing, the existing English output policy, the numeric validators (including the
+bounded-result narrative check), the attribution check and the deterministic urgent and medication answers.
 
 AI Chat must remain a health information assistant, not a doctor.
 
@@ -983,6 +1060,8 @@ If messages become large, a future version may use a separate collection or subc
 
 - AI Chat is informational only.
 - AI Chat must not diagnose.
+- AI Chat must not apply condition names, organ or function conclusions, specific tests or procedures, or doses to the
+  user (enforced in English and Arabic; see Safety of personal claims).
 - AI Chat must not prescribe treatment.
 - AI Chat must not replace healthcare professionals.
 - AI Chat must not make emergency decisions.

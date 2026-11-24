@@ -99,7 +99,8 @@ class PreparedAnswerFallbackLoggingTests {
 
         String answer = send().assistantMessage().content();
 
-        assertThat(answer).isEqualTo(AiChatSafetyPolicy.MEDICAL_FALLBACK);
+        // Q7: personal answers keep their results and footer instead of the medical-fallback text.
+        assertThat(answer).endsWith("_Informational only, not a diagnosis. Discuss your results with your doctor._").doesNotContain(AiChatSafetyPolicy.MEDICAL_FALLBACK, "You have diabetes");
         ILoggingEvent event = singleFallbackEvent();
         assertThat(event.getFormattedMessage()).matches("AI chat prepared answer fallback: kind=SAFETY_POLICY_DECODED "
                 + "reason=DIAGNOSIS purpose=[A-Z_]+ evidenceSource=[A-Z_]+ answerLanguage=EN measurements=[0-9]+ generatedLength="
