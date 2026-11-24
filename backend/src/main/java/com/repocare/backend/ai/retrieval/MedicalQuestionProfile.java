@@ -65,6 +65,9 @@ final class MedicalQuestionProfile {
     private static final List<Topic> TOPICS = List.of(
             topic("BILIRUBIN", "bilirubin", "بيليروبين", "البيليروبين"),
             topic("CREATININE_CLEARANCE", "creatinine clearance", "creatinine clear", "تصفية الكرياتينين"));
+    // "What is my creatinine?" names a biomarker and asks only for the user's own value: a stored-fact question.
+    private static final Pattern PERSONAL_BIOMARKER_FACT = Pattern.compile(
+            "^(?:what (?:is|s|was|are|were)|whats|how much (?:is|was)|show me|tell me) my\\b");
     private static final Pattern ARABIC_FACT = Pattern.compile("^(?:كم|وش نتيجة|ما نتيجة|وش نسبة|عطني|اعطني)\\b|^(?:وش|ايش) .*(?:المسجل|المسجلة)");
     private static final Pattern EXPLICIT_EXPLANATION = Pattern.compile(
             "\\b(?:explain|explained|interpret|why|mean|means|meaning|indicate|indicates|concerned|dangerous|serious|different)\\b"
@@ -73,7 +76,94 @@ final class MedicalQuestionProfile {
     private static final Pattern PROFILE_FIELDS = Pattern.compile(
             "\\b(?:profile|weight|height|age)\\b|(?:وزني|طولي|عمري|ملفي الصحي)");
     private static final Pattern SUMMARY_FIELDS = Pattern.compile(
-            "\\b(?:health score|health status)\\b|درجتي الصحية|حالتي الصحية|الهيلث سكور");
+            "\\b(?:(?:heart )?health score|health status|my score|health summary|overall summary|overall health status)\\b"
+                    + "|درجتي الصحي[ةه]|نتيجتي الصحي[ةه]|حالتي الصحي[ةه]|ملخصي الصحي|وضعي الصحي|سكوري|الهيلث سكور"
+                    // Q9: the Heart Health Score by its Arabic name ("وش يعني درجة صحة القلب حقتي؟").
+                    + "|(?<!\\p{L})(?:ال)?درج[ةه] صح[ةه] (?:ال)?قلب(?:ي)?(?!\\p{L})|(?<!\\p{L})درجتي (?:في|ل)?صح[ةه] (?:ال)?قلب");
+    /**
+     * Q9: the user's own band readings by name ("نبضي طبيعي؟", "my heart rate", "الأكسجين حقي", "حرارتي"). Routed to
+     * the band-reading projection, never answered without reading the data.
+     */
+    private static final Pattern BAND_FIELDS = Pattern.compile(
+            "\\bmy (?:pulse|heart ?rate|resting heart rate|heartbeat|blood oxygen|oxygen(?: level| saturation)?|spo2"
+                    + "|(?:wrist |body )?temperature|temp)\\b"
+                    + "|(?<!\\p{L})(?:نبضي|نبض قلبي|نبضات قلبي|ضربات قلبي|دقات قلبي|معدل نبضي|معدل ضربات قلبي|اكسجيني"
+                    + "|حرارتي|درج[ةه] حرارتي|حرار[ةه] جسمي)(?!\\p{L})"
+                    + "|(?<!\\p{L})(?:ال)?(?:نبض|نبضات القلب|ضربات القلب|اكسجين|حرار[ةه]|نسب[ةه] (?:ال)?اكسجين)"
+                    + " (?:حقي|حقتي|عندي|لدي)(?!\\p{L})");
+
+    // Whole-report routing. All patterns run on ChatBiomarkerLexicon.normalize() output (lower case, Arabic
+    // hamza/alef/alef maksura folded, punctuation removed); Arabic words use letter lookarounds, not \b.
+    private static final String AR_START = "(?<!\\p{L})";
+    private static final String AR_END = "(?!\\p{L})";
+    // "مستواي" / "وش مستوى الهيموغلوبين" ask for the user's own level; "المستوى الطبيعي" is general education.
+    private static final Pattern PERSONAL_LEVEL = Pattern.compile(
+            AR_START + "مستواي" + AR_END + "|^(?:وش|ايش|ما|كم) (?:هو |هي )?مستوي" + AR_END);
+    private static final Pattern GENERAL_LEVEL = Pattern.compile(
+            "طبيعي|يعتبر|المفروض|الصحيح|المثالي|للبالغين|للرجال|للنساء|للاطفال");
+    // Report-review verbs; Arabic verbs may carry a joined object/benefactive suffix (اشرحلي، حللي، لخصه).
+    private static final String ACTION = "\\b(?:explain|summari[sz]e|review|analy[sz]e|interpret|go (?:through|over)|break down)\\b"
+            + "|\\b(?:give|provide|show) me (?:a |an |the )?(?:summary|overview|breakdown)\\b"
+            + "|" + AR_START + "(?:اشرح|وضح|لخص|حلل|راجع|فسر)\\p{L}{0,3}" + AR_END
+            + "|" + AR_START + "(?:اعطني|عطني) (?:ملخص|خلاصه|خلاصة)" + AR_END;
+    private static final Pattern SUMMARY_ACTION = Pattern.compile(ACTION);
+    // "What does it say" carries its own subject (the report in scope).
+    private static final Pattern REPORT_SAYS = Pattern.compile(
+            "\\bwhat does (?:it|this|that|the report|my (?:latest |last |most recent |newest )?(?:report|results|labs|tests)) (?:say|show)\\b"
+                    + "|" + AR_START + "(?:وش|ايش|ماذا|شو) (?:يقول|فيه|يوضح)" + AR_END);
+    // With latest-report wording only, "show / see / what is" and casual Gulf asks (وريني، اعرض، شف، طمني، وش في،
+    // وش صار) also mean "go through it": the latest report is the only thing they can refer to.
+    private static final Pattern LATEST_REVIEW_ACTION = Pattern.compile(
+            "\\b(?:show|display|see|view|open|check|what(?: is| s| was| are| were)|whats)\\b"
+                    + "|" + AR_START + "(?:وريني|ورني|اعرض\\p{L}{0,3}|شف|شوف|طمني|طمنا|وش|ايش|شو|ماذا|ما هو|ما هي"
+                    + "|ابي اعرف|ابغي اعرف|ودي اعرف)" + AR_END);
+    // Asking whether the results as a whole are okay. Specific values (high/low) stay single-biomarker asks.
+    private static final Pattern STATUS_ASK = Pattern.compile(
+            "\\b(?:is|are|was|were)\\b(?: [a-z]+){0,5} (?:ok|okay|fine|normal|good|alright|all right"
+                    + "|within (?:the )?(?:normal |reference )?ranges?)\\b"
+                    + "|\\bhow (?:are|is|do|does|did) (?:my |the |these |this )?(?:latest |last |most recent |newest |recent )?"
+                    + "(?:lab |blood )?(?:results|report|labs|tests)\\b"
+                    + "|" + AR_START + "(?:وش|ايش|ما) رايك" + AR_END
+                    + "|" + AR_START + "(?:طمني|طمنا)" + AR_END
+                    + "|\\b(?:everything|all) (?:ok|okay|fine|normal|good)\\b"
+                    + "|" + AR_START + "(?:طبيعي|طبيعيه|طبيعية|سليم|سليمه|سليمة|زين|زينه|زينة|كويس|كويسه|كويسة|تمام|مطمن|مطمنه|مطمنة)" + AR_END
+                    + "|" + AR_START + "(?:وش|ايش|كيف|شلون) وضعي" + AR_END);
+    // Report or panel as a whole. Panel phrases are replaced by PANEL_PLACEHOLDER first.
+    private static final String SUBJECT = "\\b(?:reports?|results|tests|labs|lab work|blood ?work|panel|everything)\\b"
+            + "|" + AR_START + "(?:[وبلف]?ال)?(?:تقرير|تقريري|نتائج|نتايج|نتائجي|نتايجي|تحاليل|تحاليلي|تحليلي|فحوصات|فحوصاتي)" + AR_END
+            + "|" + AR_START + "(?:[وبلف]?التحليل|[وبلف]?الفحص|وضعي)" + AR_END + "|كل شي";
+    private static final Pattern REPORT_SUBJECT = Pattern.compile(SUBJECT);
+    private static final String PANEL_PLACEHOLDER = " report ";
+    // Panel words name a whole panel, not one biomarker. Cholesterol and sugar are panel words only when they
+    // follow a report noun (تحليل السكر، cholesterol panel); alone they stay the biomarker.
+    private static final String AR_REPORT_NOUN = "(?:(?:[وبلف]?ال)?(?:تقرير|تحليل|تحاليل|فحص|فحوصات) )";
+    private static final Pattern PANEL_PHRASE = Pattern.compile(
+            "\\b(?:lipid (?:profile|panel|report|tests?|results)|lipids|cholesterol (?:panel|profile|report|tests|results)"
+                    + "|cbc|complete blood count|blood count|(?:kidney|renal|liver) (?:function )?(?:tests?|panel|profile|report|results)"
+                    + "|(?:kidney|renal|liver) function|lft|kft|rft"
+                    + "|(?<!blood )(?:sugar|glucose) (?:panel|profile|report|tests))\\b"
+                    + "|" + AR_START + AR_REPORT_NOUN + "?(?:[وبلف]?ال)?دهون(?! (?:ال)?ثلاثي)" + AR_END
+                    + "|" + AR_START + AR_REPORT_NOUN + "?و?(?:صوره|صورة) (?:ال)?دم" + AR_END
+                    + "|" + AR_START + AR_REPORT_NOUN + "?و?(?:وظائف|وظايف) (?:ال)?(?:كلي|كلى|كبد)" + AR_END
+                    + "|" + AR_START + AR_REPORT_NOUN + "(?:ال)?(?:سكر|كوليسترول|كولسترول|كلسترول)" + AR_END);
+    // With a specific biomarker in the question, the review verb must govern the report/panel itself:
+    // "حلل لي تقرير الدهون، الكوليسترول عندي زين؟" is a report request; "explain my LDL results" is not.
+    private static final Pattern GOVERNED_REPORT_REQUEST = Pattern.compile("(?:" + ACTION + ")"
+            + "(?: (?:me|my|the|this|these|our|of|full|whole|entire|complete|latest|last|most|recent|newest|lab|blood"
+            + "|medical|uploaded|attached|لي|لنا|هذا|هذي|هذه|كامل|كامله|كاملة|الطبي|الاخير|كل))*"
+            + " (?:report|reports|results|tests|labs|panel"
+            + "|(?:[وبلف]?ال)?(?:تقرير|تقريري|نتائج|نتايج|نتائجي|تحاليل|تحاليلي|تحليلي|فحوصات)" + AR_END + ")");
+    private static final Pattern NEGATED_ACTION = Pattern.compile(
+            "\\b(?:not|never|dont|don t|no need to|without)(?: [a-z]+){0,2} (?:summari[sz]e|explain|review|analy[sz]e"
+                    + "|interpret|go through|summary|overview)\\b"
+                    + "|" + AR_START + "(?:لا|بدون|بلاش|ما ابي|مابي|ما ابغى|مو لازم|ما يحتاج) ?"
+                    + "(?:ت(?:لخص|شرح|حلل|راجع|فسر)|تلخيص|شرح|ملخص)");
+    private static final Pattern LATEST_REPORT_WORDING = Pattern.compile(
+            "\\b(?:latest|last|most recent|newest|recent)(?: (?:completed|medical|lab|blood|uploaded))*"
+                    + " (?:reports?|results?|tests?|labs?|lab results|test results|blood ?work)\\b"
+                    + "|" + AR_START + "(?:اخر|احدث) (?:تقرير|تحليل|تحاليل|نتائج|نتايج|نتيجه|نتيجة|فحص|فحوصات)"
+                    + "|" + AR_START + "(?:[وبل]?ال)?(?:تقرير|تحليل|تحاليل|نتائج|نتايج|فحص|فحوصات|تقريري|تحليلي|تحاليلي|نتائجي|فحوصاتي)"
+                    + "(?: الطبي| الطبيه| الطبية)? (?:الاخير|الاخيره|الاخيرة|الاحدث)" + AR_END);
 
     private final String normalized;
     private final Set<String> topicIds;
@@ -85,10 +175,11 @@ final class MedicalQuestionProfile {
     private final Set<String> canonicalCodes;
     private final boolean identityAmbiguous;
     private final boolean reportSummary;
+    private final boolean biomarkerFact;
 
     private MedicalQuestionProfile(String normalized, Set<String> topicIds, Intent intent,
             boolean personal, String specimen, String broadMedicalTopic, boolean comparison, Set<String> canonicalCodes,
-            boolean identityAmbiguous, boolean reportSummary) {
+            boolean identityAmbiguous, boolean reportSummary, boolean biomarkerFact) {
         this.normalized = normalized;
         this.topicIds = java.util.Collections.unmodifiableSet(new LinkedHashSet<>(topicIds));
         this.intent = intent;
@@ -99,6 +190,7 @@ final class MedicalQuestionProfile {
         this.canonicalCodes = java.util.Collections.unmodifiableSet(new LinkedHashSet<>(canonicalCodes));
         this.identityAmbiguous = identityAmbiguous;
         this.reportSummary = reportSummary;
+        this.biomarkerFact = biomarkerFact;
     }
 
     static MedicalQuestionProfile analyze(String question) {
@@ -124,10 +216,13 @@ final class MedicalQuestionProfile {
         boolean preparation = PREPARATION.matcher(normalized).find()
                 && (topics.size() != 1 || !topics.contains("GLUCOSE_FASTING")
                         || PREPARATION_ACTION.matcher(normalized).find());
+        boolean biomarkerFact = !identities.codes().isEmpty() && PERSONAL_BIOMARKER_FACT.matcher(normalized).find()
+                && !EVIDENCE_REQUEST.matcher(normalized).find() && !EXPLICIT_EXPLANATION.matcher(normalized).find()
+                && !INTERPRETATION.matcher(normalized).find();
         Intent intent = SPECIMEN.matcher(normalized).find() ? Intent.SPECIMEN
                 : preparation ? Intent.PREPARATION
                 : REFERENCE.matcher(normalized).find() ? Intent.REFERENCE
-                : storedFactQuestion(normalized) && !EXPLICIT_EXPLANATION.matcher(normalized).find() ? Intent.GENERAL
+                : (storedFactQuestion(normalized) || biomarkerFact) && !EXPLICIT_EXPLANATION.matcher(normalized).find() ? Intent.GENERAL
                 : normalized.matches(".*(?:اشرح|فسر|ليش|ليه|لماذا|وظيفة|معني).*") ? Intent.INTERPRETATION
                 : INTERPRETATION.matcher(normalized).find() ? Intent.INTERPRETATION
                 : DEFINITION.matcher(normalized).find() ? Intent.DEFINITION : Intent.GENERAL;
@@ -139,9 +234,12 @@ final class MedicalQuestionProfile {
                 : containsAny(normalized, "blood", "دم") ? "BLOOD" : null;
         boolean comparison = normalized.matches(".*(?:\\bdifference\\b|\\bcompare\\b|الفرق|قارن).*") || topics.size() > 1;
         boolean personal = PERSONAL.matcher(normalized).find() || normalized.matches(".*(?:وزني|طولي|عمري|درجتي الصحية|حالتي الصحية|الهيلث سكور|جهازي|تنبيهات صحية|اخر قراءة|اخر تقرير).*")
-                || (!identities.codes().isEmpty() && ARABIC_FACT.matcher(normalized).find());
+                || SUMMARY_FIELDS.matcher(normalized).find() || BAND_FIELDS.matcher(normalized).find()
+                || (!identities.codes().isEmpty() && ARABIC_FACT.matcher(normalized).find())
+                || (!identities.codes().isEmpty() && PERSONAL_LEVEL.matcher(normalized).find()
+                        && !GENERAL_LEVEL.matcher(normalized).find());
         return new MedicalQuestionProfile(normalized, topics, intent, personal, specimen,
-                null, comparison, identities.codes(), identities.ambiguous(), false);
+                null, comparison, identities.codes(), identities.ambiguous(), false, biomarkerFact);
     }
 
     static MedicalQuestionProfile fromValidated(String question, Set<String> canonicalBiomarkers, Intent intent,
@@ -155,35 +253,100 @@ final class MedicalQuestionProfile {
         canonicalBiomarkers.stream().map(MedicalQuestionProfile::retrievalIdentity).forEach(topics::add);
         String normalized = ChatBiomarkerLexicon.normalize(question);
         return new MedicalQuestionProfile(normalized, topics, intent, personal, null,
-                blankToNull(broadMedicalTopic), comparison, canonicalBiomarkers, ChatBiomarkerLexicon.match(question).ambiguous(), reportSummary);
+                blankToNull(broadMedicalTopic), comparison, canonicalBiomarkers, ChatBiomarkerLexicon.match(question).ambiguous(),
+                reportSummary, false);
     }
 
     Set<String> canonicalBiomarkers() { return canonicalCodes; }
     boolean identityAmbiguous() { return identityAmbiguous; }
     String personalSource() {
-        if (PROFILE_FIELDS.matcher(normalized).find()) return "PROFILE";
-        if (SUMMARY_FIELDS.matcher(normalized).find()) return "HEALTH_SUMMARY";
-        if (normalized.matches(".*(?:تنبيهات|تنبيه صحي).*")) return "HEALTH_ALERT";
-        if (normalized.matches(".*(?:قراءة|قراءات).*")) return "SENSOR_READING";
-        if (normalized.contains("جهاز")) return "DEVICE";
+        // A panel phrase ("lipid profile", "kidney function") is report vocabulary, never the health profile.
+        String text = withoutPanels();
+        if (PROFILE_FIELDS.matcher(text).find()) return "PROFILE";
+        if (SUMMARY_FIELDS.matcher(text).find()) return "HEALTH_SUMMARY";
+        if (text.matches(".*(?:تنبيهات|تنبيه صحي).*")) return "HEALTH_ALERT";
+        if (text.matches(".*(?:قراءة|قراءات).*") || BAND_FIELDS.matcher(text).find()) return "SENSOR_READING";
+        if (text.contains("جهاز")) return "DEVICE";
         return null;
     }
-    boolean latestReportWording() { return normalized.contains("اخر تقرير") || normalized.contains("اخر تحليل") || normalized.contains("اخر فحص"); }
+
+    /** The normalized question with whole-panel phrases replaced by a neutral report word. */
+    String textWithoutPanels() { return withoutPanels(); }
+    boolean latestReportWording() {
+        return LATEST_REPORT_WORDING.matcher(normalized).find() || normalized.contains("اخر تقرير")
+                || normalized.contains("اخر تحليل") || normalized.contains("اخر فحص");
+    }
     boolean explanationRequested() { return EXPLICIT_EXPLANATION.matcher(normalized).find(); }
 
     boolean fullReportSummaryRequested() {
         return fullReportSummaryRequested(false);
     }
 
-    // An attached report supplies the scope; an explicit explanation need not also say "entire".
-    // Reuse the existing action/subject recognition, while keeping specific subjects out.
+    /**
+     * An attached report (MEDICAL_REPORT, or REPORT_INSIGHT projected as its report) supplies the scope: a review
+     * action or an "are my results okay" ask about the report or one of its panels as a whole is a summary,
+     * without "full". A question about one specific biomarker stays a single-biomarker question unless the
+     * review verb governs the report itself (mixed questions).
+     */
     boolean attachedReportSummaryRequested() {
-        return topicIds.isEmpty() && personalSource() == null && !identityAmbiguous
-                && purpose() != Purpose.TEST_REQUIREMENTS && fullReportSummaryRequested(true);
+        return wholeReportRequested(false);
+    }
+
+    /** GENERAL context: latest-report wording plus a review action or status ask summarizes the latest report. */
+    boolean latestReportSummaryRequested() {
+        return latestReportWording() && wholeReportRequested(true);
+    }
+
+    /** Biomarkers named for themselves; panel words such as "cholesterol panel" or "تحليل السكر" are not. */
+    Set<String> specificBiomarkers() {
+        var panel = PANEL_PHRASE.matcher(normalized);
+        Set<String> panelOnly = new LinkedHashSet<>();
+        while (panel.find()) panelOnly.addAll(ChatBiomarkerLexicon.match(panel.group()).codes());
+        panelOnly.removeAll(ChatBiomarkerLexicon.match(withoutPanels()).codes());
+        Set<String> specific = new LinkedHashSet<>(canonicalCodes);
+        specific.removeAll(panelOnly);
+        return specific;
+    }
+
+    /** True when the question names a whole panel (lipid profile, CBC, kidney or liver function, sugar panel). */
+    boolean namesPanel() { return PANEL_PHRASE.matcher(normalized).find(); }
+
+    /**
+     * The single panel the question names (CBC, LIPID_PROFILE, KFT, LFT or BLOOD_GLUCOSE), or null when it names none
+     * or more than one.
+     */
+    String requestedPanel() {
+        var matcher = PANEL_PHRASE.matcher(normalized);
+        Set<String> panels = new LinkedHashSet<>();
+        while (matcher.find()) {
+            String phrase = matcher.group();
+            panels.add(phrase.matches(".*(?:cbc|blood count|صوره|صورة).*") ? "CBC"
+                    : phrase.matches(".*(?:kidney|renal|kft|rft|كلي|كلى).*") ? "KFT"
+                    : phrase.matches(".*(?:liver|lft|كبد).*") ? "LFT"
+                    : phrase.matches(".*(?:sugar|glucose|سكر).*") ? "BLOOD_GLUCOSE" : "LIPID_PROFILE");
+        }
+        return panels.size() == 1 ? panels.iterator().next() : null;
+    }
+
+    private String withoutPanels() {
+        return PANEL_PHRASE.matcher(normalized).replaceAll(PANEL_PLACEHOLDER).replaceAll("\\s+", " ").strip();
+    }
+
+    private boolean wholeReportRequested(boolean latestInScope) {
+        if (identityAmbiguous || canonicalCodes.size() > 4 || personalSource() != null
+                || intent == Intent.PREPARATION || intent == Intent.SPECIMEN
+                || NEGATED_ACTION.matcher(normalized).find()) return false;
+        String text = withoutPanels();
+        boolean otherTopic = topicIds.stream().anyMatch(id -> TOPICS.stream().anyMatch(t -> t.id().equals(id)));
+        if (!specificBiomarkers().isEmpty() || otherTopic) return GOVERNED_REPORT_REQUEST.matcher(text).find();
+        if (REPORT_SAYS.matcher(text).find()) return true;
+        boolean subject = latestInScope || REPORT_SUBJECT.matcher(text).find();
+        return subject && (SUMMARY_ACTION.matcher(text).find() || STATUS_ASK.matcher(text).find()
+                || (latestInScope && LATEST_REVIEW_ACTION.matcher(text).find()));
     }
 
     private boolean fullReportSummaryRequested(boolean attached) {
-        if (normalized.matches(".*(?:\\b(?:not|dont|never)\\b|لا تلخص|لا تشرح|بدون تلخيص).*")) return false;
+        if (normalized.matches(".*(?:\\b(?:not|dont|don t|never)\\b|لا تلخص|لا تشرح|بدون تلخيص).*")) return false;
         return normalized.matches(".*(?:\\b(?:summarize|summarise)\\b|\\b(?:give|provide|show) me (?:a |the )?summary\\b|لخص|اعطني ملخص).*" )
                 && normalized.matches(".*(?:\\breport\\b|تقرير|تقريري|تحليلي).*" )
                 || normalized.matches(".*(?:\\b(?:explain|interpret)\\b|اشرح|فسر).*" )
@@ -192,7 +355,7 @@ final class MedicalQuestionProfile {
     }
 
     boolean explicitLatestReportSummary() {
-        return fullReportSummaryRequested() && (latestReportWording()
+        return latestReportSummaryRequested() || fullReportSummaryRequested() && (latestReportWording()
                 || normalized.matches(".*\\b(?:latest|last|most recent) (?:completed )?(?:medical |lab |blood )?report\\b.*")
                 || normalized.contains("تقريري الاخير")
                 || normalized.matches(".*(?:اخر تقرير|اخر تحليل)(?: طبي)?.*"));
@@ -206,7 +369,7 @@ final class MedicalQuestionProfile {
         if (intent == Intent.PREPARATION || intent == Intent.SPECIMEN || intent == Intent.REFERENCE) {
             return Purpose.TEST_REQUIREMENTS;
         }
-        if (storedFactQuestion(normalized)) return Purpose.STORED_FACT;
+        if (storedFactQuestion(normalized) || biomarkerFact) return Purpose.STORED_FACT;
         if (intent == Intent.INTERPRETATION) return Purpose.INTERPRETATION;
         if (intent == Intent.DEFINITION || EVIDENCE_REQUEST.matcher(normalized).find()) return Purpose.EXPLANATION;
         return Purpose.UNSPECIFIED;

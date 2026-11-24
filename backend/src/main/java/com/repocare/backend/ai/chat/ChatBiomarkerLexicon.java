@@ -15,6 +15,9 @@ public final class ChatBiomarkerLexicon {
     private static final Pattern LAB_CONTEXT = Pattern.compile(
             "\\b(?:results?|values?|levels?|counts?|labs?|tests?|blood|serum|biomarkers?)\\b|نتيجة|تحليل|عندي|نسبة|المطلق");
     private static final Set<String> GUARDED = Set.of("got", "alk", "mon");
+    /** First words of the aliases (Arabic article removed): a joined prefix is retried only where it can matter. */
+    private static final Set<String> ALIAS_FIRST_WORDS = aliasFirstWords();
+    private static final Pattern WORD = Pattern.compile("\\S+");
 
     private ChatBiomarkerLexicon() { }
 
@@ -24,9 +27,24 @@ public final class ChatBiomarkerLexicon {
 
     public static Set<String> codes() { return Collections.unmodifiableSet(NAMES.keySet()); }
 
+    /** Normalized unambiguous aliases per code, for locating marker mentions in generated prose (never for routing). */
+    static Map<String, Set<String>> unambiguousAliases() {
+        Map<String, Set<String>> byCode = new LinkedHashMap<>();
+        for (Alias alias : ALIASES) {
+            if (alias.codes().size() != 1 || alias.text().length() <= 2 || GUARDED.contains(alias.text())) continue;
+            byCode.computeIfAbsent(alias.codes().iterator().next(), ignored -> new LinkedHashSet<>()).add(alias.text());
+        }
+        return byCode;
+    }
+
     /** A whole, unambiguous label only; never a mention embedded in educational prose. */
     static String exactLabelCode(String label) {
         String normalized = normalize(label);
+        String displayCode = ChatBiomarkerDisplayNames.all().entrySet().stream()
+                .filter(e -> normalize(e.getValue().english()).equals(normalized)
+                        || normalize(e.getValue().arabic()).equals(normalized))
+                .map(Map.Entry::getKey).findFirst().orElse(null);
+        if (displayCode != null) return displayCode;
         return ALIASES.stream().filter(a -> a.text().equals(normalized) && a.codes().size() == 1)
                 .map(a -> a.codes().iterator().next()).findFirst().orElse(null);
     }
@@ -53,13 +71,13 @@ public final class ChatBiomarkerLexicon {
 
     public static Match match(String question) {
         String text = normalize(question);
-        List<Hit> hits = new ArrayList<>();
-        for (Alias alias : ALIASES) {
-            if ((alias.text().length() <= 2 || GUARDED.contains(alias.text())) && !LAB_CONTEXT.matcher(text).find()
-                    && !Pattern.compile("(?<![\\p{L}\\p{N}])" + Pattern.quote(alias.text().toUpperCase(Locale.ROOT))
-                            + "(?![\\p{L}\\p{N}])").matcher(question == null ? "" : question).find()) continue;
-            var matcher = alias.pattern().matcher(text);
-            while (matcher.find()) hits.add(new Hit(matcher.start(), matcher.end(), alias.codes()));
+        List<Hit> hits = hits(text, question);
+        // "والصوديوم", "وبالسكر", "للهيموغلوبين": retry a joined conjunction/preposition prefix only where the whole word
+        // did not match, and keep the retry only when a biomarker name then starts exactly at that word.
+        String deprefixed = withoutJoinedPrefixes(text, hits, question);
+        if (!deprefixed.equals(text)) {
+            text = deprefixed;
+            hits = hits(text, question);
         }
         hits.sort(Comparator.comparingInt((Hit h) -> h.end() - h.start()).reversed().thenComparingInt(Hit::start));
         List<Hit> selected = new ArrayList<>();
@@ -83,6 +101,105 @@ public final class ChatBiomarkerLexicon {
                         && result.stream().noneMatch(c -> c.equals("RDW_CV") || c.equals("RDW_SD")))
                 || (text.contains(" ratio") && result.stream().noneMatch(c -> c.endsWith("_RATIO")));
         return new Match(result, ambiguous);
+    }
+
+    /**
+     * The normalized words of the question that are not part of any biomarker name (after the same joined-prefix
+     * retry as {@link #match}). Used only to find a test name the lexicon does not know; never for routing.
+     */
+    public static List<String> unmatchedWords(String question) {
+        String text = normalize(question);
+        List<Hit> hits = hits(text, question);
+        String deprefixed = withoutJoinedPrefixes(text, hits, question);
+        if (!deprefixed.equals(text)) {
+            text = deprefixed;
+            hits = hits(text, question);
+        }
+        List<String> words = new ArrayList<>();
+        var matcher = WORD.matcher(text);
+        while (matcher.find()) {
+            int start = matcher.start(), end = matcher.end();
+            if (hits.stream().noneMatch(h -> h.start() < end && start < h.end())) words.add(matcher.group());
+        }
+        return words;
+    }
+
+    private static List<Hit> hits(String text, String question) {
+        List<Hit> hits = new ArrayList<>();
+        for (Alias alias : ALIASES) {
+            if ((alias.text().length() <= 2 || GUARDED.contains(alias.text())) && !LAB_CONTEXT.matcher(text).find()
+                    && !Pattern.compile("(?<![\\p{L}\\p{N}])" + Pattern.quote(alias.text().toUpperCase(Locale.ROOT))
+                            + "(?![\\p{L}\\p{N}])").matcher(question == null ? "" : question).find()) continue;
+            var matcher = alias.pattern().matcher(text);
+            while (matcher.find()) hits.add(new Hit(matcher.start(), matcher.end(), alias.codes()));
+        }
+        return hits;
+    }
+
+    /**
+     * Arabic words joined to a leading و (optionally وال / وب / ول) or to لل ("بالنسبة للهيموغلوبين"). A word that
+     * matched as a whole is never changed, so words that start with و themselves (وظائف، وزن، وش، ولادة) keep their
+     * meaning; a prefix is dropped only when a biomarker name then starts exactly at that word.
+     */
+    private static String withoutJoinedPrefixes(String text, List<Hit> wholeWordHits, String question) {
+        var words = WORD.matcher(text);
+        StringBuilder out = new StringBuilder();
+        int cursor = 0;
+        while (words.find()) {
+            String word = words.group();
+            int start = words.start(), end = words.end();
+            out.append(text, cursor, start);
+            cursor = end;
+            boolean covered = wholeWordHits.stream().anyMatch(h -> h.start() < end && start < h.end());
+            String replacement = word;
+            if (!covered) {
+                for (String candidate : prefixCandidates(word, afterBinNisba(out))) {
+                    if (!startsAliasWord(candidate)) continue;
+                    int at = out.length();
+                    String trial = out + candidate + text.substring(end);
+                    if (hits(trial, question).stream().anyMatch(h -> h.start() == at)) { replacement = candidate; break; }
+                }
+            }
+            out.append(replacement);
+        }
+        return out.append(text.substring(cursor)).toString();
+    }
+
+    /**
+     * و, وب, ول (وال keeps its article). لل is read as ال only after a joined و ("وللصوديوم") or after بالنسبة
+     * ("وبالنسبة للهيموغلوبين"); elsewhere ("العدد الفعلي للعدلات") it is left alone.
+     */
+    private static List<String> prefixCandidates(String word, boolean afterBinNisba) {
+        List<String> candidates = new ArrayList<>();
+        if (word.length() > 2 && word.charAt(0) == 'و') {
+            String rest = word.substring(1);
+            candidates.add(rest);
+            if (rest.length() > 2 && (rest.charAt(0) == 'ب' || rest.charAt(0) == 'ل')) candidates.add(rest.substring(1));
+        }
+        List<String> doubled = new ArrayList<>(candidates);
+        if (afterBinNisba) doubled.add(0, word);
+        for (String candidate : doubled)
+            if (candidate.length() > 3 && candidate.startsWith("لل")) candidates.add("ال" + candidate.substring(2));
+        return candidates;
+    }
+
+    private static boolean afterBinNisba(CharSequence before) {
+        String text = before.toString().stripTrailing();
+        return text.endsWith("بالنسبة") || text.endsWith("بالنسبه");
+    }
+
+    private static boolean startsAliasWord(String candidate) {
+        return ALIAS_FIRST_WORDS.contains(candidate)
+                || (candidate.startsWith("ال") && ALIAS_FIRST_WORDS.contains(candidate.substring(2)));
+    }
+
+    private static Set<String> aliasFirstWords() {
+        Set<String> words = new HashSet<>();
+        for (Alias alias : ALIASES) {
+            String first = alias.text().split(" ")[0];
+            words.add(first.startsWith("ال") && first.length() > 2 ? first.substring(2) : first);
+        }
+        return Collections.unmodifiableSet(words);
     }
 
     public static boolean unsupportedStoredSpecimen(String question) {

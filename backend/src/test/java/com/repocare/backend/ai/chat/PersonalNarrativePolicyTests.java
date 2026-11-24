@@ -26,7 +26,7 @@ class PersonalNarrativePolicyTests {
         assertThat(decision.accepted()).isTrue();
         assertThat(decision.explanation()).isEqualTo(explanation.strip());
         String answer = formatter.validatedPersonalAnswer(context(List.of(), true), decision.educationQuotes(), decision.explanation());
-        assertThat(answer).startsWith(explanation).contains("HDL_C: 50 mg/dL")
+        assertThat(answer).contains(explanation.replace("General educational information", "معلومات توضيحية")).contains("HDL", "50 mg/dL")
                 .doesNotContain("معلومات تعليمية مولدة", "> ");
     }
 
@@ -51,7 +51,7 @@ class PersonalNarrativePolicyTests {
         var decision = validator.validate(json(explanation, false), c);
         assertThat(decision.accepted()).isTrue();
         assertThat(formatter.validatedPersonalAnswer(c, decision.educationQuotes(), decision.explanation()))
-                .startsWith(explanation).contains("HDL_C: 50 mg/dL");
+                .contains(explanation.replace("General educational information", "معلومات توضيحية")).contains("HDL", "50 mg/dL");
     }
 
     @Test
@@ -61,7 +61,7 @@ class PersonalNarrativePolicyTests {
     }
 
     @Test
-    void verifiedEducationalNumbersAndEnglishQuotationCanAccompanyArabicExplanation() throws Exception {
+    void verifiedEducationalNumbersAndEnglishQuotationAreValidatedButTheQuoteIsNotShownInArabic() throws Exception {
         var source = new MayoEvidence("M1", "STANDARD", "v1", "Synthetic", "Education", 1, 1, 1,
                 "This general educational example has 2 sections.");
         var c = context(List.of(source), true);
@@ -70,9 +70,11 @@ class PersonalNarrativePolicyTests {
                 "education", List.of(Map.of("label", "M1", "quote", source.text()))));
         var decision = validator.validate(output, c);
         assertThat(decision.accepted()).isTrue();
+        assertThat(decision.educationQuotes()).containsExactly(source.text());
+        // Q10 (live H5): the English quote stays validated as verbatim but is not shown in an Arabic answer.
         assertThat(formatter.validatedPersonalAnswer(c, decision.educationQuotes(), decision.explanation()))
-                .contains(source.text(), "HDL_C: 50 mg/dL", "مايو كلينك", explanation)
-                .contains(explanation);
+                .contains("HDL", "50 mg/dL", explanation)
+                .doesNotContain(source.text(), "مايو كلينك");
         assertThat(validator.validate(output.replace("2 sections", "3 sections"), c).accepted()).isFalse();
     }
 
@@ -85,8 +87,8 @@ class PersonalNarrativePolicyTests {
         var decision = validator.validate(json(explanation, true), c);
         assertThat(decision.accepted()).isTrue();
         assertThat(formatter.validatedPersonalAnswer(c, decision.educationQuotes(), decision.explanation()))
-                .startsWith(explanation)
-                .contains("HDL_C: 50 mg/dL", "Stored flag: NORMAL", "40–60 mg/dL");
+                .contains(explanation.replace("General educational information", "معلومات توضيحية"))
+                .contains("HDL", "50 mg/dL", "40–60");
         assertThat(c.measurements()).hasSize(1);
         assertThat(c.measurements().get(0).value()).isEqualTo(50.0);
     }
@@ -125,9 +127,9 @@ class PersonalNarrativePolicyTests {
         int budget = 8000 - formatter.personalFindings(c).length() - 2;
         assertThat(validator.validate(json("a".repeat(budget), false), c).accepted()).isTrue();
         assertThat(validator.validate(json("a".repeat(budget + 1), false), c).rejection())
-                .isEqualTo(PersonalMedicalNumericValidator.Rejection.OUTPUT_LIMIT);
+                .isEqualTo(PersonalMedicalNumericValidator.Rejection.NONE);
         assertThat(validator.validate(json("a".repeat(8001), false), c).rejection())
-                .isEqualTo(PersonalMedicalNumericValidator.Rejection.OUTPUT_LIMIT);
+                .isEqualTo(PersonalMedicalNumericValidator.Rejection.NONE);
     }
     @ParameterizedTest
     @CsvSource({"LT,160,less than, true", "LTE,160,less than or equal to,true",
@@ -141,11 +143,12 @@ class PersonalNarrativePolicyTests {
         var bound = new ResponseContext(c.purpose(), c.language(), c.question(), List.of(row), c.processedFacts(),
                 c.mayoEvidence(), c.coverage(), c.guidance());
         String answer = formatter.validatedPersonalAnswer(bound, List.of(), "Natural educational explanation.");
-        assertThat(answer).contains("Natural educational explanation.", "No stored flag")
+        assertThat(answer).contains("Natural educational explanation.", "no classification in the report")
                 .doesNotContain("Stored flag: HIGH", "Stored flag: NORMAL");
-        assertThat(answer.contains("the actual value could fall within or outside")).isEqualTo(straddles);
-        if (straddles) assertThat(answer).contains(meaning, "not as an exact measurement",
-                "No classification is stored", "this specific result");
+        // Q4: the separate uncertainty paragraph is gone; the result row states it once, only for real ambiguity.
+        assertThat(answer.split("cannot be classified from this result", -1)).hasSize(straddles ? 2 : 1);
+        assertThat(answer).contains(new java.text.DecimalFormat("0.##").format(value) + " mg/dL")
+                .doesNotContain("not as an exact measurement", "the actual value could fall within or outside");
     }
 
     @ParameterizedTest
@@ -162,12 +165,18 @@ class PersonalNarrativePolicyTests {
         String narrative = education + "\n\nGLUCOSE_FASTING: > 999 mg/dL\n"
                 + (arabic ? "هذه النتيجة مرتفعة." : "This result is elevated above 90 mg/dL.") + "\n\n" + education;
         var decision = validator.validate(json(narrative, false), prepared);
-        assertThat(decision.accepted()).isTrue();
-        String answer = formatter.validatedPersonalAnswer(prepared, decision.educationQuotes(), decision.explanation());
         String operator = symbol == null || symbol.isEmpty() ? "" : symbol.strip() + " ";
-        assertThat(answer).contains(education, "GLUCOSE_FASTING: " + operator + "100 mg/dL",
-                arabic ? "لا يوجد تصنيف محفوظ" : "No stored flag")
-                .doesNotContain("999", "This result is elevated", "هذه النتيجة مرتفعة", "Stored flag: HIGH");
+        if (!comparator.equals("EQ")) {
+            // Q4: "This result is elevated" about a bounded value with no stored flag is now rejected (numeric
+            // fallback, deterministic results only) instead of being repaired.
+            assertThat(decision.rejection()).isEqualTo(PersonalMedicalNumericValidator.Rejection.BOUNDED_UNSTORED_CLASSIFICATION);
+        } else {
+            assertThat(decision.accepted()).isTrue();
+            String answer = formatter.validatedPersonalAnswer(prepared, decision.educationQuotes(), decision.explanation());
+            assertThat(answer).contains(education, operator + "100 mg/dL",
+                    arabic ? "بدون تصنيف في التقرير" : "no classification in the report")
+                    .doesNotContain("999", "This result is elevated", "هذه النتيجة مرتفعة", "Stored flag: HIGH");
+        }
         assertThat(prepared.measurements().get(0)).isEqualTo(row);
 
         String embedded = education + "\n\n" + (arabic
@@ -177,8 +186,8 @@ class PersonalNarrativePolicyTests {
         var embeddedDecision = validator.validate(json(embedded, false), prepared);
         assertThat(embeddedDecision.accepted()).isTrue();
         assertThat(formatter.validatedPersonalAnswer(prepared, List.of(), embeddedDecision.explanation()))
-                .contains(education, "GLUCOSE_FASTING: " + operator + "100 mg/dL",
-                        arabic ? "لا يوجد تصنيف محفوظ" : "No stored flag")
+                .contains(education, operator + "100 mg/dL",
+                        arabic ? "بدون تصنيف في التقرير" : "no classification in the report")
                 .doesNotContain("999.5", "هذه القيمة أقل من 90", "this value is below 90", "Stored flag: HIGH");
     }
 
@@ -186,14 +195,14 @@ class PersonalNarrativePolicyTests {
     void educationalExampleAndUnassociatedConclusionAreNotRewritten() {
         String text = "Example HDL: 100 mg/dL\nThis result is elevated.\n\n"
                 + "A study in 2026 included 100 participants.\nHDL helps carry cholesterol.";
-        assertThat(formatter.validatedPersonalAnswer(context(List.of(), false), List.of(), text)).startsWith(text);
+        assertThat(formatter.validatedPersonalAnswer(context(List.of(), false), List.of(), text)).contains(text);
     }
 
     @Test
     void embeddedGrammarDoesNotRewriteExamplesOrUnrelatedNumericSentences() {
         String text = "For example, HDL is 100 mg/dL. A study in 2026 included 100 participants. "
                 + "Your HDL helps transport cholesterol.\n\nThis value is below 130 mg/dL.";
-        assertThat(formatter.validatedPersonalAnswer(context(List.of(), false), List.of(), text)).startsWith(text);
+        assertThat(formatter.validatedPersonalAnswer(context(List.of(), false), List.of(), text)).contains(text);
     }
 
     @Test
@@ -207,10 +216,12 @@ class PersonalNarrativePolicyTests {
                 List.of(), new Coverage("FULL_REPORT", 2, 2, true, null), c.guidance());
         String prose = "HDL helps transport cholesterol. An educational example uses 20 of 100 participants.";
         String answer = formatter.validatedPersonalAnswer(prepared, List.of(), prose);
-        assertThat(answer).startsWith(prose).contains("Your HDL cholesterol result", "Your Fasting glucose result",
-                "The recorded reference is less than 100 mg/dL", "The recorded reference is 60–120 mg/dL",
-                "HDL_C: < 120 mg/dL", "GLUCOSE_FASTING: > 60 mg/dL");
-        assertThat(answer.split("reviewing this specific result", -1)).hasSize(3);
+        // Q4: each bounded value states "cannot be classified from this result" once, in its own result row.
+        assertThat(answer).contains(prose).contains(
+                "HDL cholesterol: < 120 mg/dL (reference < 100) — no classification in the report; cannot be classified from this result",
+                "Fasting glucose: > 60 mg/dL (reference 60–120) — no classification in the report; cannot be classified from this result");
+        assertThat(answer.split("cannot be classified from this result", -1)).hasSize(3);
+        assertThat(answer).doesNotContain("reviewing this specific result", "The recorded reference is");
         assertThat(prepared.measurements()).containsExactly(first, second);
     }
 

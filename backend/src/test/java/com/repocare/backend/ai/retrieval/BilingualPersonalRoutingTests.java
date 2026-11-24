@@ -94,11 +94,12 @@ class BilingualPersonalRoutingTests {
         verifyNoInteractions(classifier);
     }
 
+    // Q3 follow-up 1: "وش آخر تقرير عندي؟" was a clarification; it now summarizes the fresh owned latest report.
     @Test
-    void arabicLatestReportClarifiesItsSubjectAfterFreshOwnedLookup() {
+    void arabicLatestReportQuestionSummarizesTheFreshOwnedLatestReport() {
         stub("MEDICAL_REPORT");
-        assertThatThrownBy(() -> manager(false).retrieve(new RetrievalRequest(OWNER, "وش آخر تقرير عندي؟", null, null)))
-                .isInstanceOf(IntentClarificationRequiredException.class);
+        var result = manager(false).retrieve(new RetrievalRequest(OWNER, "وش آخر تقرير عندي؟", null, null));
+        assertThat(result.questionDecision().purpose()).isEqualTo("FULL_REPORT_SUMMARY");
         verify(personal).retrieveLatestMedicalReport(OWNER);
         verifyNoInteractions(embedding, vectors, classifier);
     }
@@ -129,7 +130,7 @@ class BilingualPersonalRoutingTests {
             case "PROFILE" -> when(personal.retrieveHealthProfile(OWNER)).thenReturn(context);
             case "HEALTH_SUMMARY" -> when(personal.retrieveHealthSummary(OWNER)).thenReturn(context);
             case "HEALTH_ALERT" -> when(personal.retrieveHealthAlerts(OWNER)).thenReturn(context);
-            case "SENSOR_READING" -> when(personal.retrieveLatestSensorReadings(OWNER)).thenReturn(context);
+            case "SENSOR_READING" -> when(personal.retrieveBandReadings(OWNER)).thenReturn(context);
             case "DEVICE" -> when(personal.retrieveDevices(OWNER)).thenReturn(context);
             default -> when(personal.retrieveLatestMedicalReport(OWNER)).thenReturn(context);
         }
@@ -140,7 +141,7 @@ class BilingualPersonalRoutingTests {
             case "PROFILE" -> verify(personal).retrieveHealthProfile(OWNER);
             case "HEALTH_SUMMARY" -> verify(personal).retrieveHealthSummary(OWNER);
             case "HEALTH_ALERT" -> verify(personal).retrieveHealthAlerts(OWNER);
-            case "SENSOR_READING" -> verify(personal).retrieveLatestSensorReadings(OWNER);
+            case "SENSOR_READING" -> verify(personal).retrieveBandReadings(OWNER);
             case "DEVICE" -> verify(personal).retrieveDevices(OWNER);
         }
     }

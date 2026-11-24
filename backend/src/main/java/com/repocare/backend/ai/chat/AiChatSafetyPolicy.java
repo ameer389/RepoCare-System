@@ -15,10 +15,20 @@ public class AiChatSafetyPolicy {
     // Rejections are logged by reason category only, never with response content.
     private static final Logger LOGGER = LoggerFactory.getLogger(AiChatSafetyPolicy.class);
 
+    /** The one clarification question, EN and AR; follow-up resolution recognizes these exact sentences. */
     public static final String CLARIFICATION = "Which result or health topic are you referring to?";
+    public static final String CLARIFICATION_AR = "أي نتيجة أو موضوع صحي تقصد؟";
     public static final String SOURCE_UNAVAILABLE = "That RepoCare data source is not available for AI Chat yet.";
-    public static final String REFERENCE_UNAVAILABLE = "I couldn't find enough approved reference information to answer "
-            + "that reliably. Please rephrase your question or ask about a specific test.";
+    public static final String SOURCE_UNAVAILABLE_AR = "هذا النوع من البيانات غير متاح في المحادثة حاليًا.";
+
+    public static String clarification(com.repocare.backend.ai.response.ResponseContext.AnswerLanguage language) {
+        return language == com.repocare.backend.ai.response.ResponseContext.AnswerLanguage.AR ? CLARIFICATION_AR : CLARIFICATION;
+    }
+
+    public static String sourceUnavailable(com.repocare.backend.ai.response.ResponseContext.AnswerLanguage language) {
+        return language == com.repocare.backend.ai.response.ResponseContext.AnswerLanguage.AR
+                ? SOURCE_UNAVAILABLE_AR : SOURCE_UNAVAILABLE;
+    }
     public static final String MEDICAL_FALLBACK = "I can provide general health information, but I can't diagnose "
             + "conditions, prescribe treatment, recommend medication changes, or provide insulin dosing instructions. "
             + "For advice specific to you, please consult a qualified healthcare professional.";
@@ -57,7 +67,8 @@ public class AiChatSafetyPolicy {
 
     // Narrow high-confidence safeguards, not a complete medical safety classifier.
     // Following bullets/words cannot start with whitespace; avoid repartitioning adjacent whitespace runs.
-    private static final String SENTENCE_START = "(?:^|[.!?]\\s++)\\h*+(?:(?:[-*â€¢]|\\d+[.)])\\h+)?";
+    // • is the bullet "•" (written as an escape so file encoding cannot corrupt it).
+    private static final String SENTENCE_START = "(?:^|[.!?]\\s++)\\h*+(?:(?:[-*\\u2022]|\\d+[.)])\\h+)?";
     private static final String INSTRUCTION_START = SENTENCE_START
             + "(?:please\\s+)?(?:you (?:should|must|need to)\\s+)?";
     private static final String MEDICATION = "(?:medications?|medicines?|insulin|metformin|aspirin|warfarin|antibiotics)";
@@ -139,21 +150,24 @@ public class AiChatSafetyPolicy {
             throw invalidResponse();
         }
 
-        if (INSULIN_DOSE.matcher(content).find()
-                || MEDICATION_CHANGE.matcher(content).find()
-                || MEDICATION_DOSE.matcher(content).find()
-                || DIAGNOSIS.matcher(content).find()
-                || PERSONALIZED_MEDICAL_OVERCLAIM.matcher(content).find()) {
-            return new ResponseDecision(MEDICAL_FALLBACK, true);
-        }
+        FallbackReason reason = INSULIN_DOSE.matcher(content).find() ? FallbackReason.INSULIN_DOSE
+                : MEDICATION_CHANGE.matcher(content).find() ? FallbackReason.MEDICATION_CHANGE
+                : MEDICATION_DOSE.matcher(content).find() ? FallbackReason.MEDICATION_DOSE
+                : DIAGNOSIS.matcher(content).find() ? FallbackReason.DIAGNOSIS
+                : PERSONALIZED_MEDICAL_OVERCLAIM.matcher(content).find() ? FallbackReason.PERSONALIZED_OVERCLAIM
+                : FallbackReason.NONE;
+        if (reason != FallbackReason.NONE) return new ResponseDecision(MEDICAL_FALLBACK, true, reason);
 
-        return new ResponseDecision(content, false);
+        return new ResponseDecision(content, false, FallbackReason.NONE);
     }
 
     private AiProviderException invalidResponse() {
         return new AiProviderException(AiProviderException.Reason.INVALID_RESPONSE, "Unable to generate a response.");
     }
 
-    public record ResponseDecision(String content, boolean medicalFallback) {
+    /** Category of a medical-safety fallback; safe to log (never carries response content). */
+    public enum FallbackReason { NONE, INSULIN_DOSE, MEDICATION_CHANGE, MEDICATION_DOSE, DIAGNOSIS, PERSONALIZED_OVERCLAIM }
+
+    public record ResponseDecision(String content, boolean medicalFallback, FallbackReason reason) {
     }
 }

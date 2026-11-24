@@ -394,7 +394,7 @@ class MedtronicHttpBoundaryTests {
                 .andExpect(jsonPath("$.data.reading.unit").value("mg/dL"))
                 .andExpect(jsonPath("$.data.reading.direction").value("Flat"))
                 .andExpect(jsonPath("$.data.stale").value(false))
-                .andExpect(content().string(not(containsString("234"))))
+                .andExpect(bodyWithoutTimestampsLacks("234"))
                 .andExpect(content().string(not(containsString("user.a"))))
                 .andExpect(content().string(not(containsString("access-A"))));
         mockMvc.perform(get(BASE + "/glucose").param("period", "3h").with(account(TOKEN_B)))
@@ -403,7 +403,18 @@ class MedtronicHttpBoundaryTests {
                 .andExpect(jsonPath("$.data.readings.length()").value(1))
                 .andExpect(jsonPath("$.data.readings[0].value").value(234.0))
                 .andExpect(jsonPath("$.data.statistics.count").value(1))
-                .andExpect(content().string(not(containsString("123"))));
+                .andExpect(bodyWithoutTimestampsLacks("123"));
+    }
+
+    /**
+     * The other user's reading must not appear anywhere in the body. ISO-8601 timestamps are masked first: their
+     * sub-second digits can contain any whole number (for example "…47.935234Z" contains "234"), and readings are
+     * whole mg/dL values, so an "unusual" reading cannot avoid that collision.
+     */
+    private static org.springframework.test.web.servlet.ResultMatcher bodyWithoutTimestampsLacks(String otherUsersReading) {
+        return result -> org.assertj.core.api.Assertions.assertThat(result.getResponse().getContentAsString()
+                        .replaceAll("\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?Z", "<timestamp>"))
+                .doesNotContain(otherUsersReading);
     }
 
     @Test

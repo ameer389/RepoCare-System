@@ -76,21 +76,57 @@ class PreparedPersonalEnvelopeServiceTests {
         var list = claims(c); ((com.fasterxml.jackson.databind.node.ObjectNode) list.get(0)).put("value", 999);
         when(fullReportProvider.generateText(any(), any())).thenReturn(pad(envelope(list, "Safe education.").toString(), 12000));
         var answer = send().assistantMessage();
-        assertThat(answer.content()).isEqualTo(formatter.numericFallback(c)).doesNotContain("999", "Safe education.");
+        // Q9: the knowledge-base explanation replaces "could not be verified"; the results and references stay.
+        assertThat(answer.content()).isEqualTo(formatter.knowledgeBaseAnswer(c)).doesNotContain("999", "Safe education.",
+                "could not be verified");
         assertThat(answer.contextReferences()).hasSize(1);
         assertPersisted(answer.content()); onceOnly();
     }
 
     @ParameterizedTest
+    @ValueSource(strings = {"NONE", "STRUCTURED_CLAIM", "SCHEMA", "JSON_PARSE"})
+    void syntheticSixteenResultMixedReportDistinguishesRejectionCauses(String reason) {
+        var base = context(AnswerLanguage.EN);
+        var codes = List.of("HGB", "WBC", "RBC", "HCT", "MCV", "MCH", "MCHC", "PLT",
+                "ALT", "AST", "ALBUMIN", "CREATININE", "UREA", "SODIUM", "POTASSIUM", "GLUCOSE_FASTING");
+        var rows = new ArrayList<Measurement>();
+        for (int i = 0; i < codes.size(); i++) rows.add(new Measurement("R1", codes.get(i), "Synthetic", null,
+                i < 3 ? 20.0 : 15.0, "EQ", "mg/dL", "RANGE", 10.0, 18.0,
+                i < 3 ? "HIGH" : "NORMAL", null, "AVAILABLE"));
+        var c = new ResponseContext(Purpose.FULL_REPORT_SUMMARY, base.language(), base.question(), rows,
+                List.of(), List.of(), new Coverage("FULL_REPORT", 16, 16, true, null), base.guidance());
+        prepare(c);
+        var root = envelope(MAPPER.createArrayNode(), "Synthetic explanation for local diagnosis.");
+        if (reason.equals("STRUCTURED_CLAIM")) root.withArray("claims").addObject()
+                .put("kind", "RESULT").put("index", 0).put("canonicalCode", "HGB")
+                .put("value", 999).put("comparator", "EQ").put("unit", "mg/dL");
+        if (reason.equals("SCHEMA")) root.put("unexpected", true);
+        String raw = reason.equals("JSON_PARSE") ? "{\"claims\":[],\"explanation\":" : root.toString();
+        var decision = new PersonalMedicalNumericValidator().validate(raw, c);
+        assertThat(decision.rejection().name()).isEqualTo(reason);
+        when(fullReportProvider.generateText(any(), any())).thenReturn(raw);
+        String answer = send().assistantMessage().content();
+        assertThat(answer).contains("13 of your 16 results", "3 are outside it.");
+        for (String code : codes) assertThat(answer).contains(ChatBiomarkerDisplayNames.name(code, AnswerLanguage.EN));
+        if (reason.equals("NONE")) assertThat(answer).contains("Synthetic explanation for local diagnosis.")
+                .doesNotContain("The explanation could not be verified");
+        // Q9: a rejection gets the knowledge-base explanation, never "could not be verified".
+        else assertThat(answer).isEqualTo(formatter.knowledgeBaseAnswer(c))
+                .doesNotContain("Synthetic explanation for local diagnosis.", "999", "could not be verified");
+        assertPersisted(answer); onceOnly();
+    }
+
+    @ParameterizedTest
     @ValueSource(booleans = {false, true})
-    void rawAndEscapedMedicalViolationsUseTheExistingMedicalFallback(boolean escaped) {
+    void rawAndEscapedMedicalViolationsKeepOnlyTheReportLayout(boolean escaped) {
         var c = context(AnswerLanguage.EN); prepare(c);
         String unsafe = "Start taking metformin.";
         String raw = escaped ? pad(envelope(MAPPER.createArrayNode(), unsafe).toString()
                 .replace("Start", "\\u0053tart"), 12000) : unsafe + "\n" + "x".repeat(12000);
         when(fullReportProvider.generateText(any(), any())).thenReturn(raw);
         var answer = send().assistantMessage();
-        assertThat(answer.content()).isEqualTo(formatter.medicalFallback(c) + "\n\n" + formatter.reportDetails(c));
+        // Q7/Q9: the same fallback as a personal-claim hit (knowledge-base explanation, results, footer), references kept.
+        assertThat(answer.content()).isEqualTo(formatter.knowledgeBaseAnswer(c)).doesNotContain(unsafe);
         assertThat(answer.contextReferences()).hasSize(1);
         assertPersisted(answer.content()); onceOnly();
         if (escaped) verify(safety).validateGeneratedResponse(unsafe);
@@ -120,18 +156,20 @@ class PreparedPersonalEnvelopeServiceTests {
         root.putArray("education").addObject().put("label", "M1").put("quote", unsafe);
         when(fullReportProvider.generateText(any(), any())).thenReturn(pad(root.toString().replace("You", "\\u0059ou"), 12000));
         String answer = send().assistantMessage().content();
-        assertThat(answer).isEqualTo(formatter.medicalFallback(c) + "\n\n" + formatter.reportDetails(c));
+        // Q7/Q9: a safety hit keeps the report layout and footer with the knowledge-base explanation, without the
+        // medical-fallback text.
+        assertThat(answer).isEqualTo(formatter.knowledgeBaseAnswer(c)).doesNotContain(unsafe);
         verify(safety).validateGeneratedResponse(unsafe); assertPersisted(answer); onceOnly();
     }
 
     @Test
-    void oversizedFinalAnswerFallsBackWithoutPersistingOversizedOrTruncatedContent() {
+    void oversizedFinalAnswerCompactsOtherResultsBeforePersistence() {
         var c = context(AnswerLanguage.EN); prepare(c);
         String prose = "a".repeat(8001 - formatter.reportDetails(c).length() - 2);
-        assertThat(formatter.validatedPersonalAnswer(c, List.of(), prose)).hasSize(8001);
+        assertThat(formatter.validatedPersonalAnswer(c, List.of(), prose)).hasSizeLessThanOrEqualTo(8000);
         when(fullReportProvider.generateText(any(), any())).thenReturn(pad(envelope(MAPPER.createArrayNode(), prose).toString(), 12000));
         String answer = send().assistantMessage().content();
-        assertThat(answer).isEqualTo(formatter.numericFallback(c));
+        assertThat(answer).isEqualTo(formatter.validatedPersonalAnswer(c, List.of(), prose));
         assertPersisted(answer); onceOnly();
     }
 
@@ -180,6 +218,8 @@ class PreparedPersonalEnvelopeServiceTests {
         when(preparation.isReportSummaryRequest(any())).thenReturn(c.purpose() == Purpose.FULL_REPORT_SUMMARY);
         when(preparation.prepareReport(any(), any())).thenReturn(prepared);
         when(preparation.prepare(any(), any(), any())).thenReturn(prepared);
+        // Q2b: the data-availability check is a pass-through for these prepared-envelope tests.
+        when(preparation.withPersonalDataAvailability(any(), any())).thenAnswer(call -> call.getArgument(0));
     }
 
     private SendChatMessageResponse send() {

@@ -1,7 +1,7 @@
 # Report Insights V1 — Design
 
 **Date:** 2026-10-15
-**Owner:** Ameer (backend and content). The AI team does not generate insights; it may use the texts as chat context. AI owner (Faisal) informed.
+**Owner:** Ameer (backend and content). The AI team does not generate insights; chat answers insight questions from the owned report's biomarkers, not from the insight texts (section 6). AI owner (Faisal) informed.
 **Status:** approved by Ameer; content verified against sources (2026-10-16); implemented on 2026-10-17 in four phases
 (contracts, knowledge base, compute-on-read endpoint, final check). Current rules: `shared/domain/report-insights.md`.
 
@@ -130,7 +130,9 @@ Backward compatible for Flutter, plus new fields:
 
 ## 6. AI Chat relationship
 
-- `PersonalContextRetrievalService.retrieveReportInsight` maps the new shape (no `riskLevel`).
+- AI Chat does not read the insight response. A `REPORT_INSIGHT` chat request (`contextId` = reportId) is answered
+  from the same owned, `COMPLETED` report through the ownership-verified `MEDICAL_REPORT` projection; the insight
+  text the app pastes into the question is dropped and never reaches the AI provider (see `shared/domain/ai-chat.md`).
 - After AI plan Stage B, chat may use `about` / `meaning` texts as reviewed grounding for "what does my result
   mean" questions, reducing dependence on Mayo text for those answers.
 

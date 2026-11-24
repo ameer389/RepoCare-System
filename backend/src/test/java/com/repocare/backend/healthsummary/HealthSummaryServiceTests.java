@@ -58,7 +58,7 @@ class HealthSummaryServiceTests {
     private static final Instant NOW = Instant.parse("2026-10-12T09:00:00Z");
     private static final LocalDate TODAY = LocalDate.parse("2026-10-12");
     private static final LocalDate REPORT_DATE = LocalDate.parse("2026-06-20");
-    private static final String SENSITIVE_MESSAGE = "SENTINEL HbA1c 7.2 for rep-secret";
+    private static final String SENSITIVE_MESSAGE = "SENTINEL HbA1c 7.239581 for rep-secret";
 
     private final HealthProfileRepository profiles = mock(HealthProfileRepository.class);
     private final MedicalReportReadRepository reports = mock(MedicalReportReadRepository.class);
@@ -162,7 +162,7 @@ class HealthSummaryServiceTests {
         assertThat(output.getOut()).containsPattern("WARN .*Health Summary rebuild failed; returning last persisted "
                 + "snapshot\\. exception=java\\.lang\\.IllegalStateException "
                 + "origin=com\\.repocare\\.backend\\.healthsummary\\.score\\.HeartHealthScoreCalculator\\.calculate:42");
-        assertThat(output.getAll()).doesNotContain("SENTINEL", "7.2", "rep-secret");
+        assertThat(output.getAll()).doesNotContain("SENTINEL", "7.239581", "rep-secret");
     }
 
     @Test

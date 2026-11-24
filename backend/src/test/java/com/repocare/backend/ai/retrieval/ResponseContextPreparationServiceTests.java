@@ -67,8 +67,9 @@ class ResponseContextPreparationServiceTests {
         assertThat(result.mode()).isEqualTo(RetrievalMode.PERSONAL_ONLY);
         assertThat(result.questionDecision().canonicalCodes()).containsExactly("HDL_C");
         assertThat(result.questionDecision().purpose()).isEqualTo("STORED_FACT");
-        assertThatThrownBy(() -> manager.retrieve(request("Summarize my latest report", null, null)))
-                .isInstanceOf(IntentClarificationRequiredException.class);
+        // Q3 A: latest-report wording plus a review action is a summary of the owned latest report (was a clarification).
+        assertThat(manager.retrieve(request("Summarize my latest report", null, null)).questionDecision().purpose())
+                .isEqualTo("FULL_REPORT_SUMMARY");
         assertThatThrownBy(() -> manager.retrieve(request("Show my ALT AST HDL LDL HGB values", null, null)))
                 .isInstanceOf(IntentClarificationRequiredException.class);
         verifyNoInteractions(embedding, mayoRepository);
@@ -181,18 +182,18 @@ class ResponseContextPreparationServiceTests {
 
     @Test
     void exactUtf8ByteLimitAcceptedAndOneByteOverflowFailsClosed() {
-        String question = "لخص هذا التقرير";
-        when(personal.retrieveMedicalReport(owner, "rep_secret")).thenReturn(report(List.of(withUnit(""))));
-        var initial = service.prepareReport(request(question, "MEDICAL_REPORT", "rep_secret"), List.of());
-        int padding = ResponseContextSerializer.MAX_UTF8_BYTES - bytes(initial.providerReadyJson());
-        String unit = "ع".repeat(padding / 2) + "x".repeat(padding % 2);
-        when(personal.retrieveMedicalReport(owner, "rep_secret")).thenReturn(report(List.of(withUnit(unit))));
+        // Q4: the unit now appears twice (unit and display), so the padding goes into the question, which the
+        // provider JSON carries exactly once.
+        String base = "لخص هذا التقرير";
+        when(personal.retrieveMedicalReport(owner, "rep_secret")).thenReturn(report(List.of(withUnit("U/L"))));
+        var initial = service.prepareReport(request(base, "MEDICAL_REPORT", "rep_secret"), List.of());
+        int padding = ResponseContextSerializer.MAX_UTF8_BYTES - bytes(initial.providerReadyJson()) - 1;
+        String question = base + " " + "ع".repeat(padding / 2) + "x".repeat(padding % 2);
         var exact = service.prepareReport(request(question, "MEDICAL_REPORT", "rep_secret"), List.of());
         assertThat(bytes(exact.providerReadyJson())).isEqualTo(65536);
         assertThat(exact.context().coverage().complete()).isTrue();
         assertThat(exact.providerReadyJson().length()).isLessThan(65536);
-        when(personal.retrieveMedicalReport(owner, "rep_secret")).thenReturn(report(List.of(withUnit(unit + "x"))));
-        var overflow = service.prepareReport(request(question, "MEDICAL_REPORT", "rep_secret"), List.of());
+        var overflow = service.prepareReport(request(question + "x", "MEDICAL_REPORT", "rep_secret"), List.of());
         assertThat(overflow.context().coverage().limitationReason()).isEqualTo("UTF8_LIMIT_EXCEEDED");
         assertThat(overflow.context().measurements()).isEmpty();
         assertThat(bytes(overflow.providerReadyJson())).isLessThan(65536);
@@ -283,7 +284,7 @@ class ResponseContextPreparationServiceTests {
     }
 
     @Test
-    void followUpKeepsOriginalLanguageAndValidatedTopicWithoutHistoryValues() {
+    void followUpKeepsOriginalLanguageAndValidatedTopicWithHistoryOnlyAsConversationContext() throws Exception {
         var history = List.of(new ConversationHistoryMessage("USER", "Explain my HDL rep_old value 12345"),
                 new ConversationHistoryMessage("ASSISTANT", "INVENTED_HISTORY_VALUE 98765"));
         var result = service.prepare(request("طيب حقي كم", null, null), history,
@@ -291,7 +292,13 @@ class ResponseContextPreparationServiceTests {
         assertThat(result.context().question().resolvedTopic()).isEqualTo("HDL");
         assertThat(result.context().question().canonicalCodes()).containsExactly("HDL_C");
         assertThat(result.context().language().answerLanguage().name()).isEqualTo("AR");
-        assertThat(result.providerReadyJson()).doesNotContain("12345", "98765", "rep_old", "INVENTED_HISTORY_VALUE");
+        // Q6: prior turns reach the provider only as minimized conversationContext (ids redacted), never as data.
+        var json = mapper.readTree(result.providerReadyJson());
+        assertThat(json.path("question").toString() + json.path("measurements") + json.path("processedFacts"))
+                .doesNotContain("12345", "98765", "rep_old", "INVENTED_HISTORY_VALUE");
+        assertThat(result.providerReadyJson()).doesNotContain("rep_old");
+        assertThat(json.path("conversationContext").toString())
+                .contains("Explain my HDL [redacted] value 12345", "INVENTED_HISTORY_VALUE 98765");
     }
 
     @ParameterizedTest
@@ -305,7 +312,9 @@ class ResponseContextPreparationServiceTests {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"Tell me about this report", "What is a report summary?", "Do not summarize my report", "Explain this report"})
+    // "Explain this report" left this list in Q3 B: on an attached report it is a report summary.
+    @ValueSource(strings = {"Tell me about this report", "What is a report summary?", "Do not summarize my report",
+            "Don't summarize my report", "لا تلخص التقرير"})
     void vagueOrNegatedReportRequestsDoNotAuthorizeSummary(String question) {
         assertThatThrownBy(() -> service.prepareReport(request(question, "MEDICAL_REPORT", "rep_secret"), List.of()))
                 .isInstanceOf(IntentClarificationRequiredException.class);

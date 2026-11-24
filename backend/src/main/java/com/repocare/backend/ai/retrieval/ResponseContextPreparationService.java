@@ -23,6 +23,24 @@ import java.util.regex.Pattern;
 @org.springframework.stereotype.Component
 public final class ResponseContextPreparationService {
     public static final int MAX_MEASUREMENT_ROWS = 128;
+    /** Most active alerts a chat answer lists. */
+    public static final int MAX_CHAT_ALERTS = 5;
+    /** Coverage scope of a single result taken from an older report than the latest one. */
+    public static final String NEWEST_REPORT_WITH_RESULT = "NEWEST_REPORT_WITH_RESULT";
+    private static final Pattern PROFILE_FIELD = Pattern.compile("\\b(?:weight|height|age)\\b|وزني|طولي|عمري");
+    // Enum-like source fields reach the provider only from these allowlists; anything else becomes null/unknown.
+    private static final Set<String> OVERALL_STATUSES = Set.of("GOOD", "ATTENTION", "INCOMPLETE");
+    private static final Set<String> SCORE_COMPONENTS = Set.of("BMI", "LIPIDS", "GLUCOSE");
+    private static final Set<String> SCORE_STATUSES = Set.of("USED", "UNAVAILABLE");
+    private static final Set<String> SCORE_REASONS = Set.of("MISSING_PROFILE_DATA", "AGE_NOT_ELIGIBLE", "BMI_NOT_SCORED",
+            "NO_RECENT_RESULT", "RESULT_NOT_SCORABLE");
+    private static final Set<String> ATTENTION_TYPES = Set.of("MEDICAL_REPORT", "PROFILE_BMI");
+    private static final Set<String> PANELS = Set.of("CBC", "LFT", "KFT", "LIPID_PROFILE", "BLOOD_GLUCOSE");
+    private static final Set<String> DEVICE_TYPES = Set.of("REPOCARE_BAND", "HEART_RATE_SENSOR", "OXIMETER",
+            "GSR_STRESS_SENSOR", "GLUCOSE_API_SOURCE", "UNKNOWN_DEVICE", PersonalContextRetrievalService.GOOGLE_HEALTH_DEVICE_TYPE);
+    private static final Set<String> DEVICE_STATUSES = Set.of("CONNECTED", "SYNCED", "DISCONNECTED", "LOW_BATTERY",
+            "UNKNOWN", "NEEDS_REAUTH");
+    private static final Map<String, String> BAND_UNITS = Map.of("heartRate", "bpm", "spo2", "percent", "bodyTemperature", "celsius");
     private final PersonalContextRetrievalService personalRetrieval;
     private final ResponseContextSerializer serializer;
     private final ResponseLanguageResolver languages = new ResponseLanguageResolver();
@@ -41,25 +59,341 @@ public final class ResponseContextPreparationService {
         public PreparedResponse { localReferences = Collections.unmodifiableMap(new LinkedHashMap<>(localReferences)); }
     }
 
-    /** Only this explicit intent may bypass ordinary-query guards; authorization still happens in prepareReport. */
+    /**
+     * Only this explicit intent may bypass ordinary-query guards; authorization still happens in prepareReport.
+     * Attached report: a review action or status ask about the report or a panel as a whole. GENERAL: latest-report
+     * wording plus a review action or status ask. Any context: an explicit full/whole-report summary.
+     */
     public boolean isReportSummaryRequest(RetrievalRequest request) {
-        return MedicalQuestionProfile.analyze(request.question()).fullReportSummaryRequested();
+        return reportSummaryRequested(MedicalQuestionProfile.analyze(request.question()), request.contextType());
     }
+
+    private static boolean reportSummaryRequested(MedicalQuestionProfile profile, String contextType) {
+        if (profile.fullReportSummaryRequested()) return true;
+        if ("MEDICAL_REPORT".equals(contextType)) return profile.attachedReportSummaryRequested();
+        return general(contextType) && profile.latestReportSummaryRequested();
+    }
+
+    private static boolean general(String contextType) { return contextType == null || "GENERAL".equals(contextType); }
 
     public PreparedResponse prepareReport(RetrievalRequest request, List<ConversationHistoryMessage> boundedHistory) {
         var profile = MedicalQuestionProfile.analyze(request.question());
         boolean attached = "MEDICAL_REPORT".equals(request.contextType());
-        boolean latest = (request.contextType() == null || "GENERAL".equals(request.contextType()))
-                && profile.explicitLatestReportSummary();
-        if (!profile.fullReportSummaryRequested() || (!attached && !latest)
+        boolean latest = general(request.contextType()) && profile.explicitLatestReportSummary();
+        if (!reportSummaryRequested(profile, request.contextType()) || (!attached && !latest)
                 || profile.identityAmbiguous() || ChatBiomarkerLexicon.unsupportedStoredSpecimen(request.question())) {
             throw new IntentClarificationRequiredException();
         }
         var owned = attached ? personalRetrieval.retrieveMedicalReport(request.principal(), request.contextId())
                 : personalRetrieval.retrieveLatestMedicalReport(request.principal());
+        // "Explain my latest CBC report" / a clarification reply naming a panel: the newest COMPLETED report holding it.
+        String panel = attached ? null : profile.requestedPanel();
+        if (panel != null && !holdsPanel(owned, panel)) {
+            owned = personalRetrieval.retrieveNewestMedicalReportWithPanel(request.principal(), panel)
+                    .orElseThrow(() -> new RequestedPanelNotFoundException(panel));
+        }
         validateReport(request, owned, attached);
+        // Explicit full-report wording keeps its existing decision. The attached/latest summary routes use the same
+        // decision as the attached-report retrieval route; a mixed question ("analyze my lipid report, is my
+        // cholesterol ok?") names the biomarkers the explanation should address (panel words are not such names).
+        // All report rows are projected either way.
+        var decision = profile.fullReportSummaryRequested() ? ResponseQuestionDecision.from(profile)
+                : new ResponseQuestionDecision(List.copyOf(profile.specificBiomarkers()),
+                        MedicalQuestionProfile.Intent.INTERPRETATION.name(),
+                        MedicalQuestionProfile.Purpose.FULL_REPORT_SUMMARY.name(), true);
         return compose(request, boundedHistory, new RetrievalResult(RetrievalMode.PERSONAL_ONLY,
-                List.of(owned), List.of(), ResponseQuestionDecision.from(profile)), null, true);
+                List.of(owned), List.of(), decision), null, true);
+    }
+
+    /**
+     * Q9: the owned latest COMPLETED report when it holds the panel, otherwise the newest COMPLETED report that does
+     * (bounded, ownership-verified), prepared as a full report summary. Used for a panel named as a follow-up ("CBC"
+     * after a summary of another report) and for "is my liver / are my kidneys ok?" (LFT / KFT). The request question
+     * only sets the answer language; ownership comes from the principal.
+     */
+    public PreparedResponse preparePanelReport(RetrievalRequest request, String panel,
+            List<ConversationHistoryMessage> boundedHistory) {
+        if (!PANELS.contains(panel) || !general(request.contextType())) throw malformed();
+        var owned = personalRetrieval.retrieveLatestMedicalReport(request.principal());
+        if (!holdsPanel(owned, panel)) {
+            owned = personalRetrieval.retrieveNewestMedicalReportWithPanel(request.principal(), panel)
+                    .orElseThrow(() -> new RequestedPanelNotFoundException(panel));
+        }
+        validateReport(request, owned, false);
+        var summary = MedicalQuestionProfile.fromValidated(request.question(), Set.of(),
+                MedicalQuestionProfile.Intent.INTERPRETATION, true, null, false, true);
+        return compose(request, boundedHistory, new RetrievalResult(RetrievalMode.PERSONAL_ONLY,
+                List.of(owned), List.of(), ResponseQuestionDecision.from(summary)), null, true);
+    }
+
+    /** Words a panel-only follow-up may carry besides the panel name ("and CBC?", "طيب وصورة الدم؟"). */
+    private static final Set<String> PANEL_FOLLOW_UP_WORDS = Set.of("and", "what", "about", "how", "the", "my", "then",
+            "ok", "okay", "so", "please", "report", "و", "طيب", "وش", "ايش", "عن", "ماذا", "حقي", "عندي", "بس", "يعني",
+            "تحليل", "تقرير", "لو", "سمحت", "ممكن");
+
+    /**
+     * Q9: CBC, LIPID_PROFILE, KFT, LFT or BLOOD_GLUCOSE when the message is only a panel name, possibly with a few
+     * follow-up words ("CBC", "and the lipid profile?", "وصورة الدم؟"); otherwise null. A panel with a biomarker, latest
+     * wording or a source of its own keeps its existing route.
+     */
+    public static String panelOnlyRequest(String question) {
+        if (question == null || question.isBlank()) return null;
+        var profile = MedicalQuestionProfile.analyze(question);
+        String panel = profile.requestedPanel();
+        if (panel == null || !profile.specificBiomarkers().isEmpty() || profile.latestReportWording()
+                || profile.personalSource() != null || profile.identityAmbiguous()) return null;
+        String rest = profile.textWithoutPanels();
+        if (rest.split(" ").length > 6) return null;
+        for (String word : rest.split(" ")) {
+            String plain = word.startsWith("و") && word.length() > 1 && !PANEL_FOLLOW_UP_WORDS.contains(word)
+                    ? word.substring(1) : word;
+            if (!plain.isBlank() && !PANEL_FOLLOW_UP_WORDS.contains(plain)) return null;
+        }
+        return panel;
+    }
+
+    private static boolean holdsPanel(RetrievedPersonalContext context, String panel) {
+        if (context == null || !(context.payload() instanceof MedicalReportContext report)) return true;
+        return panel.equals(report.reportType()) || (report.biomarkers() != null && report.biomarkers().stream()
+                .anyMatch(b -> b != null && panel.equals(b.panelType())));
+    }
+
+    /**
+     * Ownership re-check for a reportId reused from an earlier turn of the session (or attached to this request): the
+     * report when it is owned by this principal and COMPLETED (the same verified report seam as every report read).
+     */
+    public Optional<RetrievedPersonalContext> ownedCompletedReport(
+            com.repocare.backend.security.AuthenticatedFirebasePrincipal principal, String reportId) {
+        if (reportId == null || reportId.isBlank()) return Optional.empty();
+        try {
+            var owned = personalRetrieval.retrieveMedicalReport(principal, reportId);
+            boolean verified = owned != null && owned.status() == PersonalContextStatus.AVAILABLE
+                    && owned.payload() instanceof MedicalReportContext report
+                    && "COMPLETED".equals(report.status()) && reportId.equals(report.reportId());
+            return verified ? Optional.of(owned) : Optional.empty();
+        } catch (com.repocare.backend.common.exception.ResourceNotFoundException notOwned) {
+            return Optional.empty();
+        }
+    }
+
+    /** Question words that start a real question; a typed report name never starts with one. */
+    private static final Pattern QUESTION_START = Pattern.compile(
+            "^(?:what|whats|how|is|are|was|why|can|could|explain|tell|show|do|does|did|when|which|who|and|what s"
+                    + "|وش|ايش|كم|هل|ليش|ليه|اشرح|وضح|ممكن|ما|ماذا|كيف|متي|مين|طيب)(?!\\p{L})");
+
+    /**
+     * Q7b: a GENERAL message that is the name of one of this user's COMPLETED reports ("cbc4") selects that report.
+     * Only a short message with no biomarker, panel, latest-report, source or question wording of its own is looked up
+     * (a report named like a panel, such as "CBC", keeps the panel routing). Owned reports only, bounded, never logged.
+     */
+    public Optional<PersonalContextRetrievalService.NamedMedicalReport> reportNamedBy(
+            com.repocare.backend.security.AuthenticatedFirebasePrincipal principal, String message) {
+        if (!reportNameShaped(message)) return Optional.empty();
+        try {
+            var named = personalRetrieval.retrieveNewestMedicalReportNamed(principal, message);
+            return named == null ? Optional.empty() : named;
+        } catch (com.repocare.backend.common.exception.ResourceNotFoundException notOwned) {
+            return Optional.empty();
+        }
+    }
+
+    /** Most characters of a message that may be looked up as a report name. */
+    public static final int MAX_REPORT_NAME_CHARACTERS = 80;
+
+    /** A message that could be a typed report name: short, no question wording and no subject of its own. */
+    public static boolean reportNameShaped(String message) {
+        if (message == null) return false;
+        String text = com.repocare.backend.ai.chat.EmergencySignalDetector.normalize(message);
+        return !text.isBlank() && message.strip().length() <= MAX_REPORT_NAME_CHARACTERS && text.split(" ").length <= 6
+                && !QUESTION_START.matcher(text).find() && !namesOwnSubject(message);
+    }
+
+    /**
+     * For messages stored before the report-name marker: true when a prior USER message equals (same normalization as
+     * the lookup) the reportName, or fileName without its extension, of the owned report recorded in its scope. Such a
+     * message is then never forwarded to a provider. UID-scoped read; the text is never logged.
+     */
+    public boolean isNameOfOwnedReport(com.repocare.backend.security.AuthenticatedFirebasePrincipal principal,
+            String reportId, String message) {
+        if (reportId == null || reportId.isBlank() || !reportNameShaped(message)) return false;
+        return personalRetrieval.isNameOfOwnedReport(principal, reportId, message);
+    }
+
+    /**
+     * True when the question has a subject of its own that the existing routing handles: a chat biomarker (or an
+     * ambiguous one), a Mayo-only topic, a panel, latest-report wording, a personal source or a report-summary ask.
+     */
+    public static boolean namesOwnSubject(String question) {
+        var profile = MedicalQuestionProfile.analyze(question);
+        return !profile.canonicalBiomarkers().isEmpty() || profile.identityAmbiguous() || !profile.topicIds().isEmpty()
+                || profile.namesPanel() || profile.latestReportWording() || profile.personalSource() != null
+                || profile.fullReportSummaryRequested() || profile.attachedReportSummaryRequested();
+    }
+
+    /** The canonical chat codes of an owned report's rows. */
+    public static Set<String> reportCodes(RetrievedPersonalContext context) {
+        if (context == null || !(context.payload() instanceof MedicalReportContext report) || report.biomarkers() == null)
+            return Set.of();
+        var codes = new LinkedHashSet<String>();
+        for (var b : report.biomarkers()) if (b != null) {
+            String code = ChatBiomarkerLexicon.storedCode(b.code());
+            if (ChatBiomarkerLexicon.codes().contains(code)) codes.add(code);
+        }
+        return codes;
+    }
+
+    /** True when the owned report holds a value for every canonical code. */
+    public static boolean holdsValues(RetrievedPersonalContext context, Collection<String> canonicalCodes) {
+        if (context == null || !(context.payload() instanceof MedicalReportContext report) || report.biomarkers() == null)
+            return false;
+        return canonicalCodes.stream().allMatch(code -> report.biomarkers().stream().anyMatch(b -> b != null
+                && b.value() != null && code.equals(ChatBiomarkerLexicon.storedCode(b.code()))));
+    }
+
+    /**
+     * Summary of one attached owned report for a REPORT_INSIGHT question that names no biomarker. Ownership and
+     * COMPLETED status are verified by the existing report seam; the question only selects this operation.
+     */
+    public PreparedResponse prepareAttachedReportSummary(RetrievalRequest request, List<ConversationHistoryMessage> boundedHistory) {
+        if (!"MEDICAL_REPORT".equals(request.contextType())) throw malformed();
+        var owned = personalRetrieval.retrieveMedicalReport(request.principal(), request.contextId());
+        validateReport(request, owned, true);
+        var summary = MedicalQuestionProfile.fromValidated(request.question(), Set.of(),
+                MedicalQuestionProfile.Intent.INTERPRETATION, true, null, false, true);
+        return compose(request, boundedHistory, new RetrievalResult(RetrievalMode.PERSONAL_ONLY,
+                List.of(owned), List.of(), ResponseQuestionDecision.from(summary)), null, true);
+    }
+
+    /** {@link #prepareSource(RetrievalRequest, List, RetrievalResult, String)} with the request's own question. */
+    public Optional<SourceProjection> prepareSource(RetrievalRequest request, List<ConversationHistoryMessage> boundedHistory,
+            RetrievalResult authorizedRetrieval) {
+        return prepareSource(request, boundedHistory, authorizedRetrieval, request.question());
+    }
+
+    /**
+     * Deterministically rendered personal sources. Empty when the authorized retrieval holds none of them.
+     * Band readings: per type, only the newest VALID reading with the normalized unit; a newer non-VALID reading
+     * is recorded as unreliable and never shown. Alerts: the latest five that are not dismissed. Health summary:
+     * when the (resolved) question names no biomarker; biomarker questions keep the measurement projection.
+     * Devices: stored devices and a linked Google Health connection. Profile overview: when the question asks for
+     * no specific profile field.
+     */
+    public Optional<SourceProjection> prepareSource(RetrievalRequest request, List<ConversationHistoryMessage> boundedHistory,
+            RetrievalResult authorizedRetrieval, String retrievalQuestion) {
+        var decision = authorizedRetrieval.questionDecision();
+        boolean namesBiomarker = decision != null ? !decision.canonicalCodes().isEmpty()
+                : !ChatBiomarkerLexicon.match(retrievalQuestion).codes().isEmpty();
+        boolean asksProfileField = PROFILE_FIELD.matcher(ChatBiomarkerLexicon.normalize(retrievalQuestion)).find();
+        var context = authorizedRetrieval.personalContexts().stream()
+                .filter(c -> c.status() == PersonalContextStatus.AVAILABLE)
+                .filter(c -> switch (c.contextType()) {
+                    case "SENSOR_READING", "HEALTH_ALERT", "DEVICE" -> true;
+                    case "HEALTH_SUMMARY" -> !namesBiomarker;
+                    case "PROFILE" -> !asksProfileField && !namesBiomarker;
+                    default -> false;
+                })
+                .findFirst().orElse(null);
+        if (context == null) return Optional.empty();
+        var secrets = new ArrayList<String>(List.of(request.principal().uid()));
+        if (request.contextId() != null) secrets.add(request.contextId());
+        secrets.add(context.contextId()); secrets.add(context.label());
+        var readings = new ArrayList<SourceProjection.BandReading>();
+        var unreliable = new ArrayList<String>();
+        var alerts = new ArrayList<SourceProjection.AlertItem>();
+        var devices = new ArrayList<SourceProjection.DeviceItem>();
+        SourceProjection.HealthSummaryItem summary = null;
+        SourceProjection.ProfileOverview profile = null;
+        SourceProjection.Kind kind;
+        switch (context.contextType()) {
+            case "SENSOR_READING" -> {
+                kind = SourceProjection.Kind.BAND_READINGS;
+                var all = typed(require(context.payload(), SensorReadingsContext.class).readings(), SensorReadingContext.class);
+                for (String type : PersonalContextRetrievalService.BAND_READING_TYPES) {
+                    var newestFirst = all.stream().filter(r -> type.equals(r.readingType()) && r.recordedAt() != null
+                                    && r.value() != null && Double.isFinite(r.value()) && BAND_UNITS.get(type).equals(r.unit()))
+                            .sorted(Comparator.comparing(SensorReadingContext::recordedAt).reversed()).toList();
+                    newestFirst.forEach(r -> secrets.add(r.deviceName()));
+                    var valid = newestFirst.stream().filter(r -> "VALID".equals(r.quality())).findFirst();
+                    if (valid.isEmpty()) continue;
+                    readings.add(new SourceProjection.BandReading(type, valid.get().value(), valid.get().recordedAt()));
+                    if (newestFirst.get(0) != valid.get()) unreliable.add(type);
+                }
+            }
+            case "HEALTH_ALERT" -> {
+                kind = SourceProjection.Kind.HEALTH_ALERTS;
+                List<HealthAlertContext> owned = context.payload() instanceof HealthAlertContext one ? List.of(one)
+                        : typed(require(context.payload(), List.class), HealthAlertContext.class);
+                owned.stream().filter(a -> !"DISMISSED".equals(a.status()))
+                        .sorted(Comparator.comparing(HealthAlertContext::createdAt, Comparator.nullsLast(Comparator.reverseOrder())))
+                        .limit(MAX_CHAT_ALERTS)
+                        .forEach(a -> {
+                            secrets.add(a.alertId()); secrets.add(a.sourceId());
+                            alerts.add(new SourceProjection.AlertItem(a.reasonCode(), a.title(), a.message(), a.severity(),
+                                    a.createdAt(), a.reportDate()));
+                        });
+            }
+            case "HEALTH_SUMMARY" -> {
+                kind = SourceProjection.Kind.HEALTH_SUMMARY;
+                var s = require(context.payload(), HealthSummaryContext.class);
+                if (s.healthScore() != null && (s.healthScore() < 0 || s.healthScore() > 100)) throw malformed();
+                secrets.add(s.latestReportId());
+                var basis = new ArrayList<SourceProjection.ScoreBasisRow>();
+                for (var b : typed(s.scoreBasis(), ScoreBasisItemContext.class)) {
+                    secrets.add(b.sourceReportId());
+                    if (b.points() != null && (b.points() < 0 || b.points() > 100)) throw malformed();
+                    basis.add(new SourceProjection.ScoreBasisRow(allow(b.component(), SCORE_COMPONENTS),
+                            allow(b.status(), SCORE_STATUSES), b.points(), allow(b.reason(), SCORE_REASONS)));
+                }
+                var attention = new ArrayList<SourceProjection.AttentionRow>();
+                for (var a : typed(s.attentionItems(), AttentionItemContext.class)) {
+                    secrets.add(a.sourceReportId());
+                    attention.add(new SourceProjection.AttentionRow(allow(a.type(), ATTENTION_TYPES),
+                            allow(a.panel(), PANELS), a.count() == null || a.count() < 1 ? null : a.count(), a.reportDate()));
+                }
+                summary = new SourceProjection.HealthSummaryItem(s.healthScore(), allow(s.overallStatus(), OVERALL_STATUSES),
+                        basis, attention,
+                        s.lastUpdated());
+            }
+            case "DEVICE" -> {
+                kind = SourceProjection.Kind.DEVICES;
+                List<DeviceContext> owned = context.payload() instanceof DeviceContext one ? List.of(one)
+                        : typed(require(context.payload(), DevicesContext.class).devices(), DeviceContext.class);
+                for (var d : owned) {
+                    secrets.add(d.deviceId()); secrets.add(d.deviceName());
+                    devices.add(new SourceProjection.DeviceItem(
+                            Objects.requireNonNullElse(allow(d.deviceType(), DEVICE_TYPES), "UNKNOWN_DEVICE"),
+                            Objects.requireNonNullElse(allow(d.status(), DEVICE_STATUSES), "UNKNOWN"), d.lastSyncAt()));
+                }
+            }
+            default -> {
+                kind = SourceProjection.Kind.PROFILE_OVERVIEW;
+                var p = require(context.payload(), HealthProfileContext.class);
+                // Free-text lists are never projected, but a malformed element still fails closed.
+                for (List<?> list : java.util.Arrays.asList(p.chronicConditions(), p.healthGoals(), p.allergies(), p.medications()))
+                    if (list != null) for (Object item : list) if (item != null && !(item instanceof String)) throw malformed();
+                int goals = p.healthGoals() == null ? 0
+                        : (int) p.healthGoals().stream().filter(g -> g != null && !g.isBlank()).count();
+                profile = new SourceProjection.ProfileOverview(p.age() != null, p.heightCm() != null, p.weightKg() != null, goals);
+            }
+        }
+        var refs = new LinkedHashMap<String, ContextReferenceDocument>();
+        if (!readings.isEmpty() || !alerts.isEmpty() || !devices.isEmpty() || summary != null || profile != null)
+            refs.put("R1", new ContextReferenceDocument(context.contextType(), context.contextId(), context.label()));
+        var identity = redactKnownName(request.question(), request.principal().displayName());
+        String minimized = identity.limitation() != null ? null : minimize(identity.text(), secrets);
+        return Optional.of(new SourceProjection(kind, languages.resolvePreferringScript(request.question(), boundedHistory),
+                minimized, readings, unreliable, alerts, refs, summary, devices, profile));
+    }
+
+    /**
+     * Sets personalDataAvailable from a cheap existence check when the context projected no personal values.
+     * Called only right before a provider call, so preparation alone never reads more data.
+     */
+    public PreparedResponse withPersonalDataAvailability(PreparedResponse prepared,
+            com.repocare.backend.security.AuthenticatedFirebasePrincipal principal) {
+        if (prepared.context().personalDataAvailable() != null) return prepared;
+        var context = prepared.context().withPersonalDataAvailable(personalRetrieval.hasPersonalData(principal));
+        return new PreparedResponse(context, prepared.localReferences(), serializer.serialize(context));
     }
 
     private void validateReport(RetrievalRequest request, RetrievedPersonalContext owned, boolean attached) {
@@ -71,7 +405,16 @@ public final class ResponseContextPreparationService {
 
     public PreparedResponse prepare(RetrievalRequest request, List<ConversationHistoryMessage> boundedHistory,
             RetrievalResult authorizedRetrieval) {
-        var resolution = resolver.resolve(request.question(), boundedHistory);
+        return prepare(request, boundedHistory, authorizedRetrieval, resolver.resolve(request.question(), boundedHistory));
+    }
+
+    /**
+     * As {@link #prepare(RetrievalRequest, List, RetrievalResult)}, with the resolution the caller already used for
+     * retrieval (for example a follow-up that reuses the previous turn's scope). The request keeps the user's own
+     * question text, which is what the provider sees.
+     */
+    public PreparedResponse prepare(RetrievalRequest request, List<ConversationHistoryMessage> boundedHistory,
+            RetrievalResult authorizedRetrieval, ConversationQuestionResolver.Resolution resolution) {
         if (resolution.requiresClarification()) return clarification(request, boundedHistory);
         var profile = MedicalQuestionProfile.analyze(resolution.retrievalQuestion());
         if (profile.identityAmbiguous() || profile.canonicalBiomarkers().size() > 4
@@ -85,15 +428,20 @@ public final class ResponseContextPreparationService {
                 || (!authorizedRetrieval.personalContexts().isEmpty()
                     && !profile.canonicalBiomarkers().containsAll(decision.canonicalCodes())))) throw malformed();
         if (decision != null && "FULL_REPORT_SUMMARY".equals(decision.purpose())) {
-            // Intent selects the operation only. Retrieval must still supply the exact attached owned report.
-            if (!"MEDICAL_REPORT".equals(request.contextType()) || !decision.canonicalCodes().isEmpty()
-                    || !profile.topicIds().isEmpty() || authorizedRetrieval.personalContexts().size() != 1)
+            // Intent selects the operation only. Retrieval must still supply the exact attached owned report,
+            // or, for deterministic latest-report wording in GENERAL context, the owned latest report.
+            boolean attached = "MEDICAL_REPORT".equals(request.contextType());
+            boolean deterministic = attached ? profile.attachedReportSummaryRequested()
+                    : general(request.contextType()) && profile.latestReportSummaryRequested();
+            if ((!attached && !deterministic) || !decision.canonicalCodes().isEmpty()
+                    || (!profile.topicIds().isEmpty() && !deterministic) || authorizedRetrieval.personalContexts().size() != 1)
                 throw malformed();
-            validateReport(request, authorizedRetrieval.personalContexts().get(0), true);
+            validateReport(request, authorizedRetrieval.personalContexts().get(0), attached);
             return compose(request, boundedHistory, authorizedRetrieval, null, true);
         }
         var retrieval = decision == null ? new RetrievalResult(authorizedRetrieval.mode(),
-                authorizedRetrieval.personalContexts(), authorizedRetrieval.mayoKnowledge(), ResponseQuestionDecision.from(profile))
+                authorizedRetrieval.personalContexts(), authorizedRetrieval.mayoKnowledge(), ResponseQuestionDecision.from(profile),
+                authorizedRetrieval.resultFromOlderReport())
                 : authorizedRetrieval;
         // Full-report preparation requires the separate ownership-verified seam, never legacy broad data.
         if (profile.fullReportSummaryRequested()) return clarification(request, boundedHistory);
@@ -205,12 +553,21 @@ public final class ResponseContextPreparationService {
                     List.of(), List.of(), List.of(), new Coverage(fullReport ? "FULL_REPORT" : "QUESTION",
                     total, 0, false, identityProjection.limitation()), guidance(purpose)), Map.of());
         }
+        // General (non-personal) answers follow the Q1 script rule: a Latin-only question is answered in English.
+        var language = personal || fullReport ? languages.resolve(questionText, history)
+                : languages.resolvePreferringScript(questionText, history);
+        var conversation = conversationContext(history, secrets, request.principal().displayName(),
+                language.answerLanguage());
         var question = new Question(minimize(identityProjection.text(), secrets), decision.canonicalCodes(), topic,
                 decision.evidenceIntent(), fullReport || decision.explanationRequested()
                     || "EXPLANATION".equals(decision.purpose()) || "INTERPRETATION".equals(decision.purpose()));
-        return finish(new ResponseContext(purpose, languages.resolve(questionText, history), question, rows, facts, mayo,
-                new Coverage(fullReport ? "FULL_REPORT" : "QUESTION", total, rows.size(), limitation == null, limitation),
-                guidance(purpose)), refs);
+        // Known without a read when values were projected; otherwise checked only before a provider call.
+        Boolean personalDataAvailable = !rows.isEmpty() || !facts.isEmpty() || fullReport ? Boolean.TRUE : null;
+        // The single result came from the newest report holding it, not the latest report: the answer shows its date.
+        String scope = fullReport ? "FULL_REPORT" : retrieval.resultFromOlderReport() ? NEWEST_REPORT_WITH_RESULT : "QUESTION";
+        return finish(new ResponseContext(purpose, language, question, rows, facts, mayo,
+                new Coverage(scope, total, rows.size(), limitation == null, limitation),
+                guidance(purpose), personalDataAvailable, null, conversation), refs);
     }
 
     private PreparedResponse finish(ResponseContext context, Map<String, ContextReferenceDocument> refs) {
@@ -221,7 +578,8 @@ public final class ResponseContextPreparationService {
             context = new ResponseContext(context.purpose(), context.language(),
                     new Question("", List.of(), null, context.question().evidenceIntent(), context.question().explanationRequested()),
                     List.of(), List.of(), List.of(), new Coverage(context.coverage().scope(),
-                    context.coverage().totalEligibleRecords(), 0, false, reason), context.guidance());
+                    context.coverage().totalEligibleRecords(), 0, false, reason), context.guidance(),
+                    context.personalDataAvailable());
             refs = Map.of();
         }
         return new PreparedResponse(context, refs, serializer.serialize(context));
@@ -276,6 +634,72 @@ public final class ResponseContextPreparationService {
                 .replaceAll("(?i)\\b\\S+\\.(?:pdf|docx?|png|jpe?g)\\b", "[redacted]");
     }
 
+    /** Total characters of conversationContext (all turn texts together). */
+    public static final int MAX_CONVERSATION_CONTEXT_CHARACTERS = 1500;
+    private static final int CONVERSATION_PAIRS = 2;
+
+    /**
+     * The last two USER/ASSISTANT pairs of the session, oldest first, for continuity only. Each text gets the same
+     * known-name redaction and minimize() as the current question (identifiers, contact data, secrets, file names)
+     * and whitespace is collapsed. When the total exceeds {@link #MAX_CONVERSATION_CONTEXT_CHARACTERS}, assistant
+     * texts are truncated first (oldest first), then user texts. No ids, no stored scope. A USER message that was a
+     * typed report name is never forwarded: it becomes a neutral placeholder in the answer language.
+     */
+    List<ConversationTurn> conversationContext(List<ConversationHistoryMessage> history, List<String> secrets,
+            String displayName) {
+        return conversationContext(history, secrets, displayName, ResponseContext.AnswerLanguage.EN);
+    }
+
+    static final String REPORT_NAME_PLACEHOLDER_EN = "[report selected by name]";
+    static final String REPORT_NAME_PLACEHOLDER_AR = "[تم اختيار تقرير بالاسم]";
+
+    List<ConversationTurn> conversationContext(List<ConversationHistoryMessage> history, List<String> secrets,
+            String displayName, ResponseContext.AnswerLanguage language) {
+        String placeholder = language == ResponseContext.AnswerLanguage.AR
+                ? REPORT_NAME_PLACEHOLDER_AR : REPORT_NAME_PLACEHOLDER_EN;
+        if (history == null || history.isEmpty()) return List.of();
+        var pairs = new ArrayList<List<ConversationTurn>>();
+        for (int i = history.size() - 1; i > 0 && pairs.size() < CONVERSATION_PAIRS; i--) {
+            var reply = history.get(i);
+            var asked = history.get(i - 1);
+            if (reply == null || asked == null || !"ASSISTANT".equals(reply.role()) || !"USER".equals(asked.role())) continue;
+            pairs.add(0, List.of(new ConversationTurn("USER", asked.reportName() ? placeholder
+                            : redactTurn(asked.content(), secrets, displayName)),
+                    new ConversationTurn("ASSISTANT", redactTurn(reply.content(), secrets, displayName))));
+            i--;
+        }
+        var turns = new ArrayList<ConversationTurn>();
+        pairs.forEach(turns::addAll);
+        int excess = turns.stream().mapToInt(t -> t.text().length()).sum() - MAX_CONVERSATION_CONTEXT_CHARACTERS;
+        for (String role : List.of("ASSISTANT", "USER")) {
+            for (int i = 0; i < turns.size() && excess > 0; i++) {
+                var turn = turns.get(i);
+                if (!role.equals(turn.role())) continue;
+                String shortened = truncate(turn.text(), Math.max(0, turn.text().length() - excess));
+                excess -= turn.text().length() - shortened.length();
+                turns.set(i, new ConversationTurn(turn.role(), shortened));
+            }
+        }
+        return turns.stream().filter(t -> !t.text().isBlank()).toList();
+    }
+
+    private String redactTurn(String text, List<String> secrets, String displayName) {
+        if (text == null) return "";
+        var identity = redactKnownName(text, displayName);
+        // A known identity that overlaps medical meaning is withheld entirely, as for the current question.
+        if (identity.limitation() != null) return "";
+        return minimize(identity.text(), secrets).replaceAll("\\s+", " ").strip();
+    }
+
+    /** At most {@code length} UTF-16 units, ending in an ellipsis when shortened; never splits a surrogate pair. */
+    private static String truncate(String text, int length) {
+        if (text.length() <= length) return text;
+        if (length <= 1) return "";
+        int end = length - 1;
+        if (Character.isHighSurrogate(text.charAt(end - 1))) end--;
+        return text.substring(0, end).stripTrailing() + "\u2026";
+    }
+
     private record QuestionProjection(String text, String limitation) { }
 
     /** Matches only the supplied identity, never guesses arbitrary people's names. */
@@ -321,6 +745,7 @@ public final class ResponseContextPreparationService {
         return medicalCollision ? new QuestionProjection("", "KNOWN_IDENTITY_OVERLAPS_MEDICAL_MEANING")
                 : new QuestionProjection(redacted, null);
     }
+    private static String allow(String value, Set<String> allowed) { return value != null && allowed.contains(value) ? value : null; }
     private static <T> T require(Object value, Class<T> type) {
         if (!type.isInstance(value)) throw malformed();
         return type.cast(value);

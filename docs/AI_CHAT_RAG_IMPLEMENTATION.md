@@ -100,7 +100,8 @@ Examples:
 
 - `healthSummary`
 - `medicalReports`
-- Report Insights (computed on read from `medicalReports`; the legacy `reportInsights` collection is not read)
+- Report Insights: a `REPORT_INSIGHT` request projects the same owned `COMPLETED` report as `MEDICAL_REPORT`;
+  insight texts are not retrieved and never reach the AI provider (the legacy `reportInsights` collection is not read)
 - `healthAlerts`
 - `mealAnalyses`
 - `sensorReadings`
@@ -436,6 +437,11 @@ History for continuity; trusted sources for truth.
 
 Previous messages may help resolve follow-up wording. Previous assistant responses are not treated as the medical source of truth. Health facts should be re-retrieved from approved backend sources when needed.
 
+Since Q6, follow-ups reuse the internal scope stored on the previous USER message (biomarkers, an ownership-verified
+report, source and purpose), and prepared provider JSON carries the last two USER/ASSISTANT pairs as minimized,
+untrusted `conversationContext` (at most 1,500 characters). Rules: `shared/domain/ai-chat.md`, Follow-ups and
+Conversation Memory.
+
 AI Chat v1 does not implement vectorized conversation memory, long-term semantic chat memory, or conversation summarization unless future evaluation justifies it.
 
 Exact message and token limits remain evaluation-driven.
@@ -482,6 +488,19 @@ The AI must not:
 - invent personalized facts not present in retrieved context.
 
 Personalized claims must be grounded in retrieved user context. Mayo knowledge is general trusted knowledge, not proof that a specific user has a condition.
+
+Since Q7, the post-generation check also covers what an explanation may say about the user, in English and Arabic
+(MSA and Saudi dialect): condition names, organ or function conclusions, specific work-up, and medicine advice or
+doses, scoped by answer type (personal, symptom question, general education). A hit drops the generated text and keeps
+the deterministic results; there is no regenerate call. Rules: `shared/domain/ai-chat.md`, Safety of personal claims.
+
+Since Q7b, prepared measurement rows carry a localized `classificationLabel` and a deterministic substitution replaces
+internal enum tokens (HIGH, LOW, STORED_FACT…) left in generated prose; a typed report name selects that owned report
+(the USER message is marked `nameLookup` and later `conversationContext` shows a placeholder instead of the name);
+"what is X?" in a report-scoped turn adds the user's value line; and unknown or misspelled test names get a
+did-you-mean suggestion (report-scoped, distance 1) or a clear "which test do you mean" answer instead of an
+"unavailable" message. Rules: `shared/domain/ai-chat.md`, Answer wording, Report and Result Routing (rules 6–8) and
+Follow-ups (rule 0).
 
 ---
 
@@ -701,7 +720,9 @@ evaluation tools document the r2 baseline; this closure performs no re-extractio
 
 Conversation follow-up resolution preserves bounded Arabic/English and measurement distinctions.
 Intent ambiguity returns clarification. Personal HYBRID requests with unavailable Mayo evidence keep
-deterministic personal facts plus reference-unavailable wording. Missing/unsupported comparators are
+deterministic personal facts plus a validated general-knowledge explanation and the backend's
+general-information line (evidence policy of 2026-11-24 in `shared/domain/ai-chat.md`; the former
+reference-unavailable wording is retired). Missing/unsupported comparators are
 not rendered as exact values. Provider responses pass safety validation before assistant-message
 persistence; raw provider payloads are not the stored source of truth.
 
@@ -747,8 +768,11 @@ processed upstream DTOs do not supply it. This is contract support, not complete
 Integration review against the already-local `origin/main` (`8f2d1e6`; no fetch/merge):
 
 - Amir: preserve main's `BiomarkerResponse.valueComparator` and richer canonical/report contracts.
-  Reconcile `PersonalContextRetrievalService` mappings with `MedicalReportBiomarkerContext` and
-  `PersonalizedGroundingComposer`; the branch currently uses the compatibility constructor.
+  Reconcile `PersonalContextRetrievalService` mappings with `MedicalReportBiomarkerContext`; the branch
+  currently uses the compatibility constructor. (Update: `PersonalizedGroundingComposer` and the legacy
+  general-explanation path have been removed. Personal answers now go through the prepared measurement/fact
+  projection or the deterministic source projections, and `REPORT_INSIGHT` uses the owned `MEDICAL_REPORT`
+  projection; see `shared/domain/ai-chat.md`.)
 - Amir: local main's `BiomarkerHighlightResponse` has no comparator. Coordinate Health Summary DTO,
   persistence and AI-context propagation before claiming bounded values survive that path.
   Do not overwrite Medical Reports, Health Summary, Trends or Alerts ownership/contract work.

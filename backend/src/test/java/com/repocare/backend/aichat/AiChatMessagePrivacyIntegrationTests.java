@@ -38,7 +38,7 @@ class AiChatMessagePrivacyIntegrationTests {
             "What is cholesterol?|cholesterol definition|true",
             "What about mine?|What is my creatinine value?|false"})
     void exactEmbeddingInputContainsOnlyCurrentQuestionOrControlledCanonicalTemplate(
-            String current, String query, boolean embeds) {
+            String current, String query, boolean embeds) throws Exception {
         var principal = new AuthenticatedFirebasePrincipal("secret-uid", "secret-email", null, true);
         var repository = mock(ChatSessionRepository.class);
         var personal = mock(PersonalContextRetrievalService.class);
@@ -87,11 +87,27 @@ class AiChatMessagePrivacyIntegrationTests {
             assertThat(response.assistantMessage().contextReferences()).extracting(r -> r.contextId()).containsExactly("rep_current");
             var providerPrompt = ArgumentCaptor.forClass(String.class);
             verify(provider).generateText(anyString(), providerPrompt.capture());
-            // Processed relevant facts are now approved; history, raw payload metadata and IDs remain forbidden.
+            // Processed relevant facts are now approved; raw payload metadata and IDs remain forbidden.
             assertThat(providerPrompt.getValue()).contains("CREATININE", "9876.5", "\"valueComparator\":\"EQ\"", "HIGH")
-                    .doesNotContain(priorSentence, "2.1", "Structured personal payload sentinel", "rep_current", "rep_secret_123",
-                            "secret-reference-label", "Previous assistant", "999", "secret-uid", "secret-email", "conversationHistory");
+                    .doesNotContain(priorSentence, "Structured personal payload sentinel", "rep_current", "rep_secret_123",
+                            "secret-reference-label", "secret-uid", "secret-email", "conversationHistory");
+            // Q6: prior turns reach the provider only as minimized conversationContext (ids redacted), never as data.
+            var json = new ObjectMapper().readTree(providerPrompt.getValue());
+            assertThat(json.path("question").toString() + json.path("measurements"))
+                    .doesNotContain("2.1", "last Tuesday", "Previous assistant", "999");
+            assertThat(json.path("conversationContext").toString())
+                    .contains("My serum creatinine was 2.1 last Tuesday in report [redacted]", "Previous assistant said ALT 999");
             verifyNoMoreInteractions(provider);
+        } else if (current.equals("What is cholesterol?")) {
+            // Q7b: "What is X?" on an attached report without X is general education only: no report data reaches
+            // the provider (previously the "requested result is unavailable" limitation, without generation).
+            var providerPrompt = ArgumentCaptor.forClass(String.class);
+            verify(provider).generateText(anyString(), providerPrompt.capture());
+            var json = new ObjectMapper().readTree(providerPrompt.getValue());
+            assertThat(json.path("measurements").size()).isZero();
+            assertThat(providerPrompt.getValue()).doesNotContain("9876.5", "rep_current", "Structured personal payload sentinel",
+                    "secret-reference-label", "secret-uid", "secret-email");
+            assertThat(response.assistantMessage().contextReferences()).isEmpty();
         } else {
             // Missing requested measurements and simple verified lookups no longer require generation.
             verifyNoInteractions(provider);
@@ -117,7 +133,11 @@ class AiChatMessagePrivacyIntegrationTests {
                         List.of(), List.of(), List.of(), null, null)));
         when(personal.retrieveLatestMedicalReport(principal)).thenReturn(RetrievedPersonalContext.available(
                 "MEDICAL_REPORT", "backend-selected", "Current report",
-                new MedicalReportContext("backend-selected", "Current report", "CBC", "COMPLETED", null, List.of())));
+                // The latest report holds the asked results, so no older report is searched.
+                new MedicalReportContext("backend-selected", "Current report", "CBC", "COMPLETED", null, List.of(
+                        new MedicalReportBiomarkerContext("ALT", "ALT", "LFT", 30.0, "EQ", "U/L", 7.0, 56.0, "RANGE", "NORMAL"),
+                        new MedicalReportBiomarkerContext("CREATININE", "Creatinine", "KFT", 1.0, "EQ", "mg/dL", 0.7, 1.3, "RANGE", "NORMAL"),
+                        new MedicalReportBiomarkerContext("GLUCOSE_UNSPECIFIED", "Glucose", "BLOOD_GLUCOSE", 90.0, "EQ", "mg/dL", 70.0, 140.0, "RANGE", "NORMAL")))));
         when(embedding.embed(anyString())).thenReturn(new EmbeddingResult("fake", 1, new double[] {1}));
         when(vectors.findNearest(any(), eq(12))).thenReturn(List.of());
         var resolution = new ConversationQuestionResolver().resolve(current, List.of(

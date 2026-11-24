@@ -13,7 +13,6 @@ import com.repocare.backend.firebase.repository.MedicalReportReadRepository;
 import com.repocare.backend.healthsummary.HealthSummaryGenerationService;
 import com.repocare.backend.healthsummary.HealthSummaryService;
 import com.repocare.backend.firebase.repository.HealthSummaryReadRepository;
-import com.repocare.backend.insight.ReportInsightService;
 import com.repocare.backend.profile.ProfileService;
 import com.repocare.backend.report.MedicalReportService;
 import com.repocare.backend.report.dto.BiomarkerResponse;
@@ -38,7 +37,7 @@ class LatestMedicalReportRetrievalTests {
     private final HealthSummaryReadRepository summaryReads = mock(HealthSummaryReadRepository.class);
     private final HealthSummaryService summary = spy(new HealthSummaryService(rebuild, summaryReads));
     private final PersonalContextRetrievalService service = new PersonalContextRetrievalService(summary, medical,
-            mock(ReportInsightService.class), mock(HealthAlertService.class), mock(SensorReadingService.class),
+            mock(HealthAlertService.class), mock(SensorReadingService.class),
             mock(DeviceService.class), mock(ProfileService.class), reports);
 
     @Test

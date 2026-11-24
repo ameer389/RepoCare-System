@@ -13,6 +13,7 @@ import com.repocare.backend.aichat.ChatSessionCapacityPolicy;
 import com.repocare.backend.common.exception.ResourceNotFoundException;
 import com.repocare.backend.firebase.document.ChatMessageDocument;
 import com.repocare.backend.firebase.document.ChatSessionDocument;
+import com.repocare.backend.firebase.document.ChatTurnScopeDocument;
 import com.repocare.backend.firebase.document.ContextReferenceDocument;
 import com.repocare.backend.firebase.FirestorePersistenceException;
 import java.time.Instant;
@@ -229,7 +230,20 @@ public class FirestoreChatSessionRepository implements ChatSessionRepository {
                 toStringValue(data.get("role")),
                 toStringValue(data.get("content")),
                 toContextReferences(data.get("contextReferences")),
-                toInstant(data.get("createdAt")));
+                toInstant(data.get("createdAt")),
+                toScope(data.get("scope")));
+    }
+
+    /** Optional internal follow-up scope; older messages have none. Malformed values are ignored, never fatal. */
+    private ChatTurnScopeDocument toScope(Object value) {
+        if (!(value instanceof Map<?, ?> data)) {
+            return null;
+        }
+        List<String> codes = data.get("canonicalCodes") instanceof List<?> values
+                ? values.stream().filter(String.class::isInstance).map(String.class::cast).toList() : List.of();
+        return new ChatTurnScopeDocument(toStringValue(data.get("contextType")), toStringValue(data.get("contextId")),
+                codes, toStringValue(data.get("sourceType")), toStringValue(data.get("purpose")),
+                data.get("nameLookup") instanceof Boolean marker ? marker : null);
     }
 
     private List<ContextReferenceDocument> toContextReferences(Object value) {
@@ -258,6 +272,17 @@ public class FirestoreChatSessionRepository implements ChatSessionRepository {
         data.put("content", message.content());
         data.put("contextReferences", toContextReferenceDataList(message.contextReferences()));
         data.put("createdAt", toTimestamp(message.createdAt()));
+        if (message.scope() != null) {
+            Map<String, Object> scope = new LinkedHashMap<>();
+            scope.put("contextType", message.scope().contextType());
+            scope.put("contextId", message.scope().contextId());
+            scope.put("canonicalCodes", message.scope().canonicalCodes());
+            scope.put("sourceType", message.scope().sourceType());
+            scope.put("purpose", message.scope().purpose());
+            // true: a typed report name that must never reach an AI provider. Absent only on older messages.
+            if (message.scope().nameLookup() != null) scope.put("nameLookup", message.scope().nameLookup());
+            data.put("scope", scope);
+        }
         return data;
     }
 

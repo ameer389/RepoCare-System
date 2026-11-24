@@ -64,7 +64,7 @@ It does not diagnose diseases, prescribe treatment, replace healthcare professio
 # Ownership
 
 - Report Insights V1 is backend-owned. Ameer owns the feature and the knowledge-base content.
-- The AI team does not generate report insights. AI Chat may use the computed insight texts as chat context only.
+- The AI team does not generate report insights. AI Chat does not send insight texts to the AI provider: a `REPORT_INSIGHT` chat question is answered from the same owned report's biomarkers (see `shared/domain/ai-chat.md`, Source-specific answers).
 - Flutter displays insights only. It never builds, edits, or stores them.
 
 ---
@@ -353,7 +353,7 @@ The `reportInsights` collection is legacy. V1 does not write or read it. Deletin
 
 # Relationship With AI Chat
 
-- AI Chat retrieves a report insight through the same backend service, in English, without `riskLevel`. Its context carries the `summary`, the `abnormalFindings`, and `recommendedFollowUp`; `biomarkerExplanations` are not mapped into AI context in V1.
+- AI Chat does not read the insight response. A `REPORT_INSIGHT` chat request (`contextId` = reportId) is answered from the same owned, `COMPLETED` report projected as `MEDICAL_REPORT`; the insight text the app pastes into the question is dropped and never reaches the AI provider (see `shared/domain/ai-chat.md`, Source-specific answers).
 - After AI plan Stage B, chat may use `about` and `meaning` texts as reviewed grounding for "what does my result mean" questions. AI does not generate or rewrite insights.
 
 ---

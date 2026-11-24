@@ -291,7 +291,7 @@ The AI layer works through backend-controlled services.
 
 The AI layer may support:
 
-- AI Chat (which may use computed Report Insight texts as context; the AI layer does not generate report insights)
+- AI Chat (a `REPORT_INSIGHT` question is answered from the same owned report's biomarkers; insight texts never reach the AI provider, and the AI layer does not generate report insights)
 - Meal analysis explanation
 - RAG-based health context retrieval
 

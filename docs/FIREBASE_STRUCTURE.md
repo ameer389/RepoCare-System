@@ -705,8 +705,23 @@ title
 createdAt
 updatedAt
 messages[]
+  messageId
+  role                 USER | ASSISTANT | SYSTEM
+  content
+  contextReferences[]
+  createdAt
+  scope                optional, USER messages only, internal (never returned by the API)
+    contextType
+    contextId          reportId, only when ownership-verified in that turn
+    canonicalCodes[]
+    sourceType
+    purpose
+    nameLookup         true when the message was a typed report name (never sent to an AI provider); false otherwise; absent on older messages
 contextReferences[]
 ```
+
+`scope` is the resolved scope of a USER turn, used only for follow-ups in the same session (see
+`shared/domain/ai-chat.md`, Follow-ups and Conversation Memory). It is backward compatible: older messages have none.
 
 Rules:
 

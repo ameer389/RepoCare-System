@@ -88,6 +88,7 @@ Possible values:
 - Backend may create system messages internally.
 - Flutter must not create assistant messages locally.
 - Context references are lightweight references only.
+- The internal follow-up `scope` stored on USER messages is never part of this DTO.
 - This DTO must not expose raw Firestore documents.
 - This DTO must not expose Firebase Storage paths.
 - This DTO must not expose gateway tokens, device secrets, credentials, or API keys.
