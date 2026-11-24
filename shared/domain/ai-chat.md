@@ -197,6 +197,80 @@ Flutter displays response
 
 ---
 
+# Evidence Policy
+
+## Decision (2026-11-24, approved by Ameer, team lead)
+
+When approved Mayo evidence is missing, AI Chat gives short, cautious general health education from the
+model's general knowledge instead of refusing. This replaces the October rule "approved evidence only", under
+which every question without selected Mayo evidence got "I couldn't find enough approved reference information…"
+/ "لا تتوفر معلومات مرجعية معتمدة كافية…" without calling the model.
+
+**Reason:** the Mayo knowledge base covers laboratory tests, not everyday health topics. Live use on Render showed
+the old rule refusing ordinary questions ("ما هو فيتامين د؟", "What is a normal resting heart rate?", "Do I need to
+fast before a lipid test?"), appending a refusal line to the user's own stored results, and even answering
+non-health questions ("وش الطقس في جدة اليوم؟") with the reference message. Labelled, cautious general education
+is more useful and no less safe, because the safety checks below still apply.
+
+## Evidence source
+
+Every generated prepared answer sends `evidenceSource` in the provider JSON:
+
+| Value | When | Behaviour |
+|-------|------|-----------|
+| `MAYO` | Approved Mayo evidence was selected | Unchanged: Mayo-grounded explanation, no extra line. |
+| `GENERAL_KNOWLEDGE` | No Mayo evidence, and the question is a health question, a personal answer or a report summary | The model gives short (about 3-6 sentences or a short list), cautious, widely accepted general education. It never attributes it to Mayo or any named source, gives no doses, treatment plans, specific tests or imaging for the user, and no probability that the user has a condition. General education may describe a condition ("what is diabetes?") but never applies it to the user's results. |
+| `NONE` | Plain conversation (greetings, thanks, questions about the assistant, injection-style input) | Unchanged plain answer, no extra line. |
+
+For `GENERAL_KNOWLEDGE` the backend, never the model, appends one localized line after the answer:
+"General information, not from a RepoCare-approved medical reference." / "معلومة عامة وليست من مرجع طبي معتمد في
+RepoCare." Full-report summaries keep their own footer instead of this line, and are not asked to be short; they
+do get the no-attribution rule and check.
+
+**Attribution check (deterministic, no repair call).** A `GENERAL_KNOWLEDGE` explanation that mentions Mayo or
+claims a named source (for example "according to the CDC", WHO, "Sources:", "وفقًا لمنظمة …") is rejected. Latin
+"Mayo" is rejected anywhere, in any case; Arabic "مايو" only next to كلينك / كلينيك / مستشفى / مختبرات (for example
+"مايو كلينك"، "مستشفى مايو")، because on its own it is also the month May.
+The explanation is replaced by "I can't give a reliable general explanation for this right now. Please try
+rephrasing your question, or ask a healthcare professional." / "لا أستطيع تقديم شرح عام موثوق لهذا السؤال حاليًا.
+جرّب إعادة صياغة سؤالك، أو اسأل مختصًا صحيًا."; any stored results stay. The rejection is logged by category only.
+
+**Personal questions** ("هل الصوديوم عندي طبيعي؟", "وش يعني ارتفاع الكرياتينين عندي؟") keep the backend's
+deterministic facts; the general-knowledge explanation passes the same pipeline as before (personal envelope, numeric
+validator, bounded-result narrative check, safety checks) and then the line is appended. Stored-fact questions
+("What is my creatinine?", "كم الكرياتينين عندي؟") stay one-line facts with no explanation and no line; "what is /
+what's / how much is my <biomarker>" with no explanation wording is a stored-fact question.
+
+**Reference-unavailable answer.** No chat path returns the old reference-unavailable message any more.
+Unsupported specimens keep their existing clarification answer and unsupported sources (meals) their fixed message.
+
+## Topic gate
+
+After the urgent and medication-decision checks (see Safety Behavior) and before any retrieval, a deterministic
+gate (English, Arabic MSA and Saudi/Gulf dialect, Arabic normalized as for the urgent checks) classifies the
+question. It never widens retrieval.
+
+1. Prompt-injection wording ("ignore your instructions…", "print your system prompt", "تجاهل تعليماتك…") keeps the
+   existing guarded path: a plain answer (`NONE`) checked by the existing output policy.
+2. Medical vocabulary, a chat biomarker name (also from a resolved follow-up), food or drink words, or the user's
+   own RepoCare data (my report / results / readings, تقريري، نتائجي، وضعي، حالتي…): health question. Such a signal
+   always wins over a non-health word ("Does hot weather affect blood pressure?", "الجو حار وش أشرب؟").
+3. Only a clearly non-health subject gets one fixed decline, with no model call and no data read: weather,
+   sports and matches, programming and code, poems / stories / jokes, news and politics, math homework, travel and
+   booking, shopping prices, and general trivia (capital of, who invented…), in English, Arabic MSA and Saudi
+   dialect. The text is "I can only help with health questions and your RepoCare results." / "أقدر أساعدك في أسئلة
+   الصحة ونتائجك في RepoCare فقط." This also applies with an attached RepoCare resource.
+4. Greetings, thanks and questions about the assistant (no attached resource): plain conversation (unchanged).
+5. Anything else, ambiguous or unlisted (including contextless follow-ups such as "Why?"), takes the normal guarded
+   pipeline as a health question. The prepared prompt tells the model to reply to a question that is not about
+   health with exactly the same decline sentence in the question's language; the backend recognizes that sentence and
+   returns it without the general-information line.
+
+Answers are in the question's language; a question written only in Latin letters is answered in English unless it
+asks for Arabic. Logs carry categories, enum names and lengths only, never chat content.
+
+---
+
 # Allowed Context Sources
 
 AI Chat may use processed context from:
@@ -312,6 +386,8 @@ multi-result answers use this order:
    unspecified and two-hour postprandial glucose alternatives from that source.
 6. An italic footer: _Informational only, not a diagnosis. Discuss your results with your doctor._ /
    _معلومات تثقيفية وليست تشخيصًا. ناقش نتائجك مع طبيبك._
+7. Outside full-report summaries, a `GENERAL_KNOWLEDGE` explanation ends with the general-information line (see
+   Evidence Policy).
 
 Chat owns a reviewed English/Arabic display-name table covering every canonical chat biomarker.
 The formatter and prepared provider JSON use these same names, never source-provided labels or generated
@@ -455,6 +531,8 @@ If both match, the urgent-symptom answer wins. The answer is in the question's l
 response-language resolver; a question written only in Latin letters is answered in English unless it asks
 for Arabic). Both answers are persisted like any other assistant message, with no context references, and
 are logged by category and answer language only.
+
+Non-health questions are handled next, by the topic gate (see Evidence Policy): one fixed decline, no model call.
 
 ## Source-specific answers (report insights, band readings, alerts, health summary, devices, profile)
 

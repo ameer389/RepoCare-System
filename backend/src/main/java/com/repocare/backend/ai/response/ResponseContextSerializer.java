@@ -28,6 +28,7 @@ public final class ResponseContextSerializer {
                 "mayoEvidence", c.mayoEvidence().stream().map(m -> fields("label", m.label(), "source", "Mayo Clinic Laboratories",
                         "sourceDocument", m.sourceDocument(), "sourceVersion", m.sourceVersion(), "testName", m.testName(),
                         "section", m.section(), "chunkPart", m.chunkPart(), "pageStart", m.pageStart(), "pageEnd", m.pageEnd(), "text", m.text())).toList(),
+                "evidenceSource", c.evidenceSource().name(),
                 "coverage", fields("scope", coverage.scope(), "totalEligibleRecords", coverage.totalEligibleRecords(),
                         "includedRecords", coverage.includedRecords(), "complete", coverage.complete(), "limitationReason", coverage.limitationReason()),
                 "guidance", fields("directness", guidance.directness(), "lengthClass", guidance.lengthClass(),

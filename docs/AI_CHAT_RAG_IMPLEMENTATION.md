@@ -701,7 +701,9 @@ evaluation tools document the r2 baseline; this closure performs no re-extractio
 
 Conversation follow-up resolution preserves bounded Arabic/English and measurement distinctions.
 Intent ambiguity returns clarification. Personal HYBRID requests with unavailable Mayo evidence keep
-deterministic personal facts plus reference-unavailable wording. Missing/unsupported comparators are
+deterministic personal facts plus a validated general-knowledge explanation and the backend's
+general-information line (evidence policy of 2026-11-24 in `shared/domain/ai-chat.md`; the former
+reference-unavailable wording is retired). Missing/unsupported comparators are
 not rendered as exact values. Provider responses pass safety validation before assistant-message
 persistence; raw provider payloads are not the stored source of truth.
 

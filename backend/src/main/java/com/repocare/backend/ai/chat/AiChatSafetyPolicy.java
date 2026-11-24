@@ -17,8 +17,6 @@ public class AiChatSafetyPolicy {
 
     public static final String CLARIFICATION = "Which result or health topic are you referring to?";
     public static final String SOURCE_UNAVAILABLE = "That RepoCare data source is not available for AI Chat yet.";
-    public static final String REFERENCE_UNAVAILABLE = "I couldn't find enough approved reference information to answer "
-            + "that reliably. Please rephrase your question or ask about a specific test.";
     public static final String MEDICAL_FALLBACK = "I can provide general health information, but I can't diagnose "
             + "conditions, prescribe treatment, recommend medication changes, or provide insulin dosing instructions. "
             + "For advice specific to you, please consult a qualified healthcare professional.";

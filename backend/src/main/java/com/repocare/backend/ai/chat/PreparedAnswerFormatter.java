@@ -15,10 +15,6 @@ public final class PreparedAnswerFormatter {
     public boolean arabic(ResponseContext c) { return c.language().answerLanguage() == AnswerLanguage.AR; }
     public String choose(ResponseContext c, String ar, String en) { return arabic(c) ? ar : en; }
     public String clarification(ResponseContext c) { return choose(c, "أي نتيجة أو موضوع صحي تقصد؟", AiChatSafetyPolicy.CLARIFICATION); }
-    public String referenceUnavailable(ResponseContext c) {
-        return choose(c, "لا تتوفر معلومات مرجعية معتمدة كافية لشرح الدلالة الطبية لهذه النتائج.",
-                AiChatSafetyPolicy.REFERENCE_UNAVAILABLE);
-    }
     public String limitation(ResponseContext c) {
         if (c.purpose() == Purpose.CLARIFICATION) return clarification(c);
         if ("KNOWN_IDENTITY_OVERLAPS_MEDICAL_MEANING".equals(c.coverage().limitationReason()))
@@ -58,8 +54,17 @@ public final class PreparedAnswerFormatter {
         return layout(c, medicalFallback(c), false);
     }
 
-    public String referenceUnavailableWithFacts(ResponseContext c) {
-        return structured(c) ? layout(c, referenceUnavailable(c), false) : facts(c) + "\n" + referenceUnavailable(c);
+    /** A general-knowledge explanation was rejected (Mayo or a named source): the stored results stay, if any. */
+    public String generalKnowledgeFallback(ResponseContext c) {
+        String message = GeneralKnowledgePolicy.fallback(c.language().answerLanguage());
+        boolean personal = !c.measurements().isEmpty() || !c.processedFacts().isEmpty();
+        if (c.purpose() == Purpose.FULL_REPORT_SUMMARY || structured(c)) return layout(c, message, false);
+        return personal ? facts(c) + "\n" + message : message;
+    }
+
+    /** The backend-owned general-information line, appended after an accepted general-knowledge answer. */
+    public String withGeneralKnowledgeNote(ResponseContext c, String answer) {
+        return answer + "\n\n" + GeneralKnowledgePolicy.note(c.language().answerLanguage());
     }
 
     public String validatedPersonalAnswer(ResponseContext c, java.util.List<String> educationQuotes, String explanation) {

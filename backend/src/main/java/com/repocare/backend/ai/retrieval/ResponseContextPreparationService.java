@@ -400,7 +400,10 @@ public final class ResponseContextPreparationService {
         Boolean personalDataAvailable = !rows.isEmpty() || !facts.isEmpty() || fullReport ? Boolean.TRUE : null;
         // The single result came from the newest report holding it, not the latest report: the answer shows its date.
         String scope = fullReport ? "FULL_REPORT" : retrieval.resultFromOlderReport() ? NEWEST_REPORT_WITH_RESULT : "QUESTION";
-        return finish(new ResponseContext(purpose, languages.resolve(questionText, history), question, rows, facts, mayo,
+        // General (non-personal) answers follow the Q1 script rule: a Latin-only question is answered in English.
+        var language = personal || fullReport ? languages.resolve(questionText, history)
+                : languages.resolvePreferringScript(questionText, history);
+        return finish(new ResponseContext(purpose, language, question, rows, facts, mayo,
                 new Coverage(scope, total, rows.size(), limitation == null, limitation),
                 guidance(purpose), personalDataAvailable), refs);
     }

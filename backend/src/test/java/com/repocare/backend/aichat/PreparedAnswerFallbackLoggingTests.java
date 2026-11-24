@@ -87,7 +87,7 @@ class PreparedAnswerFallbackLoggingTests {
         assertThat(answer).contains("The explanation could not be verified");
         ILoggingEvent event = singleFallbackEvent();
         assertThat(event.getFormattedMessage()).matches("AI chat prepared answer fallback: kind=NUMERIC_VALIDATION "
-                + "reason=STRUCTURED_CLAIM purpose=[A-Z_]+ answerLanguage=EN measurements=[0-9]+ generatedLength="
+                + "reason=STRUCTURED_CLAIM purpose=[A-Z_]+ evidenceSource=[A-Z_]+ answerLanguage=EN measurements=[0-9]+ generatedLength="
                 + generated.length());
         assertNoContent(event, answer);
     }
@@ -102,7 +102,7 @@ class PreparedAnswerFallbackLoggingTests {
         assertThat(answer).isEqualTo(AiChatSafetyPolicy.MEDICAL_FALLBACK);
         ILoggingEvent event = singleFallbackEvent();
         assertThat(event.getFormattedMessage()).matches("AI chat prepared answer fallback: kind=SAFETY_POLICY_DECODED "
-                + "reason=DIAGNOSIS purpose=[A-Z_]+ answerLanguage=EN measurements=[0-9]+ generatedLength="
+                + "reason=DIAGNOSIS purpose=[A-Z_]+ evidenceSource=[A-Z_]+ answerLanguage=EN measurements=[0-9]+ generatedLength="
                 + generated.length());
         assertThat(event.getFormattedMessage()).doesNotContain("diabetes");
         assertNoContent(event, answer);

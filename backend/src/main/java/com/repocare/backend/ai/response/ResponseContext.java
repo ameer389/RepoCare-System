@@ -5,23 +5,43 @@ import java.util.List;
 /** Immutable preparation data. No raw source payload, history, or resource identifiers. */
 public record ResponseContext(Purpose purpose, Language language, Question question,
         List<Measurement> measurements, List<Fact> processedFacts, List<MayoEvidence> mayoEvidence,
-        Coverage coverage, Guidance guidance, Boolean personalDataAvailable) {
+        Coverage coverage, Guidance guidance, Boolean personalDataAvailable, EvidenceSource evidenceSource) {
     public ResponseContext {
         measurements = List.copyOf(measurements);
         processedFacts = List.copyOf(processedFacts);
         mayoEvidence = List.copyOf(mayoEvidence);
+        // MAYO exactly when approved Mayo evidence is supplied; otherwise general knowledge unless set to NONE.
+        if (evidenceSource == null) evidenceSource = mayoEvidence.isEmpty() ? EvidenceSource.GENERAL_KNOWLEDGE : EvidenceSource.MAYO;
+        if (mayoEvidence.isEmpty() == (evidenceSource == EvidenceSource.MAYO))
+            throw new IllegalArgumentException("Evidence source does not match the supplied evidence.");
+    }
+    public ResponseContext(Purpose purpose, Language language, Question question, List<Measurement> measurements,
+            List<Fact> processedFacts, List<MayoEvidence> mayoEvidence, Coverage coverage, Guidance guidance,
+            Boolean personalDataAvailable) {
+        this(purpose, language, question, measurements, processedFacts, mayoEvidence, coverage, guidance,
+                personalDataAvailable, null);
     }
     /** personalDataAvailable unknown (null): the model may never claim the user has no data. */
     public ResponseContext(Purpose purpose, Language language, Question question, List<Measurement> measurements,
             List<Fact> processedFacts, List<MayoEvidence> mayoEvidence, Coverage coverage, Guidance guidance) {
-        this(purpose, language, question, measurements, processedFacts, mayoEvidence, coverage, guidance, null);
+        this(purpose, language, question, measurements, processedFacts, mayoEvidence, coverage, guidance, null, null);
     }
     public ResponseContext withPersonalDataAvailable(Boolean available) {
         return new ResponseContext(purpose, language, question, measurements, processedFacts, mayoEvidence, coverage,
-                guidance, available);
+                guidance, available, evidenceSource);
+    }
+    public ResponseContext withEvidenceSource(EvidenceSource source) {
+        return new ResponseContext(purpose, language, question, measurements, processedFacts, mayoEvidence, coverage,
+                guidance, personalDataAvailable, source);
     }
     public enum Purpose { STORED_FACT, GENERAL_EXPLANATION, PERSONAL_INTERPRETATION,
         MULTI_RESULT_REQUEST, FULL_REPORT_SUMMARY, CLARIFICATION }
+    /**
+     * Where the explanation's general knowledge comes from. MAYO: approved Mayo evidence is supplied.
+     * GENERAL_KNOWLEDGE: none is supplied; the model gives short, cautious, widely accepted general education.
+     * NONE: plain conversation (greetings, questions about the assistant) that needs no health evidence.
+     */
+    public enum EvidenceSource { MAYO, GENERAL_KNOWLEDGE, NONE }
     public enum AnswerLanguage { AR, EN }
     public record Language(AnswerLanguage answerLanguage, boolean mixedInput) { }
     public record Question(String minimizedCurrentQuestion, List<String> canonicalCodes,

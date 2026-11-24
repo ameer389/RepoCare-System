@@ -4,6 +4,8 @@ import com.repocare.backend.ai.AiProvider;
 import com.repocare.backend.ai.AiProviderException;
 import com.repocare.backend.ai.chat.AiChatPromptBuilder;
 import com.repocare.backend.ai.chat.AiChatSafetyPolicy;
+import com.repocare.backend.ai.chat.ChatTopicClassifier;
+import com.repocare.backend.ai.chat.GeneralKnowledgePolicy;
 import com.repocare.backend.ai.chat.ConversationQuestionResolver;
 import com.repocare.backend.ai.chat.EmergencySignalDetector;
 import com.repocare.backend.ai.chat.MedicationDecisionDetector;
@@ -68,6 +70,7 @@ public class AiChatMessageService {
     private final EmergencySignalDetector emergencySignals = new EmergencySignalDetector();
     private final MedicationDecisionDetector medicationDecisions = new MedicationDecisionDetector();
     private final PersonalSourceFormatter sourceFormatting = new PersonalSourceFormatter();
+    private final ChatTopicClassifier topics = new ChatTopicClassifier();
 
     public AiChatMessageService(ChatSessionRepository repository, ChatSessionCapacityPolicy capacity,
             ConversationHistoryService historyService, ConversationQuestionResolver resolver,
@@ -124,19 +127,27 @@ public class AiChatMessageService {
         } else try {
             var resolution = resolver.resolve(question, history);
             var named = com.repocare.backend.ai.chat.ChatBiomarkerLexicon.match(question);
+            // Clearly non-health questions get one fixed decline, with no personal-data read and no provider call.
+            // Ambiguous or unlisted questions take the normal guarded pipeline.
+            var topic = topics.classify(question, resolution.retrievalQuestion(), validated.contextType());
+            boolean health = topic == ChatTopicClassifier.Topic.HEALTH;
             Answer answer;
-            if (insight && named.codes().isEmpty() && !named.ambiguous()) {
+            if (topic == ChatTopicClassifier.Topic.NON_HEALTH) {
+                var language = deterministicAnswerLanguage(question, history);
+                LOGGER.info("AI chat non-health decline: source=GATE answerLanguage={}", language);
+                answer = new Answer(ChatTopicClassifier.decline(language), List.of());
+            } else if (insight && named.codes().isEmpty() && !named.ambiguous()) {
                 // An insight question naming no biomarker summarizes the attached owned report, abnormal results first.
-                answer = preparedAnswer(preparation.prepareAttachedReportSummary(validated, history), principal);
+                answer = preparedAnswer(preparation.prepareAttachedReportSummary(validated, history), principal, health);
             } else if (preparation.isReportSummaryRequest(validated)) {
-                answer = preparedAnswer(preparation.prepareReport(validated, history), principal);
+                answer = preparedAnswer(preparation.prepareReport(validated, history), principal, health);
             } else if (resolution.requiresClarification()) {
                 answer = new Answer(clarification(question, history), List.of());
             } else {
                 String retrievalQuestion = resolution.retrievalQuestion();
                 RetrievalResult retrieval = retrievalManager.retrieve(new RetrievalRequest(principal, retrievalQuestion,
                         validated.contextType(), validated.contextId()));
-                answer = retrievedAnswer(validated, question, retrievalQuestion, history, retrieval);
+                answer = retrievedAnswer(validated, question, retrievalQuestion, history, retrieval, health);
             }
             finalAnswer = answer.content();
             references = answer.references();
@@ -170,7 +181,7 @@ public class AiChatMessageService {
      * There is no legacy general-explanation route: a source with no projection fails closed.
      */
     private Answer retrievedAnswer(RetrievalRequest validated, String question, String retrievalQuestion,
-            List<ConversationHistoryMessage> history, RetrievalResult retrieval) {
+            List<ConversationHistoryMessage> history, RetrievalResult retrieval, boolean health) {
         var source = preparation.prepareSource(validated, history, retrieval, retrievalQuestion);
         if (source.isPresent()) return sourceAnswer(source.get());
         var contexts = retrieval.personalContexts();
@@ -183,7 +194,7 @@ public class AiChatMessageService {
         if ("NO_MINIMIZED_PROJECTION_FOR_SOURCE".equals(prepared.context().coverage().limitationReason()))
             // Fail closed: a source without a minimized projection never reaches a provider.
             throw new AiProviderException(AiProviderException.Reason.INVALID_REQUEST, "Unable to prepare response context.");
-        return preparedAnswer(prepared, validated.principal());
+        return preparedAnswer(prepared, validated.principal(), health);
     }
 
     private Answer sourceAnswer(SourceProjection projection) {
@@ -237,13 +248,18 @@ public class AiChatMessageService {
     }
 
     private void logPreparedFallback(String kind, Enum<?> reason, ResponseContext context, String generated) {
-        LOGGER.info("AI chat prepared answer fallback: kind={} reason={} purpose={} answerLanguage={} measurements={} generatedLength={}",
-                kind, reason, context.purpose(), context.language().answerLanguage(), context.measurements().size(),
-                generated == null ? 0 : generated.length());
+        LOGGER.info("AI chat prepared answer fallback: kind={} reason={} purpose={} evidenceSource={} answerLanguage={} measurements={} generatedLength={}",
+                kind, reason, context.purpose(), context.evidenceSource(), context.language().answerLanguage(),
+                context.measurements().size(), generated == null ? 0 : generated.length());
     }
 
+    /**
+     * Evidence source: MAYO when approved Mayo evidence was selected; otherwise GENERAL_KNOWLEDGE for health questions,
+     * personal answers and report summaries (cautious general education, never attributed to a source), and NONE for
+     * plain conversation such as greetings. There is no pre-generation refusal when Mayo evidence is missing.
+     */
     private Answer preparedAnswer(ResponseContextPreparationService.PreparedResponse prepared,
-            AuthenticatedFirebasePrincipal principal) {
+            AuthenticatedFirebasePrincipal principal, boolean health) {
         var context = prepared.context();
         if (!context.coverage().complete()) return new Answer(formatting.limitation(context),
                 "REQUESTED_MEASUREMENT_UNAVAILABLE".equals(context.coverage().limitationReason())
@@ -255,15 +271,19 @@ public class AiChatMessageService {
         if (!report && personal && (context.purpose() == ResponseContext.Purpose.STORED_FACT
                 || context.purpose() == ResponseContext.Purpose.MULTI_RESULT_REQUEST && !context.question().explanationRequested()
                 || unavailable)) return new Answer(formatting.facts(context), refs);
-        boolean plainConversation = !personal && context.question().canonicalCodes().isEmpty()
-                && "GENERAL".equals(context.question().evidenceIntent()) && !context.question().explanationRequested();
-        if (!report && context.mayoEvidence().isEmpty() && !plainConversation) return new Answer(
-                personal ? formatting.referenceUnavailableWithFacts(context) : formatting.referenceUnavailable(context), refs);
+        var evidence = !context.mayoEvidence().isEmpty() ? ResponseContext.EvidenceSource.MAYO
+                : report || personal || health ? ResponseContext.EvidenceSource.GENERAL_KNOWLEDGE
+                : ResponseContext.EvidenceSource.NONE;
+        boolean generalKnowledge = evidence == ResponseContext.EvidenceSource.GENERAL_KNOWLEDGE;
+        // The backend appends the general-information line; report summaries keep their own footer instead.
+        boolean note = generalKnowledge && !report;
         String details = report ? formatting.reportDetails(context) : "";
         // Reserve room under the existing output protection. No partial report is advertised as complete.
         if (report && !formatting.canRenderReport(context)) return new Answer(formatting.limitation(context), List.of());
         // F: the model may say the user has no data only when an existence check says so.
         prepared = preparation.withPersonalDataAvailability(prepared, principal);
+        prepared = new ResponseContextPreparationService.PreparedResponse(prepared.context().withEvidenceSource(evidence),
+                prepared.localReferences(), prepared.providerReadyJson());
         context = prepared.context();
         var prompt = promptBuilder.buildPrepared(prepared);
         String generated = (report ? fullReportProvider : provider).generateText(
@@ -292,14 +312,36 @@ public class AiChatMessageService {
                     return new Answer(report ? formatting.medicalFallbackWithResults(context)
                             : formatting.medicalFallback(context), report ? refs : List.of());
                 }
+                if (!generalKnowledge) continue;
+                var attribution = GeneralKnowledgePolicy.attributionRejection(part);
+                if (attribution.isPresent()) {
+                    // Deterministic: the stored results stay, the explanation is replaced; no repair call.
+                    logPreparedFallback("SOURCE_ATTRIBUTION", attribution.get(), context, generated);
+                    return new Answer(formatting.generalKnowledgeFallback(context), refs);
+                }
             }
-            return new Answer(formatting.validatedPersonalAnswer(context, numeric.educationQuotes(), numeric.explanation()), refs);
+            String answer = formatting.validatedPersonalAnswer(context, numeric.educationQuotes(), numeric.explanation());
+            return new Answer(note && !numeric.explanation().isBlank()
+                    ? formatting.withGeneralKnowledgeNote(context, answer) : answer, refs);
         }
         if (decision.content().contains("RepoCare stored facts (selected)")
                 || decision.content().contains("General educational information"))
             throw new AiProviderException(AiProviderException.Reason.INVALID_RESPONSE,
                     "Unable to generate a response.");
-        return new Answer(decision.content() + (report ? "\n\n" + details : ""), refs);
+        if (!report && ChatTopicClassifier.isDecline(decision.content())) {
+            // The model judged the question not about health: the fixed decline, without the general-information line.
+            LOGGER.info("AI chat non-health decline: source=MODEL answerLanguage={}", context.language().answerLanguage());
+            return new Answer(ChatTopicClassifier.decline(context.language().answerLanguage()), List.of());
+        }
+        if (generalKnowledge) {
+            var attribution = GeneralKnowledgePolicy.attributionRejection(decision.content());
+            if (attribution.isPresent()) {
+                logPreparedFallback("SOURCE_ATTRIBUTION", attribution.get(), context, generated);
+                return new Answer(formatting.generalKnowledgeFallback(context), report ? refs : List.of());
+            }
+        }
+        String answer = decision.content() + (report ? "\n\n" + details : "");
+        return new Answer(note ? formatting.withGeneralKnowledgeNote(context, answer) : answer, refs);
     }
 
     private String clarification(String question, List<ConversationHistoryMessage> history) {

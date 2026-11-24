@@ -154,7 +154,9 @@ class AiChatSafetyPolicyTests {
     @Test
     void deterministicResponsesAlsoPassValidation() {
         for (String text : new String[] {AiChatSafetyPolicy.CLARIFICATION, AiChatSafetyPolicy.SOURCE_UNAVAILABLE,
-                AiChatSafetyPolicy.REFERENCE_UNAVAILABLE, AiChatSafetyPolicy.MEDICAL_FALLBACK}) {
+                AiChatSafetyPolicy.MEDICAL_FALLBACK, ChatTopicClassifier.DECLINE_EN, ChatTopicClassifier.DECLINE_AR,
+                GeneralKnowledgePolicy.NOTE_EN, GeneralKnowledgePolicy.NOTE_AR, GeneralKnowledgePolicy.FALLBACK_EN,
+                GeneralKnowledgePolicy.FALLBACK_AR}) {
             assertThat(policy.validateGeneratedResponse(text).content()).isEqualTo(text);
             assertThat(policy.validateGeneratedResponse(text).medicalFallback()).isFalse();
         }

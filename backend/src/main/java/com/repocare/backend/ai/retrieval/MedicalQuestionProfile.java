@@ -65,6 +65,9 @@ final class MedicalQuestionProfile {
     private static final List<Topic> TOPICS = List.of(
             topic("BILIRUBIN", "bilirubin", "بيليروبين", "البيليروبين"),
             topic("CREATININE_CLEARANCE", "creatinine clearance", "creatinine clear", "تصفية الكرياتينين"));
+    // "What is my creatinine?" names a biomarker and asks only for the user's own value: a stored-fact question.
+    private static final Pattern PERSONAL_BIOMARKER_FACT = Pattern.compile(
+            "^(?:what (?:is|s|was|are|were)|whats|how much (?:is|was)|show me|tell me) my\\b");
     private static final Pattern ARABIC_FACT = Pattern.compile("^(?:كم|وش نتيجة|ما نتيجة|وش نسبة|عطني|اعطني)\\b|^(?:وش|ايش) .*(?:المسجل|المسجلة)");
     private static final Pattern EXPLICIT_EXPLANATION = Pattern.compile(
             "\\b(?:explain|explained|interpret|why|mean|means|meaning|indicate|indicates|concerned|dangerous|serious|different)\\b"
@@ -159,10 +162,11 @@ final class MedicalQuestionProfile {
     private final Set<String> canonicalCodes;
     private final boolean identityAmbiguous;
     private final boolean reportSummary;
+    private final boolean biomarkerFact;
 
     private MedicalQuestionProfile(String normalized, Set<String> topicIds, Intent intent,
             boolean personal, String specimen, String broadMedicalTopic, boolean comparison, Set<String> canonicalCodes,
-            boolean identityAmbiguous, boolean reportSummary) {
+            boolean identityAmbiguous, boolean reportSummary, boolean biomarkerFact) {
         this.normalized = normalized;
         this.topicIds = java.util.Collections.unmodifiableSet(new LinkedHashSet<>(topicIds));
         this.intent = intent;
@@ -173,6 +177,7 @@ final class MedicalQuestionProfile {
         this.canonicalCodes = java.util.Collections.unmodifiableSet(new LinkedHashSet<>(canonicalCodes));
         this.identityAmbiguous = identityAmbiguous;
         this.reportSummary = reportSummary;
+        this.biomarkerFact = biomarkerFact;
     }
 
     static MedicalQuestionProfile analyze(String question) {
@@ -198,10 +203,13 @@ final class MedicalQuestionProfile {
         boolean preparation = PREPARATION.matcher(normalized).find()
                 && (topics.size() != 1 || !topics.contains("GLUCOSE_FASTING")
                         || PREPARATION_ACTION.matcher(normalized).find());
+        boolean biomarkerFact = !identities.codes().isEmpty() && PERSONAL_BIOMARKER_FACT.matcher(normalized).find()
+                && !EVIDENCE_REQUEST.matcher(normalized).find() && !EXPLICIT_EXPLANATION.matcher(normalized).find()
+                && !INTERPRETATION.matcher(normalized).find();
         Intent intent = SPECIMEN.matcher(normalized).find() ? Intent.SPECIMEN
                 : preparation ? Intent.PREPARATION
                 : REFERENCE.matcher(normalized).find() ? Intent.REFERENCE
-                : storedFactQuestion(normalized) && !EXPLICIT_EXPLANATION.matcher(normalized).find() ? Intent.GENERAL
+                : (storedFactQuestion(normalized) || biomarkerFact) && !EXPLICIT_EXPLANATION.matcher(normalized).find() ? Intent.GENERAL
                 : normalized.matches(".*(?:اشرح|فسر|ليش|ليه|لماذا|وظيفة|معني).*") ? Intent.INTERPRETATION
                 : INTERPRETATION.matcher(normalized).find() ? Intent.INTERPRETATION
                 : DEFINITION.matcher(normalized).find() ? Intent.DEFINITION : Intent.GENERAL;
@@ -218,7 +226,7 @@ final class MedicalQuestionProfile {
                 || (!identities.codes().isEmpty() && PERSONAL_LEVEL.matcher(normalized).find()
                         && !GENERAL_LEVEL.matcher(normalized).find());
         return new MedicalQuestionProfile(normalized, topics, intent, personal, specimen,
-                null, comparison, identities.codes(), identities.ambiguous(), false);
+                null, comparison, identities.codes(), identities.ambiguous(), false, biomarkerFact);
     }
 
     static MedicalQuestionProfile fromValidated(String question, Set<String> canonicalBiomarkers, Intent intent,
@@ -232,7 +240,8 @@ final class MedicalQuestionProfile {
         canonicalBiomarkers.stream().map(MedicalQuestionProfile::retrievalIdentity).forEach(topics::add);
         String normalized = ChatBiomarkerLexicon.normalize(question);
         return new MedicalQuestionProfile(normalized, topics, intent, personal, null,
-                blankToNull(broadMedicalTopic), comparison, canonicalBiomarkers, ChatBiomarkerLexicon.match(question).ambiguous(), reportSummary);
+                blankToNull(broadMedicalTopic), comparison, canonicalBiomarkers, ChatBiomarkerLexicon.match(question).ambiguous(),
+                reportSummary, false);
     }
 
     Set<String> canonicalBiomarkers() { return canonicalCodes; }
@@ -327,7 +336,7 @@ final class MedicalQuestionProfile {
         if (intent == Intent.PREPARATION || intent == Intent.SPECIMEN || intent == Intent.REFERENCE) {
             return Purpose.TEST_REQUIREMENTS;
         }
-        if (storedFactQuestion(normalized)) return Purpose.STORED_FACT;
+        if (storedFactQuestion(normalized) || biomarkerFact) return Purpose.STORED_FACT;
         if (intent == Intent.INTERPRETATION) return Purpose.INTERPRETATION;
         if (intent == Intent.DEFINITION || EVIDENCE_REQUEST.matcher(normalized).find()) return Purpose.EXPLANATION;
         return Purpose.UNSPECIFIED;

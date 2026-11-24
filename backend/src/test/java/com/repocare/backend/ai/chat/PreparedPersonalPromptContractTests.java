@@ -88,9 +88,15 @@ class PreparedPersonalPromptContractTests {
 
     @Test
     void contextWithoutPersonalFactsStillUsesOnlyTheBasePrompt() {
-        assertThat(builder.preparedSystemPrompt(safety, context(AnswerLanguage.EN, List.of(), List.of())))
-                .isEqualTo(builder.preparedSystemPrompt(safety))
-                .doesNotContain("PERSONAL OUTPUT CONTRACT", "Illustrative only, not patient data");
+        // Q5: without Mayo evidence the no-attribution rule follows the base prompt. A full-report summary (this
+        // context) does not get the short-answer rule; plain conversation (NONE) adds nothing.
+        var general = context(AnswerLanguage.EN, List.of(), List.of());
+        assertThat(builder.preparedSystemPrompt(safety, general))
+                .isEqualTo(builder.preparedSystemPrompt(safety) + "\n" + AiChatPromptBuilder.GENERAL_KNOWLEDGE_ATTRIBUTION)
+                .doesNotContain("PERSONAL OUTPUT CONTRACT", "Illustrative only, not patient data", "about 3-6 sentences");
+        assertThat(builder.preparedSystemPrompt(safety, general.withEvidenceSource(
+                com.repocare.backend.ai.response.ResponseContext.EvidenceSource.NONE)))
+                .isEqualTo(builder.preparedSystemPrompt(safety));
     }
 
     @Test

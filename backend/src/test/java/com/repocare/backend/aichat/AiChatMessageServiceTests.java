@@ -121,7 +121,7 @@ class AiChatMessageServiceTests {
         // Q2: an unsupported meal source no longer takes the legacy general-Mayo route.
         when(retrieval.retrieve(any())).thenReturn(new RetrievalResult(RetrievalMode.HYBRID,
                 List.of(unsupported()), List.of(chunk())));
-        var response = send("Explain", null, null);
+        var response = send("Explain my meal", null, null);
         assertThat(response.assistantMessage().content()).isEqualTo(PersonalSourceFormatter.mealUnavailable(
                 com.repocare.backend.ai.response.ResponseContext.AnswerLanguage.EN));
         assertThat(response.assistantMessage().contextReferences()).isEmpty();
@@ -149,12 +149,14 @@ class AiChatMessageServiceTests {
     }
 
     @Test
-    void emptyMayoPersistsDeterministicUnavailable() {
+    void emptyMayoGeneratesGeneralKnowledgeWithTheBackendNote() {
+        // Q5: missing Mayo evidence no longer refuses before generation; the backend appends the general-information line.
         when(retrieval.retrieve(any())).thenReturn(new RetrievalResult(RetrievalMode.MAYO_ONLY, List.of(), List.of()));
         var response = send("What is ALT?", null, null);
-        assertThat(response.assistantMessage().content()).isEqualTo(AiChatSafetyPolicy.REFERENCE_UNAVAILABLE);
+        assertThat(response.assistantMessage().content()).isEqualTo("Accepted answer\n\n" + GeneralKnowledgePolicy.NOTE_EN);
         assertThat(response.assistantMessage().contextReferences()).isEmpty();
-        verifyNoInteractions(provider);
+        verify(provider).generateText(contains("EVIDENCE SOURCE GENERAL_KNOWLEDGE"),
+                contains("\"evidenceSource\":\"GENERAL_KNOWLEDGE\""));
     }
 
     @Test
@@ -171,7 +173,7 @@ class AiChatMessageServiceTests {
     @Test
     void retrievalFailurePreventsProviderAndPersistence() {
         when(retrieval.retrieve(any())).thenThrow(new ResourceNotFoundException("Report not found."));
-        assertThatThrownBy(() -> send("Explain", null, null)).isInstanceOf(ResourceNotFoundException.class);
+        assertThatThrownBy(() -> send("Explain my report", null, null)).isInstanceOf(ResourceNotFoundException.class);
         verifyNoInteractions(provider);
         verify(repository, never()).appendExchange(any(), any(), any(), any());
     }
@@ -208,7 +210,7 @@ class AiChatMessageServiceTests {
     void medicalFallbackReplacesUnsafeExplanationWithoutRepairCall() {
         when(retrieval.retrieve(any())).thenReturn(new RetrievalResult(RetrievalMode.PERSONAL_ONLY, List.of(personal()), List.of()));
         when(provider.generateText(anyString(), anyString())).thenReturn("Inject 10 units of insulin now.");
-        var response = send("Explain", null, null);
+        var response = send("Explain my health profile", null, null);
         // Q2b: the deterministic profile overview stays; the unsafe explanation becomes the medical fallback.
         assertThat(response.assistantMessage().content()).startsWith("**Your health profile**")
                 .endsWith(AiChatSafetyPolicy.MEDICAL_FALLBACK).doesNotContain("Inject 10 units");
@@ -405,12 +407,16 @@ class AiChatMessageServiceTests {
         when(retrieval.retrieve(any())).thenReturn(new RetrievalResult(RetrievalMode.PERSONAL_ONLY,
                 List.of(RetrievedPersonalContext.available("MEDICAL_REPORT", "rep_private", "SENTINEL_LABEL", report)), List.of()));
         String question = "Explain my total bilirubin result from this report in simple words.";
-        when(provider.generateText(anyString(), anyString())).thenReturn("Bilirubin is a pigment formed during red blood cell breakdown.");
+        when(provider.generateText(anyString(), anyString())).thenReturn(
+                "{\"claims\":[],\"explanation\":\"Bilirubin is a pigment formed during red blood cell breakdown.\"}");
         var answer = send(question, "MEDICAL_REPORT", "rep_private").assistantMessage().content();
+        // Q5: without Mayo evidence the stored fact stays and a general-knowledge explanation is added through the
+        // personal validation pipeline, followed by the backend's general-information line (no refusal line).
         assertThat(answer).contains("**Your Total bilirubin:** 0.9 mg/dL",
-                "(0.2–1.2)", "within the reference range", AiChatSafetyPolicy.REFERENCE_UNAVAILABLE)
-                .doesNotContain("ALT", "AST", "healthy", "good sign", "no concerns");
-        verifyNoInteractions(provider);
+                "(0.2–1.2)", "within the reference range", "Bilirubin is a pigment formed during red blood cell breakdown.")
+                .endsWith(GeneralKnowledgePolicy.NOTE_EN)
+                .doesNotContain("ALT", "AST", "healthy", "good sign", "no concerns", "approved reference information");
+        verify(provider).generateText(anyString(), contains("\"evidenceSource\":\"GENERAL_KNOWLEDGE\""));
     }
 
     @ParameterizedTest
@@ -463,7 +469,7 @@ class AiChatMessageServiceTests {
     void combinedOversizeFailsWithoutTruncationOrPersistence() {
         when(retrieval.retrieve(any())).thenReturn(new RetrievalResult(RetrievalMode.PERSONAL_ONLY, List.of(personal()), List.of()));
         when(provider.generateText(anyString(), anyString())).thenReturn("a".repeat(8000));
-        assertThatThrownBy(() -> send("Explain", null, null)).isInstanceOf(AiProviderException.class);
+        assertThatThrownBy(() -> send("Explain my health profile", null, null)).isInstanceOf(AiProviderException.class);
         verify(repository, never()).appendExchange(any(), any(), any(), any());
         verify(provider).generateText(anyString(), anyString());
         verifyNoMoreInteractions(provider);
@@ -476,7 +482,7 @@ class AiChatMessageServiceTests {
                 List.of(), List.of(), List.of());
         when(retrieval.retrieve(any())).thenReturn(new RetrievalResult(RetrievalMode.PERSONAL_ONLY,
                 List.of(RetrievedPersonalContext.available("PROFILE", "profile", "Profile", profile)), List.of()));
-        var response = send("Explain", null, null);
+        var response = send("Explain my health profile", null, null);
         assertThat(response.assistantMessage().content()).startsWith("**Your health profile**")
                 .doesNotContain("Stored text", "diabetes");
         verify(provider).generateText(anyString(), argThat(prompt -> !prompt.contains("Stored text") && !prompt.contains("diabetes")));
@@ -500,7 +506,7 @@ class AiChatMessageServiceTests {
         when(history.load(principal, "session")).thenReturn(List.of(new ConversationHistoryMessage("USER", "SENTINEL_HISTORY")));
         when(retrieval.retrieve(any())).thenReturn(new RetrievalResult(RetrievalMode.HYBRID,
                 List.of(RetrievedPersonalContext.available(type, "SENTINEL_ID", "SENTINEL_LABEL", payload)), List.of(chunk())));
-        var response = send("What does this mean for me?", null, null);
+        var response = send("What does this health data mean for me?", null, null);
         if (type.equals("MEDICAL_REPORT")) {
             // D2 no longer displays an arbitrary first-three subset for an unidentified result.
             assertThat(response.assistantMessage().content()).isEqualTo("The requested result is unavailable in this report.");

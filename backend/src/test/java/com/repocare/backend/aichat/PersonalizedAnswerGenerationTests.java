@@ -193,11 +193,18 @@ class PersonalizedAnswerGenerationTests {
     }
 
     @Test
-    void missingMayoKeepsFactsButDoesNotGenerateAnExplanation() {
+    void missingMayoKeepsFactsAndAddsAGeneralKnowledgeExplanation() throws Exception {
+        // Q5: no pre-generation refusal; the explanation is general knowledge and carries the backend line.
         stub(List.of(row("HDL_C", "EQ", "LOW")), false);
+        when(provider.generateText(anyString(), anyString())).thenReturn(mapper.writeValueAsString(Map.of("claims", List.of(),
+                "explanation", "HDL cholesterol helps carry cholesterol away from the arteries.")));
         assertThat(send("Explain my HDL result", null, null).assistantMessage().content())
-                .contains("**Your HDL cholesterol:** 39", AiChatSafetyPolicy.REFERENCE_UNAVAILABLE).doesNotContain("General educational information");
-        verifyNoInteractions(provider);
+                .contains("**Your HDL cholesterol:** 39", "HDL cholesterol helps carry cholesterol away from the arteries.")
+                .endsWith(GeneralKnowledgePolicy.NOTE_EN)
+                .doesNotContain("General educational information", "approved reference information");
+        var prompt = ArgumentCaptor.forClass(String.class);
+        verify(provider).generateText(anyString(), prompt.capture());
+        assertThat(mapper.readTree(prompt.getValue()).path("evidenceSource").asText()).isEqualTo("GENERAL_KNOWLEDGE");
     }
 
     @Test
