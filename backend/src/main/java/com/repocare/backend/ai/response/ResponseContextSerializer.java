@@ -46,7 +46,9 @@ public final class ResponseContextSerializer {
      * A bounded result (LT, LTE, GT, GTE) is sent only as a display string with its comparator in the answer language
      * ("< 160 mg/dL" / "أقل من 160 mg/dL"), never as a bare number. One-sided references are display strings too
      * ("< 130" / "أقل من 130"); only RANGE references keep numeric bounds. classification is the stored flag, or
-     * INDETERMINATE when an available result has no stored flag.
+     * INDETERMINATE when an available result has no stored flag; classificationLabel is its wording in the answer
+     * language (مرتفع / منخفض / ضمن المرجع / لا يمكن تصنيفها من هذه النتيجة; high / low / within the reference range /
+     * cannot be classified from this result).
      */
     private static Map<String, Object> measurement(ResponseContext.Measurement m, ResponseContext.AnswerLanguage language) {
         boolean arabic = language == ResponseContext.AnswerLanguage.AR;
@@ -69,7 +71,10 @@ public final class ResponseContextSerializer {
             row.put("referenceMax", m.referenceMax());
         }
         row.put("storedFlag", m.storedFlag());
-        row.put("classification", !available ? null : m.storedFlag() == null ? "INDETERMINATE" : m.storedFlag());
+        String classification = !available ? null : m.storedFlag() == null ? "INDETERMINATE" : m.storedFlag();
+        row.put("classification", classification);
+        // The words the model writes for the classification, in the answer language; never the enum token.
+        row.put("classificationLabel", com.repocare.backend.ai.chat.ClassificationLabels.label(classification, language));
         row.put("reportDate", m.reportDate());
         row.put("availability", m.availability());
         return row;

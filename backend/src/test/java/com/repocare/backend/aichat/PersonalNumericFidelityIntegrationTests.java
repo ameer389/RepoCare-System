@@ -53,11 +53,11 @@ class PersonalNumericFidelityIntegrationTests {
             when(provider.generateText(any(), any())).thenReturn("```" + language + "\n" + json + "\n```");
             String answer = send("اشرح نتيجة HDL عندي").assistantMessage().content();
             assertThat(answer).contains("< 160 mg/dL", explanation)
-                    .doesNotContain("```", "\"explanation\"", "تعذر التحقق من الملخص المولد");
+                    .doesNotContain("```", "\"explanation\"", "تعذر التحقق من الشرح");
             assertPersisted(answer);
         }
         String fallback = "**نتيجة الكوليسترول HDL:** \u2066< 160 mg/dL\u2069 — منخفض ↓ (\u206640–60\u2069).\n"
-                + "تعذر التحقق من الملخص المولد. أعرض النتائج المحفوظة فقط، دون تفسير طبي شامل.";
+                + "تعذر التحقق من الشرح. نتائجك المتاحة معروضة أدناه.";
         for (String invalid : List.of("```json\n" + result("HDL_C", "999", "LT", "mg/dL") + "\n```",
                 "```json\n" + json, "Here is the answer:\n```json\n" + json + "\n```")) {
             when(provider.generateText(any(), any())).thenReturn(invalid);
@@ -133,7 +133,7 @@ class PersonalNumericFidelityIntegrationTests {
         when(provider.generateText(any(), any())).thenReturn(narrative(overview));
         var response = service.sendMessage(owner, "private-session", new SendChatMessageRequest("Summarize my full report", "MEDICAL_REPORT", "private-report"));
         assertThat(response.assistantMessage().content()).contains(overview).contains("< 160", "≥ 110",
-                "no stored classification", "_Informational only, not a diagnosis.");
+                "no classification in the report", "_Informational only, not a diagnosis.");
         assertPersisted(response.assistantMessage().content());
         // Escape the directive to exercise decoded-text safety, independently of the raw JSON check.
         when(provider.generateText(any(), any())).thenReturn(narrative("Start taking metformin.").replace("Start", "\\u0053tart"));
@@ -222,7 +222,7 @@ class PersonalNumericFidelityIntegrationTests {
         assertThat(valid.assistantMessage().content()).contains("< 160 mg/dL", "منخفض ↓");
         when(provider.generateText(any(), any())).thenReturn(result("HDL_C", "١٦٠", "أقل من أو يساوي", "ملغ/دل"));
         var invalid = send("اشرح نتيجة HDL عندي");
-        assertThat(invalid.assistantMessage().content()).contains("< 160 mg/dL", "تعذر التحقق من الملخص المولد")
+        assertThat(invalid.assistantMessage().content()).contains("< 160 mg/dL", "تعذر التحقق من الشرح")
                 .doesNotContain("≤ 160");
         assertPersisted(invalid.assistantMessage().content());
         verify(provider, times(2)).generateText(any(), any());
@@ -237,7 +237,7 @@ class PersonalNumericFidelityIntegrationTests {
             when(provider.generateText(any(), any())).thenReturn(invalid);
             var response = service.sendMessage(owner, "private-session", new SendChatMessageRequest("Summarize my full report", "MEDICAL_REPORT", "private-report"));
             assertThat(response.assistantMessage().content()).contains("explanation could not be verified", "< 160",
-                    "≥ 110", "no stored classification", "_Informational only, not a diagnosis.")
+                    "≥ 110", "no classification in the report", "_Informational only, not a diagnosis.")
                     .doesNotContain("INVALID_OVERVIEW", "23", "marked NORMAL", "AST: 0", "Stored flag: NORMAL");
             assertPersisted(response.assistantMessage().content());
         }
@@ -245,7 +245,7 @@ class PersonalNumericFidelityIntegrationTests {
         var verified = service.sendMessage(owner, "private-session", new SendChatMessageRequest("Summarize this report", "MEDICAL_REPORT", "private-report"));
         // Q4: the LDL bound's uncertainty is stated once in its result row, not in an extra paragraph.
         assertThat(verified.assistantMessage().content()).contains("**Summary:**", "< 160",
-                "LDL cholesterol: ≥ 110 mg/dL (reference ≤ 160) — no stored classification; cannot be classified from this result")
+                "LDL cholesterol: ≥ 110 mg/dL (reference ≤ 160) — no classification in the report; cannot be classified from this result")
                 .doesNotContain("Your HDL Cholesterol result", "the actual value could fall within or outside");
         assertThat(verified.assistantMessage().content().split("cannot be classified from this result", -1)).hasSize(2);
         verify(provider, times(4)).generateText(any(), any());

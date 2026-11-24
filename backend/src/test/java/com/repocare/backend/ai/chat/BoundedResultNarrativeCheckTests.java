@@ -128,8 +128,8 @@ class BoundedResultNarrativeCheckTests {
 
     @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
-            "EN|- Non-HDL cholesterol: < 160 mg/dL (reference < 130) — no stored classification; cannot be classified from this result|cannot be classified from this result",
-            "AR|- الكوليسترول غير HDL: ⁦< 160 mg/dL⁩ (المرجع ⁦< 130⁩) — بدون تصنيف محفوظ؛ لا يمكن تصنيفها من هذه النتيجة|لا يمكن تصنيفها من هذه النتيجة"})
+            "EN|- Non-HDL cholesterol: < 160 mg/dL (reference < 130) — no classification in the report; cannot be classified from this result|cannot be classified from this result",
+            "AR|- الكوليسترول غير HDL: ⁦< 160 mg/dL⁩ (المرجع ⁦< 130⁩) — بدون تصنيف في التقرير؛ لا يمكن تصنيفها من هذه النتيجة|لا يمكن تصنيفها من هذه النتيجة"})
     void reportRowsKeepTheComparatorAndStateTheUncertaintyOnce(AnswerLanguage language, String row, String phrase) {
         var c = context(language, TOTAL, HDL, NON_HDL);
         String details = formatter.reportDetails(c);
@@ -145,10 +145,10 @@ class BoundedResultNarrativeCheckTests {
 
     @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
-            "EN|QUESTION|**Your Non-HDL cholesterol:** < 160 mg/dL — no stored classification; cannot be classified from this result (< 130).",
-            "EN|NEWEST_REPORT_WITH_RESULT|**Your Non-HDL cholesterol:** < 160 mg/dL — no stored classification; cannot be classified from this result (< 130). From your report dated 2026-10-01.",
-            "AR|QUESTION|**نتيجة الكوليسترول غير HDL:** ⁦< 160 mg/dL⁩ — بدون تصنيف محفوظ؛ لا يمكن تصنيفها من هذه النتيجة (⁦< 130⁩).",
-            "AR|NEWEST_REPORT_WITH_RESULT|**نتيجة الكوليسترول غير HDL:** ⁦< 160 mg/dL⁩ — بدون تصنيف محفوظ؛ لا يمكن تصنيفها من هذه النتيجة (⁦< 130⁩). من تقريرك بتاريخ ⁦2026-10-01⁩."})
+            "EN|QUESTION|**Your Non-HDL cholesterol:** < 160 mg/dL — no classification in the report; cannot be classified from this result (< 130).",
+            "EN|NEWEST_REPORT_WITH_RESULT|**Your Non-HDL cholesterol:** < 160 mg/dL — no classification in the report; cannot be classified from this result (< 130). From your report dated 2026-10-01.",
+            "AR|QUESTION|**نتيجة الكوليسترول غير HDL:** ⁦< 160 mg/dL⁩ — بدون تصنيف في التقرير؛ لا يمكن تصنيفها من هذه النتيجة (⁦< 130⁩).",
+            "AR|NEWEST_REPORT_WITH_RESULT|**نتيجة الكوليسترول غير HDL:** ⁦< 160 mg/dL⁩ — بدون تصنيف في التقرير؛ لا يمكن تصنيفها من هذه النتيجة (⁦< 130⁩). من تقريرك بتاريخ ⁦2026-10-01⁩."})
     void singleFactAndOlderReportAnswersKeepTheComparator(AnswerLanguage language, String scope, String expected) {
         var c = new ResponseContext(Purpose.STORED_FACT, new Language(language, false),
                 new Question("What is my non-HDL?", List.of("NON_HDL_C"), null, "GENERAL", false), List.of(NON_HDL), List.of(),

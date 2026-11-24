@@ -395,8 +395,34 @@ The formatter and prepared provider JSON use these same names, never source-prov
 translations. Arabic value-plus-unit spans and references are wrapped in LEFT-TO-RIGHT ISOLATE (U+2066)
 and POP DIRECTIONAL ISOLATE (U+2069). Stored comparators and reference boundaries remain unchanged.
 `HIGH` displays as High ↑ / مرتفع ↑, `LOW` as Low ↓ / منخفض ↓, `NORMAL` as Normal / ضمن المرجع;
-a null flag displays as no stored classification / بدون تصنيف محفوظ. Missing data means only that the
+a null flag displays as no classification in the report / بدون تصنيف في التقرير. Missing data means only that the
 value is not available in this report; it must not be described as not measured or not performed.
+
+## Answer wording (Q7b)
+
+User-visible text never shows internal enum tokens or "stored" wording:
+
+- **Localized classification labels.** Every prepared measurement row in the provider JSON carries
+  `classificationLabel`, the row's `classification` in the answer language: AR مرتفع / منخفض / ضمن المرجع / لا يمكن
+  تصنيفها من هذه النتيجة; EN high / low / within the reference range / cannot be classified from this result. The
+  prompt tells the model to use these words and never the tokens `HIGH`, `LOW`, `NORMAL`, `INDETERMINATE`, field names
+  or purpose names.
+- **Deterministic clean-up (not a repair or regenerate call).** After the existing checks have read the generated
+  explanation, a standalone upper-case internal token (`HIGH`, `LOW`, `NORMAL`, `INDETERMINATE`, `STORED_FACT`,
+  `PERSONAL_INTERPRETATION`, `MULTI_RESULT_REQUEST`, `FULL_REPORT_SUMMARY`, `GENERAL_EXPLANATION`, `GENERAL_KNOWLEDGE`,
+  `MISSING_VALUE`, `COMPARATOR_UNAVAILABLE`, `storedFlag`, `classificationLabel`; in band-reading explanations also
+  `WITHIN`, `BELOW`, `ABOVE`, `NOT_CLASSIFIED`) is replaced with its label in the answer language, and the claim and
+  safety checks run on the result. Arabic "كـ LOW" reads "على أنه منخفض" ("وهذا مسجل على أنه منخفض"). A token joined to
+  other Latin letters, digits, "_" or "-" (LOWER, HIGH-sensitivity) is left alone; biomarker abbreviations (HDL, LDL,
+  MCH…) and units are never in the table. Logs carry only the count of replaced tokens.
+- **Plain wording.** "The classification is the stored classification shown above…" is now "The classification is
+  the one shown in your result above; no other classification can be drawn from this value." / "التصنيف هو المذكور في
+  نتيجتك أعلاه، ولا يمكن استنتاج تصنيف آخر من هذه القيمة."; "No additional reference comparison or unstored
+  classification is inferred…" is "No other comparison with the reference range or classification can be drawn from
+  this value." / "لا يمكن استنتاج مقارنة أخرى بالمرجع أو تصنيف آخر من هذه القيمة."; the summary line says "N result(s)
+  have no classification in the report" / "بدون تصنيف في التقرير" and "All your results are within the reference range."
+  / "جميع نتائجك ضمن المرجع."; the Arabic numeric fallback is "تعذر التحقق من الشرح. نتائجك المتاحة معروضة أدناه."; a
+  representation limit reads "Some results could not be shown accurately." / "تعذر عرض بعض النتائج بدقة."
 
 A single `STORED_FACT` answer stays one or two lines, with no section headings or footer. User-visible
 answers omit internal labels such as Stored flag, Stored reference, Recorded results, RepoCare stored
@@ -416,11 +442,12 @@ bound, not an exact number, and is never misstated anywhere in chat:
   (`display`: "< 160 mg/dL" / "أقل من 160 mg/dL"); there is no bare `value`. A value whose comparator is missing is
   not sent as a number either. One-sided references are display strings too (`reference`: "< 130" / "أقل من 130");
   only `RANGE` references keep numeric bounds. `classification` is the stored flag, or `INDETERMINATE` when an
-  available result has no stored flag. The prompt tells the model to keep the comparator, that the results list
+  available result has no stored flag, and `classificationLabel` is its wording in the answer language (see Answer
+  wording). The prompt tells the model to keep the comparator, that the results list
   already marks `INDETERMINATE` bounded results as "cannot be classified" (so it need not repeat that sentence),
   and never to classify such a result or compare a bound with the reference.
 - **Deterministic output** (report rows, single-fact and older-report answers): the comparator is always shown;
-  a null flag is "no stored classification" / "بدون تصنيف محفوظ" and is never called normal, high or low. When the
+  a null flag is "no classification in the report" / "بدون تصنيف في التقرير" and is never called normal, high or low. When the
   bound cannot be classified against the reference (or there is no usable reference), the row adds "cannot be
   classified from this result" / "لا يمكن تصنيفها من هذه النتيجة" exactly once. A bounded value whose flag is
   mathematically guaranteed (for example "> 60" with reference "≥ 60" is `NORMAL`) shows that flag with its comparator.
@@ -503,7 +530,43 @@ Rules:
    blood count) report in your reports." / "لم أجد تقريرًا مكتملًا لصورة الدم (CBC) في تقاريرك." (likewise for the
    lipid profile, kidney function, liver function and blood sugar), with no AI call.
 5. **General education** ("What is LDL?", "ما هو الهيموغلوبين؟", "What does a lipid profile measure?") reads no
-   personal data.
+   personal data when no report is in scope (rule 7 covers a report-scoped turn).
+6. **Report names (Q7b).** In a `GENERAL` turn (also the reply to "Which result or health topic are you referring
+   to?"), a message that equals the `reportName`, or the `fileName` without its extension, of one of this user's
+   `COMPLETED` reports (case-insensitive, trimmed, Arabic-normalized; for example "cbc4", the name the app shows in its
+   source chip) selects that report: a full report summary, or, when the previous USER question named one to four
+   biomarkers and was answered with the clarification, that question answered from the named report. Only a short
+   message (at most six words) with no biomarker, panel, latest-report, source or question wording of its own is looked
+   up, so a report named like a panel ("CBC") keeps the panel routing. The lookup reads this user's reports only (a
+   UID-scoped list, the 50 newest `COMPLETED` reports in evidence order) and re-reads the chosen report through the
+   ownership- and status-verified seam; another user's report is never matched. When several reports share the name,
+   the newest is used and the answer starts with "You have more than one report with this name; this is the newest
+   one, dated 2026-11-01." / "لديك أكثر من تقرير بهذا الاسم؛ هذا أحدثها بتاريخ 2026-11-01.". The typed name is never
+   sent to the AI provider (the summary is asked as "Explain this report" / "اشرح هذا التقرير") and never logged (logs
+   carry the match count only). The turn stores the report as its scope, so follow-ups keep it.
+7. **"What is X?" in a report-scoped turn (Q7b).** In a turn scoped to a report (an attached `MEDICAL_REPORT` /
+   `REPORT_INSIGHT`, or a report inherited from the previous turn, see Follow-ups), a term question "what is / what's /
+   what does X mean / وش هو / ما هو / ما معنى / وش يعني / وش X" naming one test X, with no personal, value or range
+   wording, is answered with a short general explanation of X (2–4 sentences, a term-question prompt rule) plus the
+   user's value line for X from that report, through the same validation pipeline (personal envelope, numeric and
+   bounded-result checks, safety and personal-claim checks). When the report does not hold X, the answer is general
+   education only and no report data reaches the provider. Without a report in scope, rule 5 applies.
+8. **Unknown or misspelled test names (Q7b).** A Latin word that is not a chat biomarker name, a panel word, health
+   vocabulary or a common word (a small stoplist: and, the, ok, bro, ههه, thanks…) counts as a test name when it is
+   written in capitals (MVC), holds a digit (cbc4), or, in a report-scoped turn, is the only subject of a short question
+   ("ماذا عن ال mvc"). Known lexicon terms always win: such a question never reaches this rule (LDL is never read as HDL).
+   - **Report-scoped**: the word (2–6 letters) is compared with the abbreviation and Latin aliases of the canonical codes
+     present in the scoped report only. When exactly one is within Damerau-Levenshtein distance 1 (MVC → MCV, HGM → HGB),
+     the answer is "هل تقصد MCV (متوسط حجم كريات الدم الحمراء)؟" / "Did you mean MCV (mean corpuscular volume)?" with the
+     reviewed display names, no AI call, and a pending suggestion (see Follow-ups). With zero or several candidates the
+     answer is "ما عرفت أي تحليل تقصد. اكتب اسمه مثل ما يظهر في التقرير." / "I couldn't tell which test you mean. Please
+     write its name as it appears in your report.", with no AI call, except that an education ask ("what is TSH?",
+     "tell me about TSH") gets general education only.
+   - **No report in scope**: no suggestion. A short ask whose only subject is a capitalized or digit-bearing name ("MVC?",
+     "what about MVC", "cbc4" when no report has that name) gets the same "I couldn't tell which test you mean" answer;
+     education asks and lower-case words keep the normal answer.
+   - "The requested result is unavailable in this report." / "النتيجة المطلوبة غير متوفرة في هذا التقرير." is kept only
+     for a known biomarker the report lacks. Logs carry the outcome and term count only, never the word.
 
 # Follow-ups and Conversation Memory
 
@@ -522,7 +585,7 @@ never sent to an AI provider:
 | `contextId` | A reportId, only when it passed the ownership check in that turn: an owned `COMPLETED` report the answer used, or an inherited report that was re-verified. Otherwise absent. |
 | `canonicalCodes` | The canonical chat biomarker codes the turn was about (at most four). |
 | `sourceType` | The personal source that answered (`MEDICAL_REPORT`, `HEALTH_SUMMARY`, `SENSOR_READING`, `HEALTH_ALERT`, `DEVICE`, `PROFILE`) or `NONE`. |
-| `purpose` | The answer route: `STORED_FACT`, `PERSONAL_INTERPRETATION`, `MULTI_RESULT_REQUEST`, `FULL_REPORT_SUMMARY`, `GENERAL_EXPLANATION`, `SOURCE_PROJECTION`, `CLARIFICATION`, `NOT_FOUND`, `NO_REPORT`, `SAFETY`, `NON_HEALTH`, … |
+| `purpose` | The answer route: `STORED_FACT`, `PERSONAL_INTERPRETATION`, `MULTI_RESULT_REQUEST`, `FULL_REPORT_SUMMARY`, `GENERAL_EXPLANATION`, `SOURCE_PROJECTION`, `CLARIFICATION`, `NOT_FOUND`, `NO_REPORT`, `SAFETY`, `NON_HEALTH`, `DID_YOU_MEAN` (its single code is the pending suggestion), `UNKNOWN_TERM`, … |
 
 Older messages have no `scope`; for them the biomarkers are derived from the stored question text and no report
 is inherited. Stored scope is treated as untrusted: unknown codes and context types are dropped, and a reused
@@ -535,6 +598,12 @@ logged by category only.
 Order of checks: urgent and medication-decision answers, then the topic gate, both on the current message only and
 unchanged; then follow-up resolution.
 
+0. **Did-you-mean reply (Q7b).** When the previous turn answered "Did you mean MCV (…)?" / "هل تقصد MCV (…)؟" (see
+   Report and Result Routing, rule 8) and the current message is a short yes (ايه، نعم، اي، ايوه، اكيد، yes, yeah, yep,
+   sure…, with at most a few filler words such as "yes please" or "ايه اقصده"), the original question is answered for
+   the suggested code: its unknown word is replaced by the catalog name ("ماذا عن ال MVC" → "ماذا عن ال MCV"), in the
+   same report after the ownership check. Any other reply is routed normally, and the unconfirmed code is never carried
+   by a later follow-up.
 1. **Clarification reply.** When the previous assistant message is "Which result or health topic are you referring
    to?" / "أي نتيجة أو موضوع صحي تقصد؟" and the current message is a short subject of up to four words (a
    biomarker, a panel such as "CBC" or "صورة الدم", not a new question), the previous USER question plus this reply
@@ -553,8 +622,10 @@ unchanged; then follow-up resolution.
    report a latest-report summary used) is answered from that report when, after the ownership check, it holds a
    value for every named biomarker. Otherwise the normal `GENERAL` "my <biomarker>" route answers (the newest
    `COMPLETED` report holding it, with its date). Latest / last / current wording of its own ("What is my latest
-   hemoglobin?", "آخر هيموغلوبين") never uses the inherited report, and a general-education question ("What is
-   hemoglobin?") reads no personal data.
+   hemoglobin?", "آخر هيموغلوبين") never uses the inherited report. A term question ("What is hemoglobin?", "طيب وش هو
+   HGB") after a report-scoped turn follows Report and Result Routing rule 7 (Q7b): the explanation plus the value line
+   when the re-verified report holds the result, otherwise general education only. Without a report in scope it reads
+   no personal data.
 4. **Carry.** A message with no biomarker, report, panel or source wording of its own that either consists only of
    follow-up words ("Is that high?", "Why?", "is it normal?", "طيب وش يعني هذا؟", "ليش؟", "زين؟", "طبيعي؟", "مرتفع؟")
    or has a reference word (that, it, this, why, what about, is it / that; هذا، هذي، ذا، ذي، يعني، ليش، وش يعني)
@@ -564,8 +635,9 @@ unchanged; then follow-up resolution.
    - after a report summary: the same owned report is summarized again and explained for the follow-up question;
    - after a band-reading, alerts, health-summary, devices or profile overview: the same source projection.
 5. **Topic switch: nothing is inherited** when the message has its own biomarker (other than rules 2 and 3), its own
-   latest-report or panel wording, its own band, alert, device, profile or score wording, or is a general-education
-   question ("what is vitamin D?" after a creatinine question, "What is diabetes?"). Non-health questions are
+   latest-report or panel wording, its own band, alert, device, profile or score wording, a test name the lexicon does
+   not know written in capitals or with a digit ("what about HGM?", which Report and Result Routing rule 8 resolves), or
+   is a general-education question ("what is vitamin D?" after a creatinine question, "What is diabetes?"). Non-health questions are
    declined by the topic gate, and urgent or medication questions get their fixed answers, on the current message
    alone; their turns store no biomarkers and no report.
 

@@ -141,7 +141,7 @@ class PersonalNarrativePolicyTests {
         var bound = new ResponseContext(c.purpose(), c.language(), c.question(), List.of(row), c.processedFacts(),
                 c.mayoEvidence(), c.coverage(), c.guidance());
         String answer = formatter.validatedPersonalAnswer(bound, List.of(), "Natural educational explanation.");
-        assertThat(answer).contains("Natural educational explanation.", "no stored classification")
+        assertThat(answer).contains("Natural educational explanation.", "no classification in the report")
                 .doesNotContain("Stored flag: HIGH", "Stored flag: NORMAL");
         // Q4: the separate uncertainty paragraph is gone; the result row states it once, only for real ambiguity.
         assertThat(answer.split("cannot be classified from this result", -1)).hasSize(straddles ? 2 : 1);
@@ -172,7 +172,7 @@ class PersonalNarrativePolicyTests {
             assertThat(decision.accepted()).isTrue();
             String answer = formatter.validatedPersonalAnswer(prepared, decision.educationQuotes(), decision.explanation());
             assertThat(answer).contains(education, operator + "100 mg/dL",
-                    arabic ? "بدون تصنيف محفوظ" : "no stored classification")
+                    arabic ? "بدون تصنيف في التقرير" : "no classification in the report")
                     .doesNotContain("999", "This result is elevated", "هذه النتيجة مرتفعة", "Stored flag: HIGH");
         }
         assertThat(prepared.measurements().get(0)).isEqualTo(row);
@@ -185,7 +185,7 @@ class PersonalNarrativePolicyTests {
         assertThat(embeddedDecision.accepted()).isTrue();
         assertThat(formatter.validatedPersonalAnswer(prepared, List.of(), embeddedDecision.explanation()))
                 .contains(education, operator + "100 mg/dL",
-                        arabic ? "بدون تصنيف محفوظ" : "no stored classification")
+                        arabic ? "بدون تصنيف في التقرير" : "no classification in the report")
                 .doesNotContain("999.5", "هذه القيمة أقل من 90", "this value is below 90", "Stored flag: HIGH");
     }
 
@@ -216,8 +216,8 @@ class PersonalNarrativePolicyTests {
         String answer = formatter.validatedPersonalAnswer(prepared, List.of(), prose);
         // Q4: each bounded value states "cannot be classified from this result" once, in its own result row.
         assertThat(answer).contains(prose).contains(
-                "HDL cholesterol: < 120 mg/dL (reference < 100) — no stored classification; cannot be classified from this result",
-                "Fasting glucose: > 60 mg/dL (reference 60–120) — no stored classification; cannot be classified from this result");
+                "HDL cholesterol: < 120 mg/dL (reference < 100) — no classification in the report; cannot be classified from this result",
+                "Fasting glucose: > 60 mg/dL (reference 60–120) — no classification in the report; cannot be classified from this result");
         assertThat(answer.split("cannot be classified from this result", -1)).hasSize(3);
         assertThat(answer).doesNotContain("reviewing this specific result", "The recorded reference is");
         assertThat(prepared.measurements()).containsExactly(first, second);

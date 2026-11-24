@@ -173,6 +173,59 @@ public class PersonalContextRetrievalService {
         return reportId.map(id -> retrieveMedicalReport(principal, id));
     }
 
+    /** Most recent COMPLETED reports compared with a report name typed in chat. */
+    public static final int MAX_REPORTS_SEARCHED_FOR_NAME = 50;
+
+    /** An owned COMPLETED report whose name the user typed; matches counts the reports sharing that name. */
+    public record NamedMedicalReport(RetrievedPersonalContext report, LocalDate reportDate, int matches) { }
+
+    /**
+     * Q7b: the newest COMPLETED report of this user whose reportName, or fileName without its extension, equals the
+     * typed text (case-insensitive, trimmed, Arabic-normalized), among at most {@link #MAX_REPORTS_SEARCHED_FOR_NAME}
+     * reports in evidence order (newest first). UID-scoped read; the chosen report is re-read through the ownership- and
+     * status-verified report seam. Empty when none matches. Names are never logged.
+     */
+    public Optional<NamedMedicalReport> retrieveNewestMedicalReportNamed(AuthenticatedFirebasePrincipal principal,
+            String typedName) {
+        String wanted = reportNameKey(typedName);
+        if (wanted.isEmpty()) return Optional.empty();
+        List<MedicalReportDocument> matches = medicalReportReadRepository.findByUidOrderByUploadedAtDesc(principal.uid()).stream()
+                .filter(report -> principal.uid().equals(report.uid()))
+                .filter(report -> EvidenceReports.COMPLETED.equals(report.status()))
+                .filter(report -> report.reportId() != null && !report.reportId().isBlank())
+                .sorted(Comparator.comparing(report -> new EvidenceReport(report.reportId(), report.status(),
+                        report.reportDate(), report.uploadedAt(), report.processedAt(), List.of()), EvidenceReports.ORDER))
+                .limit(MAX_REPORTS_SEARCHED_FOR_NAME)
+                .filter(report -> wanted.equals(reportNameKey(report.reportName()))
+                        || wanted.equals(reportNameKey(withoutExtension(report.fileName()))))
+                .toList();
+        if (matches.isEmpty()) return Optional.empty();
+        MedicalReportDocument newest = matches.get(0);
+        return Optional.of(new NamedMedicalReport(retrieveMedicalReport(principal, newest.reportId()), newest.reportDate(),
+                matches.size()));
+    }
+
+    /**
+     * Comparison key for report names: NFKC, lower case, Arabic diacritics and tatweel removed, alef / alef maksura /
+     * taa marbuta / hamza seats folded, Arabic-Indic digits to ASCII, punctuation and spaces collapsed.
+     */
+    public static String reportNameKey(String name) {
+        if (name == null) return "";
+        String text = java.text.Normalizer.normalize(name, java.text.Normalizer.Form.NFKC).toLowerCase(java.util.Locale.ROOT)
+                .replaceAll("[\\u0610-\\u061a\\u064b-\\u065f\\u0670\\u06d6-\\u06ed\\u0640]", "")
+                .replaceAll("[أإآٱ]", "ا").replace('ى', 'ي').replace('ة', 'ه').replace('ئ', 'ي').replace('ؤ', 'و');
+        StringBuilder digits = new StringBuilder();
+        text.codePoints().forEach(c -> digits.appendCodePoint(Character.getType(c) == Character.DECIMAL_DIGIT_NUMBER
+                ? '0' + Character.digit(c, 10) : c));
+        return digits.toString().replaceAll("[^\\p{L}\\p{N}]+", " ").strip();
+    }
+
+    private static String withoutExtension(String fileName) {
+        if (fileName == null) return null;
+        String base = fileName.replaceAll("^.*[\\\\/]", "");
+        return base.replaceFirst("\\.[A-Za-z0-9]{1,5}$", "");
+    }
+
     public RetrievedPersonalContext retrieveHealthSummary(AuthenticatedFirebasePrincipal principal) {
         GetHealthSummaryResponse summary = healthSummaryService.getHealthSummary(principal);
         return RetrievedPersonalContext.available(

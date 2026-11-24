@@ -4,7 +4,9 @@ import com.repocare.backend.ai.AiProvider;
 import com.repocare.backend.ai.AiProviderException;
 import com.repocare.backend.ai.chat.AiChatPromptBuilder;
 import com.repocare.backend.ai.chat.AiChatSafetyPolicy;
+import com.repocare.backend.ai.chat.ChatTermQuestions;
 import com.repocare.backend.ai.chat.ChatTopicClassifier;
+import com.repocare.backend.ai.chat.ClassificationLabels;
 import com.repocare.backend.ai.chat.GeneralKnowledgePolicy;
 import com.repocare.backend.ai.chat.ConversationQuestionResolver;
 import com.repocare.backend.ai.chat.EmergencySignalDetector;
@@ -160,11 +162,14 @@ public class AiChatMessageService {
                     if (MEDICAL_REPORT.equals(followUp.inheritedContextType())) {
                         // A reportId from an earlier turn passes the ownership check again before any use.
                         var owned = preparation.ownedCompletedReport(principal, followUp.inheritedContextId());
+                        boolean needsValues = followUp.kind() == FollowUpScopeResolver.Kind.REPORT_BIOMARKER
+                                || followUp.kind() == FollowUpScopeResolver.Kind.REPORT_TERM;
                         if (owned.isEmpty()) {
                             LOGGER.info("AI chat follow-up: inherited report rejected by ownership check");
-                        } else if (followUp.kind() == FollowUpScopeResolver.Kind.REPORT_BIOMARKER
+                        } else if (needsValues
                                 && !ResponseContextPreparationService.holdsValues(owned.get(), followUp.canonicalCodes())) {
-                            // The inherited report lacks this result: the normal GENERAL "my X" route answers.
+                            // The inherited report lacks this result: the normal GENERAL "my X" route answers, and a
+                            // term question ("What is LDL?") gets general education only.
                             LOGGER.info("AI chat follow-up: inherited report does not hold the requested result");
                         } else {
                             contextType = MEDICAL_REPORT;
@@ -187,20 +192,116 @@ public class AiChatMessageService {
                 // specimen-qualified topics); otherwise the scope template, the clarification reply, or the question.
                 boolean resolvedByResolver = !resolution.requiresClarification()
                         && !resolution.retrievalQuestion().equals(question);
+                // A clarification reply and an accepted did-you-mean route a combined or rewritten question.
+                boolean rerouted = followUp.kind() == FollowUpScopeResolver.Kind.CLARIFICATION_REPLY
+                        || followUp.kind() == FollowUpScopeResolver.Kind.SUGGESTION_ACCEPTED;
                 ConversationQuestionResolver.Resolution routed = followUp.retrievalQuestion() != null && !resolvedByResolver
                         ? new ConversationQuestionResolver.Resolution(followUp.retrievalQuestion(), followUp.resolvedTopic(), false)
-                        : followUp.kind() == FollowUpScopeResolver.Kind.CLARIFICATION_REPLY ? resolver.resolve(followUp.question(), history)
+                        : rerouted ? resolver.resolve(followUp.question(), history)
                         // A follow-up the conversation context explains is not a new clarification request.
                         : followUp.kind() != FollowUpScopeResolver.Kind.NONE && resolution.requiresClarification()
                             ? new ConversationQuestionResolver.Resolution(question, null, false)
                         : resolution;
                 // Only a resolution that differs from what preparation would derive itself is passed on.
-                customResolution = routed != resolution && followUp.kind() != FollowUpScopeResolver.Kind.CLARIFICATION_REPLY;
+                customResolution = routed != resolution && !rerouted;
                 // Q7: a first-person symptom question (or a follow-up to one) gets the symptom rule and check.
                 boolean symptom = health && (symptoms.detect(question)
                         || followUp.kind() != FollowUpScopeResolver.Kind.NONE && followUp.canonicalCodes().isEmpty()
                             && previous != null && symptoms.detect(previous.userContent()));
-                if (insight && named.codes().isEmpty() && !named.ambiguous() && followUp.canonicalCodes().isEmpty()) {
+                boolean plain = followUp.kind() == FollowUpScopeResolver.Kind.NONE
+                        || followUp.kind() == FollowUpScopeResolver.Kind.CONTEXT_ONLY;
+                answer = null;
+                // Q7b: a message that is the name of one of this user's COMPLETED reports ("cbc4") is that report.
+                if (followUp.kind() == FollowUpScopeResolver.Kind.NONE && health && general(contextType)) {
+                    var namedReport = preparation.reportNamedBy(principal, question);
+                    if (namedReport.isPresent()) {
+                        String reportId = namedReport.get().report().contextId();
+                        // After "which result?", a pending biomarker question is answered from that report.
+                        String pending = pendingBiomarkerQuestion(previous);
+                        // The typed name is never forwarded: a summary is asked with a fixed question in the answer language.
+                        String summaryQuestion = new ResponseLanguageResolver().resolve(question, history).answerLanguage()
+                                == ResponseContext.AnswerLanguage.AR ? "اشرح هذا التقرير" : "Explain this report";
+                        effective = new RetrievalRequest(principal, pending != null ? pending : summaryQuestion, MEDICAL_REPORT,
+                                reportId);
+                        scopeContextType = MEDICAL_REPORT;
+                        inheritedReportVerified = true;
+                        LOGGER.info("AI chat report name match: matches={} pendingQuestion={}", namedReport.get().matches(),
+                                pending != null);
+                        Answer base;
+                        if (pending == null) {
+                            base = preparedAnswer(preparation.prepareAttachedReportSummary(effective, history), principal,
+                                    health, symptom);
+                        } else {
+                            var pendingRoute = resolver.resolve(pending, history);
+                            base = pendingRoute.requiresClarification()
+                                    ? new Answer(clarification(question, history), List.of(), CLARIFICATION, List.of(), NO_SOURCE)
+                                    : retrievedAnswer(effective, history, retrievalManager.retrieve(new RetrievalRequest(principal,
+                                            pendingRoute.retrievalQuestion(), MEDICAL_REPORT, reportId)), pendingRoute, false, health, symptom);
+                        }
+                        answer = namedReport.get().matches() > 1
+                                ? base.withPrefix(duplicateNameNote(namedReport.get().reportDate(), question, history)) : base;
+                    }
+                }
+                // Q7b: "What is X?" on an attached report that does not hold X is general education only.
+                if (answer == null && !inheritedReportVerified && MEDICAL_REPORT.equals(effective.contextType())
+                        && effective.contextId() != null) {
+                    var term = ChatTermQuestions.definitionCode(effective.question());
+                    if (term.isPresent()) {
+                        var owned = preparation.ownedCompletedReport(principal, effective.contextId());
+                        if (owned.isPresent() && !ResponseContextPreparationService.holdsValues(owned.get(), List.of(term.get()))) {
+                            LOGGER.info("AI chat term question: report does not hold the result; general education");
+                            effective = new RetrievalRequest(principal, effective.question(), GENERAL, null);
+                        }
+                    }
+                }
+                // Q7b: a test name the lexicon does not know (MVC, cbc4): did-you-mean, or a clear message, never
+                // "unavailable in this report".
+                boolean insightSummary = insight && named.codes().isEmpty() && !named.ambiguous()
+                        && followUp.canonicalCodes().isEmpty();
+                if (answer == null && plain && !insightSummary
+                        && (general(effective.contextType()) || MEDICAL_REPORT.equals(effective.contextType()))) {
+                    var unknown = ChatTermQuestions.unknownTerms(effective.question());
+                    if (!unknown.none() && !ResponseContextPreparationService.namesOwnSubject(effective.question())
+                            && !preparation.isReportSummaryRequest(effective)) {
+                        String reportId = MEDICAL_REPORT.equals(effective.contextType()) ? effective.contextId()
+                                : general(effective.contextType()) ? FollowUpScopeResolver.reportScopeId(previous) : null;
+                        var owned = reportId == null ? java.util.Optional.<com.repocare.backend.ai.context.RetrievedPersonalContext>empty()
+                                : preparation.ownedCompletedReport(principal, reportId);
+                        boolean education = ChatTermQuestions.educationAsk(effective.question());
+                        var language = termAnswerLanguage(question, history);
+                        if (owned.isPresent()) {
+                            var suggestion = unknown.terms().size() == 1 ? ChatTermQuestions.suggest(unknown.terms().get(0),
+                                    ResponseContextPreparationService.reportCodes(owned.get())) : java.util.Optional.<ChatTermQuestions.Suggestion>empty();
+                            if (suggestion.isPresent() || !education) {
+                                // The verified report stays in scope, so "ايه" / a retyped name keeps using it.
+                                effective = new RetrievalRequest(principal, effective.question(), MEDICAL_REPORT, reportId);
+                                if (!"REPORT_INSIGHT".equals(scopeContextType)) scopeContextType = MEDICAL_REPORT;
+                                inheritedReportVerified = true;
+                            }
+                            if (suggestion.isPresent()) {
+                                answer = new Answer(ChatTermQuestions.suggestionText(suggestion.get(), language), List.of(),
+                                        FollowUpScopeResolver.PURPOSE_DID_YOU_MEAN, List.of(suggestion.get().code()), NO_SOURCE);
+                            } else if (education) {
+                                // "What is TSH?" on a report without it: general education only, no report data.
+                                effective = new RetrievalRequest(principal, effective.question(), GENERAL, null);
+                            } else {
+                                answer = new Answer(ChatTermQuestions.unrecognized(language), List.of(), UNKNOWN_TERM, List.of(), NO_SOURCE);
+                            }
+                            LOGGER.info("AI chat unknown term: outcome={} reportScoped=true terms={}",
+                                    suggestion.isPresent() ? "SUGGESTION" : education ? "EDUCATION" : "UNRECOGNIZED",
+                                    unknown.terms().size());
+                        } else if (!MEDICAL_REPORT.equals(effective.contextType()) && unknown.subjectOnly() && unknown.strong()
+                                && !education) {
+                            // No report in scope: only a short ask about a capitalized or digit-bearing name ("MVC?",
+                            // "cbc4"); a lower-case word keeps the normal answer.
+                            answer = new Answer(ChatTermQuestions.unrecognized(language), List.of(), UNKNOWN_TERM, List.of(), NO_SOURCE);
+                            LOGGER.info("AI chat unknown term: outcome=UNRECOGNIZED reportScoped=false terms={}", unknown.terms().size());
+                        }
+                    }
+                }
+                if (answer != null) {
+                    // Answered above (report name, did-you-mean or unrecognized term).
+                } else if (insightSummary) {
                     // An insight question naming no biomarker summarizes the attached owned report, abnormal results first.
                     answer = preparedAnswer(preparation.prepareAttachedReportSummary(validated, history), principal, health,
                             symptom);
@@ -316,7 +417,8 @@ public class AiChatMessageService {
                     LOGGER.info("AI chat source answer fallback: kind=PERSONAL_CLAIM reason={} source={} answerLanguage={} generatedLength={}",
                             claim.get(), projection.kind(), projection.language().answerLanguage(), generated.length());
                 } else {
-                    explanation = decision.content();
+                    // Q7b: deterministic substitution of internal tokens (WITHIN, HIGH…); not a regenerate call.
+                    explanation = localizeTokens(decision.content(), projection.language().answerLanguage(), true);
                 }
             }
         }
@@ -397,8 +499,11 @@ public class AiChatMessageService {
                 prepared.localReferences(), prepared.providerReadyJson());
         context = prepared.context();
         var prompt = promptBuilder.buildPrepared(prepared);
+        // Q7b: "what is / وش هو X?" answered with the user's own X from the report: the term-question rule.
+        boolean term = personal && !report && ChatTermQuestions.definitionCode(context.question().minimizedCurrentQuestion())
+                .filter(context.question().canonicalCodes()::contains).isPresent();
         String generated = (report ? fullReportProvider : provider).generateText(
-                promptBuilder.preparedSystemPrompt(safety.systemPrompt(), context, symptom), prompt.userPrompt());
+                promptBuilder.preparedSystemPrompt(safety.systemPrompt(), context, symptom, term), prompt.userPrompt());
         // This is the same personal-data condition that activates the structured prompt contract.
         var decision = personal ? safety.validatePreparedPersonalEnvelope(generated)
                 : safety.validateGeneratedResponse(generated);
@@ -414,8 +519,11 @@ public class AiChatMessageService {
                 logPreparedFallback("NUMERIC_VALIDATION", numeric.rejection(), context, generated);
                 return new Answer(formatting.numericFallback(context), refs);
             }
+            // Q7b: internal tokens ("مسجل كـ LOW") become the localized label; deterministic, never a regenerate call.
+            // The numeric and bounded-result checks above already read the original tokens.
+            String explanation = localizeTokens(numeric.explanation(), context.language().answerLanguage(), false);
             var generatedParts = new java.util.ArrayList<>(numeric.educationQuotes());
-            if (!numeric.explanation().isEmpty()) generatedParts.add(numeric.explanation());
+            if (!explanation.isEmpty()) generatedParts.add(explanation);
             var claims = PersonalClaimSafetyPolicy.forContext(context);
             for (String part : generatedParts) {
                 // Check decoded prose independently: JSON quoting/escaping must not mask safety violations.
@@ -425,7 +533,7 @@ public class AiChatMessageService {
                     return personalFallback(context, report, refs);
                 }
                 // The model's explanation is a personal answer; verbatim approved Mayo excerpts are general education.
-                var claim = claims.violation(part, part.equals(numeric.explanation())
+                var claim = claims.violation(part, part.equals(explanation)
                         ? PersonalClaimSafetyPolicy.AnswerKind.PERSONAL : PersonalClaimSafetyPolicy.AnswerKind.GENERAL_EDUCATION);
                 if (claim.isPresent()) {
                     // Deterministic: the generated text is dropped, the stored results and footer stay; no repair call.
@@ -440,8 +548,8 @@ public class AiChatMessageService {
                     return new Answer(formatting.generalKnowledgeFallback(context), refs);
                 }
             }
-            String answer = formatting.validatedPersonalAnswer(context, numeric.educationQuotes(), numeric.explanation());
-            return new Answer(note && !numeric.explanation().isBlank()
+            String answer = formatting.validatedPersonalAnswer(context, numeric.educationQuotes(), explanation);
+            return new Answer(note && !explanation.isBlank()
                     ? formatting.withGeneralKnowledgeNote(context, answer) : answer, refs);
         }
         if (decision.content().contains("RepoCare stored facts (selected)")
@@ -453,8 +561,10 @@ public class AiChatMessageService {
             LOGGER.info("AI chat non-health decline: source=MODEL answerLanguage={}", context.language().answerLanguage());
             return new Answer(ChatTopicClassifier.decline(context.language().answerLanguage()), List.of());
         }
+        // Q7b: internal tokens become the localized label (deterministic substitution, not a regenerate call).
+        String content = localizeTokens(decision.content(), context.language().answerLanguage(), false);
         if (generalKnowledge) {
-            var attribution = GeneralKnowledgePolicy.attributionRejection(decision.content());
+            var attribution = GeneralKnowledgePolicy.attributionRejection(content);
             if (attribution.isPresent()) {
                 logPreparedFallback("SOURCE_ATTRIBUTION", attribution.get(), context, generated);
                 return new Answer(formatting.generalKnowledgeFallback(context), report ? refs : List.of());
@@ -462,15 +572,23 @@ public class AiChatMessageService {
         }
         var kind = report ? PersonalClaimSafetyPolicy.AnswerKind.PERSONAL
                 : symptom ? PersonalClaimSafetyPolicy.AnswerKind.SYMPTOM : PersonalClaimSafetyPolicy.AnswerKind.GENERAL_EDUCATION;
-        var claim = PersonalClaimSafetyPolicy.forContext(context).violation(decision.content(), kind);
+        var claim = PersonalClaimSafetyPolicy.forContext(context).violation(content, kind);
         if (claim.isPresent()) {
             logPreparedFallback("PERSONAL_CLAIM", claim.get(), context, generated);
             if (report) return personalFallback(context, true, refs);
             return new Answer(symptom ? PersonalClaimSafetyPolicy.symptomFallback(context.language().answerLanguage())
                     : formatting.medicalFallback(context), List.of());
         }
-        String answer = decision.content() + (report ? "\n\n" + details : "");
+        String answer = content + (report ? "\n\n" + details : "");
         return new Answer(note ? formatting.withGeneralKnowledgeNote(context, answer) : answer, refs);
+    }
+
+    /** Replaces internal enum tokens in generated prose; logs only how many were replaced, never the text. */
+    private static String localizeTokens(String text, ResponseContext.AnswerLanguage language, boolean source) {
+        int tokens = ClassificationLabels.count(text, source);
+        if (tokens == 0) return text;
+        LOGGER.info("AI chat answer wording: internalTokensReplaced={} answerLanguage={}", tokens, language);
+        return source ? ClassificationLabels.localizeSource(text, language) : ClassificationLabels.localize(text, language);
     }
 
     /**
@@ -557,12 +675,46 @@ public class AiChatMessageService {
     private static final String GENERAL = "GENERAL";
     private static final String MEDICAL_REPORT = "MEDICAL_REPORT";
     private static final String CLARIFICATION = "CLARIFICATION";
+    private static final String UNKNOWN_TERM = "UNKNOWN_TERM";
     private static final String NO_SOURCE = "NONE";
+
+    private static boolean general(String contextType) { return contextType == null || GENERAL.equals(contextType); }
+
+    /**
+     * After "Which result or health topic are you referring to?", the previous USER question when it names one to four
+     * biomarkers (unambiguous): a typed report name then answers that question from the named report.
+     */
+    private static String pendingBiomarkerQuestion(FollowUpScopeResolver.PreviousTurn previous) {
+        if (previous == null || !FollowUpScopeResolver.clarification(previous.assistantContent())
+                || previous.userContent() == null || previous.userContent().isBlank()) return null;
+        var match = com.repocare.backend.ai.chat.ChatBiomarkerLexicon.match(previous.userContent());
+        return match.ambiguous() || match.codes().isEmpty() || match.codes().size() > 4 ? null : previous.userContent();
+    }
+
+    /** Several of the user's reports share the typed name: the newest one is used and its date is said. */
+    private String duplicateNameNote(java.time.LocalDate date, String question, List<ConversationHistoryMessage> history) {
+        boolean arabic = new ResponseLanguageResolver().resolve(question, history).answerLanguage()
+                == ResponseContext.AnswerLanguage.AR;
+        if (arabic) return "لديك أكثر من تقرير بهذا الاسم؛ هذا أحدثها" + (date == null ? "" : " بتاريخ ⁦" + date + "⁩") + ".";
+        return "You have more than one report with this name; this is the newest one" + (date == null ? "" : ", dated " + date) + ".";
+    }
+
+    /**
+     * Language of the fixed term answers: Arabic for a question with Arabic letters; a Latin-only question ("MVC", "what
+     * about MVC") follows its English words, then the conversation; with no conversation, English.
+     */
+    private ResponseContext.AnswerLanguage termAnswerLanguage(String question, List<ConversationHistoryMessage> history) {
+        var languages = new ResponseLanguageResolver();
+        boolean conversation = history != null && history.stream().anyMatch(m -> "USER".equals(m.role()));
+        return (conversation || question.codePoints().anyMatch(c -> Character.UnicodeBlock.of(c) == Character.UnicodeBlock.ARABIC)
+                ? languages.resolve(question, history) : languages.resolvePreferringScript(question, history)).answerLanguage();
+    }
 
     /** content and references are user-visible; purpose, codes and sourceType only feed the internal turn scope. */
     private record Answer(String content, List<ContextReferenceDocument> references, String purpose, List<String> codes,
             String sourceType) {
         Answer(String content, List<ContextReferenceDocument> references) { this(content, references, null, List.of(), NO_SOURCE); }
+        Answer withPrefix(String line) { return new Answer(line + "\n\n" + content, references, purpose, codes, sourceType); }
     }
 
     private void validate(AuthenticatedFirebasePrincipal principal, String sessionId, SendChatMessageRequest request) {

@@ -429,8 +429,9 @@ class FollowUpConversationTests {
         assertThat(hemoglobin.scope().contextId()).isEqualTo(ATTACHED_CBC);
         assertThat(route(send("كم الهيموغلوبين عندي؟"))).isEqualTo("STORED_FACT[HGB] attached-cbc");
         assertThat(route(send("Is my hemoglobin low?"))).isEqualTo("PERSONAL_INTERPRETATION[HGB] attached-cbc");
-        // General education reads no data; explicit latest wording never uses the inherited report.
-        assertThat(route(send("What is hemoglobin?"))).isEqualTo("GENERAL_EXPLANATION[HGB] -");
+        // Q7b (changed row, was "GENERAL_EXPLANATION[HGB] -"): a term question in the inherited report scope explains
+        // hemoglobin with the user's value line from that report. Explicit latest wording never uses the inherited report.
+        assertThat(route(send("What is hemoglobin?"))).isEqualTo("PERSONAL_INTERPRETATION[HGB] attached-cbc");
         send("Explain this report", "MEDICAL_REPORT", ATTACHED_CBC);
         var latest = send("What is my latest hemoglobin?");
         assertThat(route(latest)).isEqualTo("STORED_FACT[HGB] older-cbc");

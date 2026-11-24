@@ -28,7 +28,7 @@ public final class PreparedAnswerFormatter {
                     "All requested results cannot be covered within the current limits. Please ask about fewer results.");
         if (!c.measurements().isEmpty()) {
             if (!"REQUESTED_MEASUREMENT_UNAVAILABLE".equals(c.coverage().limitationReason()))
-                return facts(c) + "\n" + choose(c, "تعذر عرض بعض البيانات المحفوظة بدقة.", "Some stored data could not be represented accurately.");
+                return facts(c) + "\n" + choose(c, "تعذر عرض بعض النتائج بدقة.", "Some results could not be shown accurately.");
             var included = c.measurements().stream().map(Measurement::canonicalCode).toList();
             String missing = String.join(", ", c.question().canonicalCodes().stream().filter(code -> !included.contains(code))
                     .map(code -> ChatBiomarkerDisplayNames.name(code, c.language().answerLanguage())).toList());
@@ -45,7 +45,7 @@ public final class PreparedAnswerFormatter {
 
     public String numericFallback(ResponseContext c) {
         String message = choose(c,
-                "تعذر التحقق من الملخص المولد. أعرض النتائج المحفوظة فقط، دون تفسير طبي شامل.",
+                "تعذر التحقق من الشرح. نتائجك المتاحة معروضة أدناه.",
                 "The explanation could not be verified. Your available results are shown below.");
         return structured(c) ? layout(c, message, false) : facts(c) + "\n" + message;
     }
@@ -218,8 +218,8 @@ public final class PreparedAnswerFormatter {
         long unclassified = available.size() - normal - outside;
         String heading = choose(c, "**الخلاصة:** ", "**Summary:** ");
         if (available.isEmpty()) return heading + choose(c, "لا تتوفر نتائج رقمية في هذا التقرير.", "No numerical results are available in this report.");
-        if (normal == available.size()) return heading + choose(c, "جميع نتائجك المحفوظة ضمن المرجع.",
-                "All your stored results are within the reference range.");
+        if (normal == available.size()) return heading + choose(c, "جميع نتائجك ضمن المرجع.",
+                "All your results are within the reference range.");
         String result = heading + choose(c,
                 isolate(c, "" + normal) + " من " + isolate(c, "" + available.size()) + " نتيجة ضمن المرجع، "
                         + (outside == 0 ? "ولا توجد نتائج خارجه." : outside == 1 ? "ونتيجة واحدة خارجه."
@@ -227,9 +227,9 @@ public final class PreparedAnswerFormatter {
                 normal + " of your " + available.size() + " results " + (normal == 1 ? "is" : "are")
                         + " within the reference range; " + outside + (outside == 1 ? " is" : " are") + " outside it.");
         if (unclassified > 0) result += choose(c,
-                unclassified == 1 ? " هناك نتيجة واحدة بدون تصنيف محفوظ." : unclassified == 2 ? " هناك نتيجتان بدون تصنيف محفوظ."
-                        : " " + isolate(c, "" + unclassified) + " نتائج بدون تصنيف محفوظ.",
-                " " + unclassified + (unclassified == 1 ? " result has" : " results have") + " no stored classification.");
+                unclassified == 1 ? " هناك نتيجة واحدة بدون تصنيف في التقرير." : unclassified == 2 ? " هناك نتيجتان بدون تصنيف في التقرير."
+                        : " " + isolate(c, "" + unclassified) + " نتائج بدون تصنيف في التقرير.",
+                " " + unclassified + (unclassified == 1 ? " result has" : " results have") + " no classification in the report.");
         return result;
     }
 
@@ -332,7 +332,7 @@ public final class PreparedAnswerFormatter {
     private String panel(Measurement m) { return m.panelType() == null ? PANELS.get(m.canonicalCode()) : m.panelType(); }
     private boolean abnormal(Measurement m) { return "HIGH".equals(m.storedFlag()) || "LOW".equals(m.storedFlag()); }
     private String flag(ResponseContext c, Measurement m) {
-        if (m.storedFlag() == null) return choose(c, "بدون تصنيف محفوظ", "no stored classification");
+        if (m.storedFlag() == null) return choose(c, "بدون تصنيف في التقرير", "no classification in the report");
         return switch (m.storedFlag()) {
             case "HIGH" -> choose(c, "مرتفع ↑", "High ↑");
             case "LOW" -> choose(c, "منخفض ↓", "Low ↓");

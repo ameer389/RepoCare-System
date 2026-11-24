@@ -493,6 +493,13 @@ Since Q7, the post-generation check also covers what an explanation may say abou
 doses, scoped by answer type (personal, symptom question, general education). A hit drops the generated text and keeps
 the deterministic results; there is no regenerate call. Rules: `shared/domain/ai-chat.md`, Safety of personal claims.
 
+Since Q7b, prepared measurement rows carry a localized `classificationLabel` and a deterministic substitution replaces
+internal enum tokens (HIGH, LOW, STORED_FACT…) left in generated prose; a typed report name selects that owned report;
+"what is X?" in a report-scoped turn adds the user's value line; and unknown or misspelled test names get a
+did-you-mean suggestion (report-scoped, distance 1) or a clear "which test do you mean" answer instead of an
+"unavailable" message. Rules: `shared/domain/ai-chat.md`, Answer wording, Report and Result Routing (rules 6–8) and
+Follow-ups (rule 0).
+
 ---
 
 # Medical Reports Boundary

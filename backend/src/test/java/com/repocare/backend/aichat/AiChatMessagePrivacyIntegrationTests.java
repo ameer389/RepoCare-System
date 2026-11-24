@@ -98,6 +98,16 @@ class AiChatMessagePrivacyIntegrationTests {
             assertThat(json.path("conversationContext").toString())
                     .contains("My serum creatinine was 2.1 last Tuesday in report [redacted]", "Previous assistant said ALT 999");
             verifyNoMoreInteractions(provider);
+        } else if (current.equals("What is cholesterol?")) {
+            // Q7b: "What is X?" on an attached report without X is general education only: no report data reaches
+            // the provider (previously the "requested result is unavailable" limitation, without generation).
+            var providerPrompt = ArgumentCaptor.forClass(String.class);
+            verify(provider).generateText(anyString(), providerPrompt.capture());
+            var json = new ObjectMapper().readTree(providerPrompt.getValue());
+            assertThat(json.path("measurements").size()).isZero();
+            assertThat(providerPrompt.getValue()).doesNotContain("9876.5", "rep_current", "Structured personal payload sentinel",
+                    "secret-reference-label", "secret-uid", "secret-email");
+            assertThat(response.assistantMessage().contextReferences()).isEmpty();
         } else {
             // Missing requested measurements and simple verified lookups no longer require generation.
             verifyNoInteractions(provider);

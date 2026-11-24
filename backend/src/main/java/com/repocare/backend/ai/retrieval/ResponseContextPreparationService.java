@@ -134,6 +134,52 @@ public final class ResponseContextPreparationService {
         }
     }
 
+    /** Question words that start a real question; a typed report name never starts with one. */
+    private static final Pattern QUESTION_START = Pattern.compile(
+            "^(?:what|whats|how|is|are|was|why|can|could|explain|tell|show|do|does|did|when|which|who|and|what s"
+                    + "|وش|ايش|كم|هل|ليش|ليه|اشرح|وضح|ممكن|ما|ماذا|كيف|متي|مين|طيب)(?!\\p{L})");
+
+    /**
+     * Q7b: a GENERAL message that is the name of one of this user's COMPLETED reports ("cbc4") selects that report.
+     * Only a short message with no biomarker, panel, latest-report, source or question wording of its own is looked up
+     * (a report named like a panel, such as "CBC", keeps the panel routing). Owned reports only, bounded, never logged.
+     */
+    public Optional<PersonalContextRetrievalService.NamedMedicalReport> reportNamedBy(
+            com.repocare.backend.security.AuthenticatedFirebasePrincipal principal, String message) {
+        String text = com.repocare.backend.ai.chat.EmergencySignalDetector.normalize(message);
+        if (text.isBlank() || message.strip().length() > 80 || text.split(" ").length > 6
+                || QUESTION_START.matcher(text).find() || namesOwnSubject(message)) return Optional.empty();
+        try {
+            var named = personalRetrieval.retrieveNewestMedicalReportNamed(principal, message);
+            return named == null ? Optional.empty() : named;
+        } catch (com.repocare.backend.common.exception.ResourceNotFoundException notOwned) {
+            return Optional.empty();
+        }
+    }
+
+    /**
+     * True when the question has a subject of its own that the existing routing handles: a chat biomarker (or an
+     * ambiguous one), a Mayo-only topic, a panel, latest-report wording, a personal source or a report-summary ask.
+     */
+    public static boolean namesOwnSubject(String question) {
+        var profile = MedicalQuestionProfile.analyze(question);
+        return !profile.canonicalBiomarkers().isEmpty() || profile.identityAmbiguous() || !profile.topicIds().isEmpty()
+                || profile.namesPanel() || profile.latestReportWording() || profile.personalSource() != null
+                || profile.fullReportSummaryRequested() || profile.attachedReportSummaryRequested();
+    }
+
+    /** The canonical chat codes of an owned report's rows. */
+    public static Set<String> reportCodes(RetrievedPersonalContext context) {
+        if (context == null || !(context.payload() instanceof MedicalReportContext report) || report.biomarkers() == null)
+            return Set.of();
+        var codes = new LinkedHashSet<String>();
+        for (var b : report.biomarkers()) if (b != null) {
+            String code = ChatBiomarkerLexicon.storedCode(b.code());
+            if (ChatBiomarkerLexicon.codes().contains(code)) codes.add(code);
+        }
+        return codes;
+    }
+
     /** True when the owned report holds a value for every canonical code. */
     public static boolean holdsValues(RetrievedPersonalContext context, Collection<String> canonicalCodes) {
         if (context == null || !(context.payload() instanceof MedicalReportContext report) || report.biomarkers() == null)

@@ -167,10 +167,15 @@ class FollowUpScopeResolverTests {
             assertThat(followUp.canonicalCodes()).containsExactly("HGB");
             assertThat(followUp.retrievalQuestion()).isNull();
         }
-        // Latest wording, general education, an attached request or a non-report previous turn: no inheritance.
+        // Latest wording, an attached request or a non-report previous turn: no inheritance.
         assertThat(resolver.resolve("What is my latest hemoglobin?", null, summary).kind()).isEqualTo(Kind.NONE);
         assertThat(resolver.resolve("كم آخر هيموغلوبين عندي؟", null, summary).kind()).isEqualTo(Kind.NONE);
-        assertThat(resolver.resolve("What is hemoglobin?", null, summary).kind()).isEqualTo(Kind.NONE);
+        // Q7b (changed row, was NONE): a term question right after a report-scoped turn asks about that report; the
+        // caller answers from it only when it holds the result, otherwise with general education.
+        var term = resolver.resolve("What is hemoglobin?", null, summary);
+        assertThat(term.kind()).isEqualTo(Kind.REPORT_TERM);
+        assertThat(term.inheritedContextId()).isEqualTo("rep-a");
+        assertThat(term.canonicalCodes()).containsExactly("HGB");
         assertThat(resolver.resolve("What is my hemoglobin?", "MEDICAL_REPORT", summary).kind()).isEqualTo(Kind.NONE);
         assertThat(resolver.resolve("What is my hemoglobin?", null, creatinineFact).kind()).isEqualTo(Kind.NONE);
     }

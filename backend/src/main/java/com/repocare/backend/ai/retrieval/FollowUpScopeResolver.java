@@ -2,6 +2,7 @@ package com.repocare.backend.ai.retrieval;
 
 import com.repocare.backend.ai.chat.AiChatSafetyPolicy;
 import com.repocare.backend.ai.chat.ChatBiomarkerLexicon;
+import com.repocare.backend.ai.chat.ChatTermQuestions;
 import com.repocare.backend.ai.chat.ChatTopicClassifier;
 import com.repocare.backend.ai.chat.EmergencySignalDetector;
 import java.util.ArrayList;
@@ -36,7 +37,16 @@ import java.util.regex.Pattern;
  */
 public final class FollowUpScopeResolver {
 
-    public enum Kind { NONE, CARRY, NEW_BIOMARKER, REPORT_BIOMARKER, CLARIFICATION_REPLY, CONTEXT_ONLY }
+    /**
+     * Q7b additions: {@link Kind#REPORT_TERM} "what is / وش هو X?" right after a report-scoped turn (the caller answers
+     * from that re-verified report when it holds X, otherwise general education); {@link Kind#SUGGESTION_ACCEPTED} "ايه /
+     * نعم / yes" after a did-you-mean suggestion: the original question for the suggested code, in the same report.
+     */
+    public enum Kind { NONE, CARRY, NEW_BIOMARKER, REPORT_BIOMARKER, CLARIFICATION_REPLY, CONTEXT_ONLY, REPORT_TERM,
+        SUGGESTION_ACCEPTED }
+
+    /** Purpose stored on a turn answered with a did-you-mean suggestion; its single code is only for acceptance. */
+    public static final String PURPOSE_DID_YOU_MEAN = "DID_YOU_MEAN";
 
     /** Scope stored on (or, for older messages, derived from) the previous USER turn. Untrusted until validated. */
     public record TurnScope(String contextType, String contextId, List<String> canonicalCodes, String sourceType,
@@ -164,6 +174,18 @@ public final class FollowUpScopeResolver {
         if (tokens.isEmpty()) return FollowUp.none(question);
         TurnScope scope = sanitize(previous.scope(), previous.userContent());
         boolean general = requestContextType == null || GENERAL.equals(requestContextType);
+        if (PURPOSE_DID_YOU_MEAN.equals(scope.purpose())) {
+            // 0. "ايه / نعم / yes" after "Did you mean MCV?": the original question for that code, in the same report.
+            //    Any other reply is routed normally, and the unconfirmed code is never carried.
+            if (scope.canonicalCodes().size() == 1 && reportScope(scope) && ChatTermQuestions.affirmative(question)
+                    && ChatTermQuestions.isSuggestion(previous.assistantContent())
+                    && (general || scope.contextId().equals(requestContextId))) {
+                String code = scope.canonicalCodes().get(0);
+                return new FollowUp(Kind.SUGGESTION_ACCEPTED, ChatTermQuestions.acceptedQuestion(previous.userContent(), code),
+                        null, null, general ? MEDICAL_REPORT : null, general ? scope.contextId() : null, List.of(code), false);
+            }
+            scope = new TurnScope(scope.contextType(), scope.contextId(), List.of(), scope.sourceType(), scope.purpose());
+        }
         var own = ChatBiomarkerLexicon.match(question);
         var profile = MedicalQuestionProfile.analyze(question);
         boolean ownBiomarker = !own.codes().isEmpty() || own.ambiguous() || !profile.topicIds().isEmpty();
@@ -188,7 +210,13 @@ public final class FollowUpScopeResolver {
             if (own.ambiguous() || own.codes().isEmpty() || own.codes().size() > MAX_CODES || ownReport || ownSource)
                 return FollowUp.none(question);
             if (tokens.size() > 6 || !AND_NEW.matcher(text).find()) {
-                // "my latest hemoglobin" keeps the latest route; general education ("What is hemoglobin?") reads no data.
+                // Q7b: "What is hemoglobin?" / "طيب وش هو HGB" right after a report-scoped turn: the caller answers from
+                // that re-verified report when it holds the result, otherwise with general education only.
+                if (general && reportScope(scope) && own.codes().size() == 1
+                        && ChatTermQuestions.definitionCode(question).filter(own.codes()::contains).isPresent())
+                    return new FollowUp(Kind.REPORT_TERM, question, null, null, MEDICAL_REPORT, scope.contextId(),
+                            List.copyOf(own.codes()), false);
+                // "my latest hemoglobin" keeps the latest route; general education without report scope reads no data.
                 if (!general || !reportScope(scope) || !profile.personal() || LATEST_WORD.matcher(text).find())
                     return FollowUp.none(question);
                 return new FollowUp(Kind.REPORT_BIOMARKER, question, null, null, MEDICAL_REPORT, scope.contextId(),
@@ -204,8 +232,9 @@ public final class FollowUpScopeResolver {
             return new FollowUp(Kind.NEW_BIOMARKER, question, template, topic(codes),
                     report ? MEDICAL_REPORT : null, report ? scope.contextId() : null, codes, false);
         }
-        // Own report, panel or source wording selects its own scope.
-        if (ownReport || ownSource) return FollowUp.none(question);
+        // Own report, panel or source wording selects its own scope; so does a test name the lexicon does not know,
+        // written in capitals or with a digit ("what about HGM?", "MVC?"), which the caller resolves (Q7b).
+        if (ownReport || ownSource || ChatTermQuestions.unknownTerms(question).strong()) return FollowUp.none(question);
 
         // 3. A follow-up with no subject of its own.
         boolean onlyFollowUpWords = tokens.stream().allMatch(FollowUpScopeResolver::followUpWord);
@@ -240,6 +269,16 @@ public final class FollowUpScopeResolver {
         if (assistantContent == null) return false;
         String text = assistantContent.strip();
         return text.equals(AiChatSafetyPolicy.CLARIFICATION) || text.equals(CLARIFICATION_AR);
+    }
+
+    /**
+     * The reportId of the previous turn's report scope (an attached or verified report), or null. Untrusted: the caller
+     * must run the ownership check again before any read.
+     */
+    public static String reportScopeId(PreviousTurn previous) {
+        if (previous == null) return null;
+        TurnScope scope = sanitize(previous.scope(), previous.userContent());
+        return reportScope(scope) ? scope.contextId() : null;
     }
 
     private static FollowUp contextOnly(String question) {

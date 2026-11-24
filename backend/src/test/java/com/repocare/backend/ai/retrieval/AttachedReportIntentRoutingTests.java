@@ -218,8 +218,8 @@ class AttachedReportIntentRoutingTests {
         }
         assertThat(missing).isEqualTo(5);
         assertThat(answer).contains(arabic
-                ? "الكوليسترول غير HDL: \u2066< 160 mg/dL\u2069 (المرجع \u2066< 130\u2069) — بدون تصنيف محفوظ"
-                : "Non-HDL cholesterol: < 160 mg/dL (reference < 130) — no stored classification");
+                ? "الكوليسترول غير HDL: \u2066< 160 mg/dL\u2069 (المرجع \u2066< 130\u2069) — بدون تصنيف في التقرير"
+                : "Non-HDL cholesterol: < 160 mg/dL (reference < 130) — no classification in the report");
         verify(sessions).appendExchange(eq(owner.uid()), any(), any(), argThat(message -> answer.equals(message.content())));
         assertThat(prompt.getValue()).doesNotContain(owner.uid(), "report-private", "PRIVATE_NAME", "PRIVATE_RAW_OCR");
         verify(personal).retrieveMedicalReport(owner, "report-private");

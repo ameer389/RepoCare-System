@@ -82,9 +82,9 @@ class PreparedAnswerFormatterTests {
         var bound = new Measurement("R1", "NON_HDL_C", "untrusted", "LIPID_PROFILE", 160.0, "LT", "mg/dL",
                 "LT", null, 130.0, null, null, "AVAILABLE");
         String answer = formatter.reportDetails(context(AnswerLanguage.EN, Purpose.FULL_REPORT_SUMMARY, List.of(bound)));
-        assertThat(answer).contains("0 of your 1 results", "1 result has no stored classification",
-                "- Non-HDL cholesterol: < 160 mg/dL (reference < 130) — no stored classification; cannot be classified")
-                .doesNotContain("All your stored results are within");
+        assertThat(answer).contains("0 of your 1 results", "1 result has no classification in the report",
+                "- Non-HDL cholesterol: < 160 mg/dL (reference < 130) — no classification in the report; cannot be classified")
+                .doesNotContain("All your results are within");
     }
 
     @ParameterizedTest
@@ -175,7 +175,7 @@ class PreparedAnswerFormatterTests {
     void allNormalAndAllMissingSummariesDoNotOverstateCoverage() {
         assertThat(formatter.reportDetails(context(AnswerLanguage.EN, Purpose.FULL_REPORT_SUMMARY,
                 List.of(row("HGB", "CBC", 14.5, "NORMAL")))))
-                .startsWith("**Summary:** All your stored results are within the reference range.");
+                .startsWith("**Summary:** All your results are within the reference range.");
         assertThat(formatter.reportDetails(context(AnswerLanguage.AR, Purpose.FULL_REPORT_SUMMARY,
                 List.of(row("HGB", "CBC", null, null)))))
                 .startsWith("**الخلاصة:** لا تتوفر نتائج رقمية في هذا التقرير.");

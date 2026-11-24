@@ -45,8 +45,8 @@ final class ComparatorNarrativePresentation {
             if (preceding != null && CONCLUSION.matcher(line).matches()) {
                 // The replacement result already includes the actual stored flag (including null).
                 lines[i] = uncertainty.containsKey(preceding) ? "" : formatter.choose(context,
-                        "التصنيف هو التصنيف المحفوظ المبين أعلاه؛ لا نستنتج تصنيفًا إضافيًا من حد القياس.",
-                        "The classification is the stored classification shown above; no additional classification is inferred from the measurement bound.");
+                        "التصنيف هو المذكور في نتيجتك أعلاه، ولا يمكن استنتاج تصنيف آخر من هذه القيمة.",
+                        "The classification is the one shown in your result above; no other classification can be drawn from this value.");
                 preceding = null;
                 continue;
             }
@@ -80,8 +80,8 @@ final class ComparatorNarrativePresentation {
             if (preceding != null && CONCLUSION.matcher(conclusion).matches()) {
                 // The preceding replacement includes the authoritative reference and stored flag.
                 sentences[i] = uncertainty.containsKey(preceding) ? "" : leading + formatter.choose(context,
-                        "لا نستنتج مقارنة إضافية بالمرجع أو تصنيفًا غير محفوظ من هذا القياس.",
-                        "No additional reference comparison or unstored classification is inferred from this measurement.");
+                        "لا يمكن استنتاج مقارنة أخرى بالمرجع أو تصنيف آخر من هذه القيمة.",
+                        "No other comparison with the reference range or classification can be drawn from this value.");
                 preceding = null;
                 continue;
             }

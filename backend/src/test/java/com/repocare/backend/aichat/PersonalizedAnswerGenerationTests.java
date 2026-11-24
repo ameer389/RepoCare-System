@@ -90,7 +90,7 @@ class PersonalizedAnswerGenerationTests {
     void unavailableValueOrComparatorAndAbsentFlagNeverBecomeExactOrNormal() {
         stub(List.of(row("HDL_C", null, null)), true);
         String answer = send("Explain my HDL result", null, null).assistantMessage().content();
-        assertThat(answer).contains("Comparator unavailable", "no stored classification").doesNotContain("HDL_C: 39", "NORMAL");
+        assertThat(answer).contains("Comparator unavailable", "no classification in the report").doesNotContain("HDL_C: 39", "NORMAL");
         stub(List.of(new MedicalReportBiomarkerContext("HDL_C", "HDL", null, "EQ", "mg/dL", null, null, null)), true);
         assertThat(send("Explain my HDL result", null, null).assistantMessage().content()).contains("Not available in this report");
         stub(List.of(row("ALT", "EQ", "NORMAL")), true);
@@ -114,7 +114,7 @@ class PersonalizedAnswerGenerationTests {
                 rule.startsWith("G") ? 50.0 : null, rule.startsWith("G") ? null : 50.0, rule, null);
         stub(List.of(b), false);
         assertThat(send("What is my HDL result?", null, null).assistantMessage().content())
-                .contains("**Your HDL cholesterol:** 39", "(" + expected + ")", "no stored classification").doesNotContain("NORMAL");
+                .contains("**Your HDL cholesterol:** 39", "(" + expected + ")", "no classification in the report").doesNotContain("NORMAL");
         verifyNoInteractions(provider);
     }
 
@@ -230,7 +230,7 @@ class PersonalizedAnswerGenerationTests {
         assertThat(answer).contains(overview)
                 .contains("الكوليسترول الكلي: \u2066190 mg/dL\u2069 (\u2066< 200\u2069)",
                         "الكوليسترول HDL: \u206650 mg/dL\u2069 (\u206640–60\u2069)",
-                        "الكوليسترول غير HDL: \u2066< 160 mg/dL\u2069 (المرجع \u2066< 130\u2069) — بدون تصنيف محفوظ")
+                        "الكوليسترول غير HDL: \u2066< 160 mg/dL\u2069 (المرجع \u2066< 130\u2069) — بدون تصنيف في التقرير")
                 .doesNotContain("ضمن الحدود الحالية", "تعذر التحقق", "PRIVATE_REPORT_NAME", "report-private", "\"claims\"");
         assertThat(rows).hasSize(8);
         assertAvailableRows(answer, rows, true);
@@ -300,7 +300,7 @@ class PersonalizedAnswerGenerationTests {
             when(provider.generateText(any(), any())).thenReturn(output.toString());
             String answer = send("Summarize this report", "MEDICAL_REPORT", "report-private").assistantMessage().content();
             assertThat(answer).contains("The explanation could not be verified")
-                    .contains("HDL cholesterol: 50 mg/dL", "Non-HDL cholesterol: < 160 mg/dL", "no stored classification", "**Not available in this report:** Triglycerides")
+                    .contains("HDL cholesterol: 50 mg/dL", "Non-HDL cholesterol: < 160 mg/dL", "no classification in the report", "**Not available in this report:** Triglycerides")
                     .doesNotContain("999", explanation);
             assertAvailableRows(answer, rows, false);
         }
@@ -360,7 +360,7 @@ class PersonalizedAnswerGenerationTests {
                 "MEDICAL_REPORT", "report-private").assistantMessage().content();
         // Q4: "Non-HDL reached 160 ... above the specified reference" is rejected instead of repaired: the
         // deterministic results are shown without the generated text.
-        assertThat(answer).contains("< 160 mg/dL", arabic ? "بدون تصنيف محفوظ" : "no stored classification",
+        assertThat(answer).contains("< 160 mg/dL", arabic ? "بدون تصنيف في التقرير" : "no classification in the report",
                         arabic ? "تعذر التحقق" : "could not be verified")
                 .doesNotContain(latest, "غير-HDL بلغ 160", "Non-HDL reached 160", incorrect, "Non-HDL بقيمة 160", "Non-HDL has a value of 160", "هذه القيمة أقل من 130",
                         "this value is below 130", "HIGH", introduction.strip(), education);
@@ -400,7 +400,7 @@ class PersonalizedAnswerGenerationTests {
                 new MedicalReportBiomarkerContext("AST", "AST", null, "EQ", "U/L", null, null, null));
         when(personal.retrieveLatestMedicalReport(any())).thenReturn(report(rows));
         String answer = send("اشرح لي آخر تقرير طبي كامل.", null, null).assistantMessage().content();
-        assertThat(answer).contains("الكوليسترول HDL", "< 39", "إنزيم ALT", "الهيموغلوبين", "> 39", "بدون تصنيف محفوظ");
+        assertThat(answer).contains("الكوليسترول HDL", "< 39", "إنزيم ALT", "الهيموغلوبين", "> 39", "بدون تصنيف في التقرير");
         verify(personal).retrieveLatestMedicalReport(principal);
         verifyNoInteractions(retrieval);
     }

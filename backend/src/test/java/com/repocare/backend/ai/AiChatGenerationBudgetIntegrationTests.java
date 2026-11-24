@@ -134,7 +134,7 @@ class AiChatGenerationBudgetIntegrationTests {
                                 com.repocare.backend.ai.chat.PersonalResultAssertions.assertAvailableRows(answer, rows, true);
                                 if (scenario.equals("LIPID_PROFILE")) assertThat(answer)
                                         .contains("الكوليسترول الكلي: \u2066190 mg/dL\u2069", "الكوليسترول HDL: \u206650 mg/dL\u2069",
-                                                "الكوليسترول غير HDL: \u2066< 160 mg/dL\u2069", "بدون تصنيف محفوظ", "**غير متوفرة في هذا التقرير:** الدهون الثلاثية");
+                                                "الكوليسترول غير HDL: \u2066< 160 mg/dL\u2069", "بدون تصنيف في التقرير", "**غير متوفرة في هذا التقرير:** الدهون الثلاثية");
                             } else assertThat(answer).contains("الكوليسترول HDL", "\u206650 mg/dL\u2069").doesNotContain("TOTAL_CHOLESTEROL", "NON_HDL_C");
                         }
                     }

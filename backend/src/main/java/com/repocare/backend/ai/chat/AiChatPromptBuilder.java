@@ -68,6 +68,10 @@ public class AiChatPromptBuilder {
                 display ("< 160 mg/dL" / "أقل من 160 mg/dL"). The backend results list already marks INDETERMINATE
                 bounded results as "cannot be classified"; never classify them or compare them with the reference,
                 and you do not need to repeat that sentence. Never adopt a user's claimed high/low status or infer causes, diagnoses or new results.
+                Every measurement has classificationLabel, its classification in language.answerLanguage. When you state
+                a result's classification, use the classificationLabel words; never write the internal tokens HIGH, LOW,
+                NORMAL or INDETERMINATE, field names such as storedFlag or classification, or purpose names such as
+                STORED_FACT or FULL_REPORT_SUMMARY in your prose (for example AR "منخفض", never "مسجل كـ LOW").
                 Explain biomarker functions, possible clinical significance and relationships as general education,
                 clearly distinguished from this patient's stored findings. Use relevant Mayo evidence when supplied;
                 otherwise general medical knowledge may inform cautious education, never invented Mayo attribution
@@ -145,9 +149,26 @@ public class AiChatPromptBuilder {
         return preparedSystemPrompt(existingSafetyPolicy, context, false);
     }
 
+    /**
+     * Q7b: "what is / وش هو X?" inside a report-scoped turn where the report holds X. The backend shows the user's value
+     * line; the model explains the test itself. The personal checks still run on the explanation.
+     */
+    static final String TERM_QUESTION_RULE = """
+            TERM QUESTION: the user asks what a test in their report is. Explain in 2-4 plain sentences what the test
+            measures and why it is commonly done, as general education. The backend shows the user's own value line;
+            mention their result only with its classificationLabel, and do not interpret it further, name conditions or
+            suggest tests.
+            """;
+
     public String preparedSystemPrompt(String existingSafetyPolicy, com.repocare.backend.ai.response.ResponseContext context,
             boolean symptomQuestion) {
+        return preparedSystemPrompt(existingSafetyPolicy, context, symptomQuestion, false);
+    }
+
+    public String preparedSystemPrompt(String existingSafetyPolicy, com.repocare.backend.ai.response.ResponseContext context,
+            boolean symptomQuestion, boolean termQuestion) {
         String base = preparedSystemPrompt(existingSafetyPolicy);
+        if (termQuestion) base += "\n" + TERM_QUESTION_RULE;
         if (!context.conversationContext().isEmpty()) base += "\n" + CONVERSATION_CONTEXT_RULE;
         if (context.evidenceSource() == com.repocare.backend.ai.response.ResponseContext.EvidenceSource.GENERAL_KNOWLEDGE) {
             base += "\n" + GENERAL_KNOWLEDGE_ATTRIBUTION;

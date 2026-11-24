@@ -103,6 +103,27 @@ public final class ChatBiomarkerLexicon {
         return new Match(result, ambiguous);
     }
 
+    /**
+     * The normalized words of the question that are not part of any biomarker name (after the same joined-prefix
+     * retry as {@link #match}). Used only to find a test name the lexicon does not know; never for routing.
+     */
+    public static List<String> unmatchedWords(String question) {
+        String text = normalize(question);
+        List<Hit> hits = hits(text, question);
+        String deprefixed = withoutJoinedPrefixes(text, hits, question);
+        if (!deprefixed.equals(text)) {
+            text = deprefixed;
+            hits = hits(text, question);
+        }
+        List<String> words = new ArrayList<>();
+        var matcher = WORD.matcher(text);
+        while (matcher.find()) {
+            int start = matcher.start(), end = matcher.end();
+            if (hits.stream().noneMatch(h -> h.start() < end && start < h.end())) words.add(matcher.group());
+        }
+        return words;
+    }
+
     private static List<Hit> hits(String text, String question) {
         List<Hit> hits = new ArrayList<>();
         for (Alias alias : ALIASES) {
