@@ -1,11 +1,14 @@
 package com.repocare.backend.report.extraction;
 
 import java.io.IOException;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.LongSupplier;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.text.PDFTextStripper;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -14,13 +17,46 @@ public class PdfBoxNativePdfTextExtractor implements NativePdfTextExtractor {
     private static final String PROVIDER_NAME = "PDFBox";
     private static final String PROVIDER_VERSION = "3.0.8";
     private final PdfBoxVisualTextRenderer visualTextRenderer = new PdfBoxVisualTextRenderer();
+    private final int maxPages;
+    private final Duration timeLimit;
+    private final LongSupplier nanoTime;
 
+    /** Default processing limits (20 pages, 60 seconds); used by tests and tools. */
+    public PdfBoxNativePdfTextExtractor() {
+        this(MedicalReportExtractionProperties.DEFAULT_MAX_PDF_PAGES,
+                MedicalReportExtractionProperties.DEFAULT_NATIVE_EXTRACTION_TIMEOUT,
+                System::nanoTime);
+    }
+
+    @Autowired
+    public PdfBoxNativePdfTextExtractor(MedicalReportExtractionProperties properties) {
+        this(properties.maxPdfPages(), properties.nativeExtractionTimeout(), System::nanoTime);
+    }
+
+    PdfBoxNativePdfTextExtractor(int maxPages, Duration timeLimit, LongSupplier nanoTime) {
+        this.maxPages = maxPages;
+        this.timeLimit = timeLimit;
+        this.nanoTime = nanoTime;
+    }
+
+    /**
+     * Rejects a PDF over the page limit before extracting any text, and stops when the time limit has passed (checked
+     * before each page, so one very slow page can overrun it). Both throw {@link ExtractionLimitExceededException}:
+     * the attempt fails without OCR fallback (shared/domain/medical-reports.md, Asynchronous Processing).
+     */
     @Override
     public ExtractedDocument extract(byte[] pdfBytes) {
+        long started = nanoTime.getAsLong();
         try (PDDocument document = Loader.loadPDF(pdfBytes)) {
             List<ExtractedPage> pages = new ArrayList<>();
             int pageCount = document.getNumberOfPages();
+            if (pageCount > maxPages) {
+                throw new ExtractionLimitExceededException("PDF exceeds the medical report page limit.");
+            }
             for (int pageNumber = 1; pageNumber <= pageCount; pageNumber++) {
+                if (nanoTime.getAsLong() - started > timeLimit.toNanos()) {
+                    throw new ExtractionLimitExceededException("Native PDF extraction exceeded its time limit.");
+                }
                 PDFTextStripper stripper = new PDFTextStripper();
                 stripper.setStartPage(pageNumber);
                 stripper.setEndPage(pageNumber);

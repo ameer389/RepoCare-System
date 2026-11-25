@@ -30,11 +30,18 @@ final class RawNumericValueParser {
             return Optional.empty();
         }
         String numeric = matcher.group("value").replace(",", "");
+        BigDecimal value;
         try {
-            return Optional.of(new ParsedNumericValue(new BigDecimal(numeric), parsedComparator));
+            value = new BigDecimal(numeric);
         } catch (NumberFormatException exception) {
             return Optional.empty();
         }
+        // No v1 analyte can be negative; a leading dash is a separator or OCR noise (shared/domain/medical-reports.md,
+        // Numeric Value Validation). Rejected input leaves the biomarker null, with no flag.
+        if (value.signum() < 0) {
+            return Optional.empty();
+        }
+        return Optional.of(new ParsedNumericValue(value, parsedComparator));
     }
 
     private ValueComparator comparator(String value) {

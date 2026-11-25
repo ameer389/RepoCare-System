@@ -20,6 +20,9 @@ import com.repocare.backend.firebase.document.ReferenceSource;
 import com.repocare.backend.firebase.document.ValueComparator;
 import com.repocare.backend.firebase.repository.HealthAlertReadRepository;
 import com.repocare.backend.firebase.repository.HealthAlertWriteRepository;
+import com.repocare.backend.firebase.repository.MedicalReportReadRepository;
+import com.repocare.backend.firebase.document.MedicalReportDocument;
+import java.util.Optional;
 import java.time.Instant;
 import java.util.List;
 import java.util.Set;
@@ -31,8 +34,9 @@ import org.mockito.InOrder;
 class MedicalReportAlertIntegrationServiceTests {
 
     private final HealthAlertService healthAlertService = mock(HealthAlertService.class);
+    private final MedicalReportReadRepository reportReadRepository = existingReports();
     private final MedicalReportAlertIntegrationService service =
-            new MedicalReportAlertIntegrationService(healthAlertService);
+            new MedicalReportAlertIntegrationService(healthAlertService, reportReadRepository);
 
     @Test
     void oneDistinctAbnormalCodeCreatesOneMediumAggregateAlert() {
@@ -177,7 +181,7 @@ class MedicalReportAlertIntegrationServiceTests {
                 mock(HealthAlertReadRepository.class), writeRepository,
                 mock(com.repocare.backend.alert.HealthAlertNotificationDeliveryService.class));
 
-        new MedicalReportAlertIntegrationService(realAlertService).reconcileFailed("uid-1", "rep-1");
+        new MedicalReportAlertIntegrationService(realAlertService, existingReports()).reconcileFailed("uid-1", "rep-1");
 
         HealthAlertDocument refreshed = storedAlert.get();
         assertThat(refreshed.status()).isEqualTo("UNREAD");
@@ -196,6 +200,44 @@ class MedicalReportAlertIntegrationServiceTests {
 
         assertThatCode(() -> service.reconcileFailed("uid-1", "rep-1"))
                 .doesNotThrowAnyException();
+    }
+
+    @Test
+    void outcomeAlertCreatedAfterTheReportWasDeletedIsRemovedAgain() {
+        org.mockito.Mockito.when(reportReadRepository.findByUidAndReportId("uid-1", "rep-gone"))
+                .thenReturn(Optional.empty());
+
+        service.reconcileCompleted("uid-1", "rep-gone", List.of(biomarker("HGB", "LOW")));
+        service.reconcileFailed("uid-1", "rep-gone");
+        service.reconcileUnsupported("uid-1", "rep-gone");
+
+        // Each outcome: clear incompatible alerts, create its alert, then remove everything for the deleted report.
+        List<String> calls = org.mockito.Mockito.mockingDetails(healthAlertService).getInvocations().stream()
+                .map(invocation -> invocation.getMethod().getName().equals("createIfAbsent")
+                        ? "create"
+                        : "delete except " + invocation.getArgument(3))
+                .toList();
+        assertThat(calls).containsExactly(
+                "delete except [ABNORMAL_BIOMARKER]", "create", "delete except []",
+                "delete except []", "create", "delete except []",
+                "delete except [REPORT_UNSUPPORTED]", "create", "delete except []");
+    }
+
+    @Test
+    void outcomeAlertForAnExistingReportIsKept() {
+        service.reconcileFailed("uid-1", "rep-1");
+
+        verify(healthAlertService).createIfAbsent(any());
+        verify(healthAlertService, org.mockito.Mockito.times(1))
+                .deleteBySourceExceptReasonCodes("uid-1", "MEDICAL_REPORT", "rep-1", Set.of());
+        verify(reportReadRepository).findByUidAndReportId("uid-1", "rep-1");
+    }
+
+    private static MedicalReportReadRepository existingReports() {
+        MedicalReportReadRepository repository = mock(MedicalReportReadRepository.class);
+        org.mockito.Mockito.when(repository.findByUidAndReportId(any(), any()))
+                .thenReturn(Optional.of(mock(MedicalReportDocument.class)));
+        return repository;
     }
 
     private HealthAlertCreationRequest createdRequest() {

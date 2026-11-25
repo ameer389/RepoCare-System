@@ -428,6 +428,51 @@ class FirestoreMedicalReportWriteRepositoryTests {
         assertThat(recovered).containsExactly(new RecoveredMedicalReport("uid-123", "rep-123"));
     }
 
+    @Test
+    void staleUploadCleanupDeletesOnlyOldUploadingDocumentsThatAreStillUploadingInsideTheTransaction() throws Exception {
+        Query uploadingQuery = mock(Query.class);
+        QuerySnapshot querySnapshot = mock(QuerySnapshot.class);
+        QueryDocumentSnapshot stale = querySnapshot("stale", Map.of(
+                "uid", "uid-123",
+                "reportId", "rep-stale",
+                "status", "UPLOADING",
+                "createdAt", com.google.cloud.Timestamp.parseTimestamp("2026-06-21T09:00:00Z")));
+        QueryDocumentSnapshot raced = querySnapshot("raced", Map.of(
+                "uid", "uid-123",
+                "reportId", "rep-raced",
+                "status", "UPLOADING",
+                "createdAt", com.google.cloud.Timestamp.parseTimestamp("2026-06-21T09:00:00Z")));
+        QueryDocumentSnapshot recent = querySnapshot("recent", Map.of(
+                "status", "UPLOADING",
+                "createdAt", com.google.cloud.Timestamp.parseTimestamp("2026-06-21T09:55:00Z")));
+        QueryDocumentSnapshot undated = querySnapshot("undated", Map.of("status", "UPLOADING"));
+        DocumentReference racedDocument = mock(DocumentReference.class);
+        when(firestore.collection("medicalReports")).thenReturn(collection);
+        when(collection.whereEqualTo("status", "UPLOADING")).thenReturn(uploadingQuery);
+        when(uploadingQuery.get()).thenReturn(ApiFutures.immediateFuture(querySnapshot));
+        when(querySnapshot.getDocuments()).thenReturn(List.of(stale, raced, recent, undated));
+        when(collection.document("stale")).thenReturn(document);
+        when(collection.document("raced")).thenReturn(racedDocument);
+        arrangeTransaction();
+        DocumentSnapshot stillUploading = snapshot(true, Map.of(
+                "status", "UPLOADING",
+                "createdAt", com.google.cloud.Timestamp.parseTimestamp("2026-06-21T09:00:00Z")));
+        // Another instance (or the upload itself) moved it on between the query and the transaction.
+        DocumentSnapshot movedOn = snapshot(true, Map.of(
+                "status", "PROCESSING",
+                "createdAt", com.google.cloud.Timestamp.parseTimestamp("2026-06-21T09:00:00Z")));
+        when(transaction.get(document)).thenReturn(ApiFutures.immediateFuture(stillUploading));
+        when(transaction.get(racedDocument)).thenReturn(ApiFutures.immediateFuture(movedOn));
+
+        List<RecoveredMedicalReport> deleted = repository.deleteStaleUploading(Instant.parse("2026-06-21T09:30:00Z"));
+
+        assertThat(deleted).containsExactly(new RecoveredMedicalReport("uid-123", "rep-stale"));
+        verify(transaction).delete(document);
+        verify(transaction, never()).delete(racedDocument);
+        verify(collection, never()).document("recent");
+        verify(collection, never()).document("undated");
+    }
+
     private void arrangeDocument(String documentId) {
         when(firestore.collection("medicalReports")).thenReturn(collection);
         when(collection.document(documentId)).thenReturn(document);

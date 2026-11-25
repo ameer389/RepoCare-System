@@ -217,6 +217,54 @@ public class FirestoreMedicalReportWriteRepository implements MedicalReportWrite
     }
 
     @Override
+    public List<RecoveredMedicalReport> deleteStaleUploading(Instant staleBefore) {
+        try {
+            QuerySnapshot snapshot = firestore.collection(COLLECTION_NAME)
+                    .whereEqualTo("status", "UPLOADING")
+                    .get()
+                    .get();
+            List<RecoveredMedicalReport> deleted = new ArrayList<>();
+            for (QueryDocumentSnapshot document : snapshot.getDocuments()) {
+                if (!isStaleUploading(document.getData(), staleBefore)) {
+                    continue;
+                }
+                DocumentReference reference = firestore.collection(COLLECTION_NAME).document(document.getId());
+                Boolean applied = firestore.runTransaction(transaction -> {
+                    DocumentSnapshot current = transaction.get(reference).get();
+                    if (!current.exists() || !isStaleUploading(current.getData(), staleBefore)) {
+                        return false;
+                    }
+                    transaction.delete(reference);
+                    return true;
+                }).get();
+                if (Boolean.TRUE.equals(applied)) {
+                    Map<String, Object> data = document.getData();
+                    deleted.add(new RecoveredMedicalReport(
+                            FirestoreDocumentMapper.toStringValue(data.get("uid")),
+                            FirestoreDocumentMapper.toStringValue(data.get("reportId"))));
+                }
+            }
+            return List.copyOf(deleted);
+        } catch (InterruptedException exception) {
+            Thread.currentThread().interrupt();
+            throw new FirestorePersistenceException("Interrupted while cleaning up stale medical report uploads.", exception);
+        } catch (ExecutionException exception) {
+            throw new FirestorePersistenceException("Failed to clean up stale medical report uploads.", exception);
+        }
+    }
+
+    private boolean isStaleUploading(Map<String, Object> data, Instant staleBefore) {
+        if (data == null || !"UPLOADING".equals(FirestoreDocumentMapper.toStringValue(data.get("status")))) {
+            return false;
+        }
+        Instant createdAt = FirestoreDocumentMapper.toInstant(data.get("createdAt"));
+        if (createdAt == null) {
+            createdAt = FirestoreDocumentMapper.toInstant(data.get("uploadedAt"));
+        }
+        return createdAt != null && createdAt.isBefore(staleBefore);
+    }
+
+    @Override
     public void deleteByFirestoreDocumentId(String firestoreDocumentId) {
         try {
             firestore.collection(COLLECTION_NAME)

@@ -4,12 +4,14 @@ import com.repocare.backend.ai.AiProviderException;
 import com.repocare.backend.ai.AnthropicProviderException;
 import com.repocare.backend.ai.embedding.EmbeddingProviderException;
 import com.repocare.backend.aichat.AiChatValidationException;
+import com.repocare.backend.alert.InvalidAlertStatusTransitionException;
 import com.repocare.backend.common.response.ApiError;
 import com.repocare.backend.common.response.ApiResponse;
 import com.repocare.backend.device.DeviceAlreadyRegisteredException;
 import com.repocare.backend.firebase.FirestorePersistenceException;
 import com.repocare.backend.notification.NotificationRegistrationValidationException;
 import com.repocare.backend.report.MedicalReportPayloadTooLargeException;
+import com.repocare.backend.report.MedicalReportUnprocessableException;
 import com.repocare.backend.report.MedicalReportValidationException;
 import com.repocare.backend.report.ReportFileStorageException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -115,6 +117,14 @@ public class GlobalExceptionHandler {
                         List.of(new ApiError(exception.field(), exception.getMessage()))));
     }
 
+    @ExceptionHandler(InvalidAlertStatusTransitionException.class)
+    ResponseEntity<ApiResponse<Void>> handleInvalidAlertStatusTransition(InvalidAlertStatusTransitionException exception) {
+        logClientError(HttpStatus.BAD_REQUEST, exception);
+        return ResponseEntity
+                .status(HttpStatus.BAD_REQUEST)
+                .body(ApiResponse.failure("Validation failed.", exception.getErrors()));
+    }
+
     @ExceptionHandler(MedicalReportValidationException.class)
     ResponseEntity<ApiResponse<Void>> handleMedicalReportValidation(MedicalReportValidationException exception) {
         logClientError(HttpStatus.BAD_REQUEST, exception);
@@ -131,17 +141,34 @@ public class GlobalExceptionHandler {
                 .body(ApiResponse.failure("Uploaded file exceeds the maximum allowed size.", null));
     }
 
+    @ExceptionHandler(MedicalReportUnprocessableException.class)
+    ResponseEntity<ApiResponse<Void>> handleMedicalReportUnprocessable(MedicalReportUnprocessableException exception) {
+        logClientError(HttpStatus.UNPROCESSABLE_ENTITY, exception);
+        return ResponseEntity
+                .status(HttpStatus.UNPROCESSABLE_ENTITY)
+                .body(ApiResponse.failure("Validation failed.", exception.getErrors()));
+    }
+
     @ExceptionHandler(MultipartException.class)
-    ResponseEntity<ApiResponse<Void>> handleMalformedMealUpload(
+    ResponseEntity<ApiResponse<Void>> handleMalformedUpload(
             MultipartException exception, HttpServletRequest request
     ) {
-        if (!"POST".equals(request.getMethod())
-                || !request.getRequestURI().equals(request.getContextPath() + "/api/v1/meals/analyze")) {
+        if (!"POST".equals(request.getMethod())) {
             throw exception;
         }
-        logClientError(HttpStatus.BAD_REQUEST, exception);
-        return ResponseEntity.badRequest().body(ApiResponse.failure("Validation failed.",
-                List.of(new ApiError("image", "Meal upload could not be read."))));
+        String path = request.getRequestURI();
+        String contextPath = request.getContextPath();
+        if (path.equals(contextPath + "/api/v1/meals/analyze")) {
+            logClientError(HttpStatus.BAD_REQUEST, exception);
+            return ResponseEntity.badRequest().body(ApiResponse.failure("Validation failed.",
+                    List.of(new ApiError("image", "Meal upload could not be read."))));
+        }
+        if (path.equals(contextPath + "/api/v1/reports")) {
+            logClientError(HttpStatus.BAD_REQUEST, exception);
+            return ResponseEntity.badRequest().body(ApiResponse.failure("Validation failed.",
+                    List.of(new ApiError("file", "Report upload could not be read."))));
+        }
+        throw exception;
     }
 
     @ExceptionHandler(ReportFileStorageException.class)

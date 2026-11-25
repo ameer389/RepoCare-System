@@ -232,6 +232,10 @@ Request:
 
 Success: `200 OK` with the updated `AlertResponse`. Errors: `400` invalid transition/request, `401`, `403`, `404`, `422` validation failure, and `500`.
 
+- `DISMISSED` → `READ` returns `400` with `message = "Validation failed."` and `errors[0] = {field: "status", message: "Dismissed alerts cannot be marked as read."}`.
+- A missing, blank, `UNREAD`, or unknown requested status returns `422` (`Status must be READ or DISMISSED.`).
+- The transition is decided and written in one Firestore transaction on the stored alert, so concurrent requests cannot move a `DISMISSED` alert back to `READ`. An alert deleted meanwhile (for example by deleting or retrying its report) returns `404`.
+
 ## Future source integrations
 
 - `PROFILE_INCOMPLETE`: catalog-ready; completeness rule deferred until Profile implementation review.

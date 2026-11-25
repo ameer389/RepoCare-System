@@ -38,11 +38,22 @@ public class FirestoreMedicalReportReadRepository implements MedicalReportReadRe
         this.firestore = firestore;
     }
 
+    /**
+     * Every report field except {@code rawExtractedText} (up to the configured raw-text limit per report). No list
+     * caller (Reports list, Health Summary, Trends, AI context) uses the raw text, so the list read never loads it.
+     */
+    static final String[] LIST_FIELDS = {
+            "uid", "reportId", "reportName", "selectedReportType", "reportType", "detectedReportTypes", "status",
+            "reportDate", "uploadedAt", "processedAt", "fileName", "storagePath", "extractionSource", "ocrProvider",
+            "ocrProviderVersion", "processingAttempt", "processingStartedAt", "extractionVersion", "biomarkers",
+            "createdAt", "updatedAt"};
+
     @Override
     public List<MedicalReportDocument> findByUidOrderByUploadedAtDesc(String uid) {
         try {
             return firestore.collection(COLLECTION_NAME)
                     .whereEqualTo("uid", uid)
+                    .select(LIST_FIELDS)
                     .get()
                     .get()
                     .getDocuments()

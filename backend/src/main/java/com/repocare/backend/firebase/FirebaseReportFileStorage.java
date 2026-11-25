@@ -72,6 +72,6 @@ public class FirebaseReportFileStorage implements ReportFileStorage {
     }
 
     private String storagePath(String uid, String reportId) {
-        return "users/%s/reports/%s/original".formatted(uid, reportId);
+        return ReportFileStorage.originalStoragePath(uid, reportId);
     }
 }

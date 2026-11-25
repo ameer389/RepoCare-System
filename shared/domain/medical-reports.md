@@ -214,6 +214,8 @@ This guarantees a consistent data model for:
 
 CBC support for Medical Reports v1 is **FROZEN AFTER FINAL ACCEPTANCE**. Future CBC changes require a separate explicit scope, version, or reopening decision.
 
+The freeze was reopened once, for input validation only: negative numeric values are rejected for every v1 analyte (see Numeric Value Validation and the Decision Log). No other CBC behaviour changed.
+
 The canonical CBC schema contains exactly these 23 biomarkers:
 
 ```text
@@ -368,6 +370,22 @@ valid report-provided reference
 
 Mayo Clinic Laboratories remains the trusted fallback family for v1 where an applicable locked entry exists.
 
+## Built-in categorical bands
+
+For some analytes RepoCare has no locked numeric fallback range but uses locked categorical bands instead (`TrustedReferenceCatalog`): `TOTAL_CHOLESTEROL`, `TRIGLYCERIDES`, `HDL_C`, `LDL_C`, `NON_HDL_C`, `GLUCOSE_FASTING`, `GLUCOSE_RANDOM`, and `HBA1C`. They apply only when the report has no valid reference for the result.
+
+A result classified by a band is stored with:
+
+```text
+flag = LOW | NORMAL | HIGH (from the band; null when the value falls in a gap between bands or overlaps two bands)
+referenceRule = NONE
+referenceSource = NONE
+referenceMin = null
+referenceMax = null
+```
+
+So a stored biomarker with a non-null `flag` and `referenceSource = NONE` means "classified by RepoCare's standard bands, not by a range printed on the report". Consumers must not describe such a result as compared with the report's range (see `shared/domain/report-insights.md`, Flag-to-Text Mapping).
+
 Fallback ranges must live in a dedicated versioned catalog or resolver, not inside report parsers.
 
 RepoCare must not silently medically correct suspicious OCR values or ranges.
@@ -496,6 +514,8 @@ Examples:
 - Unexpected processing exception
 - Persistence failure
 - Image or document too unreadable to obtain usable text
+- PDF with more than 20 pages (processing page limit)
+- Native PDF extraction longer than 60 seconds, or an OCR request longer than 120 seconds (processing time limits)
 
 Poor readability must not be classified as `UNSUPPORTED` when the system cannot determine what the document actually contains.
 
@@ -662,6 +682,16 @@ Parsers extract panel-specific candidates from the common extracted document and
 
 Parser/extraction behavior must preserve bounded result operators. A result such as `>60` becomes numeric `value = 60` with `valueComparator = GT`. If OCR or extraction loses the comparator and it cannot be recovered deterministically, do not silently assume `EQ`; use safe unresolved behavior with `value = null`, `valueComparator = null`, and `flag = null`.
 
+## Numeric Value Validation
+
+No v1 analyte can have a negative result. A candidate whose numeric value is below zero (for example `-13.5` read from `Hemoglobin : -13.5 g/dL`, where a dash or OCR noise sits next to the number) is rejected as input. It never becomes a stored value:
+
+- the biomarker keeps `value = null`, `valueComparator = null`, and `flag = null`;
+- it does not count toward an `ABNORMAL_BIOMARKER` Health Alert;
+- it does not appear in Report Insights.
+
+Zero remains a valid value (for example `BASO_PCT = 0`). This applies to all five panels.
+
 Parsers must not own:
 
 - Trusted fallback ranges
@@ -697,9 +727,12 @@ The v1 mechanism is:
 - Firestore report lifecycle as the source of truth
 - Internal processing attempt identity or guard
 - `processingStartedAt` or equivalent internal processing metadata
-- Stale `PROCESSING` recovery to `FAILED`
-- Configurable stale threshold
-- Bounded transient retries for external operations
+- Stale `PROCESSING` recovery to `FAILED`, at startup and every 10 minutes (configurable), with the existing failure Health Alert
+- Stale `UPLOADING` cleanup at the same times: an upload interrupted before processing started is deleted together with any stored original file
+- Configurable stale threshold (default 30 minutes, measured from `processingStartedAt` for `PROCESSING` and from `createdAt` for `UPLOADING`)
+- Recovery is safe when several backend instances run it at once: every transition is a guarded Firestore transaction, and only the instance whose transition applied raises the alert or deletes the file
+- Processing limits: at most 20 PDF pages; native PDF extraction stops after 60 seconds (checked between pages); an OCR request times out after 120 seconds. Exceeding a limit makes the attempt `FAILED` with the usual failure Health Alert
+- External calls (Firebase Storage, Firestore, Document AI) use the Google client libraries' bounded retries; the backend adds no retry loop of its own
 - Full report retry only from `FAILED`
 - No automatic full-pipeline restart loop
 - Delete-during-processing protection
@@ -719,13 +752,15 @@ Replaceable or external boundaries may include:
 - `ReportProcessingDispatcher`
 - `ReportFileStorage`
 - `OcrProvider`
+- `NativePdfTextExtractor`
 - `PanelParser`
-- `MedicalReportRepository`
-- `ReferenceRangeCatalog` / `TrustedReferenceResolver`
+- `MedicalReportReadRepository` / `MedicalReportWriteRepository`
+
+Fallback ranges and categorical bands live in `TrustedReferenceCatalog`, resolved through `ReferenceRangeResolver`.
 
 Internal deterministic stages may remain regular Spring services.
 
-`MedicalReportProcessingOrchestrator` coordinates the pipeline only. It must not become a God service.
+`MedicalReportProcessingJob` coordinates the pipeline for one processing attempt only. It must not become a God service.
 
 ---
 
@@ -845,12 +880,15 @@ Deleting a report permanently removes:
 - Extracted biomarkers
 - Internal raw extraction data
 - Any legacy `reportInsights` documents for the report (Report Insights V1 stores none)
+- Health Alerts linked to the report (`sourceType = MEDICAL_REPORT`, `sourceId = reportId`)
 
 Deleted reports cannot be restored.
 
 Deleted reports are not returned by the API.
 
 A processing worker must not recreate or overwrite a deleted report.
+
+A processing attempt that finishes while the report is being deleted must not leave a Health Alert for the deleted report: delete removes the linked alerts again after the report document is gone, and alert reconciliation removes the alerts it just created when the report no longer exists.
 
 ---
 
@@ -901,6 +939,16 @@ Not allowed as direct AI input by default:
 - Credentials or user secrets
 
 AI responses based on report data must remain non-diagnostic.
+
+---
+
+# Decision Log
+
+| Date | Decision | Reason |
+|------|----------|--------|
+| 2026-11-25 | CBC freeze reopened for input validation only: negative numeric values are rejected for all v1 analytes (CBC, LFT, KFT, Lipid Profile, Blood Glucose). The biomarker stays `null` with no flag, so it raises no Health Alert and no Report Insight. | Review finding MR-1 (`docs/FEATURE_REVIEW_2026-11.md`): `Hemoglobin : -13.5 g/dL 13.0-17.0` was stored as `-13.5`, flag `LOW`. No v1 analyte can be negative, and unsafe numeric data must not be persisted as confident data. |
+| 2026-11-25 | Results classified by built-in categorical bands keep `referenceSource = NONE` and `referenceRule = NONE` with a non-null flag; this combination is now documented (Built-in categorical bands). | Review finding MR-2: the storage shape was undocumented and Report Insights described these results as compared with the report's printed range. |
+| 2026-11-25 | Processing limits: 20 PDF pages, 60 seconds of native PDF extraction, 120 seconds per OCR request; over a limit the attempt is `FAILED`. Stale `PROCESSING` recovery and stale `UPLOADING` cleanup run at startup and every 10 minutes. | Review findings MR-3, MR-4, MR-10: a long or hostile PDF could hold a worker, and a hung attempt stayed `PROCESSING` until the next restart. |
 
 ---
 

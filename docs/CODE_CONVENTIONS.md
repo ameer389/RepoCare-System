@@ -754,6 +754,10 @@ RepoCare handles health data. Never log:
 
 Allowed: `requestId`, `uid`, `reportId`, `sessionId`, `alertId`, statuses, reason/error codes, exception class names, durations, token counts.
 
+The rule in one sentence (confirmed 2026-11-25, `docs/FEATURE_REVIEW_2026-11.md`, MR-12/HA-6): opaque record ids (`reportId`, `alertId`, `sessionId`, `uid`, `requestId`) may appear in backend `WARN`/`INFO`/`ERROR` lines; names (people, files, reports), health values, report or file content, chat text and tokens never do. A failure is logged as a fixed category or an exception class name, never as the exception message.
+
+AI Chat keeps its stricter rule (`shared/domain/ai-chat.md`): its log lines carry categories, enum names, rule ids and lengths only, never chat content, and do not add record ids beyond what the request MDC already prints.
+
 When unsure whether a value is safe, log its identifier or category, not the value.
 
 ---

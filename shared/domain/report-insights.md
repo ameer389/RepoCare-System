@@ -202,7 +202,7 @@ For a `COMPLETED` report owned by the caller:
 A test keeps every catalog code covered, so this should not happen. If it does:
 
 - The biomarker is left out of `biomarkerExplanations` only.
-- It is still counted in the summary and still listed in `abnormalFindings`; its `meaning` uses the shared texts as if both directions were `null`, following the reference source: report range → `noDirectionText`; `TRUSTED_FALLBACK` → `fallbackNote` + " " + `fallbackOutside` (`NORMAL` → `fallbackNote` + " " + `fallbackNormal`); `null` flag → `noFlag`.
+- It is still counted in the summary and still listed in `abnormalFindings`; its `meaning` uses the shared texts as if both directions were `null`, following the reference source: report range → `noDirectionText`; standard range (`TRUSTED_FALLBACK`, or `NONE` with a flag) → `fallbackNote` + " " + `fallbackOutside` (`NORMAL` → `fallbackNote` + " " + `fallbackNormal`); `null` flag → `noFlag`.
 - The backend logs a WARN with the biomarker code only.
 
 ## Bounded values
@@ -215,9 +215,18 @@ Bounded results (`GT`, `GTE`, `LT`, `LTE`) use the same flag-based text as exact
 
 `meaning` depends on the Medical Reports `flag` and `referenceSource`. Report Insights never recalculates either.
 
+Only a result whose range came from the report may be described as compared with the range "printed on your report". A result classified by RepoCare's own standard ranges (a trusted fallback range or a built-in categorical band) always gets the standard-range wording.
+
+| `referenceSource` | Wording |
+|-------------------|---------|
+| `REPORT` | Reference range from the report |
+| `TRUSTED_FALLBACK` | Standard reference range |
+| `NONE` with a non-null flag (built-in categorical band, see `shared/domain/medical-reports.md`, Built-in categorical bands) | Standard reference range |
+| missing (legacy documents) | Reference range from the report (unchanged V1 behaviour) |
+
 ## Reference range from the report
 
-`referenceSource` is `REPORT` (or anything other than `TRUSTED_FALLBACK`):
+`referenceSource` is `REPORT` (or missing on a legacy document):
 
 | Flag | meaning |
 |------|---------|
@@ -226,9 +235,9 @@ Bounded results (`GT`, `GTE`, `LT`, `LTE`) use the same flag-based text as exact
 | `NORMAL` | shared `normal` |
 | `null` | shared `noFlag` |
 
-## Standard reference range (trusted fallback)
+## Standard reference range (trusted fallback or built-in band)
 
-When the report had no range and Medical Reports flagged the value against a standard range (`referenceSource = TRUSTED_FALLBACK`), `meaning` is `fallbackNote` + one space + the text below:
+When the report had no usable range and Medical Reports flagged the value against a standard range RepoCare uses (`referenceSource = TRUSTED_FALLBACK`, or `referenceSource = NONE` with a non-null flag from a built-in categorical band), `meaning` is `fallbackNote` + one space + the text below. `fallbackNote` says the result "was compared with a standard reference range" and never says "printed on your report".
 
 | Flag | Text after `fallbackNote` |
 |------|---------------------------|
@@ -403,3 +412,4 @@ A test rejects forbidden terms in every text: "diagnos", "cure", "dose", "prescr
 | R11 | Content verified against published sources (2026-10-16); clinician review welcome but not blocking. |
 | 2026-10-17 | Results flagged against a standard range (`TRUSTED_FALLBACK`) get `fallbackNote` before their text. `noFlag` covers both no range and an overlapping bounded value. The summary never says "printed on your report". |
 | 2026-10-17 | Report Insights V1 is backend-owned (Ameer, including content). The AI team does not generate insights. |
+| 2026-11-25 | A flagged result with `referenceSource = NONE` (classified by a built-in categorical band, for example lipid or glucose bands when the report printed no range) uses the standard-range wording (`fallbackNote` + text), like `TRUSTED_FALLBACK`. It is never described as within or outside the range "printed on your report". Existing reviewed texts are reused, so `knowledgeVersion` is unchanged. Review finding RI-1 (`docs/FEATURE_REVIEW_2026-11.md`). |

@@ -307,7 +307,9 @@ Backend read patterns (`FirestoreMedicalReportReadRepository`):
 | One report by ID (`findByUidAndReportId`) | `document(reportId).get()`; only if that is not an owned, API-visible report with that `reportId`: `where uid == ? and reportId == ? limit 1` | 1 (2 when not found) |
 | Several reports by ID (`findByUidAndReportIds`) | one `getAll` of the document IDs; the same fallback query for each ID not found | one per distinct ID |
 | Any COMPLETED report (`existsCompletedByUid`) | `where uid == ? and status == "COMPLETED" limit 1` | at most 1 |
-| All of a user's reports (`findByUidOrderByUploadedAtDesc`) | `where uid == ?`, API-visible filter and `uploadedAt DESC` sort in Java | all of the user's reports |
+| All of a user's reports (`findByUidOrderByUploadedAtDesc`) | `where uid == ?` with a field projection (`select`) that leaves out `rawExtractedText`; API-visible filter and `uploadedAt DESC` sort in Java | all of the user's reports, without their extracted text |
+| Stale `PROCESSING` recovery (startup, then every 10 minutes) | `where status == "PROCESSING"`, then one guarded transaction per stale report | the reports currently processing |
+| Stale `UPLOADING` cleanup (same schedule) | `where status == "UPLOADING"`, then one guarded delete transaction per stale document | the uploads currently in progress |
 
 Rules:
 
@@ -729,8 +731,21 @@ Rules:
 - LOW alerts are in-app only. MEDIUM and HIGH best-effort backend FCM push delivery is implemented; Flutter notification-client integration remains future work.
 - FCM failure must not roll back or delete the persisted alert.
 - Push display content is always generic and contains no health details. Its data payload may contain only `alertId`, `sourceType`, and `sourceId` routing identifiers.
-- Deleting a Medical Report removes alerts with matching `sourceType = MEDICAL_REPORT` and `sourceId`. Retrying a FAILED report reconciles its stale failure alert before the new attempt.
+- Deleting a Medical Report removes alerts with matching `sourceType = MEDICAL_REPORT` and `sourceId`, before and again after the report document is deleted; alert reconciliation also removes an alert it just created when the report no longer exists. Retrying a FAILED report reconciles its stale failure alert before the new attempt.
 - Do not design a complex anti-spam or delivery-tracking subsystem for v1.
+
+## healthAlerts reads and writes
+
+Document ID: the `alertId` (generated alerts are created with document ID = the deterministic dedup id).
+
+| Access | Firestore access | Documents read |
+|---|---|---|
+| Alerts list (`findByUid`) | `where uid == ?`, filters and `createdAt DESC` sort in Java | all of the user's alerts |
+| One alert (`findByUidAndAlertId`) | `document(alertId).get()`; only if that is not an owned, valid alert with that `alertId`: `where uid == ? and alertId == ? limit 1` | 1 (2 when not found) |
+| Status change (`updateStatus`) | one transaction: read the alert, check owner and `reasonCode`, apply the transition table, write `status`, `readAt`, `dismissedAt`, `updatedAt` | 1 |
+| Source cleanup (`deleteByUidAndSourceExceptReasonCodes`) | `where uid == ? and sourceType == ? and sourceId == ?`, then delete the matching non-retained reasons | that source's alerts only |
+
+All queries use equality filters only and need no composite index.
 
 ---
 

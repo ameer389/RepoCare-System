@@ -70,7 +70,7 @@ final class FakeFirestore {
             CollectionReference collection = mock(CollectionReference.class);
             when(collection.document(anyString())).thenAnswer(call -> reference(name, call.getArgument(0)));
             when(collection.whereEqualTo(anyString(), any())).thenAnswer(call ->
-                    query(name, List.<Object[]>of(new Object[] {call.getArgument(0), call.getArgument(1)}), null));
+                    query(name, List.<Object[]>of(new Object[] {call.getArgument(0), call.getArgument(1)}), null, null));
             return collection;
         });
     }
@@ -93,23 +93,32 @@ final class FakeFirestore {
         return snapshot(path[1], fields);
     }
 
-    private Query query(String collection, List<Object[]> filters, Integer limit) {
+    private Query query(String collection, List<Object[]> filters, Integer limit, List<String> projection) {
         Query query = mock(Query.class);
         when(query.whereEqualTo(anyString(), any())).thenAnswer(call -> {
             List<Object[]> next = new ArrayList<>(filters);
             next.add(new Object[] {call.getArgument(0), call.getArgument(1)});
-            return query(collection, next, limit);
+            return query(collection, next, limit, projection);
         });
-        when(query.limit(anyInt())).thenAnswer(call -> query(collection, filters, call.getArgument(0)));
+        when(query.limit(anyInt())).thenAnswer(call -> query(collection, filters, call.getArgument(0), projection));
+        when(query.select(any(String[].class))).thenAnswer(call -> {
+            List<String> fields = new ArrayList<>();
+            for (Object argument : call.getArguments()) {
+                if (argument instanceof String[] array) fields.addAll(List.of(array));
+                else if (argument instanceof String field) fields.add(field);
+            }
+            return query(collection, filters, limit, fields);
+        });
         when(query.get()).thenAnswer(call -> {
             List<QueryDocumentSnapshot> matches = new ArrayList<>();
             data.getOrDefault(collection, new TreeMap<>()).forEach((id, fields) -> {
                 boolean matched = filters.stream().allMatch(filter -> Objects.equals(fields.get((String) filter[0]), filter[1]));
-                if (matched && (limit == null || matches.size() < limit)) matches.add(snapshot(id, fields));
+                if (matched && (limit == null || matches.size() < limit)) matches.add(snapshot(id, project(fields, projection)));
             });
             StringBuilder shape = new StringBuilder("query:" + collection);
             filters.forEach(filter -> shape.append(':').append(filter[0]));
             if (limit != null) shape.append(":limit=").append(limit);
+            if (projection != null) shape.append(":select");
             operations.add(shape.toString());
             billedReads += Math.max(1, matches.size());
             QuerySnapshot snapshot = mock(QuerySnapshot.class);
@@ -118,6 +127,16 @@ final class FakeFirestore {
             return ApiFutures.immediateFuture(snapshot);
         });
         return query;
+    }
+
+    /** A projected query returns only the selected fields (Firestore omits the others from the snapshot). */
+    private static Map<String, Object> project(Map<String, Object> fields, List<String> projection) {
+        if (projection == null) return fields;
+        Map<String, Object> projected = new LinkedHashMap<>();
+        fields.forEach((key, value) -> {
+            if (projection.contains(key)) projected.put(key, value);
+        });
+        return projected;
     }
 
     private static QueryDocumentSnapshot snapshot(String id, Map<String, Object> fields) {

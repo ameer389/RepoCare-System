@@ -58,8 +58,9 @@ Rules:
 
 - Required.
 - Must not be empty.
-- Must be a supported file type.
+- Must be a supported file type. The extension, the `Content-Type`, and the file signature must agree: `%PDF-` within the first 1,024 bytes (PDF), the 8-byte PNG signature (PNG), `FF D8 FF` (JPG/JPEG). Otherwise `400` with `Unsupported file format.`
 - Must not exceed the backend maximum upload size.
+- A PDF may have at most 20 pages. This is not checked at upload: a longer PDF is accepted and its processing ends `FAILED`.
 - One physical file represents one medical report.
 - Multiple files are not allowed in one request.
 
@@ -98,7 +99,8 @@ Optional user-facing display name.
 Rules:
 
 - Optional.
-- If provided, it must not be empty.
+- If provided, it must not be empty (`400`).
+- If provided, it is trimmed and must be at most 100 characters (`422`, `errors[0].field = "reportName"`, message `Report name must be at most 100 characters.`).
 - If not provided, the backend may generate a display name using the selected report type and report date.
 
 Example generated name:

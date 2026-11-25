@@ -5,6 +5,7 @@ import com.repocare.backend.alert.dto.GetAlertsResponse;
 import com.repocare.backend.common.exception.InvalidFilterException;
 import com.repocare.backend.common.exception.ResourceNotFoundException;
 import com.repocare.backend.firebase.document.HealthAlertDocument;
+import com.repocare.backend.firebase.repository.AlertStatusUpdate;
 import com.repocare.backend.firebase.repository.HealthAlertReadRepository;
 import com.repocare.backend.firebase.repository.HealthAlertWriteRepository;
 import com.repocare.backend.security.AuthenticatedFirebasePrincipal;
@@ -102,23 +103,32 @@ public class HealthAlertService {
                 .findByUidAndAlertId(principal.uid(), alertId)
                 .orElseThrow(() -> new ResourceNotFoundException("Health alert not found."));
 
-        if (requestedStatus.equals(alert.status())) {
-            return toResponse(alert);
-        }
-        if ("DISMISSED".equals(alert.status())) {
-            throw new InvalidFilterException("status", "Dismissed alerts cannot be marked as read.");
-        }
-
+        // The decision is re-made on the state read inside the transaction, so a concurrent change or deletion
+        // cannot be overwritten: DISMISSED stays terminal and a deleted alert is 404, not 500.
         Instant now = clock.instant();
-        HealthAlertDocument updated;
-        if ("READ".equals(requestedStatus)) {
-            healthAlertWriteRepository.markRead(alert.firestoreDocumentId(), now, now);
-            updated = withLifecycle(alert, "READ", now, alert.dismissedAt(), now);
-        } else {
-            healthAlertWriteRepository.dismiss(alert.firestoreDocumentId(), now, now);
-            updated = withLifecycle(alert, "DISMISSED", alert.readAt(), now, now);
+        AlertStatusUpdate update = healthAlertWriteRepository.updateStatus(
+                alert.firestoreDocumentId(),
+                principal.uid(),
+                current -> transition(current, requestedStatus, now));
+        return switch (update.result()) {
+            case NOT_FOUND -> throw new ResourceNotFoundException("Health alert not found.");
+            case REJECTED -> throw new InvalidAlertStatusTransitionException("Dismissed alerts cannot be marked as read.");
+            case UNCHANGED, UPDATED -> toResponse(update.alert());
+        };
+    }
+
+    /** The v1 transition table (shared/api-contracts/alerts.md). Pure: Firestore may run it more than once. */
+    static AlertStatusUpdate transition(HealthAlertDocument current, String requestedStatus, Instant now) {
+        if (requestedStatus.equals(current.status())) {
+            return AlertStatusUpdate.unchanged(current);
         }
-        return toResponse(updated);
+        if ("DISMISSED".equals(current.status())) {
+            return AlertStatusUpdate.rejected(current);
+        }
+        if ("READ".equals(requestedStatus)) {
+            return AlertStatusUpdate.updated(withLifecycle(current, "READ", now, current.dismissedAt(), now));
+        }
+        return AlertStatusUpdate.updated(withLifecycle(current, "DISMISSED", current.readAt(), now, now));
     }
 
     public boolean createIfAbsent(HealthAlertCreationRequest request) {
@@ -231,7 +241,7 @@ public class HealthAlertService {
         return safeValue.length() + ":" + safeValue;
     }
 
-    private HealthAlertDocument withLifecycle(
+    private static HealthAlertDocument withLifecycle(
             HealthAlertDocument alert,
             String status,
             Instant readAt,

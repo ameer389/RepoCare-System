@@ -92,7 +92,12 @@ Allowed transitions:
 
 # Validation Errors
 
-Example:
+| Case | Status |
+| --- | --- |
+| `status` missing, blank, `UNREAD`, or unknown | `422` |
+| `DISMISSED` → `READ` (invalid transition) | `400`, `errors[0].field = "status"`, message `Dismissed alerts cannot be marked as read.` |
+
+Example (`422`):
 
 ```json
 {

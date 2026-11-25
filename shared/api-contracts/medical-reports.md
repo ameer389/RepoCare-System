@@ -168,6 +168,7 @@ Examples:
 - Unexpected processing exception
 - Persistence failure
 - Image or document too unreadable to obtain usable text
+- PDF with more than 20 pages, or extraction over its time limit (60 seconds native PDF extraction, 120 seconds per OCR request)
 
 Retry remains allowed only for `FAILED` in v1.
 
@@ -274,14 +275,17 @@ The backend validates:
 
 - User authentication.
 - Uploaded file exists.
-- Supported file type.
+- Supported file type: the extension, the `Content-Type`, and the file signature must all agree (`%PDF-` within the first 1,024 bytes for PDF, the PNG signature for PNG, `FF D8 FF` for JPEG). A file whose bytes are not the declared type is rejected as `Unsupported file format.`
 - Valid upload `reportType` expectation value.
 - Valid report date.
 - Future report dates are not allowed.
+- Optional `reportName`: not blank when sent, and at most 100 characters after trimming (longer → `422`).
 - Maximum upload size.
 - Authenticated user identity.
 
 Validation errors prevent report creation.
+
+The page count is not validated at upload. A PDF with more than 20 pages is accepted and its processing ends `FAILED` (see Status Semantics).
 
 ---
 
@@ -296,7 +300,9 @@ Validation errors prevent report creation.
 | 400 | Invalid report date. |
 | 401 | Authentication required. |
 | 403 | Unauthorized access. |
+| 400 | Upload body could not be read (malformed multipart request); `errors[0].field = "file"`. |
 | 413 | Uploaded file exceeds allowed size. |
+| 422 | Report name longer than 100 characters; `errors[0].field = "reportName"`. |
 | 500 | Unexpected server error. |
 
 ---
@@ -671,6 +677,8 @@ Workers must not recreate or overwrite a report that was deleted during processi
 
 As implemented downstream cleanup, deleting a report removes Health Alerts whose `sourceType` is `MEDICAL_REPORT` and whose `sourceId` matches the deleted `reportId`. Health Alert rules remain owned by `shared/api-contracts/alerts.md`; this does not change Medical Reports lifecycle or endpoint semantics.
 
+A processing attempt that finishes while the report is being deleted leaves no alert behind: the linked alerts are removed again after the report document is deleted, and alert reconciliation removes any alert it just created for a report that no longer exists.
+
 ---
 
 ### Possible Errors
@@ -839,6 +847,7 @@ Unexpected Error:
 | 403 Forbidden | User is not authorized to access the requested report. |
 | 404 Not Found | Requested report or file was not found. |
 | 413 Payload Too Large | Uploaded report exceeds the maximum allowed file size. |
+| 422 Unprocessable Entity | A well-formed upload field breaks a limit (report name longer than 100 characters). |
 | 500 Internal Server Error | Unexpected server error. |
 
 ---

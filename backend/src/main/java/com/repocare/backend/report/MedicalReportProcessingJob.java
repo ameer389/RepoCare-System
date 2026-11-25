@@ -1,6 +1,6 @@
 package com.repocare.backend.report;
 
-import com.repocare.backend.common.exception.ResourceNotFoundException;
+import com.repocare.backend.firebase.FirestorePersistenceException;
 import com.repocare.backend.firebase.document.BiomarkerDocument;
 import com.repocare.backend.firebase.document.HealthProfileDocument;
 import com.repocare.backend.firebase.document.MedicalReportDocument;
@@ -11,6 +11,7 @@ import com.repocare.backend.firebase.repository.MedicalReportWriteRepository;
 import com.repocare.backend.firebase.repository.HealthProfileRepository;
 import com.repocare.backend.report.extraction.DocumentExtractionException;
 import com.repocare.backend.report.extraction.DocumentExtractionService;
+import com.repocare.backend.report.extraction.ExtractionLimitExceededException;
 import com.repocare.backend.report.extraction.ExtractedDocument;
 import com.repocare.backend.report.extraction.MedicalReportExtractionProperties;
 import com.repocare.backend.report.parsing.MedicalReportTextNormalizer;
@@ -169,6 +170,7 @@ public class MedicalReportProcessingJob {
                     detectionResult.detectedPanelTypes(),
                     demographicContext(report.uid()));
             if (!structuredResult.hasUsableSupportedEvidence()) {
+                logFailure(reportId, "NO_USABLE_VALUES");
                 markFailedAndReconcile(report, firestoreDocumentId, reportId, processingAttempt, now);
                 return;
             }
@@ -191,10 +193,10 @@ public class MedicalReportProcessingJob {
                         () -> alertIntegrationService.reconcileCompleted(
                                 finalizedReport.uid(), reportId, biomarkers));
             }
-        } catch (DocumentExtractionException | ReportFileStorageException | ResourceNotFoundException exception) {
-            markFailedAndReconcile(
-                    report, firestoreDocumentId, reportId, processingAttempt, Instant.now(clock));
-        } catch (RuntimeException exception) {
+        } catch (RuntimeException | StackOverflowError exception) {
+            // StackOverflowError: a hostile or deeply nested uploaded PDF can overflow the parser stack. Without this
+            // catch the attempt would stay PROCESSING until the next restart's stale recovery.
+            logFailure(reportId, failureCategory(exception));
             markFailedAndReconcile(
                     report, firestoreDocumentId, reportId, processingAttempt, Instant.now(clock));
         }
@@ -214,6 +216,36 @@ public class MedicalReportProcessingJob {
         if (applied && report != null) {
             runAlertIntegration(reportId, () -> alertIntegrationService.reconcileFailed(report.uid(), reportId));
         }
+    }
+
+    /**
+     * One WARN per failed attempt with a fixed category and the opaque report id only: never the exception message,
+     * which can carry extracted text, file names or provider details (docs/CODE_CONVENTIONS.md, Logging).
+     */
+    private void logFailure(String reportId, String category) {
+        LOGGER.warn("Medical report processing failed for report {}: category={}", reportId, category);
+    }
+
+    static String failureCategory(Throwable failure) {
+        if (failure instanceof ExtractionLimitExceededException) {
+            return "LIMIT_EXCEEDED";
+        }
+        if (failure instanceof DocumentExtractionException) {
+            return "EXTRACTION";
+        }
+        if (failure instanceof ReportFileNotFoundException) {
+            return "FILE_MISSING";
+        }
+        if (failure instanceof ReportFileStorageException) {
+            return "STORAGE";
+        }
+        if (failure instanceof FirestorePersistenceException) {
+            return "PERSISTENCE";
+        }
+        if (failure instanceof StackOverflowError) {
+            return "STACK_OVERFLOW";
+        }
+        return "UNEXPECTED";
     }
 
     private void runAlertIntegration(String reportId, Runnable action) {

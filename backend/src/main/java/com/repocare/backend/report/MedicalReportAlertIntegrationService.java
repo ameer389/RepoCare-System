@@ -3,6 +3,7 @@ package com.repocare.backend.report;
 import com.repocare.backend.alert.HealthAlertCreationRequest;
 import com.repocare.backend.alert.HealthAlertService;
 import com.repocare.backend.firebase.document.BiomarkerDocument;
+import com.repocare.backend.firebase.repository.MedicalReportReadRepository;
 import java.util.List;
 import java.util.Set;
 import org.slf4j.Logger;
@@ -21,9 +22,14 @@ public class MedicalReportAlertIntegrationService {
     private static final Logger LOGGER = LoggerFactory.getLogger(MedicalReportAlertIntegrationService.class);
 
     private final HealthAlertService healthAlertService;
+    private final MedicalReportReadRepository medicalReportReadRepository;
 
-    public MedicalReportAlertIntegrationService(HealthAlertService healthAlertService) {
+    public MedicalReportAlertIntegrationService(
+            HealthAlertService healthAlertService,
+            MedicalReportReadRepository medicalReportReadRepository
+    ) {
         this.healthAlertService = healthAlertService;
+        this.medicalReportReadRepository = medicalReportReadRepository;
     }
 
     public void reconcileCompleted(String uid, String reportId, List<BiomarkerDocument> biomarkers) {
@@ -44,6 +50,7 @@ public class MedicalReportAlertIntegrationService {
                     abnormalCount >= 4 ? "HIGH" : "MEDIUM",
                     SOURCE_TYPE,
                     reportId));
+            removeIfReportDeleted(uid, reportId);
         });
     }
 
@@ -58,6 +65,7 @@ public class MedicalReportAlertIntegrationService {
                     "MEDIUM",
                     SOURCE_TYPE,
                     reportId));
+            removeIfReportDeleted(uid, reportId);
         });
     }
 
@@ -105,7 +113,18 @@ public class MedicalReportAlertIntegrationService {
             healthAlertService.deleteBySourceExceptReasonCodes(uid, SOURCE_TYPE, reportId, Set.of(reasonCode));
             healthAlertService.createIfAbsent(new HealthAlertCreationRequest(
                     uid, reasonCode, title, message, severity, SOURCE_TYPE, reportId));
+            removeIfReportDeleted(uid, reportId);
         });
+    }
+
+    /**
+     * A report deleted while its attempt was finishing must not keep an alert: delete clears alerts before and after
+     * removing the report document, and this check covers an alert created after the second clear.
+     */
+    private void removeIfReportDeleted(String uid, String reportId) {
+        if (medicalReportReadRepository.findByUidAndReportId(uid, reportId).isEmpty()) {
+            healthAlertService.deleteBySourceExceptReasonCodes(uid, SOURCE_TYPE, reportId, Set.of());
+        }
     }
 
     private void clearAll(String operation, String uid, String reportId) {

@@ -21,6 +21,9 @@ repocare:
       maximum-replacement-character-ratio: ${REPOCARE_MEDICAL_REPORT_NATIVE_MAX_REPLACEMENT_RATIO:0.01}
       max-persisted-raw-text-utf8-bytes: ${REPOCARE_MEDICAL_REPORT_MAX_RAW_TEXT_UTF8_BYTES:500000}
       extraction-version: ${REPOCARE_MEDICAL_REPORT_EXTRACTION_VERSION:medical-reports-extraction-v1}
+      max-pdf-pages: ${REPOCARE_MEDICAL_REPORT_MAX_PDF_PAGES:20}
+      native-extraction-timeout: ${REPOCARE_MEDICAL_REPORT_NATIVE_EXTRACTION_TIMEOUT:60s}
+      ocr-request-timeout: ${REPOCARE_MEDICAL_REPORT_OCR_REQUEST_TIMEOUT:120s}
       google-document-ai:
         enabled: ${REPOCARE_MEDICAL_REPORT_GOOGLE_DOCUMENT_AI_ENABLED:false}
         project-id: ${REPOCARE_MEDICAL_REPORT_GOOGLE_DOCUMENT_AI_PROJECT_ID:}
@@ -33,6 +36,7 @@ repocare:
       queue-capacity: ${REPOCARE_MEDICAL_REPORT_QUEUE_CAPACITY:10}
       stale-processing-threshold: ${REPOCARE_MEDICAL_REPORT_STALE_PROCESSING_THRESHOLD:30m}
       shutdown-wait-timeout: ${REPOCARE_MEDICAL_REPORT_SHUTDOWN_WAIT_TIMEOUT:30s}
+      stale-recovery-interval: ${REPOCARE_MEDICAL_REPORT_STALE_RECOVERY_INTERVAL:10m}
   firebase:
     storage-bucket: ${FIREBASE_STORAGE_BUCKET:}
     # Optional local-development path to a Firebase Admin service-account JSON outside the repository.

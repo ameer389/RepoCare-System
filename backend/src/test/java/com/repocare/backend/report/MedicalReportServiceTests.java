@@ -4,9 +4,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -47,6 +50,8 @@ class MedicalReportServiceTests {
 
     private static final AuthenticatedFirebasePrincipal PRINCIPAL =
             new AuthenticatedFirebasePrincipal("uid-123", "user@example.com", "User", true);
+    /** A real PDF header: uploads are checked by file signature, not only by extension and Content-Type. */
+    private static final byte[] PDF_BYTES = "%PDF-1.7\n%report\n".getBytes(java.nio.charset.StandardCharsets.US_ASCII);
     private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-06-21T10:00:00Z"), ZoneOffset.UTC);
 
     private final MedicalReportReadRepository readRepository = mock(MedicalReportReadRepository.class);
@@ -192,7 +197,7 @@ class MedicalReportServiceTests {
     @Test
     void uploadRejectsInvalidReportTypeBeforeCreatingReportOrStoringFile() {
         assertThatThrownBy(() -> service.uploadReport(PRINCIPAL,
-                List.of(file("cbc.pdf", "application/pdf", "pdf".getBytes())), "URINE", "Report", "2026-06-20"))
+                List.of(file("cbc.pdf", "application/pdf", PDF_BYTES)), "URINE", "Report", "2026-06-20"))
                 .isInstanceOf(MedicalReportValidationException.class);
 
         verifyNoInteractions(writeRepository, reportFileStorage);
@@ -205,11 +210,11 @@ class MedicalReportServiceTests {
                 "users/uid-123/reports/rep-123/original",
                 "chemistry.pdf",
                 "application/pdf",
-                "pdf".getBytes()));
+                PDF_BYTES));
 
         UploadMedicalReportResponse response = service.uploadReport(
                 PRINCIPAL,
-                List.of(file("chemistry.pdf", "application/pdf", "pdf".getBytes())),
+                List.of(file("chemistry.pdf", "application/pdf", PDF_BYTES)),
                 "MIXED",
                 null,
                 "2026-06-20");
@@ -248,7 +253,7 @@ class MedicalReportServiceTests {
     @Test
     void uploadRejectsMissingReportDateBeforeCreatingReportOrStoringFile() {
         assertThatThrownBy(() -> service.uploadReport(PRINCIPAL,
-                List.of(file("cbc.pdf", "application/pdf", "pdf".getBytes())), "CBC", "Report", null))
+                List.of(file("cbc.pdf", "application/pdf", PDF_BYTES)), "CBC", "Report", null))
                 .isInstanceOf(MedicalReportValidationException.class);
 
         verifyNoInteractions(writeRepository, reportFileStorage);
@@ -257,7 +262,7 @@ class MedicalReportServiceTests {
     @Test
     void uploadRejectsFutureReportDateBeforeCreatingReportOrStoringFile() {
         assertThatThrownBy(() -> service.uploadReport(PRINCIPAL,
-                List.of(file("cbc.pdf", "application/pdf", "pdf".getBytes())), "CBC", "Report", "2026-06-22"))
+                List.of(file("cbc.pdf", "application/pdf", PDF_BYTES)), "CBC", "Report", "2026-06-22"))
                 .isInstanceOf(MedicalReportValidationException.class);
 
         verifyNoInteractions(writeRepository, reportFileStorage);
@@ -269,7 +274,7 @@ class MedicalReportServiceTests {
         stubSuccessfulUpload();
 
         UploadMedicalReportResponse response = riyadhService.uploadReport(PRINCIPAL,
-                List.of(file("cbc.pdf", "application/pdf", "pdf".getBytes())), "CBC", "Report", "2026-10-11");
+                List.of(file("cbc.pdf", "application/pdf", PDF_BYTES)), "CBC", "Report", "2026-10-11");
 
         assertThat(response.reportId()).isEqualTo("rep-123");
         verify(writeRepository).create(any());
@@ -280,7 +285,7 @@ class MedicalReportServiceTests {
         MedicalReportService riyadhService = serviceWithClock(fixedClock("2026-10-10T21:30:00Z"));
 
         assertThatThrownBy(() -> riyadhService.uploadReport(PRINCIPAL,
-                List.of(file("cbc.pdf", "application/pdf", "pdf".getBytes())), "CBC", "Report", "2026-10-12"))
+                List.of(file("cbc.pdf", "application/pdf", PDF_BYTES)), "CBC", "Report", "2026-10-12"))
                 .isInstanceOf(MedicalReportValidationException.class);
 
         verifyNoInteractions(writeRepository, reportFileStorage);
@@ -292,7 +297,7 @@ class MedicalReportServiceTests {
         stubSuccessfulUpload();
 
         UploadMedicalReportResponse response = riyadhService.uploadReport(PRINCIPAL,
-                List.of(file("cbc.pdf", "application/pdf", "pdf".getBytes())), "CBC", "Report", "2026-10-10");
+                List.of(file("cbc.pdf", "application/pdf", PDF_BYTES)), "CBC", "Report", "2026-10-10");
 
         assertThat(response.reportId()).isEqualTo("rep-123");
         verify(writeRepository).create(any());
@@ -303,7 +308,7 @@ class MedicalReportServiceTests {
         MedicalReportService riyadhService = serviceWithClock(fixedClock("2026-10-10T12:00:00Z"));
 
         assertThatThrownBy(() -> riyadhService.uploadReport(PRINCIPAL,
-                List.of(file("cbc.pdf", "application/pdf", "pdf".getBytes())), "CBC", "Report", "2026-10-11"))
+                List.of(file("cbc.pdf", "application/pdf", PDF_BYTES)), "CBC", "Report", "2026-10-11"))
                 .isInstanceOf(MedicalReportValidationException.class);
 
         verifyNoInteractions(writeRepository, reportFileStorage);
@@ -312,10 +317,69 @@ class MedicalReportServiceTests {
     @Test
     void uploadRejectsBlankOptionalReportNameBeforeCreatingReportOrStoringFile() {
         assertThatThrownBy(() -> service.uploadReport(PRINCIPAL,
-                List.of(file("cbc.pdf", "application/pdf", "pdf".getBytes())), "CBC", "   ", "2026-06-20"))
+                List.of(file("cbc.pdf", "application/pdf", PDF_BYTES)), "CBC", "   ", "2026-06-20"))
                 .isInstanceOf(MedicalReportValidationException.class);
 
         verifyNoInteractions(writeRepository, reportFileStorage);
+    }
+
+    @Test
+    void uploadAcceptsAReportNameOfExactlyOneHundredCharactersAfterTrimming() {
+        when(reportIdGenerator.generate()).thenReturn("rep-123");
+        when(reportFileStorage.storeOriginal(any())).thenReturn(new StoredReportFile(
+                "users/uid-123/reports/rep-123/original", "report", "application/pdf", PDF_BYTES));
+        UploadMedicalReportResponse response = service.uploadReport(PRINCIPAL,
+                List.of(file("cbc.pdf", "application/pdf", PDF_BYTES)), "CBC", "  " + "n".repeat(100) + "  ", "2026-06-20");
+
+        assertThat(response.status()).isEqualTo("PROCESSING");
+    }
+
+    @Test
+    void uploadRejectsAReportNameOverOneHundredCharactersWith422BeforeCreatingReportOrStoringFile() {
+        assertThatThrownBy(() -> service.uploadReport(PRINCIPAL,
+                List.of(file("cbc.pdf", "application/pdf", PDF_BYTES)), "CBC", "n".repeat(101), "2026-06-20"))
+                .isInstanceOfSatisfying(MedicalReportUnprocessableException.class, exception ->
+                        assertThat(exception.getErrors()).containsExactly(new com.repocare.backend.common.response.ApiError(
+                                "reportName", "Report name must be at most 100 characters.")));
+
+        verifyNoInteractions(writeRepository, reportFileStorage);
+    }
+
+    @Test
+    void uploadRejectsContentWhoseSignatureDoesNotMatchItsDeclaredTypeBeforeCreatingReportOrStoringFile() {
+        byte[] pngBytes = {(byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n', 0, 0};
+        byte[] jpegBytes = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE0, 0, 0};
+        for (MockMultipartFile mislabeled : List.of(
+                file("cbc.pdf", "application/pdf", "not a pdf at all".getBytes()),
+                file("cbc.pdf", "application/pdf", pngBytes),
+                file("scan.png", "image/png", jpegBytes),
+                file("scan.jpg", "image/jpeg", PDF_BYTES),
+                file("scan.jpeg", "image/jpeg", new byte[] {(byte) 0xFF, (byte) 0xD8}))) {
+            assertThatThrownBy(() -> service.uploadReport(PRINCIPAL, List.of(mislabeled), "CBC", "Report", "2026-06-20"))
+                    .isInstanceOfSatisfying(MedicalReportValidationException.class, exception ->
+                            assertThat(exception.getErrors()).containsExactly(
+                                    new com.repocare.backend.common.response.ApiError("file", "Unsupported file format.")));
+        }
+
+        verifyNoInteractions(writeRepository, reportFileStorage);
+    }
+
+    @Test
+    void uploadAcceptsRealPngJpegAndPdfWithLeadingBytesBeforeTheHeader() {
+        when(reportIdGenerator.generate()).thenReturn("rep-123");
+        when(reportFileStorage.storeOriginal(any())).thenReturn(new StoredReportFile(
+                "users/uid-123/reports/rep-123/original", "report", "application/pdf", PDF_BYTES));
+        byte[] pngBytes = {(byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n', 0, 0};
+        byte[] jpegBytes = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE0, 0, 0};
+        byte[] pdfAfterJunk = ("\n\n  " + "%PDF-1.4\n").getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+        for (MockMultipartFile valid : List.of(
+                file("scan.png", "image/png", pngBytes),
+                file("scan.jpg", "image/jpeg", jpegBytes),
+                file("scan.JPEG", "image/jpeg", jpegBytes),
+                file("lab.pdf", "application/pdf", pdfAfterJunk))) {
+            assertThat(service.uploadReport(PRINCIPAL, List.of(valid), "CBC", "Report", "2026-06-20").status())
+                    .isEqualTo("PROCESSING");
+        }
     }
 
     @Test
@@ -333,7 +397,7 @@ class MedicalReportServiceTests {
                 CLOCK);
 
         assertThatThrownBy(() -> smallLimitService.uploadReport(PRINCIPAL,
-                List.of(file("cbc.pdf", "application/pdf", "pdf".getBytes())), "CBC", "Report", "2026-06-20"))
+                List.of(file("cbc.pdf", "application/pdf", PDF_BYTES)), "CBC", "Report", "2026-06-20"))
                 .isInstanceOf(MedicalReportPayloadTooLargeException.class);
 
         verifyNoInteractions(writeRepository, reportFileStorage);
@@ -345,7 +409,7 @@ class MedicalReportServiceTests {
         doThrow(new FirestorePersistenceException("create failed")).when(writeRepository).create(any());
 
         assertThatThrownBy(() -> service.uploadReport(PRINCIPAL,
-                List.of(file("cbc.pdf", "application/pdf", "pdf".getBytes())), "CBC", "Report", "2026-06-20"))
+                List.of(file("cbc.pdf", "application/pdf", PDF_BYTES)), "CBC", "Report", "2026-06-20"))
                 .isInstanceOf(FirestorePersistenceException.class)
                 .hasMessage("create failed");
 
@@ -360,7 +424,7 @@ class MedicalReportServiceTests {
         when(reportFileStorage.storeOriginal(any())).thenThrow(storageFailure);
 
         assertThatThrownBy(() -> service.uploadReport(PRINCIPAL,
-                List.of(file("cbc.pdf", "application/pdf", "pdf".getBytes())), "CBC", "Report", "2026-06-20"))
+                List.of(file("cbc.pdf", "application/pdf", PDF_BYTES)), "CBC", "Report", "2026-06-20"))
                 .isSameAs(storageFailure);
 
         verify(writeRepository).deleteByFirestoreDocumentId("rep-123");
@@ -374,14 +438,14 @@ class MedicalReportServiceTests {
                 "users/uid-123/reports/rep-123/original",
                 "cbc.pdf",
                 "application/pdf",
-                "pdf".getBytes()));
+                PDF_BYTES));
         FirestorePersistenceException updateFailure = new FirestorePersistenceException("update failed");
         doThrow(updateFailure).when(writeRepository).markOriginalStoredAndStartProcessing(any(), any(), any(), anyInt(), any());
         doThrow(new ReportFileStorageException("cleanup failed", new RuntimeException()))
                 .when(reportFileStorage).deleteOriginal("users/uid-123/reports/rep-123/original");
 
         assertThatThrownBy(() -> service.uploadReport(PRINCIPAL,
-                List.of(file("cbc.pdf", "application/pdf", "pdf".getBytes())), "CBC", "Report", "2026-06-20"))
+                List.of(file("cbc.pdf", "application/pdf", PDF_BYTES)), "CBC", "Report", "2026-06-20"))
                 .isSameAs(updateFailure);
 
         verify(reportFileStorage).deleteOriginal("users/uid-123/reports/rep-123/original");
@@ -396,7 +460,7 @@ class MedicalReportServiceTests {
                 "users/uid-123/reports/rep-123/original",
                 "cbc.pdf",
                 "application/pdf",
-                "pdf".getBytes()));
+                PDF_BYTES));
         doThrow(new ReportProcessingDispatchException("rejected", new RuntimeException()))
                 .when(processingLifecycleService)
                 .dispatchCurrentAttempt(
@@ -407,7 +471,7 @@ class MedicalReportServiceTests {
                         org.mockito.ArgumentMatchers.any(Runnable.class));
 
         assertThatThrownBy(() -> service.uploadReport(PRINCIPAL,
-                List.of(file("cbc.pdf", "application/pdf", "pdf".getBytes())), "CBC", "Report", "2026-06-20"))
+                List.of(file("cbc.pdf", "application/pdf", PDF_BYTES)), "CBC", "Report", "2026-06-20"))
                 .isInstanceOf(ReportProcessingDispatchException.class);
 
         verify(reportFileStorage, never()).deleteOriginal("users/uid-123/reports/rep-123/original");
@@ -492,11 +556,11 @@ class MedicalReportServiceTests {
                 "cbc.pdf", "users/uid-123/reports/rep-1/original");
         when(readRepository.findByUidAndReportId("uid-123", "rep-1")).thenReturn(Optional.of(report));
         when(reportFileStorage.loadOriginal("users/uid-123/reports/rep-1/original"))
-                .thenReturn(new StoredReportFile("users/uid-123/reports/rep-1/original", "cbc.pdf", "application/pdf", "pdf".getBytes()));
+                .thenReturn(new StoredReportFile("users/uid-123/reports/rep-1/original", "cbc.pdf", "application/pdf", PDF_BYTES));
 
         StoredReportFile file = service.getReportFile(PRINCIPAL, "rep-1");
 
-        assertThat(file.content()).containsExactly("pdf".getBytes());
+        assertThat(file.content()).containsExactly(PDF_BYTES);
         assertThat(file.contentType()).isEqualTo("application/pdf");
         assertThat(file.fileName()).isEqualTo("cbc.pdf");
     }
@@ -529,10 +593,26 @@ class MedicalReportServiceTests {
 
         service.deleteReport(PRINCIPAL, "rep-1");
 
-        verify(reportFileStorage).deleteOriginal("users/uid-123/reports/rep-1/original");
-        verify(insightCleanupRepository).deleteByUidAndReportId("uid-123", "rep-1");
-        verify(alertIntegrationService).clearForDeletedReport("uid-123", "rep-1");
+        InOrder order = inOrder(alertIntegrationService, reportFileStorage, insightCleanupRepository, writeRepository);
+        order.verify(alertIntegrationService).clearForDeletedReport("uid-123", "rep-1");
+        order.verify(reportFileStorage).deleteOriginal("users/uid-123/reports/rep-1/original");
+        order.verify(insightCleanupRepository).deleteByUidAndReportId("uid-123", "rep-1");
+        order.verify(writeRepository).deleteByFirestoreDocumentId("rep-1");
+        order.verify(alertIntegrationService).clearForDeletedReport("uid-123", "rep-1");
+    }
+
+    @Test
+    void secondAlertCleanupAfterDocumentDeleteIsBestEffort() {
+        MedicalReportDocument report = report("rep-1", ReportExpectationType.CBC, "PROCESSING", List.of(), List.of(),
+                "cbc.pdf", "users/uid-123/reports/rep-1/original");
+        when(readRepository.findByUidAndReportId("uid-123", "rep-1")).thenReturn(Optional.of(report));
+        doNothing().doThrow(new RuntimeException("alerts unavailable"))
+                .when(alertIntegrationService).clearForDeletedReport("uid-123", "rep-1");
+
+        service.deleteReport(PRINCIPAL, "rep-1");
+
         verify(writeRepository).deleteByFirestoreDocumentId("rep-1");
+        verify(alertIntegrationService, times(2)).clearForDeletedReport("uid-123", "rep-1");
     }
 
     @Test
@@ -610,7 +690,7 @@ class MedicalReportServiceTests {
                 "users/uid-123/reports/rep-123/original",
                 "cbc.pdf",
                 "application/pdf",
-                "pdf".getBytes()));
+                PDF_BYTES));
     }
 
     private MockMultipartFile file(String fileName, String contentType) {

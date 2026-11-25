@@ -454,11 +454,13 @@ Replaceable or external Medical Reports boundaries may include:
 - ReportProcessingDispatcher
 - ReportFileStorage
 - OcrProvider
+- NativePdfTextExtractor
 - PanelParser
-- MedicalReportRepository
-- ReferenceRangeCatalog / TrustedReferenceResolver
+- MedicalReportReadRepository / MedicalReportWriteRepository
 
-Internal deterministic stages may remain regular Spring services. The MedicalReportProcessingOrchestrator coordinates the pipeline only and must not become a God service.
+Fallback ranges and categorical bands live in TrustedReferenceCatalog, resolved through ReferenceRangeResolver.
+
+Internal deterministic stages may remain regular Spring services. MedicalReportProcessingJob coordinates the pipeline for one processing attempt only and must not become a God service.
 
 ---
 

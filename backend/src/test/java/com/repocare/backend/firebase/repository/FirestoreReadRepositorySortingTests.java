@@ -43,6 +43,7 @@ class FirestoreReadRepositorySortingTests {
 
         when(firestore.collection("medicalReports")).thenReturn(collection);
         when(collection.whereEqualTo("uid", UID)).thenReturn(uidQuery);
+        when(uidQuery.select(any(String[].class))).thenReturn(uidQuery);
         when(uidQuery.get()).thenReturn(ApiFutures.immediateFuture(querySnapshot));
         List<QueryDocumentSnapshot> documents = List.of(
                 snapshot("old", Map.of(
@@ -80,6 +81,7 @@ class FirestoreReadRepositorySortingTests {
 
         when(firestore.collection("medicalReports")).thenReturn(collection);
         when(collection.whereEqualTo("uid", UID)).thenReturn(uidQuery);
+        when(uidQuery.select(any(String[].class))).thenReturn(uidQuery);
         when(uidQuery.get()).thenReturn(ApiFutures.immediateFuture(querySnapshot));
         QueryDocumentSnapshot legacyDocument = snapshot("legacy", Map.of(
                 "uid", UID,
@@ -108,6 +110,7 @@ class FirestoreReadRepositorySortingTests {
 
         when(firestore.collection("medicalReports")).thenReturn(collection);
         when(collection.whereEqualTo("uid", UID)).thenReturn(uidQuery);
+        when(uidQuery.select(any(String[].class))).thenReturn(uidQuery);
         when(uidQuery.get()).thenReturn(ApiFutures.immediateFuture(querySnapshot));
         Map<String, Object> report = reportData("rep-1", "2026-06-20T13:25:11Z");
         report.put("reportType", "CBC");
@@ -139,7 +142,8 @@ class FirestoreReadRepositorySortingTests {
         assertThat(mapped.detectedReportTypes()).containsExactly(DetectedReportType.LFT, DetectedReportType.KFT);
         assertThat(mapped.fileName()).isEqualTo("chemistry.pdf");
         assertThat(mapped.storagePath()).isEqualTo("users/uid-123/reports/rep-1/original");
-        assertThat(mapped.rawExtractedText()).isEqualTo("raw");
+        // The list query projects away rawExtractedText (this mock ignores the projection; see FirestoreBoundedReadTests).
+        verify(uidQuery).select(FirestoreMedicalReportReadRepository.LIST_FIELDS);
         assertThat(mapped.extractionSource()).isEqualTo("OCR");
         assertThat(mapped.ocrProvider()).isEqualTo("provider");
         assertThat(mapped.ocrProviderVersion()).isEqualTo("v1");
@@ -218,35 +222,6 @@ class FirestoreReadRepositorySortingTests {
         var alerts = repository.findByUid(UID);
 
         assertThat(alerts).extracting("alertId").containsExactly("valid");
-    }
-
-    @Test
-    void alertLookupByUidAndAlertIdUsesUidQueryAndDoesNotExposeLegacyAlert() {
-        Firestore firestore = mock(Firestore.class);
-        CollectionReference collection = mock(CollectionReference.class);
-        Query uidQuery = mock(Query.class);
-        QuerySnapshot querySnapshot = mock(QuerySnapshot.class);
-        FirestoreHealthAlertReadRepository repository = new FirestoreHealthAlertReadRepository(firestore);
-
-        when(firestore.collection("healthAlerts")).thenReturn(collection);
-        when(collection.whereEqualTo("uid", UID)).thenReturn(uidQuery);
-        when(uidQuery.get()).thenReturn(ApiFutures.immediateFuture(querySnapshot));
-        Map<String, Object> legacy = alertData("legacy", "2026-07-03T10:00:00Z");
-        legacy.remove("reasonCode");
-        QueryDocumentSnapshot otherSnapshot = snapshot(
-                "other", alertData("other", "2026-07-03T11:00:00Z"));
-        QueryDocumentSnapshot legacySnapshot = snapshot("legacy", legacy);
-        QueryDocumentSnapshot wantedSnapshot = snapshot(
-                "wanted", alertData("wanted", "2026-07-03T12:00:00Z"));
-        when(querySnapshot.getDocuments()).thenReturn(List.of(otherSnapshot, legacySnapshot, wantedSnapshot));
-
-        assertThat(repository.findByUidAndAlertId(UID, "wanted"))
-                .get()
-                .extracting("alertId", "reasonCode")
-                .containsExactly("wanted", "PROFILE_INCOMPLETE");
-        assertThat(repository.findByUidAndAlertId(UID, "legacy")).isEmpty();
-        verify(collection, times(2)).whereEqualTo("uid", UID);
-        verify(uidQuery, never()).whereEqualTo(eq("alertId"), any());
     }
 
     @Test

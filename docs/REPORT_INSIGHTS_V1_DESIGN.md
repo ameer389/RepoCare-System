@@ -92,7 +92,8 @@ For a `COMPLETED` report owned by the caller:
      with the code only; a test prevents this in practice).
    - `meaning`: flag `LOW` → `low` text; `HIGH` → `high` text; `NORMAL` → shared `normal`; `null` →
      shared `noFlag`. Missing direction text → `noDirectionText`.
-   - When the flag came from a standard range because the report had none (`referenceSource = TRUSTED_FALLBACK`):
+   - When the flag came from a standard range RepoCare uses because the report had none (`referenceSource =
+     TRUSTED_FALLBACK`, or `NONE` with a flag from a built-in categorical band; never "printed on your report"):
      `meaning` = `fallbackNote` + " " + (LOW/HIGH → the biomarker's low/high text, or `fallbackOutside` when missing;
      NORMAL → `fallbackNormal`).
    - `noFlag` also covers a bounded value that overlaps the range (e.g. `>60` against `60-120`).

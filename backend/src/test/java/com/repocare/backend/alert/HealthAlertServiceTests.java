@@ -2,6 +2,8 @@ package com.repocare.backend.alert;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -13,13 +15,16 @@ import static org.mockito.Mockito.doThrow;
 import com.repocare.backend.common.exception.InvalidFilterException;
 import com.repocare.backend.common.exception.ResourceNotFoundException;
 import com.repocare.backend.firebase.document.HealthAlertDocument;
+import com.repocare.backend.firebase.repository.AlertStatusUpdate;
 import com.repocare.backend.firebase.repository.HealthAlertReadRepository;
 import com.repocare.backend.firebase.repository.HealthAlertWriteRepository;
 import com.repocare.backend.security.AuthenticatedFirebasePrincipal;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Function;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -35,6 +40,7 @@ class HealthAlertServiceTests {
     private final HealthAlertWriteRepository writeRepository = mock(HealthAlertWriteRepository.class);
     private final HealthAlertNotificationDeliveryService deliveryService =
             mock(HealthAlertNotificationDeliveryService.class);
+    private final List<AlertStatusUpdate.Result> results = new ArrayList<>();
     private final HealthAlertService service = new HealthAlertService(
             readRepository,
             writeRepository,
@@ -115,6 +121,7 @@ class HealthAlertServiceTests {
     void unreadToReadSetsFirstReadAndUpdatedTimestamps() {
         HealthAlertDocument alert = alert("alert-1", "UNREAD", "MEDIUM", "MEDICAL_REPORT", CREATED_AT);
         when(readRepository.findByUidAndAlertId("uid-123", "alert-1")).thenReturn(Optional.of(alert));
+        storedAs(alert);
 
         var response = service.updateStatus(PRINCIPAL, "alert-1", "READ");
 
@@ -122,8 +129,8 @@ class HealthAlertServiceTests {
         assertThat(response.readAt()).isEqualTo(NOW);
         assertThat(response.dismissedAt()).isNull();
         assertThat(response.updatedAt()).isEqualTo(NOW);
-        verify(writeRepository).markRead("doc-alert-1", NOW, NOW);
-        verify(writeRepository, never()).dismiss("doc-alert-1", NOW, NOW);
+        assertThat(results).containsExactly(AlertStatusUpdate.Result.UPDATED);
+        verify(writeRepository).updateStatus(eq("doc-alert-1"), eq("uid-123"), any());
     }
 
     @Test
@@ -134,18 +141,20 @@ class HealthAlertServiceTests {
                 alert("alert-1", "READ", "MEDIUM", "MEDICAL_REPORT", CREATED_AT),
                 "READ", firstReadAt, null, previousUpdatedAt);
         when(readRepository.findByUidAndAlertId("uid-123", "alert-1")).thenReturn(Optional.of(alert));
+        storedAs(alert);
 
         var response = service.updateStatus(PRINCIPAL, "alert-1", "READ");
 
         assertThat(response.readAt()).isEqualTo(firstReadAt);
         assertThat(response.updatedAt()).isEqualTo(previousUpdatedAt);
-        verifyNoInteractions(writeRepository);
+        assertThat(results).containsExactly(AlertStatusUpdate.Result.UNCHANGED);
     }
 
     @Test
     void unreadToDismissedLeavesReadAtNullAndSetsDismissedAndUpdatedTimestamps() {
         HealthAlertDocument alert = alert("alert-1", "UNREAD", "LOW", "SYSTEM", CREATED_AT);
         when(readRepository.findByUidAndAlertId("uid-123", "alert-1")).thenReturn(Optional.of(alert));
+        storedAs(alert);
 
         var response = service.updateStatus(PRINCIPAL, "alert-1", "DISMISSED");
 
@@ -153,7 +162,7 @@ class HealthAlertServiceTests {
         assertThat(response.readAt()).isNull();
         assertThat(response.dismissedAt()).isEqualTo(NOW);
         assertThat(response.updatedAt()).isEqualTo(NOW);
-        verify(writeRepository).dismiss("doc-alert-1", NOW, NOW);
+        assertThat(results).containsExactly(AlertStatusUpdate.Result.UPDATED);
     }
 
     @Test
@@ -163,13 +172,14 @@ class HealthAlertServiceTests {
                 alert("alert-1", "READ", "LOW", "PROFILE", CREATED_AT),
                 "READ", firstReadAt, null, firstReadAt);
         when(readRepository.findByUidAndAlertId("uid-123", "alert-1")).thenReturn(Optional.of(alert));
+        storedAs(alert);
 
         var response = service.updateStatus(PRINCIPAL, "alert-1", "DISMISSED");
 
         assertThat(response.readAt()).isEqualTo(firstReadAt);
         assertThat(response.dismissedAt()).isEqualTo(NOW);
         assertThat(response.updatedAt()).isEqualTo(NOW);
-        verify(writeRepository).dismiss("doc-alert-1", NOW, NOW);
+        assertThat(results).containsExactly(AlertStatusUpdate.Result.UPDATED);
     }
 
     @Test
@@ -179,12 +189,13 @@ class HealthAlertServiceTests {
                 alert("alert-1", "DISMISSED", "LOW", "SYSTEM", CREATED_AT),
                 "DISMISSED", null, dismissedAt, dismissedAt);
         when(readRepository.findByUidAndAlertId("uid-123", "alert-1")).thenReturn(Optional.of(alert));
+        storedAs(alert);
 
         var response = service.updateStatus(PRINCIPAL, "alert-1", "DISMISSED");
 
         assertThat(response.dismissedAt()).isEqualTo(dismissedAt);
         assertThat(response.updatedAt()).isEqualTo(dismissedAt);
-        verifyNoInteractions(writeRepository);
+        assertThat(results).containsExactly(AlertStatusUpdate.Result.UNCHANGED);
     }
 
     @Test
@@ -193,11 +204,51 @@ class HealthAlertServiceTests {
                 alert("alert-1", "DISMISSED", "LOW", "SYSTEM", CREATED_AT),
                 "DISMISSED", null, CREATED_AT.plusSeconds(60), CREATED_AT.plusSeconds(60));
         when(readRepository.findByUidAndAlertId("uid-123", "alert-1")).thenReturn(Optional.of(alert));
+        storedAs(alert);
 
         assertThatThrownBy(() -> service.updateStatus(PRINCIPAL, "alert-1", "READ"))
-                .isInstanceOf(InvalidFilterException.class)
+                .isInstanceOf(InvalidAlertStatusTransitionException.class)
                 .hasMessage("Dismissed alerts cannot be marked as read.");
-        verifyNoInteractions(writeRepository);
+        assertThat(results).containsExactly(AlertStatusUpdate.Result.REJECTED);
+    }
+
+    @Test
+    void readRequestRacingWithADismissKeepsDismissedTerminal() {
+        HealthAlertDocument seenAtLookup = alert("alert-1", "UNREAD", "MEDIUM", "MEDICAL_REPORT", CREATED_AT);
+        HealthAlertDocument dismissedMeanwhile = withLifecycle(
+                seenAtLookup, "DISMISSED", null, CREATED_AT.plusSeconds(30), CREATED_AT.plusSeconds(30));
+        when(readRepository.findByUidAndAlertId("uid-123", "alert-1")).thenReturn(Optional.of(seenAtLookup));
+        storedAs(dismissedMeanwhile);
+
+        assertThatThrownBy(() -> service.updateStatus(PRINCIPAL, "alert-1", "READ"))
+                .isInstanceOf(InvalidAlertStatusTransitionException.class);
+        assertThat(results).containsExactly(AlertStatusUpdate.Result.REJECTED);
+    }
+
+    @Test
+    void dismissRacingWithAReadUsesTheStateInsideTheTransaction() {
+        HealthAlertDocument seenAtLookup = alert("alert-1", "UNREAD", "MEDIUM", "MEDICAL_REPORT", CREATED_AT);
+        Instant readMeanwhile = CREATED_AT.plusSeconds(30);
+        when(readRepository.findByUidAndAlertId("uid-123", "alert-1")).thenReturn(Optional.of(seenAtLookup));
+        storedAs(withLifecycle(seenAtLookup, "READ", readMeanwhile, null, readMeanwhile));
+
+        var response = service.updateStatus(PRINCIPAL, "alert-1", "DISMISSED");
+
+        assertThat(response.status()).isEqualTo("DISMISSED");
+        assertThat(response.readAt()).isEqualTo(readMeanwhile);
+        assertThat(response.dismissedAt()).isEqualTo(NOW);
+    }
+
+    @Test
+    void alertDeletedBetweenLookupAndUpdateIsNotFoundNotAServerError() {
+        when(readRepository.findByUidAndAlertId("uid-123", "alert-1"))
+                .thenReturn(Optional.of(alert("alert-1", "UNREAD", "MEDIUM", "MEDICAL_REPORT", CREATED_AT)));
+        when(writeRepository.updateStatus(eq("doc-alert-1"), eq("uid-123"), any()))
+                .thenReturn(AlertStatusUpdate.notFound());
+
+        assertThatThrownBy(() -> service.updateStatus(PRINCIPAL, "alert-1", "READ"))
+                .isInstanceOf(ResourceNotFoundException.class)
+                .hasMessage("Health alert not found.");
     }
 
     @Test
@@ -350,6 +401,17 @@ class HealthAlertServiceTests {
 
         verify(writeRepository).deleteByUidAndSourceExceptReasonCodes(
                 "uid-123", "MEDICAL_REPORT", "rep-1", java.util.Set.of("ABNORMAL_BIOMARKER"));
+    }
+
+    /** Stubs the transactional update as if {@code stored} were the state read inside the transaction. */
+    private void storedAs(HealthAlertDocument stored) {
+        when(writeRepository.updateStatus(eq(stored.firestoreDocumentId()), eq("uid-123"), any()))
+                .thenAnswer(invocation -> {
+                    Function<HealthAlertDocument, AlertStatusUpdate> transition = invocation.getArgument(2);
+                    AlertStatusUpdate update = transition.apply(stored);
+                    results.add(update.result());
+                    return update;
+                });
     }
 
     private HealthAlertDocument alert(

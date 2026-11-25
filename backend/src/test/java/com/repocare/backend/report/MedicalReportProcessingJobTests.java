@@ -47,9 +47,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.ObjectProvider;
 
+@ExtendWith(OutputCaptureExtension.class)
 class MedicalReportProcessingJobTests {
 
     private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-06-21T10:00:00Z"), ZoneOffset.UTC);
@@ -266,6 +270,25 @@ class MedicalReportProcessingJobTests {
     }
 
     @Test
+    void negativeHemoglobinIsStoredEmptyWithoutFlagSoItCannotRaiseAnAbnormalAlert() {
+        arrangeSuccessfulExtraction(
+                "CBC\nHemoglobin : -13.5 g/dL 13.0-17.0\nWBC 6.1 10^3/uL 4.0-11.0", ReportExpectationType.CBC);
+
+        job().processCurrentAttempt("rep-1", "rep-1", 1);
+
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<List<BiomarkerDocument>> biomarkersCaptor = ArgumentCaptor.forClass(List.class);
+        verify(alertIntegrationService).reconcileCompleted(eq("uid"), eq("rep-1"), biomarkersCaptor.capture());
+        BiomarkerDocument hemoglobin = biomarker(biomarkersCaptor.getValue(), "HGB");
+        assertThat(hemoglobin.value()).isNull();
+        assertThat(hemoglobin.valueComparator()).isNull();
+        assertThat(hemoglobin.flag()).isNull();
+        assertThat(biomarker(biomarkersCaptor.getValue(), "WBC").value()).isEqualTo(6.1);
+        assertThat(new MedicalReportAlertIntegrationService(null, null)
+                .countDistinctAbnormalCodes(biomarkersCaptor.getValue())).isZero();
+    }
+
+    @Test
     void rejectedCompletedFinalMutationDoesNotReconcileAlerts() {
         arrangeSuccessfulExtraction("CBC\nHGB 18.2 g/dL 13 - 17", ReportExpectationType.CBC);
         when(writeRepository.applyFinalProcessingMutationIfCurrentAttempt(eq("rep-1"), eq(1), any()))
@@ -448,6 +471,49 @@ class MedicalReportProcessingJobTests {
 
         verify(writeRepository).markFailedIfCurrentAttempt("rep-1", 3, Instant.parse("2026-06-21T10:00:00Z"));
         verify(writeRepository, never()).applyExtractionMutationIfCurrentAttempt(any(), org.mockito.ArgumentMatchers.anyInt(), any());
+    }
+
+    @Test
+    void stackOverflowWhileExtractingGuardedlyMarksCurrentAttemptFailedInsteadOfLeavingItProcessing() {
+        StoredReportFile file = new StoredReportFile("users/uid/reports/rep-1/original", "nested.pdf", "application/pdf", "pdf".getBytes());
+        when(readRepository.findByFirestoreDocumentId("rep-1")).thenReturn(Optional.of(report("PROCESSING", ReportExpectationType.CBC)));
+        when(reportFileStorage.loadOriginal(file.storagePath())).thenReturn(file);
+        when(documentExtractionService.extract(file)).thenThrow(new StackOverflowError());
+        when(writeRepository.markFailedIfCurrentAttempt("rep-1", 3, Instant.parse("2026-06-21T10:00:00Z"))).thenReturn(true);
+
+        job().processCurrentAttempt("rep-1", "rep-1", 3);
+
+        verify(writeRepository).markFailedIfCurrentAttempt("rep-1", 3, Instant.parse("2026-06-21T10:00:00Z"));
+        verify(alertIntegrationService).reconcileFailed("uid", "rep-1");
+        verify(writeRepository, never()).applyExtractionMutationIfCurrentAttempt(any(), org.mockito.ArgumentMatchers.anyInt(), any());
+        verify(writeRepository, never()).applyFinalProcessingMutationIfCurrentAttempt(any(), org.mockito.ArgumentMatchers.anyInt(), any());
+    }
+
+    @Test
+    void processingFailureIsLoggedAsACategoryWithoutExceptionText(CapturedOutput output) {
+        StoredReportFile file = new StoredReportFile("users/uid/reports/rep-1/original", "scan.pdf", "application/pdf", "pdf".getBytes());
+        when(readRepository.findByFirestoreDocumentId("rep-1")).thenReturn(Optional.of(report("PROCESSING", ReportExpectationType.CBC)));
+        when(reportFileStorage.loadOriginal(file.storagePath())).thenReturn(file);
+        when(documentExtractionService.extract(file))
+                .thenThrow(new DocumentExtractionException("OCR failed near 'Hemoglobin 13.5 g/dL' in scan.pdf"));
+
+        job().processCurrentAttempt("rep-1", "rep-1", 3);
+
+        assertThat(output).contains("Medical report processing failed for report rep-1: category=EXTRACTION");
+        assertThat(output).doesNotContain("Hemoglobin", "13.5", "scan.pdf", "OCR failed near");
+    }
+
+    @Test
+    void failureCategoriesAreFixedNamesPerFailureKind() {
+        assertThat(MedicalReportProcessingJob.failureCategory(
+                new com.repocare.backend.report.extraction.ExtractionLimitExceededException("x"))).isEqualTo("LIMIT_EXCEEDED");
+        assertThat(MedicalReportProcessingJob.failureCategory(new DocumentExtractionException("x"))).isEqualTo("EXTRACTION");
+        assertThat(MedicalReportProcessingJob.failureCategory(new ReportFileNotFoundException())).isEqualTo("FILE_MISSING");
+        assertThat(MedicalReportProcessingJob.failureCategory(new ReportFileStorageException("x"))).isEqualTo("STORAGE");
+        assertThat(MedicalReportProcessingJob.failureCategory(
+                new com.repocare.backend.firebase.FirestorePersistenceException("x"))).isEqualTo("PERSISTENCE");
+        assertThat(MedicalReportProcessingJob.failureCategory(new StackOverflowError())).isEqualTo("STACK_OVERFLOW");
+        assertThat(MedicalReportProcessingJob.failureCategory(new IllegalStateException("x"))).isEqualTo("UNEXPECTED");
     }
 
     @Test

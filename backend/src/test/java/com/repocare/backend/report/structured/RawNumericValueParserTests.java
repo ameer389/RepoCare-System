@@ -41,6 +41,21 @@ class RawNumericValueParserTests {
         assertThat(parser.parse("positive", ValueComparator.EQ)).isEmpty();
     }
 
+    @Test
+    void rejectsNegativeValuesForEveryComparatorButKeepsZero() {
+        assertThat(parser.parse("-13.5", null)).isEmpty();
+        assertThat(parser.parse("-13.5", ValueComparator.EQ)).isEmpty();
+        assertThat(parser.parse("-1", ValueComparator.GT)).isEmpty();
+        assertThat(parser.parse("<-5", null)).isEmpty();
+        assertThat(parser.parse(">= -0.5", null)).isEmpty();
+        assertThat(parser.parse("-5,100", null)).isEmpty();
+
+        assertParsed("0", null, "0", ValueComparator.EQ);
+        assertParsed("0.0", null, "0", ValueComparator.EQ);
+        assertParsed("-0", null, "0", ValueComparator.EQ);
+        assertParsed("+4.2", null, "4.2", ValueComparator.EQ);
+    }
+
     private void assertParsed(String raw, ValueComparator evidence, String value, ValueComparator comparator) {
         ParsedNumericValue parsed = parser.parse(raw, evidence).orElseThrow();
         assertThat(parsed.value()).isEqualByComparingTo(value);

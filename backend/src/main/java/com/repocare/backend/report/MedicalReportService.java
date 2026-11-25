@@ -38,6 +38,8 @@ import org.springframework.web.multipart.MultipartFile;
 public class MedicalReportService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(MedicalReportService.class);
+    /** shared/dto-specs/Medical-Reports/UploadMedicalReportRequest.md: at most 100 characters after trimming. */
+    static final int MAX_REPORT_NAME_LENGTH = 100;
     private static final Map<String, String> ALLOWED_CONTENT_TYPES_BY_EXTENSION = Map.of(
             "pdf", "application/pdf",
             "jpg", "image/jpeg",
@@ -224,6 +226,9 @@ public class MedicalReportService {
         }
         reportInsightCleanupRepository.deleteByUidAndReportId(principal.uid(), reportId);
         medicalReportWriteRepository.deleteByFirestoreDocumentId(report.firestoreDocumentId());
+        // A processing attempt that finished between the first cleanup and the document delete may have created an
+        // alert; the report is gone now, so later attempts can no longer finalize (guarded writes) and this clears it.
+        runAlertIntegration(reportId, () -> alertIntegrationService.clearForDeletedReport(principal.uid(), reportId));
     }
 
     private MedicalReportSummaryResponse toSummaryResponse(MedicalReportDocument report) {
@@ -296,6 +301,11 @@ public class MedicalReportService {
         if (!errors.isEmpty()) {
             throw new MedicalReportValidationException(errors);
         }
+        if (resolvedReportName != null
+                && resolvedReportName.codePointCount(0, resolvedReportName.length()) > MAX_REPORT_NAME_LENGTH) {
+            throw new MedicalReportUnprocessableException(List.of(new ApiError(
+                    "reportName", "Report name must be at most " + MAX_REPORT_NAME_LENGTH + " characters.")));
+        }
 
         byte[] content = readContent(file);
         long maxBytes = uploadProperties.maxFileSize().toBytes();
@@ -306,7 +316,9 @@ public class MedicalReportService {
         String extension = extension(fileName);
         String contentType = normalizedContentType(file.getContentType());
         String expectedContentType = ALLOWED_CONTENT_TYPES_BY_EXTENSION.get(extension);
-        if (expectedContentType == null || !expectedContentType.equals(contentType)) {
+        if (expectedContentType == null
+                || !expectedContentType.equals(contentType)
+                || !ReportFileSignatures.matches(contentType, content)) {
             throw new MedicalReportValidationException(List.of(
                     new ApiError("file", "Unsupported file format.")));
         }
@@ -427,7 +439,7 @@ public class MedicalReportService {
     }
 
     private String storagePath(String uid, String reportId) {
-        return "users/%s/reports/%s/original".formatted(uid, reportId);
+        return ReportFileStorage.originalStoragePath(uid, reportId);
     }
 
     private void dispatchCurrentAttempt(

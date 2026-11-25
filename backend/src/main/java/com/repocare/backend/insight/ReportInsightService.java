@@ -130,7 +130,10 @@ public class ReportInsightService {
         if (flag == null) {
             return language.text(shared.noFlag());
         }
-        boolean standardRange = referenceSource == ReferenceSource.TRUSTED_FALLBACK;
+        // A flag with source NONE came from a built-in categorical band (shared/domain/medical-reports.md), i.e. a
+        // standard range RepoCare uses, never a range printed on the report.
+        boolean standardRange = referenceSource == ReferenceSource.TRUSTED_FALLBACK
+                || referenceSource == ReferenceSource.NONE;
         LocalizedText text = switch (flag) {
             case LOW -> directionText(entry == null ? null : entry.low(), standardRange, shared);
             case HIGH -> directionText(entry == null ? null : entry.high(), standardRange, shared);

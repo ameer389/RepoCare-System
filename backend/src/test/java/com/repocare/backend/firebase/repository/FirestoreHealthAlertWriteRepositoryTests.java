@@ -90,73 +90,98 @@ class FirestoreHealthAlertWriteRepositoryTests {
 
     @Test
     @SuppressWarnings("unchecked")
-    void markReadUpdatesOnlyStatusReadAtAndUpdatedAt() {
-        Firestore firestore = mock(Firestore.class);
-        CollectionReference collection = mock(CollectionReference.class);
-        DocumentReference document = mock(DocumentReference.class);
-        when(firestore.collection("healthAlerts")).thenReturn(collection);
-        when(collection.document("doc-alert-1")).thenReturn(document);
-        when(document.update(any(Map.class))).thenReturn(ApiFutures.immediateFuture(mock(WriteResult.class)));
-        FirestoreHealthAlertWriteRepository repository = new FirestoreHealthAlertWriteRepository(firestore);
+    void updateStatusWritesOnlyLifecycleFieldsInsideOneTransaction() {
+        TransactionFixture fixture = new TransactionFixture(storedAlert("uid-1", "REPORT_PROCESSING_FAILED", "UNREAD"));
 
-        repository.markRead("doc-alert-1", NOW, NOW);
+        AlertStatusUpdate update = fixture.repository.updateStatus("doc-alert-1", "uid-1", current ->
+                AlertStatusUpdate.updated(withStatus(current, "READ", NOW, null, NOW)));
 
+        assertThat(update.result()).isEqualTo(AlertStatusUpdate.Result.UPDATED);
+        assertThat(update.alert().status()).isEqualTo("READ");
         ArgumentCaptor<Map<String, Object>> updates = ArgumentCaptor.forClass(Map.class);
-        verify(document).update(updates.capture());
-        assertThat(updates.getValue()).containsExactlyInAnyOrderEntriesOf(Map.of(
-                "status", "READ",
-                "readAt", timestamp(NOW),
-                "updatedAt", timestamp(NOW)));
-        assertThat(updates.getValue()).doesNotContainKeys("dismissedAt", "reasonCode", "title", "message");
+        verify(fixture.transaction).update(org.mockito.ArgumentMatchers.eq(fixture.document), updates.capture());
+        Map<String, Object> expected = new LinkedHashMap<>();
+        expected.put("status", "READ");
+        expected.put("readAt", timestamp(NOW));
+        expected.put("dismissedAt", null);
+        expected.put("updatedAt", timestamp(NOW));
+        assertThat(updates.getValue()).containsExactlyInAnyOrderEntriesOf(expected);
+        verify(fixture.document, never()).update(any(Map.class));
     }
 
     @Test
-    @SuppressWarnings("unchecked")
-    void dismissUpdatesOnlyStatusDismissedAtAndUpdatedAt() {
-        Firestore firestore = mock(Firestore.class);
-        CollectionReference collection = mock(CollectionReference.class);
-        DocumentReference document = mock(DocumentReference.class);
-        when(firestore.collection("healthAlerts")).thenReturn(collection);
-        when(collection.document("doc-alert-1")).thenReturn(document);
-        when(document.update(any(Map.class))).thenReturn(ApiFutures.immediateFuture(mock(WriteResult.class)));
-        FirestoreHealthAlertWriteRepository repository = new FirestoreHealthAlertWriteRepository(firestore);
+    void updateStatusPassesTheStateReadInsideTheTransactionAndDoesNotWriteWhenUnchangedOrRejected() {
+        TransactionFixture fixture = new TransactionFixture(storedAlert("uid-1", "ABNORMAL_BIOMARKER", "DISMISSED"));
+        List<String> seen = new java.util.ArrayList<>();
 
-        repository.dismiss("doc-alert-1", NOW, NOW);
+        AlertStatusUpdate rejected = fixture.repository.updateStatus("doc-alert-1", "uid-1", current -> {
+            seen.add(current.status());
+            return AlertStatusUpdate.rejected(current);
+        });
+        AlertStatusUpdate unchanged = fixture.repository.updateStatus("doc-alert-1", "uid-1", AlertStatusUpdate::unchanged);
 
-        ArgumentCaptor<Map<String, Object>> updates = ArgumentCaptor.forClass(Map.class);
-        verify(document).update(updates.capture());
-        assertThat(updates.getValue()).containsExactlyInAnyOrderEntriesOf(Map.of(
-                "status", "DISMISSED",
-                "dismissedAt", timestamp(NOW),
-                "updatedAt", timestamp(NOW)));
-        assertThat(updates.getValue()).doesNotContainKeys("readAt", "reasonCode", "title", "message");
+        assertThat(seen).containsExactly("DISMISSED");
+        assertThat(rejected.result()).isEqualTo(AlertStatusUpdate.Result.REJECTED);
+        assertThat(unchanged.result()).isEqualTo(AlertStatusUpdate.Result.UNCHANGED);
+        verify(fixture.transaction, never()).update(any(DocumentReference.class), any(Map.class));
     }
 
     @Test
-    void cleanupQueriesByUidThenDeletesOnlyMatchingSourceReportAndUnretainedReasons() {
+    void updateStatusIsNotFoundForMissingForeignOrLegacyAlertWithoutCallingTheTransition() {
+        for (Map<String, Object> stored : java.util.Arrays.asList(
+                null,
+                storedAlert("other-uid", "ABNORMAL_BIOMARKER", "UNREAD"),
+                storedAlert("uid-1", null, "UNREAD"))) {
+            TransactionFixture fixture = new TransactionFixture(stored);
+
+            AlertStatusUpdate update = fixture.repository.updateStatus("doc-alert-1", "uid-1", current -> {
+                throw new AssertionError("transition must not run");
+            });
+
+            assertThat(update.result()).isEqualTo(AlertStatusUpdate.Result.NOT_FOUND);
+            verify(fixture.transaction, never()).update(any(DocumentReference.class), any(Map.class));
+        }
+        FirestoreHealthAlertWriteRepository repository = new FirestoreHealthAlertWriteRepository(mock(Firestore.class));
+        assertThat(repository.updateStatus("a/b", "uid-1", AlertStatusUpdate::unchanged).result())
+                .isEqualTo(AlertStatusUpdate.Result.NOT_FOUND);
+    }
+
+    @Test
+    void cleanupQueriesOnlyTheSourceAlertsAndDeletesOnlyMatchingUnretainedReasons() {
         Firestore firestore = mock(Firestore.class);
         CollectionReference collection = mock(CollectionReference.class);
         Query uidQuery = mock(Query.class);
+        Query sourceTypeQuery = mock(Query.class);
+        Query sourceQuery = mock(Query.class);
         QuerySnapshot queryResult = mock(QuerySnapshot.class);
         when(firestore.collection("healthAlerts")).thenReturn(collection);
         when(collection.whereEqualTo("uid", "uid-1")).thenReturn(uidQuery);
-        when(uidQuery.get()).thenReturn(ApiFutures.immediateFuture(queryResult));
+        when(uidQuery.whereEqualTo("sourceType", "MEDICAL_REPORT")).thenReturn(sourceTypeQuery);
+        when(sourceTypeQuery.whereEqualTo("sourceId", "rep-1")).thenReturn(sourceQuery);
+        when(sourceQuery.get()).thenReturn(ApiFutures.immediateFuture(queryResult));
 
         QueryDocumentSnapshot staleFailure = snapshot(
-                Map.of("sourceType", "MEDICAL_REPORT", "sourceId", "rep-1", "reasonCode", "REPORT_PROCESSING_FAILED"));
+                Map.of("uid", "uid-1", "sourceType", "MEDICAL_REPORT", "sourceId", "rep-1",
+                        "reasonCode", "REPORT_PROCESSING_FAILED"));
         QueryDocumentSnapshot retainedAbnormal = snapshot(
-                Map.of("sourceType", "MEDICAL_REPORT", "sourceId", "rep-1", "reasonCode", "ABNORMAL_BIOMARKER"));
+                Map.of("uid", "uid-1", "sourceType", "MEDICAL_REPORT", "sourceId", "rep-1",
+                        "reasonCode", "ABNORMAL_BIOMARKER"));
         QueryDocumentSnapshot otherReport = snapshot(
-                Map.of("sourceType", "MEDICAL_REPORT", "sourceId", "rep-2", "reasonCode", "REPORT_PROCESSING_FAILED"));
+                Map.of("uid", "uid-1", "sourceType", "MEDICAL_REPORT", "sourceId", "rep-2",
+                        "reasonCode", "REPORT_PROCESSING_FAILED"));
         QueryDocumentSnapshot otherSource = snapshot(
-                Map.of("sourceType", "DEVICE", "sourceId", "rep-1", "reasonCode", "DEVICE_DISCONNECTED"));
+                Map.of("uid", "uid-1", "sourceType", "DEVICE", "sourceId", "rep-1", "reasonCode", "DEVICE_DISCONNECTED"));
+        QueryDocumentSnapshot otherUser = snapshot(
+                Map.of("uid", "uid-2", "sourceType", "MEDICAL_REPORT", "sourceId", "rep-1",
+                        "reasonCode", "REPORT_PROCESSING_FAILED"));
         Map<String, Object> legacyData = new LinkedHashMap<>();
+        legacyData.put("uid", "uid-1");
         legacyData.put("sourceType", "MEDICAL_REPORT");
         legacyData.put("sourceId", "rep-1");
         legacyData.put("reasonCode", null);
         QueryDocumentSnapshot matchingLegacy = snapshot(legacyData);
         when(queryResult.getDocuments()).thenReturn(List.of(
-                staleFailure, retainedAbnormal, otherReport, otherSource, matchingLegacy));
+                staleFailure, retainedAbnormal, otherReport, otherSource, otherUser, matchingLegacy));
 
         FirestoreHealthAlertWriteRepository repository = new FirestoreHealthAlertWriteRepository(firestore);
         repository.deleteByUidAndSourceExceptReasonCodes(
@@ -167,8 +192,62 @@ class FirestoreHealthAlertWriteRepositoryTests {
         verify(retainedAbnormal.getReference(), never()).delete();
         verify(otherReport.getReference(), never()).delete();
         verify(otherSource.getReference(), never()).delete();
+        verify(otherUser.getReference(), never()).delete();
         verify(collection).whereEqualTo("uid", "uid-1");
-        verify(uidQuery, never()).whereEqualTo(org.mockito.ArgumentMatchers.anyString(), any());
+        verify(uidQuery).whereEqualTo("sourceType", "MEDICAL_REPORT");
+        verify(sourceTypeQuery).whereEqualTo("sourceId", "rep-1");
+        verify(uidQuery, never()).get();
+    }
+
+    private static Map<String, Object> storedAlert(String uid, String reasonCode, String status) {
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("uid", uid);
+        data.put("alertId", "doc-alert-1");
+        data.put("reasonCode", reasonCode);
+        data.put("title", "Title");
+        data.put("message", "Message");
+        data.put("severity", "MEDIUM");
+        data.put("sourceType", "MEDICAL_REPORT");
+        data.put("sourceId", "rep-1");
+        data.put("status", status);
+        data.put("createdAt", Timestamp.ofTimeSecondsAndNanos(NOW.getEpochSecond() - 60, 0));
+        data.put("readAt", null);
+        data.put("dismissedAt", null);
+        data.put("updatedAt", Timestamp.ofTimeSecondsAndNanos(NOW.getEpochSecond() - 60, 0));
+        return data;
+    }
+
+    private static HealthAlertDocument withStatus(
+            HealthAlertDocument alert, String status, Instant readAt, Instant dismissedAt, Instant updatedAt) {
+        return new HealthAlertDocument(alert.firestoreDocumentId(), alert.uid(), alert.alertId(), alert.reasonCode(),
+                alert.title(), alert.message(), alert.severity(), alert.sourceType(), alert.sourceId(), status,
+                alert.createdAt(), readAt, dismissedAt, updatedAt);
+    }
+
+    /** One healthAlerts document read through a mocked transaction that runs the callback once. */
+    private static final class TransactionFixture {
+        final Firestore firestore = mock(Firestore.class);
+        final DocumentReference document = mock(DocumentReference.class);
+        final Transaction transaction = mock(Transaction.class);
+        final FirestoreHealthAlertWriteRepository repository = new FirestoreHealthAlertWriteRepository(firestore);
+
+        @SuppressWarnings("unchecked")
+        TransactionFixture(Map<String, Object> stored) {
+            CollectionReference collection = mock(CollectionReference.class);
+            DocumentSnapshot snapshot = mock(DocumentSnapshot.class);
+            when(firestore.collection("healthAlerts")).thenReturn(collection);
+            when(collection.document("doc-alert-1")).thenReturn(document);
+            when(transaction.get(document)).thenReturn(ApiFutures.immediateFuture(snapshot));
+            when(snapshot.getId()).thenReturn("doc-alert-1");
+            when(snapshot.exists()).thenReturn(stored != null);
+            when(snapshot.getData()).thenAnswer(call -> stored == null ? null : new LinkedHashMap<>(stored));
+            when(snapshot.get(org.mockito.ArgumentMatchers.anyString()))
+                    .thenAnswer(call -> stored == null ? null : stored.get((String) call.getArgument(0)));
+            when(firestore.runTransaction(any())).thenAnswer(invocation -> {
+                Transaction.Function<Object> function = invocation.getArgument(0);
+                return ApiFutures.immediateFuture(function.updateCallback(transaction));
+            });
+        }
     }
 
     private Timestamp timestamp(Instant instant) {

@@ -36,5 +36,12 @@ public interface MedicalReportWriteRepository {
 
     List<RecoveredMedicalReport> recoverStaleProcessing(Instant staleBefore, Instant updatedAt);
 
+    /**
+     * Deletes {@code UPLOADING} documents created before {@code staleBefore} (an upload interrupted before processing
+     * started). Each delete is a transaction that re-checks the status and age, so concurrent instances delete a
+     * document at most once; only the reports this call deleted are returned.
+     */
+    List<RecoveredMedicalReport> deleteStaleUploading(Instant staleBefore);
+
     void deleteByFirestoreDocumentId(String firestoreDocumentId);
 }

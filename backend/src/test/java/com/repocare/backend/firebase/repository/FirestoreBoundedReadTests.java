@@ -18,6 +18,7 @@ import com.google.cloud.firestore.Firestore;
 import com.repocare.backend.firebase.FirestorePersistenceException;
 import com.repocare.backend.firebase.document.ChatSessionDocument;
 import com.repocare.backend.firebase.document.DeviceDocument;
+import com.repocare.backend.firebase.document.HealthAlertDocument;
 import com.repocare.backend.firebase.document.MedicalReportDocument;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -39,6 +40,7 @@ class FirestoreBoundedReadTests {
     private static final String REPORTS = "medicalReports";
     private static final String SESSIONS = "chatSessions";
     private static final String DEVICES = "devices";
+    private static final String ALERTS = "healthAlerts";
 
     // ---- medicalReports: findByUidAndReportId ----
 
@@ -258,6 +260,94 @@ class FirestoreBoundedReadTests {
                 .containsExactly("rep-c", "rep-moved", "rep-b", "rep-legacy", "rep-a");
     }
 
+    @Test
+    void listReadProjectsAwayExtractedTextButKeepsEveryOtherField() {
+        Map<String, Object> stored = report(OWNER, "rep-1", "COMPLETED", "2026-07-01T10:00:00Z");
+        stored.put("rawExtractedText", "HGB 14.2 g/dL ... full page text");
+        stored.put("storagePath", "users/owner-uid/reports/rep-1/original");
+        stored.put("fileName", "cbc.pdf");
+        stored.put("processingAttempt", 2);
+        stored.put("biomarkers", List.of(Map.of("code", "HGB", "panelType", "CBC", "value", 14.2, "order", 1)));
+        FakeFirestore fake = new FakeFirestore().put(REPORTS, "rep-1", stored);
+        var repository = new FirestoreMedicalReportReadRepository(fake.firestore);
+
+        MedicalReportDocument listed = repository.findByUidOrderByUploadedAtDesc(OWNER).get(0);
+        MedicalReportDocument byId = repository.findByUidAndReportId(OWNER, "rep-1").orElseThrow();
+
+        assertThat(fake.operations).contains("query:medicalReports:uid:select");
+        assertThat(listed.rawExtractedText()).isNull();
+        assertThat(byId.rawExtractedText()).isEqualTo("HGB 14.2 g/dL ... full page text");
+        assertThat(listed).usingRecursiveComparison().ignoringFields("rawExtractedText").isEqualTo(byId);
+        assertThat(List.of(FirestoreMedicalReportReadRepository.LIST_FIELDS)).doesNotContain("rawExtractedText");
+    }
+
+    // ---- healthAlerts: findByUidAndAlertId ----
+
+    @Test
+    void ownedAlertIsOneDocumentReadWithoutAnyQueryEvenWithManyAlerts() {
+        FakeFirestore fake = new FakeFirestore();
+        for (int index = 0; index < 40; index++) {
+            fake.put(ALERTS, "alert_" + index, alert(OWNER, "alert_" + index, "ABNORMAL_BIOMARKER"));
+        }
+        var repository = new FirestoreHealthAlertReadRepository(fake.firestore);
+
+        assertThat(repository.findByUidAndAlertId(OWNER, "alert_7")).map(HealthAlertDocument::alertId)
+                .contains("alert_7");
+        assertThat(fake.operations).containsExactly("get:healthAlerts");
+        assertThat(fake.billedReads).isEqualTo(1);
+    }
+
+    @Test
+    void foreignLegacyOrMissingAlertIsNotFoundAndTheFallbackStaysUidScoped() {
+        FakeFirestore fake = new FakeFirestore()
+                .put(ALERTS, "alert_foreign", alert(OTHER, "alert_foreign", "ABNORMAL_BIOMARKER"))
+                .put(ALERTS, "alert_legacy", alert(OWNER, "alert_legacy", null));
+        var repository = new FirestoreHealthAlertReadRepository(fake.firestore);
+
+        assertThat(repository.findByUidAndAlertId(OWNER, "alert_foreign")).isEmpty();
+        assertThat(repository.findByUidAndAlertId(OWNER, "alert_legacy")).isEmpty();
+        assertThat(repository.findByUidAndAlertId(OWNER, "alert_missing")).isEmpty();
+        assertThat(repository.findByUidAndAlertId(OWNER, "a/b")).isEmpty();
+        assertThat(repository.findByUidAndAlertId(OWNER, " ")).isEmpty();
+        assertThat(fake.operations).allMatch(operation -> operation.equals("get:healthAlerts")
+                || operation.equals("query:healthAlerts:uid:alertId:limit=1"));
+        assertThat(repository.findByUidAndAlertId(OTHER, "alert_foreign")).isPresent();
+    }
+
+    @Test
+    void alertWhoseDocumentIdDiffersIsFoundByTheUidScopedFallbackAndMatchesTheListLookup() {
+        FakeFirestore fake = new FakeFirestore()
+                .put(ALERTS, "auto-9", alert(OWNER, "alert_moved", "REPORT_UNSUPPORTED"));
+        var repository = new FirestoreHealthAlertReadRepository(fake.firestore);
+
+        HealthAlertDocument found = repository.findByUidAndAlertId(OWNER, "alert_moved").orElseThrow();
+
+        assertThat(found.firestoreDocumentId()).isEqualTo("auto-9");
+        assertThat(found).isEqualTo(repository.findByUid(OWNER).stream()
+                .filter(alert -> alert.alertId().equals("alert_moved")).findFirst().orElseThrow());
+    }
+
+    @Test
+    void sourceCleanupReadsOnlyThatSourcesAlerts() {
+        FakeFirestore fake = new FakeFirestore();
+        for (int index = 0; index < 30; index++) {
+            Map<String, Object> other = alert(OWNER, "alert_other_" + index, "ABNORMAL_BIOMARKER");
+            other.put("sourceId", "rep-other-" + index);
+            fake.put(ALERTS, "alert_other_" + index, other);
+        }
+        fake.put(ALERTS, "alert_target", alert(OWNER, "alert_target", "REPORT_PROCESSING_FAILED"));
+        var repository = new FirestoreHealthAlertWriteRepository(fake.firestore);
+
+        try {
+            repository.deleteByUidAndSourceExceptReasonCodes(OWNER, "MEDICAL_REPORT", "rep-1", java.util.Set.of());
+        } catch (RuntimeException ignored) {
+            // The read-path fake does not implement deletes; only the query shape and read count matter here.
+        }
+
+        assertThat(fake.operations).containsExactly("query:healthAlerts:uid:sourceType:sourceId");
+        assertThat(fake.billedReads).isEqualTo(1);
+    }
+
     // ---- chatSessions: findByUidAndSessionId ----
 
     @Test
@@ -461,6 +551,22 @@ class FirestoreBoundedReadTests {
                 .put(REPORTS, "rep-c", report(OWNER, "rep-c", "COMPLETED", "2026-07-05T10:00:00Z"))
                 .put(REPORTS, "rep-uploading", report(OWNER, "rep-uploading", "UPLOADING", "2026-07-06T10:00:00Z"))
                 .put(REPORTS, "rep-foreign", report(OTHER, "rep-foreign", "COMPLETED", "2026-07-07T10:00:00Z"));
+    }
+
+    private static Map<String, Object> alert(String uid, String alertId, String reasonCode) {
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("uid", uid);
+        data.put("alertId", alertId);
+        data.put("reasonCode", reasonCode);
+        data.put("title", "Title");
+        data.put("message", "Message");
+        data.put("severity", "MEDIUM");
+        data.put("sourceType", "MEDICAL_REPORT");
+        data.put("sourceId", "rep-1");
+        data.put("status", "UNREAD");
+        data.put("createdAt", timestamp("2026-07-01T10:00:00Z"));
+        data.put("updatedAt", timestamp("2026-07-01T10:00:00Z"));
+        return data;
     }
 
     private static Map<String, Object> report(String uid, String reportId, String status, String uploadedAt) {

@@ -28,6 +28,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.MultipartException;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -123,5 +124,49 @@ class MedicalReportUploadHttpBoundaryTests {
                 .andExpect(status().isPayloadTooLarge())
                 .andExpect(jsonPath("$.message").value("Uploaded file exceeds the maximum allowed size."))
                 .andExpect(jsonPath("$.data", nullValue()));
+    }
+
+    @Test
+    void malformedMultipartReportUploadReturnsBadRequestWithTheStandardErrorBody() throws Exception {
+        AuthenticatedFirebasePrincipal principal =
+                new AuthenticatedFirebasePrincipal("uid-123", "user@example.com", "User", true);
+        when(tokenVerifier.verify("valid-token")).thenReturn(principal);
+        when(medicalReportService.uploadReport(any(), any(), any(), any(), any()))
+                .thenThrow(new MultipartException("Failed to parse multipart servlet request; boundary=secret-detail"));
+
+        mockMvc.perform(multipart("/api/v1/reports")
+                        .file("file", "pdf".getBytes())
+                        .param("reportType", "CBC")
+                        .param("reportDate", "2026-06-20")
+                        .header("Authorization", "Bearer valid-token"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.message").value("Validation failed."))
+                .andExpect(jsonPath("$.data", nullValue()))
+                .andExpect(jsonPath("$.errors[0].field").value("file"))
+                .andExpect(jsonPath("$.errors[0].message").value("Report upload could not be read."))
+                .andExpect(content().string(org.hamcrest.Matchers.not(
+                        org.hamcrest.Matchers.containsString("secret-detail"))));
+    }
+
+    @Test
+    void tooLongReportNameReturnsUnprocessableEntity() throws Exception {
+        AuthenticatedFirebasePrincipal principal =
+                new AuthenticatedFirebasePrincipal("uid-123", "user@example.com", "User", true);
+        when(tokenVerifier.verify("valid-token")).thenReturn(principal);
+        when(medicalReportService.uploadReport(any(), any(), any(), any(), any()))
+                .thenThrow(new MedicalReportUnprocessableException(List.of(
+                        new ApiError("reportName", "Report name must be at most 100 characters."))));
+
+        mockMvc.perform(multipart("/api/v1/reports")
+                        .file("file", "pdf".getBytes())
+                        .param("reportType", "CBC")
+                        .param("reportName", "x".repeat(101))
+                        .param("reportDate", "2026-06-20")
+                        .header("Authorization", "Bearer valid-token"))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.message").value("Validation failed."))
+                .andExpect(jsonPath("$.errors[0].field").value("reportName"))
+                .andExpect(jsonPath("$.errors[0].message").value("Report name must be at most 100 characters."));
     }
 }

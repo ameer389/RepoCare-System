@@ -133,16 +133,18 @@ class HealthAlertHttpBoundaryTests {
     }
 
     @Test
-    void dismissedToReadReturnsUnprocessableEntity() throws Exception {
+    void dismissedToReadIsAnInvalidTransitionReturningBadRequest() throws Exception {
         when(healthAlertService.updateStatus(PRINCIPAL, "alert-1", "READ"))
-                .thenThrow(new InvalidFilterException("status", "Dismissed alerts cannot be marked as read."));
+                .thenThrow(new InvalidAlertStatusTransitionException("Dismissed alerts cannot be marked as read."));
 
         mockMvc.perform(patch("/api/v1/alerts/alert-1/status")
                         .header("Authorization", "Bearer valid-token")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"status\":\"READ\"}"))
-                .andExpect(status().isUnprocessableEntity())
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.success").value(false))
                 .andExpect(jsonPath("$.message").value("Validation failed."))
+                .andExpect(jsonPath("$.errors[0].field").value("status"))
                 .andExpect(jsonPath("$.errors[0].message")
                         .value("Dismissed alerts cannot be marked as read."));
     }

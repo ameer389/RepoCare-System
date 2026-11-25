@@ -168,6 +168,43 @@ class ReportInsightServiceTests {
     }
 
     @Test
+    void builtInBandFlagsWithSourceNoneUseStandardRangeWordingNeverPrintedOnYourReport() {
+        stubReport(
+                biomarker("TOTAL_CHOLESTEROL", "NORMAL", ReferenceSource.NONE),
+                biomarker("HDL_C", "LOW", ReferenceSource.NONE),
+                biomarker("LDL_C", "HIGH", ReferenceSource.NONE),
+                biomarker("NON_HDL_C", null, ReferenceSource.NONE));
+
+        ReportInsightResponse english = service.getInsight(PRINCIPAL, "rep-1", InsightLanguage.ENGLISH);
+        ReportInsightResponse arabic = service.getInsight(PRINCIPAL, "rep-1", InsightLanguage.ARABIC);
+
+        String note = SHARED.fallbackNote().en() + " ";
+        assertThat(meanings(english)).containsExactly(
+                note + SHARED.fallbackNormal().en(),
+                note + entry("HDL_C").low().en(),
+                note + entry("LDL_C").high().en(),
+                SHARED.noFlag().en());
+        assertThat(meanings(english)).noneMatch(meaning -> meaning.contains("printed on your report"));
+        assertThat(meanings(english)).doesNotContain(SHARED.normal().en());
+        String arabicNote = SHARED.fallbackNote().ar() + " ";
+        assertThat(meanings(arabic)).containsExactly(
+                arabicNote + SHARED.fallbackNormal().ar(),
+                arabicNote + entry("HDL_C").low().ar(),
+                arabicNote + entry("LDL_C").high().ar(),
+                SHARED.noFlag().ar());
+        assertThat(meanings(arabic)).doesNotContain(SHARED.normal().ar());
+    }
+
+    @Test
+    void legacyBiomarkerWithoutReferenceSourceKeepsReportRangeWording() {
+        stubReport(biomarker("HGB", "NORMAL", null));
+
+        ReportInsightResponse insight = service.getInsight(PRINCIPAL, "rep-1", InsightLanguage.ENGLISH);
+
+        assertThat(meanings(insight)).containsExactly(SHARED.normal().en());
+    }
+
+    @Test
     void onlyMeasuredBiomarkersAppearInDisplayOrder() {
         stubReport(
                 biomarker("CREATININE", DetectedReportType.KFT, 1, 1.0, "NORMAL", ReferenceSource.REPORT),
