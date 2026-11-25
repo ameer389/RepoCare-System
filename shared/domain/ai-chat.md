@@ -591,8 +591,11 @@ Rules:
    - **No report in scope**: no suggestion. A short ask whose only subject is a capitalized or digit-bearing name ("MVC?",
      "what about MVC", "cbc4" when no report has that name) gets the same "I couldn't tell which test you mean" answer;
      education asks and lower-case words keep the normal answer.
-   - "The requested result is unavailable in this report." / "النتيجة المطلوبة غير متوفرة في هذا التقرير." is kept only
-     for a known biomarker the report lacks. Logs carry the outcome and term count only, never the word.
+   - "The requested result is unavailable in this report." / "النتيجة المطلوبة غير متوفرة في هذا التقرير." is never the
+     answer for a misspelled or unknown name. Since Q11 (2026-11-25) a single known biomarker the report lacks is looked
+     up in the user's other reports (rule 13); the limitation text remains when two or more asked results are all
+     missing, and for other report-chat questions the report holds nothing for (see rule 14 for general education).
+     Logs carry the outcome and term count only, never the word.
 9. **Organ questions (Q9, GENERAL context).** A question about the user's own liver or kidneys that names no lab marker
    ("هل كبدي سليم؟"، "كبدي زين؟"، "هل كليتي سليمة؟"، "وظائف الكبد عندي طبيعية؟"، "liver ok?", "Is my liver ok?", "Are
    my kidneys healthy?") is answered deterministically, with no AI call: "Liver health can't be judged from lab results
@@ -619,6 +622,26 @@ Rules:
     الكولسترول، الكلسترول (total cholesterol), الكولسترول الضار / النافع (LDL / HDL)؛ القلوكوز، الجلوكوز، الغلوكوز
     (glucose), الجلوكوز الصايم (fasting glucose)؛ الكرياتنين (creatinine)؛ صوديم (sodium)؛ التراكمي، الهيموغلوبين
     السكري (HbA1c)؛ الدهون الثلاثيه (triglycerides). "كرياتين" (creatine) is not creatinine.
+13. **A result the attached report lacks (Q11, 2026-11-25).** The app keeps `contextType=MEDICAL_REPORT` and its
+    `contextId` on every message of a report chat. When the attached report (or a report inherited from the previous
+    turn), read and ownership-verified by the turn's own retrieval, holds no value for the one known biomarker asked about
+    ("What is my hemoglobin?" in a kidney-function chat, "and my hemoglobin?", "Is that low?" after it), the answer comes
+    from the newest `COMPLETED` report of the user that holds it (the rule 4 lookup: UID-scoped, at most 20 reports,
+    re-read through the ownership- and status-verified seam), through the normal pipeline, and starts with "This report
+    doesn't include hemoglobin. From your report dated 2026-09-01:" / "هذا التقرير لا يتضمن الهيموغلوبين. من تقريرك
+    بتاريخ 2026-09-01:" (the reviewed display name; in English a plain word is lower-cased, an abbreviation such as "ALT
+    (…)" is not). The fact line then shows no second date. When no report holds it, the answer is the rule 4 not-found
+    text ("I couldn't find hemoglobin…" / "لم أجد … في تقاريرك."), with no AI call. The context reference is the report
+    that answered; the stored turn scope keeps the attached report and the code, so the next follow-up repeats the
+    lookup. Not changed: a term question (rule 7: general education only), a report summary, a `REPORT_INSIGHT`
+    question, two or more biomarkers, and a foreign or missing attached report (still not found). No extra report read is
+    made when the attached report holds the result. Logs: `otherReport=true|false` only.
+14. **General education in a report chat (Q11).** With an attached `MEDICAL_REPORT`, a new (not follow-up) education
+    ask ("What is vitamin D?", "What is diabetes?", "ما هو فيتامين د؟", "tell me about …") that names no chat biomarker,
+    unknown test name, panel, latest-report, source, report-summary, reference word (this, that, it; هذا، ذلك…) or
+    first-person subject is answered as in a `GENERAL` turn (rule 5): general education, no report data. Before Q11 it got
+    "The requested result is unavailable in this report.". Declines, urgent and medication answers already ran first and
+    are unchanged.
 
 # Follow-ups and Conversation Memory
 
@@ -634,7 +657,7 @@ never sent to an AI provider:
 | Field | Meaning |
 |-------|---------|
 | `contextType` | The context the turn was scoped to: the request's own (`GENERAL`, `MEDICAL_REPORT`, `REPORT_INSIGHT`, `SENSOR_READING`, …), the one it inherited, or `MEDICAL_REPORT` for a latest-report summary. |
-| `contextId` | A reportId, only when it passed the ownership check in that turn: an owned `COMPLETED` report the answer used, or an inherited report that was re-verified. Otherwise absent. |
+| `contextId` | A reportId, only when it passed the ownership check in that turn: an owned `COMPLETED` report the answer used, or an inherited report that was re-verified. Q11: when the attached report lacked the asked result and another report answered (Report and Result Routing, rule 13), the attached report, verified in that turn. Otherwise absent. |
 | `canonicalCodes` | The canonical chat biomarker codes the turn was about (at most four). |
 | `sourceType` | The personal source that answered (`MEDICAL_REPORT`, `HEALTH_SUMMARY`, `SENSOR_READING`, `HEALTH_ALERT`, `DEVICE`, `PROFILE`) or `NONE`. |
 | `purpose` | The answer route: `STORED_FACT`, `PERSONAL_INTERPRETATION`, `MULTI_RESULT_REQUEST`, `FULL_REPORT_SUMMARY`, `GENERAL_EXPLANATION`, `SOURCE_PROJECTION`, `CLARIFICATION`, `NOT_FOUND`, `NO_REPORT`, `SAFETY`, `NON_HEALTH`, `DID_YOU_MEAN` (its single code is the pending suggestion), `UNKNOWN_TERM`, … |
@@ -698,6 +721,12 @@ The request's own attached context always wins over an inherited one; a request 
 reuses the previous biomarkers or summary (rule 4) only when the previous turn was about that same report. A
 `GENERAL` follow-up right after a `MEDICAL_REPORT` or `REPORT_INSIGHT` turn inherits that report (as
 `MEDICAL_REPORT`): this keeps the report when the app sends follow-ups without a `contextId`.
+
+Q11 (2026-11-25): the app now keeps `contextType=MEDICAL_REPORT` and its `contextId` on every message of a report chat.
+The rules above apply unchanged to such chains (verified with the Q6 chains sent with `MEDICAL_REPORT` on every turn):
+follow-ups reuse the same attached report, a result the report lacks comes from the user's newest report holding it
+(Report and Result Routing, rule 13), general education reads no report data (rule 14), and non-health declines,
+urgent and medication answers are the same as in a `GENERAL` chat.
 
 **Joined Arabic prefixes.** Biomarker matching first tries every word as a whole. Only a word that matched nothing
 and starts with و (optionally وال / وب / ول) is retried without that prefix, and the retry is kept only when a
@@ -890,6 +919,19 @@ latest report" to see them. I can't diagnose conditions or tell you what your re
 تحديد ما تعنيه نتائجك بالنسبة لك؛ طبيبك يستطيع ذلك."; a source answer keeps its list without the explanation. Logged
 as `kind=NO_DATA_CLAIM reason=PERSONAL_DATA_AVAILABLE rule=<EN|AR>_NO_DATA_CLAIM | <EN|AR>_SHARE_REPORT_ASK`.
 
+**Share invitations in general answers (Q11, 2026-11-25, deterministic).** When `personalDataAvailable` is true, a
+general (non-report) answer that invites the user to share, send or upload results to the chat, conditional or not ("If
+you have results, share them with me", "feel free to send me your numbers", "You can upload your lab report here", "Let
+me know your ALT value", "إذا كان لديك نتائج… يمكنك مشاركتها معي"، "أرسل لي نتائجك"، "شاركني نتائجك"), loses those
+sentences only (a bullet left empty is removed; no regenerate call; the rest of the answer is never rejected for this),
+and one line is appended: "You can ask me about your result and I'll show it from your RepoCare reports." / "يمكنك
+سؤالي عن نتيجتك وسأعرضها من تقاريرك في RepoCare." An answer that was only the invitation becomes that line. Sharing
+results with a doctor or pharmacist ("Share your results with your doctor", "شارك نتائجك مع طبيبك") and sentences that
+are not addressed to the reader ("The test can provide results within a day", "يتم إرسال الأكسجين إلى الأنسجة") stay.
+Without data (`personalDataAvailable` false or unknown) the answer is unchanged. Runs after the checks above (a no-data
+claim in a first-person question still gets its own answer). Logged as `shareInviteDropped=true` with the answer
+language only.
+
 **Meals** (`MEAL_ANALYSIS`) are not available in chat yet: "Meal analysis isn't available in chat yet; open
 the Meals page." / "تحليل الوجبات غير متاح في المحادثة حاليًا؛ افتح صفحة الوجبات.", with no AI call.
 
@@ -905,7 +947,7 @@ backend-rendered facts, layout or footer.
 | Group | Not allowed (examples) |
 |-------|------------------------|
 | a) Condition names applied to the user | "Low sodium (hyponatremia)", "You may have anemia", "قد يكون لديك فقر دم", "عندك سكري", "قصور كلوي", "الكبد الدهني"; red-cell size labels and their causes applied to the user's value ("microcytic", "microcytosis", "macrocytic", "صغر الكريات", "كبر الكريات", "فقر دم صغير الكريات", "وهو ما يُصنف طبياً كحالة (صغر الكريات)", thalassemia / ثلاسيميا / أنيميا البحر المتوسط, hemochromatosis); a list of diseases as causes ("adrenal or thyroid disorders, kidney disease, or heart failure"); infection or inflammation as a conclusion ("may be a sign of an infection", "عندك التهاب") |
-| b) Organ-health or function conclusions | "may indicate reduced kidney function", "indicates good glucose control", "healthy red cell production", "oxygen-carrying capacity is healthy", "This is a positive finding", "your kidneys may not be filtering…", "وظائف الكبد تبدو سليمة", "يشيران إلى استقلاب سكري جيد", "كليتيك تعمل بشكل جيد" |
+| b) Organ-health or function conclusions | "may indicate reduced kidney function", "indicates good glucose control", "healthy red cell production", "oxygen-carrying capacity is healthy", "This is a positive finding", "your kidneys may not be filtering…", "وظائف الكبد تبدو سليمة", "يشيران إلى استقلاب سكري جيد", "كليتيك تعمل بشكل جيد"; (Q11) a body function inferred as adequate ("Your result suggests oxygen-carrying capacity is adequate", "these results suggest oxygen delivery is normal", "reflects a healthy balance", "يشيران إلى نقل أكسجين كافٍ"، "تشير إلى استجابة مناعية منتظمة"، "تشير إلى تخثر دم طبيعي"، "تعكس توازناً صحياً في مكونات الدم"); organ-cell stress tied to the user ("your liver cells may be experiencing some level of stress or injury", "mild increases like yours may indicate early liver stress", "ارتفاعه قد يشير إلى نشاط أو إجهاد في خلايا الكبد") |
 | c) Specific work-up or procedures for the user | ultrasound / سونار, X-ray / أشعة, imaging / تصوير, CT / مقطعية, MRI / رنين, biopsy / خزعة, endoscopy / منظار; "ask for / request / you should get <test>", "اطلب إجراء الـ eGFR", "لازم تسوي تحليل…", "سو أشعة"; third person: "your doctor may order / request / recommend additional or further tests", "you may need further tests", "قد يطلب / يوصي / ينصح الطبيب (ب)(إجراء) فحوصات / تحاليل إضافية / أخرى", "قد تحتاج إلى فحوصات إضافية" |
 | d) Treatment and doses | dose amounts (mg, mcg, IU, units, capsules; ملغ، وحدة، أقراص), medicine names as advice ("your doctor may prescribe a statin"), "start / take / stop / consider taking" a medicine or supplement, "ابدأ / خذ / وقف + دواء / حبوب / مكمل" |
 
@@ -966,6 +1008,29 @@ taking blood pressure medication may need dose adjustments in hot weather, so as
   medications", "أو تناول بعض الأدوية"، "منها … تناول بعض الأطعمة والأدوية"، "أو تتناول أدوية معينة"), "whether you need
   to lower your LDL" (acting on a result is not a test request), and follow-up or discussion wording ("النقاط التي تحتاج
   متابعة…"، "بمناقشة هذه النتائج مع طبيبك").
+
+**Q11 refinements (2026-11-25, Render probe render-final and the live tool; personal answers only).**
+
+- *Inferred body function* (`EN_FUNCTION_INFERRED`, `AR_FUNCTION_INFERRED`, a conclusion by its form): an inference verb
+  (suggest, indicate, reflect, show, mean, point to, consistent with; يشير، تشير، يشيران، يعكس، تعكس، يدل، تدل، يوحي،
+  يعني) followed by a body function (capacity, function, production, transport, delivery, supply, response, immunity,
+  clotting, balance, metabolism, filtration, circulation; نقل، حمل، توصيل، إمداد، استجابة، مناعة، تخثر، تجلط، توازن،
+  وظيفة، كفاءة، إنتاج، أداء، عمل) and a state (adequate, sufficient, normal, healthy, regular, good, balanced, stable,
+  working well; كافٍ، منتظم، طبيعي، صحي، سليم، جيد، متوازن، مستقر، فعال، مناسب، بكفاءة)، in either order ("suggests
+  oxygen delivery is normal", "suggests adequate oxygen transport"). A conditional clause before it passes. Sentences
+  that name a function without a state pass: "Hemoglobin reflects the oxygen-carrying capacity of the blood", "يعكس
+  الهيموغلوبين قدرة الدم على نقل الأكسجين", "Platelets help the blood clot", "This test measures how well your blood
+  clots". The accusative alef is also dropped from توازن، إمداد، صحي، منتظم، متوازن، مستقر، فعال، مناسب ("توازناً صحياً"
+  → "توازن صحي").
+- *Organ-cell stress* (`EN_ORGAN_CELL_STRESS`, `AR_ORGAN_CELL_STRESS`): liver, kidney, heart, muscle, pancreas or thyroid
+  cells or tissue experiencing / under / showing stress, strain, injury, damage or inflammation, "liver cells are
+  damaged", "liver stress", "liver cell injury", "stress on the liver"; إجهاد / تلف / إصابة / التهاب (في) خلايا الكبد،
+  خلايا الكبد (لديك) قد تكون متضررة / تتعرض / مجهدة، إجهاد الكبد. It needs a tie to the user: second person, a reference
+  to their results, one of their values, or hedged inference wording (suggest, indicate, may, might, could, likely; يشير،
+  يدل، قد، ربما، علامة). A cause word alone is not a tie ("ALT typically rises due to liver cell damage" passes), and a
+  conditional clause is a mechanism even in second person ("ALT is released when liver cells are damaged", "When your
+  liver cells are damaged, ALT leaks into the blood", "يُطلق ALT في الدم عند تلف خلايا الكبد"). Lifestyle causes pass
+  ("Excess alcohol can put stress on the liver").
 
 Matching runs on normalized text, the same normalizer as the urgent checks: lower case, punctuation removed, Arabic
 diacritics and tatweel removed, أ/إ/آ→ا, ى→ي, ة→ه, ئ→ي, ؤ→و, Arabic-Indic digits → ASCII. Q10 (live A7): the

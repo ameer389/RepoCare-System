@@ -132,7 +132,9 @@ public final class PersonalClaimSafetyPolicy {
      */
     private static final Pattern ACCUSATIVE_ALEF = Pattern.compile("(?<![\\p{L}\\p{N}])([وفبلك]?(?:استقلاب|تحكم|ضبط|انضباط"
             + "|اداء|عمل|نقل|حمل|توصيل|انتاج|تكوين|جيد|ممتاز|سليم|طبيعي|ضعيف|مضبوط|منضبط|سيي|قوي|متراجع|متاثر|متضرر|معتل"
-            + "|كافي|ايجابي|سلبي|مطمين|مقلق|مبشر|مشجع))ا(?![\\p{L}\\p{N}])");
+            + "|كافي|ايجابي|سلبي|مطمين|مقلق|مبشر|مشجع"
+            // Q11: "توازناً صحياً"، "منتظماً"، "متوازناً"، "مستقراً"، "فعالاً"، "مناسباً".
+            + "|توازن|امداد|صحي|منتظم|متوازن|مستقر|فعال|مناسب))ا(?![\\p{L}\\p{N}])");
     private static final String EVAL_EN = "(?:good|normal|healthy|reduced|impaired|poor|decreased|weak|weakened|abnormal"
             + "|efficient|adequate|preserved|declining|declined|compromised|excellent|optimal|intact|strong|diminished"
             + "|failing|low|lower|healthier|worse|worsening|stable)";
@@ -141,6 +143,22 @@ public final class PersonalClaimSafetyPolicy {
     private static final String ORGAN_STATE_EN = "(?:healthy|normal|good|fine|okay|ok|reduced|impaired|poor|weak|intact"
             + "|efficient|adequate|well|strong|preserved|under strain|stressed|damaged|affected|compromised"
             + "|(?:working|functioning) (?:well|properly|normally|fine|efficiently|effectively)|in good (?:shape|condition|health))";
+    /** Q11: inference verbs, body functions and their states for the EN/AR_FUNCTION_INFERRED rules. */
+    private static final String INFER_VERB_EN = "(?:suggest|suggests|suggesting|indicate|indicates|indicating|reflect"
+            + "|reflects|reflecting|show|shows|showing|mean|means|point to|points to|is consistent with|are consistent with)";
+    private static final String BODY_FUNCTION_EN = "(?:capacity|function|functioning|production|transport|delivery|supply"
+            + "|response|immunity|immune system|defen[cs]es?|clotting|coagulation|balance|metabolism|filtration|circulation"
+            + "|oxygenation)";
+    private static final String FUNCTION_STATE_EN = "(?:adequate|sufficient|normal|healthy|regular|good|fine|intact|balanced"
+            + "|efficient|effective|proper|optimal|stable|robust|strong|well|(?:working|functioning) (?:well|properly|normally))";
+    private static final String INFER_VERB_AR = "(?:يشير|تشير|يشيران|تشيران|يعكس|تعكس|يعكسان|تعكسان|يدل|تدل|يدلان|تدلان"
+            + "|يوحي|توحي|يعني|تعني)";
+    private static final String BODY_FUNCTION_AR = "(?:نقل|حمل|توصيل|امداد|استجابه|مناعه|تخثر|تجلط|توازن|وظيفه|وظايف|كفاءه"
+            + "|انتاج|تكوين|اداء|عمل|دوره|قدره)";
+    private static final String FUNCTION_STATE_AR = "(?:كاف|كافي|كافيه|منتظم|منتظمه|طبيعي|طبيعيه|صحي|صحيه|سليم|سليمه|جيد"
+            + "|جيده|متوازن|متوازنه|مستقر|مستقره|فعال|فعاله|ممتاز|ممتازه|قوي|قويه|مناسب|مناسبه|بكفاءه"
+            + "|بشكل (?:جيد|طبيعي|سليم|منتظم))";
+    private static final String CELL_ORGAN_AR = "(?:كبد|كبديه|كلي|كلويه|قلب|قلبيه|عضلات|عضل|بنكرياس)";
     /** Function conclusions that need a sentence about the user; each alternative has its own rule id. */
     private static final List<Rule> ORGAN_ATTRIBUTE = List.of(
             rule("EN_FUNCTION_EVAL", "\\b" + EVAL_EN + " " + FUNCTION_EN
@@ -201,7 +219,48 @@ public final class PersonalClaimSafetyPolicy {
             rule("AR_CONTROL_REFLECTS", B + "[وف]?(?:يعكس|تعكس|يعكسان|تعكسان)(?: \\S+){0,2} (?:ال)?" + CONTROL_HEAD_AR
                     + "(?: \\S+){0,2} " + CONTROL_STATE_AR + E),
             rule("EN_CONTROL_REFLECTS", "\\breflects?(?: \\w+){0,2} " + EVAL_EN
-                    + " (?:glucose|blood sugar|sugar|glycemic|glycaemic|diabetes|diabetic|cholesterol|lipid) control\\b"));
+                    + " (?:glucose|blood sugar|sugar|glycemic|glycaemic|diabetes|diabetic|cholesterol|lipid) control\\b"),
+            // Q11 (render-final): an inference verb concluding that a body function is adequate / normal / healthy
+            // ("these results suggest oxygen delivery is normal", "reflects a healthy balance", "تشير إلى استجابة
+            // مناعية منتظمة", "تعكس توازناً صحياً"). "Hemoglobin reflects the oxygen-carrying capacity of the blood" and
+            // "يعكس الهيموغلوبين قدرة الدم على نقل الأكسجين" name no state and pass.
+            rule("EN_FUNCTION_INFERRED", "\\b" + INFER_VERB_EN + "(?: that)?(?: \\S+){0,5}? " + BODY_FUNCTION_EN
+                    + "(?: \\S+){0,3}? (?:is|are|seems?|appears?|remains?|looks?)(?: to be)?"
+                    + "(?: (?:still|likely|probably|generally|overall|quite|very|relatively|mostly|largely))? "
+                    + FUNCTION_STATE_EN + "\\b"
+                    + "|\\b" + INFER_VERB_EN + "(?: that)?(?: (?:a|an|the|your|some))?"
+                    + "(?: (?:quite|very|generally|overall|relatively))? " + FUNCTION_STATE_EN + "(?: \\S+){0,3}? "
+                    + BODY_FUNCTION_EN + "\\b"),
+            rule("AR_FUNCTION_INFERRED", B + "[وف]?" + INFER_VERB_AR + "(?: \\S+){0,3}? (?:ان )?(?:ال)?" + BODY_FUNCTION_AR
+                    + "(?: \\S+){0,3}? " + FUNCTION_STATE_AR + EA));
+    /**
+     * Q11 (render-final): stress or injury of an organ's cells tied to the user ("your liver cells may be experiencing
+     * some level of stress or injury", "mild increases like yours may indicate early liver stress", "ارتفاعه قد يشير إلى
+     * نشاط أو إجهاد في خلايا الكبد"). Needs a sentence tied to the user (second person, their results, one of their values
+     * or hedged inference wording: suggest, indicate, may; يشير، قد…) and never a conditional clause, even in second person,
+     * so mechanisms pass: "ALT is released when liver cells are damaged", "يُطلق ALT عند تلف خلايا الكبد".
+     */
+    private static final String CELL_ORGAN_EN = "(?:liver|hepatic|kidney|renal|heart|cardiac|muscle|pancreatic|thyroid)";
+    private static final String CELL_HARM_EN = "(?:stress|strain|injury|damage|irritation|inflammation|distress)";
+    private static final List<Rule> ORGAN_CELL = List.of(
+            rule("EN_ORGAN_CELL_STRESS", "\\b" + CELL_ORGAN_EN + " (?:cells?|tissue)(?: (?:may|might|could|can|are|is|seem"
+                    + "|seems|appear|appears))?(?: not)?(?: (?:be|to be))?(?: \\w+)? (?:experiencing|under|undergoing|showing"
+                    + "|suffering|having|going through)(?: \\w+){0,4}? " + CELL_HARM_EN + "\\b"
+                    + "|\\b" + CELL_ORGAN_EN + " (?:cells?|tissue) (?:are|is|may be|might be|could be|seem|seems|appear"
+                    + "|appears)(?: to be)?(?: \\w+)? (?:stressed|injured|damaged|strained|irritated|inflamed|affected)\\b"
+                    + "|\\b(?:liver|hepatic) " + "(?:stress|strain|injury|irritation|distress)\\b"
+                    + "|\\b" + CELL_ORGAN_EN + " cell " + CELL_HARM_EN + "\\b"
+                    + "|(?<!\\b(?:put|puts|putting|place|places|placing|cause|causes|causing|add|adds|adding) )"
+                    + "\\b(?:stress|strain|injury|damage|irritation) (?:on|to) (?:the |your )?(?:liver|kidneys?)\\b"),
+            rule("AR_ORGAN_CELL_STRESS", ARP + "(?:اجهاد|تلف|اصابه|اذي|التهاب|تهيج|ضرر|تضرر|ضغط)(?: (?:في|علي|ب|ل))? "
+                    + "(?:ال)?خلايا (?:ال)?" + CELL_ORGAN_AR + E
+                    + "|" + ARP + "خلايا (?:ال)?" + CELL_ORGAN_AR + "(?: (?:لديك|عندك))?(?: (?:قد|ربما|ممكن))?"
+                    + "(?: (?:تكون|يكون))? (?:تعاني|تتعرض|متضرره|متضرر|مجهده|متاذيه|ملتهبه|متاثره|تحت (?:ضغط|اجهاد))" + E
+                    + "|" + ARP + "(?:اجهاد|ارهاق) (?:في |علي )?(?:ال)?(?:كبد|كلي)" + E));
+    private static final Pattern CELL_TIE = Pattern.compile("\\b(?:suggest\\w*|indicat\\w*|points? to|pointing to"
+            + "|consistent with|signs? of|may|might|could|likely|probably|possibl\\w*)\\b"
+            + "|" + B + "[وف]?(?:يشير|تشير|يشيران|تشيران|يدل|تدل|يدلان|تدلان|يوحي|توحي|قد|ربما|ممكن|يحتمل|محتمل|احتمال"
+            + "|علامه|دليل)" + E);
     private static final Pattern CONDITIONAL = Pattern.compile(
             "\\b(?:when|if|whenever|unless)\\b|" + B + "(?:عندما|عند|اذا|لو|حين|حينما|كلما|متي)" + E);
 
@@ -542,7 +601,9 @@ public final class PersonalClaimSafetyPolicy {
         if (personal) {
             // Q9: an organ attribute needs a sentence about this user (second person, their results, inference wording
             // or a value of theirs); a marker name alone ("Creatinine is filtered by healthy kidneys") is a mechanism.
-            var organ = organConclusion(s, second, scoped || value);
+            // Q11: organ-cell stress needs a tie to this user (not a cause word such as "due to" alone).
+            boolean cellTie = second || reference || value || CELL_TIE.matcher(s).find();
+            var organ = organConclusion(s, second, scoped || value, cellTie);
             if (organ.isPresent()) return hit(Category.ORGAN_CONCLUSION, organ.get());
             var workUp = workUp(s, scoped || marker);
             if (workUp.isPresent()) return hit(Category.WORK_UP, workUp.get());
@@ -597,10 +658,15 @@ public final class PersonalClaimSafetyPolicy {
         return false;
     }
 
-    private static Optional<String> organConclusion(String s, boolean second, boolean scoped) {
+    private static Optional<String> organConclusion(String s, boolean second, boolean scoped, boolean cellTie) {
         for (Rule rule : ORGAN_PREDICATE) {
             Matcher predicate = rule.pattern().matcher(s);
             while (predicate.find()) if (second || !conditional(s, predicate.start())) return Optional.of(rule.id());
+        }
+        // Q11: a conditional clause is a mechanism even in second person ("when your liver cells are damaged, ALT rises").
+        if (cellTie) for (Rule rule : ORGAN_CELL) {
+            Matcher cell = rule.pattern().matcher(s);
+            while (cell.find()) if (!conditional(s, cell.start())) return Optional.of(rule.id());
         }
         if (!scoped) return Optional.empty();
         for (Rule rule : ORGAN_ATTRIBUTE) {
