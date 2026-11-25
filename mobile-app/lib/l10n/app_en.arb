@@ -275,7 +275,6 @@
   "insights": "Insights",
   "insightsUnavailableYet": "Insights are not available yet.",
   "recommendedFollowUp": "Recommended follow-up",
-  "riskLevel": "Risk level",
   "askRepoCareAi": "Ask RepoCare AI",
   "biomarkerDetails": "Biomarker details",
   "biomarkerNotFound": "Biomarker not found",
@@ -733,5 +732,7 @@
   "medtronicFirstSyncSlow": "Your first readings are taking longer than usual. Tap Sync now to try again.",
   "medtronicFirstSyncManual": "Tap Sync now to fetch your first readings.",
   "medtronicSyncManualOnly": "Automatic sync is off. Readings update only when you tap Sync now.",
-  "medtronicSignInNotCompleted": "The Medtronic sign-in was not completed in time, so nothing changed. You can try again."
+  "medtronicSignInNotCompleted": "The Medtronic sign-in was not completed in time, so nothing changed. You can try again.",
+  "aboutThisTest": "About this test",
+  "whatYourResultMayMean": "What your result may mean"
 }

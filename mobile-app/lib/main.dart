@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/routing/app_router.dart';
+import 'core/network/effective_app_locale.dart';
 import 'core/theme/app_theme.dart';
 import 'features/alerts/presentation/providers/health_push_providers.dart';
 import 'features/alerts/presentation/services/push_messaging_client.dart';
@@ -107,6 +108,10 @@ class _RepoCareAppState extends ConsumerState<RepoCareApp>
       theme: AppTheme.light,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
+      builder: (context, child) {
+        EffectiveAppLocale.setFromContext(context);
+        return child ?? const SizedBox.shrink();
+      },
       routerConfig: appRouter,
     );
   }

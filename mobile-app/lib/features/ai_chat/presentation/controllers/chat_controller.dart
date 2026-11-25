@@ -36,6 +36,8 @@ class ChatLaunchIntent {
 class ChatState {
   const ChatState({
     this.session,
+    this.contextType = 'GENERAL',
+    this.contextId,
     this.sessions = const [],
     this.loading = false,
     this.historyLoading = false,
@@ -47,6 +49,8 @@ class ChatState {
     this.deleted = false,
   });
   final ChatSession? session;
+  final String contextType;
+  final String? contextId;
   final List<ChatSessionSummary> sessions;
   final bool loading;
   final bool historyLoading;
@@ -60,6 +64,9 @@ class ChatState {
   ChatState copy({
     ChatSession? session,
     bool clearSession = false,
+    String? contextType,
+    String? contextId,
+    bool clearContextId = false,
     List<ChatSessionSummary>? sessions,
     bool? loading,
     bool? historyLoading,
@@ -74,6 +81,8 @@ class ChatState {
     bool? deleted,
   }) => ChatState(
     session: clearSession ? null : session ?? this.session,
+    contextType: contextType ?? this.contextType,
+    contextId: clearContextId ? null : contextId ?? this.contextId,
     sessions: sessions ?? this.sessions,
     loading: loading ?? this.loading,
     historyLoading: historyLoading ?? this.historyLoading,
@@ -142,6 +151,9 @@ class ChatController extends Notifier<ChatState> {
     _epoch++;
     _creating = false;
     _sending = false;
+    _pendingContextType = 'GENERAL';
+    _pendingContextId = null;
+    _beforeSendIds = const {};
     return const ChatState();
   }
 
@@ -152,14 +164,34 @@ class ChatController extends Notifier<ChatState> {
     _epoch++;
     _creating = false;
     _sending = false;
+    _pendingContextType = 'GENERAL';
+    _pendingContextId = null;
+    _beforeSendIds = const {};
     state = const ChatState();
+  }
+
+  void startFromIntent(ChatLaunchIntent intent) {
+    newChat();
+    state = state.copy(
+      contextType: intent.contextType,
+      contextId: intent.contextId,
+    );
   }
 
   Future<void> open(String id) async {
     final epoch = ++_epoch;
+    _creating = false;
+    _sending = false;
+    _pendingContextType = 'GENERAL';
+    _pendingContextId = null;
+    _beforeSendIds = const {};
     state = state.copy(
       clearSession: true,
+      contextType: 'GENERAL',
+      clearContextId: true,
       loading: true,
+      sending: false,
+      uncertain: false,
       clearError: true,
       clearPending: true,
       clearDraft: true,
@@ -198,10 +230,21 @@ class ChatController extends Notifier<ChatState> {
     try {
       await _repo.delete(id);
       if (!_current(epoch)) return false;
+      final deletingActive = state.session?.sessionId == id;
+      if (deletingActive) {
+        _pendingContextType = 'GENERAL';
+        _pendingContextId = null;
+        _beforeSendIds = const {};
+      }
       state = state.copy(
         sessions: state.sessions.where((s) => s.sessionId != id).toList(),
-        clearSession: state.session?.sessionId == id,
-        deleted: state.session?.sessionId == id,
+        clearSession: deletingActive,
+        contextType: deletingActive ? 'GENERAL' : state.contextType,
+        clearContextId: deletingActive,
+        clearPending: deletingActive,
+        clearDraft: deletingActive,
+        uncertain: deletingActive ? false : state.uncertain,
+        deleted: deletingActive,
         clearError: true,
       );
       return true;
@@ -211,10 +254,13 @@ class ChatController extends Notifier<ChatState> {
     }
   }
 
-  Future<bool> send(
+  Future<bool> send(String text) =>
+      _send(text, contextType: state.contextType, contextId: state.contextId);
+
+  Future<bool> _send(
     String text, {
-    String contextType = 'GENERAL',
-    String? contextId,
+    required String contextType,
+    required String? contextId,
   }) async {
     final content = text.trim();
     if (content.isEmpty ||
@@ -319,7 +365,7 @@ class ChatController extends Notifier<ChatState> {
       // The server may still finish. Keep the draft and avoid an unsafe second POST.
       return false;
     }
-    return send(
+    return _send(
       draft,
       contextType: _pendingContextType,
       contextId: _pendingContextId,

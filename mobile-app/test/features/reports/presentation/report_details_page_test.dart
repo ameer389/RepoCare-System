@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mobile/core/routing/app_router.dart';
+import 'package:mobile/core/theme/app_colors.dart';
+import 'package:mobile/core/widgets/app_card.dart';
 import 'package:mobile/features/ai_chat/presentation/controllers/chat_controller.dart';
 import 'package:mobile/features/profile/presentation/providers/profile_providers.dart';
 import 'package:mobile/features/reports/data/datasources/reports_remote_datasource.dart';
@@ -146,6 +148,7 @@ void main() {
       find.text('Liver Function • Kidney Function • Blood Glucose'),
       findsOneWidget,
     );
+    await tester.scrollUntilVisible(find.text('Biomarker results'), 260);
     expect(find.text('Biomarker results'), findsOneWidget);
     expect(find.text('Liver Function'), findsWidgets);
     expect(find.text('Kidney Function'), findsWidgets);
@@ -158,6 +161,393 @@ void main() {
     await tester.scrollUntilVisible(find.text('Backend summary.'), 260);
     expect(find.text('Backend summary.'), findsOneWidget);
     expect(find.text('Recommended follow-up'), findsOneWidget);
+  });
+
+  testWidgets('explanations follow matching results by code, with one source', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await _pumpDetails(
+      tester,
+      report: _completedReport(
+        biomarkers: [
+          _biomarker(
+            code: 'HGB',
+            displayName: 'Hemoglobin',
+            flag: 'LOW',
+            order: 1,
+          ),
+          _biomarker(
+            code: 'WBC',
+            displayName: 'White Cells',
+            flag: 'NORMAL',
+            order: 2,
+          ),
+          _biomarker(
+            code: 'PLT',
+            displayName: 'Platelets',
+            flag: 'HIGH',
+            order: 3,
+          ),
+          _biomarker(
+            code: 'RBC',
+            displayName: 'Red Cells',
+            flag: null,
+            order: 4,
+          ),
+          _biomarker(code: 'MCV', displayName: 'MCV', flag: null, order: 5),
+        ],
+      ),
+      insightResult: _insight(
+        explanations: [
+          {
+            'code': 'PLT',
+            'displayName': 'Backend name differs',
+            'flag': 'HIGH',
+            'about': 'About PLT.',
+            'meaning': 'High PLT meaning.',
+          },
+          {
+            'code': 'HGB',
+            'displayName': 'Backend name differs',
+            'flag': 'LOW',
+            'about': 'About HGB.',
+            'meaning': 'Low HGB meaning.',
+          },
+          {
+            'code': 'RBC',
+            'displayName': 'Backend name differs',
+            'flag': null,
+            'about': 'About RBC.',
+            'meaning': 'No flag meaning.',
+          },
+          {
+            'code': 'WBC',
+            'displayName': 'Backend name differs',
+            'flag': 'NORMAL',
+            'about': 'About WBC.',
+            'meaning': 'Normal WBC meaning.',
+          },
+        ],
+      ),
+    );
+    expect(find.text('Backend summary.'), findsOneWidget);
+    final overview = find
+        .ancestor(
+          of: find.text('Backend summary.'),
+          matching: find.byType(AppCard),
+        )
+        .first;
+    expect(
+      find.descendant(of: overview, matching: find.text('About HGB.')),
+      findsNothing,
+    );
+    expect(
+      find.descendant(of: overview, matching: find.text('High PLT meaning.')),
+      findsNothing,
+    );
+    expect(find.text('Source: MedlinePlus.'), findsOneWidget);
+    expect(find.text('Backend recommended follow-up.'), findsOneWidget);
+    expect(find.textContaining('Risk level'), findsNothing);
+    for (final code in ['HGB', 'WBC', 'PLT', 'RBC']) {
+      final card = find.byKey(ValueKey('biomarker-card-$code'));
+      final explanation = find.byKey(ValueKey('insight-explanation-$code'));
+      await tester.scrollUntilVisible(explanation, 200);
+      expect(explanation, findsOneWidget);
+      expect(
+        find.descendant(of: card, matching: explanation),
+        findsOneWidget,
+        reason: 'The explanation must share the outer $code result card',
+      );
+      expect(
+        tester.getTopLeft(card).dy,
+        lessThan(tester.getTopLeft(explanation).dy),
+      );
+      expect(
+        find.descendant(
+          of: explanation,
+          matching: find.text('Backend name differs'),
+        ),
+        findsNothing,
+      );
+      final expected = {
+        'HGB': ['About HGB.', 'Low HGB meaning.'],
+        'WBC': ['About WBC.', 'Normal WBC meaning.'],
+        'PLT': ['About PLT.', 'High PLT meaning.'],
+        'RBC': ['About RBC.', 'No flag meaning.'],
+      }[code]!;
+      for (final text in expected) {
+        expect(
+          find.descendant(of: explanation, matching: find.text(text)),
+          findsOneWidget,
+        );
+      }
+      if (code == 'RBC') {
+        for (final flag in ['NORMAL', 'LOW', 'HIGH']) {
+          expect(
+            find.descendant(
+              of: card,
+              matching: find.byKey(ValueKey('biomarker-flag-$flag')),
+            ),
+            findsNothing,
+          );
+        }
+        final stripe = find.descendant(
+          of: card,
+          matching: find.byKey(const ValueKey('biomarker-status-stripe-RBC')),
+        );
+        expect(
+          (tester.widget<Container>(stripe).decoration! as BoxDecoration).color,
+          AppColors.textSecondary,
+        );
+        final rangePaint = find.descendant(
+          of: card,
+          matching: find.byKey(const ValueKey('biomarker-range-custom-paint')),
+        );
+        final painter =
+            tester.widget<CustomPaint>(rangePaint).painter!
+                as BiomarkerRangeIndicatorPainter;
+        expect(painter.markerColor, AppColors.textSecondary);
+      } else {
+        final flag = {'HGB': 'LOW', 'WBC': 'NORMAL', 'PLT': 'HIGH'}[code]!;
+        final color = switch (flag) {
+          'NORMAL' => const Color(0xFF16C784),
+          'LOW' => const Color(0xFFF5A623),
+          _ => const Color(0xFFE53935),
+        };
+        final badge = find.descendant(
+          of: card,
+          matching: find.byKey(ValueKey('biomarker-flag-$flag')),
+        );
+        expect(badge, findsOneWidget);
+        final decoration =
+            tester.widget<Container>(badge).decoration! as BoxDecoration;
+        expect(decoration.color, color.withValues(alpha: 0.12));
+        final stripe = find.descendant(
+          of: card,
+          matching: find.byKey(ValueKey('biomarker-status-stripe-$code')),
+        );
+        expect(
+          (tester.widget<Container>(stripe).decoration! as BoxDecoration).color,
+          color,
+        );
+        final rangePaint = find.descendant(
+          of: card,
+          matching: find.byKey(const ValueKey('biomarker-range-custom-paint')),
+        );
+        final painter =
+            tester.widget<CustomPaint>(rangePaint).painter!
+                as BiomarkerRangeIndicatorPainter;
+        expect(painter.markerColor, color);
+        final label = {'LOW': 'Low', 'NORMAL': 'Normal', 'HIGH': 'High'}[flag]!;
+        expect(
+          find.descendant(of: badge, matching: find.text(label.toUpperCase())),
+          findsOneWidget,
+        );
+      }
+    }
+    final withoutExplanation = find.byKey(const ValueKey('biomarker-card-MCV'));
+    await tester.scrollUntilVisible(withoutExplanation, 200);
+    expect(
+      find.descendant(
+        of: withoutExplanation,
+        matching: find.byKey(const ValueKey('insight-explanation-MCV')),
+      ),
+      findsNothing,
+    );
+    expect(
+      find.descendant(
+        of: withoutExplanation,
+        matching: find.text('About this test'),
+      ),
+      findsNothing,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('insight text scales on a narrow screen without overflow', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await _pumpDetails(
+      tester,
+      report: _completedReport(),
+      insightResult: _insight(
+        explanations: [
+          {
+            'code': 'HGB',
+            'displayName': 'Hemoglobin',
+            'flag': 'NORMAL',
+            'about':
+                'A longer explanation of the test that should wrap on a narrow screen.',
+            'meaning':
+                'A longer description of what this result may mean for this patient that should also wrap.',
+          },
+        ],
+      ),
+    );
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('insight-explanation-HGB')),
+      200,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('biomarker-card-HGB')),
+        matching: find.byKey(const ValueKey('insight-explanation-HGB')),
+      ),
+      findsOneWidget,
+    );
+    expect(find.textContaining('A longer explanation'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'Arabic insight uses RTL backend text and localized result flags',
+    (tester) async {
+      await _pumpDetails(
+        tester,
+        report: _completedReport(
+          biomarkers: [
+            _biomarker(code: 'HGB', flag: 'LOW', order: 1),
+            _biomarker(
+              code: 'WBC',
+              displayName: 'White Cells',
+              flag: 'NORMAL',
+              order: 2,
+            ),
+            _biomarker(
+              code: 'PLT',
+              displayName: 'Platelets',
+              flag: 'HIGH',
+              order: 3,
+            ),
+          ],
+        ),
+        locale: const Locale('ar'),
+        insightResult: _insight(
+          language: 'ar',
+          summary: 'ملخص التقرير',
+          sourceAttribution: 'المصدر: MedlinePlus.',
+          explanations: [
+            {
+              'code': 'HGB',
+              'displayName': 'Different',
+              'flag': 'LOW',
+              'about': 'عن الهيموغلوبين',
+              'meaning': 'نتيجة منخفضة',
+            },
+            {
+              'code': 'WBC',
+              'displayName': 'Different',
+              'flag': 'NORMAL',
+              'about': 'عن الخلايا البيضاء',
+              'meaning': 'نتيجة طبيعية',
+            },
+            {
+              'code': 'PLT',
+              'displayName': 'Different',
+              'flag': 'HIGH',
+              'about': 'عن الصفائح',
+              'meaning': 'نتيجة مرتفعة',
+            },
+          ],
+        ),
+      );
+      expect(
+        tester.widget<Text>(find.text('ملخص التقرير')).textDirection,
+        TextDirection.rtl,
+      );
+      expect(find.text('المصدر: MedlinePlus.'), findsOneWidget);
+      for (final entry in {
+        'HGB': ('LOW', 'منخفض', 'عن الهيموغلوبين'),
+        'WBC': ('NORMAL', 'طبيعي', 'عن الخلايا البيضاء'),
+        'PLT': ('HIGH', 'مرتفع', 'عن الصفائح'),
+      }.entries) {
+        final explanation = find.byKey(
+          ValueKey('insight-explanation-${entry.key}'),
+        );
+        await tester.scrollUntilVisible(explanation, 200);
+        expect(
+          find.descendant(
+            of: find.byKey(ValueKey('biomarker-card-${entry.key}')),
+            matching: explanation,
+          ),
+          findsOneWidget,
+        );
+        final about = find.descendant(
+          of: explanation,
+          matching: find.text(entry.value.$3),
+        );
+        expect(about, findsOneWidget);
+        expect(tester.widget<Text>(about).textDirection, TextDirection.rtl);
+        final badge = find.descendant(
+          of: find.byKey(ValueKey('biomarker-card-${entry.key}')),
+          matching: find.byKey(ValueKey('biomarker-flag-${entry.value.$1}')),
+        );
+        expect(
+          find.descendant(of: badge, matching: find.text(entry.value.$2)),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(of: explanation, matching: find.text('عن التحليل')),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: explanation,
+            matching: find.text('ماذا قد تعني نتيجتك'),
+          ),
+          findsOneWidget,
+        );
+      }
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('normal biomarker uses backend explanation in details', (
+    tester,
+  ) async {
+    await _pumpBiomarkerDetails(
+      tester,
+      report: _completedReport(),
+      insightResult: _insight(
+        explanations: [
+          {
+            'code': 'HGB',
+            'displayName': 'Hemoglobin',
+            'flag': 'NORMAL',
+            'about': 'Hemoglobin about.',
+            'meaning': 'Normal result meaning.',
+          },
+        ],
+      ),
+    );
+    expect(find.text('Hemoglobin about.'), findsOneWidget);
+    expect(find.text('Normal result meaning.'), findsOneWidget);
+    expect(find.text('About this test'), findsOneWidget);
+  });
+
+  testWidgets('null result flag has no badge in Biomarker Details', (
+    tester,
+  ) async {
+    await _pumpBiomarkerDetails(
+      tester,
+      report: _completedReport(biomarkers: [_biomarker(flag: null)]),
+      insightResult: _insight(),
+    );
+    expect(find.byKey(const ValueKey('biomarker-details-flag')), findsNothing);
+    expect(
+      find.byKey(const ValueKey('biomarker-details-value')),
+      findsOneWidget,
+    );
   });
 
   testWidgets(
@@ -870,6 +1260,10 @@ void main() {
       ),
     );
 
+    await tester.scrollUntilVisible(
+      find.text('Hemoglobin is above the reference range.'),
+      260,
+    );
     expect(
       find.text('Hemoglobin is above the reference range.'),
       findsOneWidget,
@@ -967,6 +1361,7 @@ Future<void> _pumpDetails(
   required GetMedicalReportResponse report,
   Object? insightResult,
   ReportsRepository? repository,
+  Locale? locale,
 }) async {
   await tester.pumpWidget(
     _app(
@@ -977,6 +1372,7 @@ Future<void> _pumpDetails(
             insightResult: insightResult,
           ),
       child: ReportDetailsPage(reportId: report.reportId),
+      locale: locale,
     ),
   );
   await tester.pumpAndSettle();
@@ -1010,6 +1406,7 @@ Widget _app({
   required ReportsRepository repository,
   GoRouter? router,
   Widget? child,
+  Locale? locale,
 }) {
   return ProviderScope(
     overrides: [
@@ -1023,11 +1420,13 @@ Widget _app({
     ],
     child: router == null
         ? MaterialApp(
+            locale: locale,
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
             home: child,
           )
         : MaterialApp.router(
+            locale: locale,
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
             routerConfig: router,
@@ -1101,14 +1500,21 @@ Map<String, dynamic> _biomarker({
 
 ReportInsightResponse _insight({
   List<Map<String, dynamic>> findings = const [],
+  List<Map<String, dynamic>> explanations = const [],
+  String language = 'en',
+  String summary = 'Backend summary.',
+  String sourceAttribution = 'Source: MedlinePlus.',
 }) {
   return ReportInsightResponse.fromJson({
     'insightId': 'insight-1',
     'reportId': 'rep-1',
-    'summary': 'Backend summary.',
+    'language': language,
+    'summary': summary,
+    'biomarkerExplanations': explanations,
     'abnormalFindings': findings,
     'recommendedFollowUp': 'Backend recommended follow-up.',
-    'riskLevel': 'MEDIUM',
+    'sourceAttribution': sourceAttribution,
+    'knowledgeVersion': 'RC_INSIGHTS_V1',
     'generatedAt': '2026-09-16T12:02:00Z',
     'updatedAt': '2026-09-16T12:02:00Z',
   });

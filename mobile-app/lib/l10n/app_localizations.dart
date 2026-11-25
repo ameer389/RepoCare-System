@@ -1586,12 +1586,6 @@ abstract class AppLocalizations {
   /// **'Recommended follow-up'**
   String get recommendedFollowUp;
 
-  /// No description provided for @riskLevel.
-  ///
-  /// In en, this message translates to:
-  /// **'Risk level'**
-  String get riskLevel;
-
   /// No description provided for @askRepoCareAi.
   ///
   /// In en, this message translates to:
@@ -3865,6 +3859,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The Medtronic sign-in was not completed in time, so nothing changed. You can try again.'**
   String get medtronicSignInNotCompleted;
+
+  /// No description provided for @aboutThisTest.
+  ///
+  /// In en, this message translates to:
+  /// **'About this test'**
+  String get aboutThisTest;
+
+  /// No description provided for @whatYourResultMayMean.
+  ///
+  /// In en, this message translates to:
+  /// **'What your result may mean'**
+  String get whatYourResultMayMean;
 }
 
 class _AppLocalizationsDelegate

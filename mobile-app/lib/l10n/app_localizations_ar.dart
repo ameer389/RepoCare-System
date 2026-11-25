@@ -783,9 +783,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get recommendedFollowUp => 'المتابعة الموصى بها';
 
   @override
-  String get riskLevel => 'مستوى الخطورة';
-
-  @override
   String get askRepoCareAi => 'اسأل RepoCare AI';
 
   @override
@@ -2092,4 +2089,10 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get medtronicSignInNotCompleted =>
       'لم يكتمل تسجيل الدخول إلى Medtronic في الوقت المحدد، لذلك لم يتغير شيء. يمكنك المحاولة مرة أخرى.';
+
+  @override
+  String get aboutThisTest => 'عن التحليل';
+
+  @override
+  String get whatYourResultMayMean => 'ماذا قد تعني نتيجتك';
 }

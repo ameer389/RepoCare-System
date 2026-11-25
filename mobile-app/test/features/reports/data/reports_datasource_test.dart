@@ -357,7 +357,9 @@ Map<String, dynamic> _insightBody() {
   return {
     'insightId': 'insight_001',
     'reportId': 'rep_123456',
+    'language': 'en',
     'summary': 'Report insight summary.',
+    'biomarkerExplanations': const [],
     'abnormalFindings': [
       {
         'biomarkerCode': 'HGB',
@@ -367,7 +369,8 @@ Map<String, dynamic> _insightBody() {
       },
     ],
     'recommendedFollowUp': 'Review with a healthcare professional.',
-    'riskLevel': 'MEDIUM',
+    'sourceAttribution': 'Source: MedlinePlus.',
+    'knowledgeVersion': 'RC_INSIGHTS_V1',
     'generatedAt': '2026-07-04T12:30:00Z',
     'updatedAt': '2026-07-04T12:30:00Z',
   };
