@@ -107,9 +107,7 @@ public class PersonalContextRetrievalService {
     public Boolean hasPersonalData(AuthenticatedFirebasePrincipal principal) {
         try {
             if (!sensorReadingService.getReadings(principal, null, null, null, null, 1).readings().isEmpty()) return true;
-            return medicalReportReadRepository.findByUidOrderByUploadedAtDesc(principal.uid()).stream()
-                    .anyMatch(report -> principal.uid().equals(report.uid())
-                            && COMPLETED_REPORT_STATUS.equals(report.status()));
+            return medicalReportReadRepository.existsCompletedByUid(principal.uid());
         } catch (RuntimeException failure) {
             LOGGER.warn("Personal data existence check failed: {}", failure.getClass().getSimpleName());
             return null;
@@ -472,7 +470,11 @@ public class PersonalContextRetrievalService {
     private Map<String, LocalDate> linkedReportDates(AuthenticatedFirebasePrincipal principal, List<AlertResponse> alerts) {
         if (alerts.stream().noneMatch(alert -> MEDICAL_REPORT_SOURCE.equals(alert.sourceType()))) return Map.of();
         Map<String, LocalDate> dates = new HashMap<>();
-        medicalReportReadRepository.findByUidOrderByUploadedAtDesc(principal.uid()).stream()
+        List<String> linkedReportIds = alerts.stream()
+                .filter(alert -> MEDICAL_REPORT_SOURCE.equals(alert.sourceType()) && alert.sourceId() != null)
+                .map(AlertResponse::sourceId)
+                .toList();
+        medicalReportReadRepository.findByUidAndReportIds(principal.uid(), linkedReportIds).stream()
                 .filter(report -> principal.uid().equals(report.uid()) && report.reportId() != null
                         && report.reportDate() != null)
                 .forEach(report -> dates.putIfAbsent(report.reportId(), report.reportDate()));

@@ -40,7 +40,7 @@ class PersonalizedAnswerGenerationTests {
     void setup() {
         var session = new ChatSessionDocument("document-private", principal.uid(), "session-private", "Chat", Instant.EPOCH, Instant.EPOCH, List.of(), List.of());
         when(repository.findByUidAndSessionId(principal.uid(), "session-private")).thenReturn(Optional.of(session));
-        when(history.load(any(), anyString())).thenReturn(List.of());
+        when(history.fromMessages(any())).thenReturn(List.of());
         when(provider.generateText(anyString(), anyString())).thenReturn("An overview of the recorded results.");
         when(repository.appendExchange(anyString(), any(), any(), any())).thenAnswer(call -> {
             ChatMessageDocument user = call.getArgument(2), assistant = call.getArgument(3);
@@ -120,7 +120,7 @@ class PersonalizedAnswerGenerationTests {
 
     @Test
     void followUpUsesCurrentArabicLanguageAndFreshResultNotHistoricalValue() {
-        when(history.load(any(), any())).thenReturn(List.of(new ConversationHistoryMessage("USER", "My HDL was 999 in report_old"),
+        when(history.fromMessages(any())).thenReturn(List.of(new ConversationHistoryMessage("USER", "My HDL was 999 in report_old"),
                 new ConversationHistoryMessage("ASSISTANT", "My old invented value is 777")));
         stub(List.of(row("HDL_C", "EQ", "LOW")), false);
         String answer = send("طيب حقي كم", null, null).assistantMessage().content();
@@ -143,7 +143,7 @@ class PersonalizedAnswerGenerationTests {
     void personalInterpretationInvokesProviderWithOnlyAllowlistedProjectionAndKnownNameRedacted() throws Exception {
         stub(List.of(row("HDL_C", "LT", "NORMAL"), row("ALT", "EQ", "HIGH")), true);
         when(provider.generateText(any(), any())).thenReturn("{\"claims\":[],\"education\":[{\"label\":\"M1\",\"quote\":\"Approved HDL explanation.\"}]}");
-        when(history.load(any(), any())).thenReturn(List.of(new ConversationHistoryMessage("USER", "UNRELATED_HISTORY 12345")));
+        when(history.fromMessages(any())).thenReturn(List.of(new ConversationHistoryMessage("USER", "UNRELATED_HISTORY 12345")));
         String question = "Explain my low HDL for JANE   DOE; report-private jane@example.test";
         var response = send(question, "MEDICAL_REPORT", "report-private");
         var system = ArgumentCaptor.forClass(String.class);

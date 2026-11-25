@@ -44,7 +44,7 @@ class AiChatMessageServiceTests {
     void setup() {
         owned = session(List.of());
         when(repository.findByUidAndSessionId("uid", "session")).thenReturn(Optional.of(owned));
-        when(history.load(principal, "session")).thenReturn(List.of());
+        when(history.fromMessages(any())).thenReturn(List.of());
         when(retrieval.retrieve(any())).thenReturn(new RetrievalResult(RetrievalMode.NONE, List.of(), List.of()));
         when(provider.generateText(anyString(), anyString())).thenReturn(" Accepted answer ");
         when(repository.appendExchange(eq("uid"), any(), any(), any())).thenAnswer(call -> {
@@ -60,7 +60,7 @@ class AiChatMessageServiceTests {
         var response = send("  Hello\n", null, null);
         var order = inOrder(repository, history, retrieval, builder, provider);
         order.verify(repository).findByUidAndSessionId("uid", "session");
-        order.verify(history).load(principal, "session");
+        order.verify(history).fromMessages(any());
         order.verify(retrieval).retrieve(any());
         order.verify(builder).buildPrepared(argThat(p -> p.context().question().minimizedCurrentQuestion().equals("Hello")));
         order.verify(provider).generateText(anyString(), anyString());
@@ -81,7 +81,7 @@ class AiChatMessageServiceTests {
     @Test
     void resolvedQuestionOnlyChangesRetrievalAndKeepsExplicitResourceScope() {
         when(retrieval.retrieve(any())).thenReturn(new RetrievalResult(RetrievalMode.MAYO_ONLY, List.of(), List.of(chunk())));
-        when(history.load(principal, "session")).thenReturn(List.of(new ConversationHistoryMessage("USER", "What is ALT?")));
+        when(history.fromMessages(any())).thenReturn(List.of(new ConversationHistoryMessage("USER", "What is ALT?")));
         send("What about mine?", " MEDICAL_REPORT ", " rep-current ");
         var captor = ArgumentCaptor.forClass(RetrievalRequest.class);
         verify(retrieval).retrieve(captor.capture());
@@ -370,7 +370,7 @@ class AiChatMessageServiceTests {
         var profile = new HealthProfileContext(35, "SENTINEL_GENDER", 171.23, 64.56,
                 List.of("SENTINEL_CONDITION"), List.of("SENTINEL_GOAL"), List.of("SENTINEL_ALLERGY"),
                 List.of("SENTINEL_MEDICATION"));
-        when(history.load(principal, "session")).thenReturn(List.of(
+        when(history.fromMessages(any())).thenReturn(List.of(
                 new ConversationHistoryMessage("USER", "SENTINEL_HISTORY_USER"),
                 new ConversationHistoryMessage("ASSISTANT", "SENTINEL_HISTORY_ASSISTANT")));
         when(retrieval.retrieve(any())).thenReturn(new RetrievalResult(
@@ -452,7 +452,7 @@ class AiChatMessageServiceTests {
 
     @Test
     void resolvedFollowUpUsesHistoryLocallyOnly() {
-        when(history.load(principal, "session")).thenReturn(List.of(
+        when(history.fromMessages(any())).thenReturn(List.of(
                 new ConversationHistoryMessage("USER", "My glucose is 987.65 SENTINEL_HISTORY")));
         when(retrieval.retrieve(any())).thenReturn(new RetrievalResult(RetrievalMode.PERSONAL_ONLY, List.of(personal()), List.of()));
         var response = send("What about mine?", null, null);
@@ -500,7 +500,7 @@ class AiChatMessageServiceTests {
             default -> new DevicesContext(List.of(new DeviceContext("SENTINEL_ID", "SENTINEL_DEVICE",
                     "SENTINEL_TYPE", "SENTINEL_CONNECTION", "SENTINEL_STATUS", 35, Instant.EPOCH)));
         };
-        when(history.load(principal, "session")).thenReturn(List.of(new ConversationHistoryMessage("USER", "SENTINEL_HISTORY")));
+        when(history.fromMessages(any())).thenReturn(List.of(new ConversationHistoryMessage("USER", "SENTINEL_HISTORY")));
         when(retrieval.retrieve(any())).thenReturn(new RetrievalResult(RetrievalMode.HYBRID,
                 List.of(RetrievedPersonalContext.available(type, "SENTINEL_ID", "SENTINEL_LABEL", payload)), List.of(chunk())));
         var response = send("What does this health data mean for me?", null, null);
@@ -531,7 +531,7 @@ class AiChatMessageServiceTests {
                 List.of(new MedicalReportBiomarkerContext("TOTAL_BILIRUBIN", "Total bilirubin", 0.9, "EQ", "mg/dL", 0.2, 1.2, "NORMAL")));
         when(retrieval.retrieve(any())).thenReturn(new RetrievalResult(RetrievalMode.HYBRID,
                 List.of(RetrievedPersonalContext.available("MEDICAL_REPORT", "private-report", overclaim, report)), List.of(chunk())));
-        when(history.load(principal, "session")).thenReturn(List.of(new ConversationHistoryMessage("ASSISTANT", overclaim)));
+        when(history.fromMessages(any())).thenReturn(List.of(new ConversationHistoryMessage("ASSISTANT", overclaim)));
         when(provider.generateText(anyString(), anyString())).thenReturn("{\"claims\":[],\"education\":[]}");
         var answer = send("Explain my total bilirubin. " + overclaim, "MEDICAL_REPORT", "private-report");
         var prompt = ArgumentCaptor.forClass(String.class);
@@ -569,5 +569,23 @@ class AiChatMessageServiceTests {
         when(provider.generateText(anyString(), anyString())).thenReturn("a".repeat(8001));
         assertThatThrownBy(() -> send("Hello", null, null)).isInstanceOf(AiProviderException.class);
         verify(repository, never()).appendExchange(any(), any(), any(), any());
+    }
+
+    @Test
+    void oneChatMessageReadsTheSessionOnceAndBuildsHistoryFromThatRead() {
+        var prior = List.of(
+                new ChatMessageDocument("m1", "USER", "What is ALT?", List.of(), Instant.EPOCH, null),
+                new ChatMessageDocument("m2", "ASSISTANT", "ALT is a liver enzyme.", List.of(), Instant.EPOCH, null));
+        owned = session(prior);
+        when(repository.findByUidAndSessionId("uid", "session")).thenReturn(Optional.of(owned));
+
+        send("Hello", null, null);
+
+        verify(repository, times(1)).findByUidAndSessionId("uid", "session");
+        verify(repository, times(1)).findByUidAndSessionId(any(), any());
+        verify(history).fromMessages(same(owned.messages()));
+        verify(history, never()).load(any(), any());
+        // The in-transaction re-read stays: appendExchange receives the session from that single read.
+        verify(repository).appendExchange(eq("uid"), same(owned), any(), any());
     }
 }

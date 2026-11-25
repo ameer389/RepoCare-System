@@ -128,7 +128,7 @@ public class AiChatMessageService {
                 .filter(session -> principal.uid().equals(session.uid()) && sessionId.equals(session.sessionId()))
                 .orElseThrow(() -> new ResourceNotFoundException("Chat session not found."));
         capacity.precheck(ownedSession.messages(), originalQuestion);
-        var history = withReportNamesMarked(principal, ownedSession.messages(), historyService.load(principal, sessionId));
+        var history = withReportNamesMarked(principal, ownedSession.messages(), historyService.fromMessages(ownedSession.messages()));
         boolean nameLookup = false;
         // The scope this turn resolves to; stored on the USER message (never returned) for the next follow-up.
         String scopeContextType = received.contextType() == null ? GENERAL : received.contextType();

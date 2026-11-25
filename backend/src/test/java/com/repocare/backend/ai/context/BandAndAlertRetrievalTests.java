@@ -63,7 +63,7 @@ class BandAndAlertRetrievalTests {
     void alertsCarryReasonCodeAndTheOwnedLinkedReportDateFromOneUidScopedRead() {
         when(alerts.getAlerts(OWNER, null, null, null)).thenReturn(new GetAlertsResponse(List.of(
                 alert("a1", "MEDICAL_REPORT", "rep-1"), alert("a2", "MEDICAL_REPORT", "rep-missing"), alert("a3", "SENSOR_READING", "x"))));
-        when(reports.findByUidOrderByUploadedAtDesc("owner")).thenReturn(List.of(
+        when(reports.findByUidAndReportIds("owner", List.of("rep-1", "rep-missing"))).thenReturn(List.of(
                 report("owner", "rep-1", LocalDate.of(2026, 11, 2)), report("someone-else", "rep-missing", LocalDate.of(2026, 1, 1))));
 
         @SuppressWarnings("unchecked")
@@ -71,7 +71,9 @@ class BandAndAlertRetrievalTests {
 
         assertThat(payload).extracting(HealthAlertContext::reasonCode).containsOnly("ABNORMAL_BIOMARKER");
         assertThat(payload).extracting(HealthAlertContext::reportDate).containsExactly(LocalDate.of(2026, 11, 2), null, null);
-        verify(reports, times(1)).findByUidOrderByUploadedAtDesc("owner");
+        // Only the linked report IDs are read, in one call; the user's other reports are never read.
+        verify(reports, times(1)).findByUidAndReportIds("owner", List.of("rep-1", "rep-missing"));
+        verify(reports, never()).findByUidOrderByUploadedAtDesc(any());
     }
 
     @Test

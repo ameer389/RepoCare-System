@@ -71,14 +71,25 @@ class DeviceAndDataAvailabilityRetrievalTests {
         verifyNoInteractions(reports);
 
         when(sensors.getReadings(OWNER, null, null, null, null, 1)).thenReturn(new GetSensorReadingsResponse(List.of()));
-        when(reports.findByUidOrderByUploadedAtDesc("owner")).thenReturn(List.of(report("owner", "FAILED")));
+        // Owner and COMPLETED filtering happen in the bounded repository check (at most one report read).
+        when(reports.existsCompletedByUid("owner")).thenReturn(false);
         assertThat(service.hasPersonalData(OWNER)).isFalse();
-        when(reports.findByUidOrderByUploadedAtDesc("owner")).thenReturn(List.of(report("someone-else", "COMPLETED")));
-        assertThat(service.hasPersonalData(OWNER)).isFalse();
-        when(reports.findByUidOrderByUploadedAtDesc("owner")).thenReturn(List.of(report("owner", "COMPLETED")));
+        when(reports.existsCompletedByUid("owner")).thenReturn(true);
         assertThat(service.hasPersonalData(OWNER)).isTrue();
-        when(reports.findByUidOrderByUploadedAtDesc("owner")).thenThrow(new IllegalStateException("firestore"));
+        when(reports.existsCompletedByUid("owner")).thenThrow(new IllegalStateException("firestore"));
         assertThat(service.hasPersonalData(OWNER)).isNull();
+        verify(reports, never()).findByUidOrderByUploadedAtDesc(any());
+    }
+
+    @Test
+    void defaultCompletedReportCheckKeepsTheOwnerAndStatusRules() {
+        MedicalReportReadRepository listOnly = mock(MedicalReportReadRepository.class, CALLS_REAL_METHODS);
+        doReturn(List.of(report("owner", "FAILED"), report("someone-else", "COMPLETED")))
+                .when(listOnly).findByUidOrderByUploadedAtDesc("owner");
+        assertThat(listOnly.existsCompletedByUid("owner")).isFalse();
+        doReturn(List.of(report("owner", "FAILED"), report("owner", "COMPLETED")))
+                .when(listOnly).findByUidOrderByUploadedAtDesc("owner");
+        assertThat(listOnly.existsCompletedByUid("owner")).isTrue();
     }
 
     private GoogleHealthStatusResponse status(String value) {

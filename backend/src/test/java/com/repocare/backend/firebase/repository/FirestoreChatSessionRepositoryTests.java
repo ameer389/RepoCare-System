@@ -128,29 +128,7 @@ class FirestoreChatSessionRepositoryTests {
         verify(uidQuery, never()).orderBy(anyString(), any(Query.Direction.class));
     }
 
-    @Test
-    void findByUidAndSessionIdFiltersWithinAuthenticatedUserSessions() {
-        Firestore firestore = mock(Firestore.class);
-        CollectionReference collection = mock(CollectionReference.class);
-        Query uidQuery = mock(Query.class);
-        QuerySnapshot querySnapshot = mock(QuerySnapshot.class);
-        FirestoreChatSessionRepository repository = new FirestoreChatSessionRepository(firestore);
-
-        when(firestore.collection("chatSessions")).thenReturn(collection);
-        when(collection.whereEqualTo("uid", UID)).thenReturn(uidQuery);
-        when(uidQuery.get()).thenReturn(ApiFutures.immediateFuture(querySnapshot));
-        List<QueryDocumentSnapshot> documents = List.of(
-                snapshot("session-1", sessionData("session-1", "One", "2026-07-04T12:00:00Z")),
-                snapshot("session-2", sessionData("session-2", "Two", "2026-07-04T12:30:00Z")));
-        when(querySnapshot.getDocuments()).thenReturn(documents);
-
-        var session = repository.findByUidAndSessionId(UID, "session-1");
-
-        assertThat(session).isPresent();
-        assertThat(session.get().sessionId()).isEqualTo("session-1");
-        verify(collection).whereEqualTo("uid", UID);
-        verify(uidQuery, never()).whereEqualTo(eq("sessionId"), any());
-    }
+    // findByUidAndSessionId (bounded by-ID read) is covered in FirestoreBoundedReadTests.
 
     @Test
     void mapsMessagesAndContextReferencesFromFirestore() {

@@ -83,11 +83,51 @@ public class FirestoreChatSessionRepository implements ChatSessionRepository {
         }
     }
 
+    /**
+     * Reads the session by its document ID (sessions are created with document ID = sessionId). Only when that does
+     * not yield an owned session, one UID-scoped equality query on the sessionId field covers documents whose ID
+     * differs from their sessionId. Equality-only filters: no composite index. The owner is checked before a document
+     * is mapped, so another user's session is never parsed or returned.
+     */
     @Override
     public Optional<ChatSessionDocument> findByUidAndSessionId(String uid, String sessionId) {
-        return findByUidOrderByUpdatedAtDesc(uid).stream()
-                .filter(session -> sessionId.equals(session.sessionId()))
-                .findFirst();
+        if (uid == null || uid.isBlank() || sessionId == null || sessionId.isBlank()) {
+            return Optional.empty();
+        }
+        try {
+            if (FirestoreDocumentIds.isDirectDocumentId(sessionId)) {
+                DocumentSnapshot snapshot = firestore.collection(COLLECTION_NAME).document(sessionId).get().get();
+                Optional<ChatSessionDocument> direct = owned(uid, sessionId, snapshot);
+                if (direct.isPresent()) {
+                    return direct;
+                }
+            }
+            return firestore.collection(COLLECTION_NAME)
+                    .whereEqualTo("uid", uid)
+                    .whereEqualTo("sessionId", sessionId)
+                    .limit(1)
+                    .get()
+                    .get()
+                    .getDocuments()
+                    .stream()
+                    .map(snapshot -> owned(uid, sessionId, snapshot))
+                    .flatMap(Optional::stream)
+                    .findFirst();
+        } catch (InterruptedException exception) {
+            Thread.currentThread().interrupt();
+            throw new FirestorePersistenceException("Interrupted while reading chat session.", exception);
+        } catch (ExecutionException exception) {
+            throw new FirestorePersistenceException("Failed to read chat session.", exception);
+        }
+    }
+
+    /** The mapped session when the snapshot exists, belongs to uid and is that sessionId. */
+    private Optional<ChatSessionDocument> owned(String uid, String sessionId, DocumentSnapshot snapshot) {
+        if (snapshot == null || !snapshot.exists() || !uid.equals(toStringValue(snapshot.get("uid")))) {
+            return Optional.empty();
+        }
+        ChatSessionDocument session = toDocument(snapshot);
+        return uid.equals(session.uid()) && sessionId.equals(session.sessionId()) ? Optional.of(session) : Optional.empty();
     }
 
     @Override

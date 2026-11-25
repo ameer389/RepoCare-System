@@ -58,7 +58,7 @@ class PreparedAnswerFallbackLoggingTests {
         MDC.put("requestId", "req-fallback-1");
         var session = new ChatSessionDocument("doc", owner.uid(), "session", "Chat", Instant.EPOCH, Instant.EPOCH, List.of(), List.of());
         when(repository.findByUidAndSessionId(owner.uid(), "session")).thenReturn(Optional.of(session));
-        when(history.load(any(), any())).thenReturn(List.of());
+        when(history.fromMessages(any())).thenReturn(List.of());
         when(repository.appendExchange(any(), any(), any(), any())).thenAnswer(call -> {
             ChatMessageDocument user = call.getArgument(2), assistant = call.getArgument(3);
             return new ChatSessionDocument("doc", owner.uid(), "session", "Chat", Instant.EPOCH, assistant.createdAt(),

@@ -18,8 +18,6 @@ import com.repocare.backend.firebase.repository.DeviceWriteRepository;
 import com.repocare.backend.report.ReportFileStorage;
 import com.repocare.backend.security.AuthenticatedFirebasePrincipal;
 import com.repocare.backend.security.FirebaseTokenVerifier;
-import java.time.Instant;
-import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -65,7 +63,7 @@ class DeviceRegisterHttpBoundaryTests {
     @BeforeEach
     void authenticate() {
         when(tokenVerifier.verify("valid-token")).thenReturn(PRINCIPAL);
-        when(deviceReadRepository.findByUidOrderByUpdatedAtDesc("uid-123")).thenReturn(List.of());
+        when(deviceReadRepository.existsByUidAndDeviceTypeAndConnectionSource(any(), any(), any())).thenReturn(false);
     }
 
     @Test
@@ -143,7 +141,8 @@ class DeviceRegisterHttpBoundaryTests {
 
     @Test
     void duplicateDeviceTypeAndSourceReturnsConflict() throws Exception {
-        when(deviceReadRepository.findByUidOrderByUpdatedAtDesc("uid-123")).thenReturn(List.of(existingBand()));
+        when(deviceReadRepository.existsByUidAndDeviceTypeAndConnectionSource("uid-123", "REPOCARE_BAND", "FLUTTER_BLE"))
+                .thenReturn(true);
 
         mockMvc.perform(post("/api/v1/devices/register")
                         .header("Authorization", "Bearer valid-token")
@@ -156,21 +155,5 @@ class DeviceRegisterHttpBoundaryTests {
                 .andExpect(jsonPath("$.data").doesNotExist());
 
         verifyNoInteractions(deviceWriteRepository);
-    }
-
-    private DeviceDocument existingBand() {
-        return new DeviceDocument(
-                "dev_existing",
-                "uid-123",
-                "dev_existing",
-                "RepoCare Band",
-                "REPOCARE_BAND",
-                "FLUTTER_BLE",
-                null,
-                "SYNCED",
-                82,
-                Instant.parse("2026-07-04T12:00:00Z"),
-                Instant.parse("2026-07-01T10:00:00Z"),
-                Instant.parse("2026-07-04T12:00:00Z"));
     }
 }

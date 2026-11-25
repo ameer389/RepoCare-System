@@ -50,7 +50,7 @@ class BoundedResultAnswerTests {
         var session = new ChatSessionDocument("doc-private", owner.uid(), "session", "Chat", Instant.EPOCH,
                 Instant.EPOCH, List.of(), List.of());
         when(sessions.findByUidAndSessionId(owner.uid(), "session")).thenReturn(Optional.of(session));
-        when(history.load(owner, "session")).thenReturn(List.of());
+        when(history.fromMessages(any())).thenReturn(List.of());
         when(sessions.appendExchange(anyString(), any(), any(), any())).thenAnswer(call -> {
             ChatMessageDocument user = call.getArgument(2), assistant = call.getArgument(3);
             return new ChatSessionDocument("doc-private", owner.uid(), "session", "Chat", Instant.EPOCH,

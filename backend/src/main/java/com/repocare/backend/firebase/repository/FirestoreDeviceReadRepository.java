@@ -48,11 +48,78 @@ public class FirestoreDeviceReadRepository implements DeviceReadRepository {
         }
     }
 
+    /**
+     * Reads the device by its document ID (registration creates the document with document ID = deviceId). Only when
+     * that does not yield an owned device, one UID-scoped equality query on the deviceId field covers documents whose
+     * ID differs from their deviceId. Equality-only filters: no composite index. The owner is checked before a
+     * document is mapped, so another user's device is never parsed or returned.
+     */
     @Override
     public Optional<DeviceDocument> findByUidAndDeviceId(String uid, String deviceId) {
-        return findByUidOrderByUpdatedAtDesc(uid).stream()
-                .filter(device -> deviceId.equals(device.deviceId()))
-                .findFirst();
+        if (uid == null || uid.isBlank() || deviceId == null || deviceId.isBlank()) {
+            return Optional.empty();
+        }
+        try {
+            if (FirestoreDocumentIds.isDirectDocumentId(deviceId)) {
+                DocumentSnapshot snapshot = firestore.collection(COLLECTION_NAME).document(deviceId).get().get();
+                Optional<DeviceDocument> direct = owned(uid, deviceId, snapshot);
+                if (direct.isPresent()) {
+                    return direct;
+                }
+            }
+            return firestore.collection(COLLECTION_NAME)
+                    .whereEqualTo("uid", uid)
+                    .whereEqualTo("deviceId", deviceId)
+                    .limit(1)
+                    .get()
+                    .get()
+                    .getDocuments()
+                    .stream()
+                    .map(snapshot -> owned(uid, deviceId, snapshot))
+                    .flatMap(Optional::stream)
+                    .findFirst();
+        } catch (InterruptedException exception) {
+            Thread.currentThread().interrupt();
+            throw new FirestorePersistenceException("Interrupted while reading device.", exception);
+        } catch (ExecutionException exception) {
+            throw new FirestorePersistenceException("Failed to read device.", exception);
+        }
+    }
+
+    /** Equality-only query (uid, deviceType, connectionSource) with limit 1: no composite index, at most one read. */
+    @Override
+    public boolean existsByUidAndDeviceTypeAndConnectionSource(String uid, String deviceType, String connectionSource) {
+        if (uid == null || uid.isBlank() || deviceType == null || connectionSource == null) {
+            return false;
+        }
+        try {
+            return firestore.collection(COLLECTION_NAME)
+                    .whereEqualTo("uid", uid)
+                    .whereEqualTo("deviceType", deviceType)
+                    .whereEqualTo("connectionSource", connectionSource)
+                    .limit(1)
+                    .get()
+                    .get()
+                    .getDocuments()
+                    .stream()
+                    .anyMatch(snapshot -> uid.equals(toStringValue(snapshot.get("uid")))
+                            && deviceType.equals(toStringValue(snapshot.get("deviceType")))
+                            && connectionSource.equals(toStringValue(snapshot.get("connectionSource"))));
+        } catch (InterruptedException exception) {
+            Thread.currentThread().interrupt();
+            throw new FirestorePersistenceException("Interrupted while reading devices.", exception);
+        } catch (ExecutionException exception) {
+            throw new FirestorePersistenceException("Failed to read devices.", exception);
+        }
+    }
+
+    /** The mapped device when the snapshot exists, belongs to uid and is that deviceId. */
+    private Optional<DeviceDocument> owned(String uid, String deviceId, DocumentSnapshot snapshot) {
+        if (snapshot == null || !snapshot.exists() || !uid.equals(toStringValue(snapshot.get("uid")))) {
+            return Optional.empty();
+        }
+        DeviceDocument device = toDocument(snapshot);
+        return uid.equals(device.uid()) && deviceId.equals(device.deviceId()) ? Optional.of(device) : Optional.empty();
     }
 
     private DeviceDocument toDocument(DocumentSnapshot snapshot) {

@@ -70,10 +70,8 @@ public class DeviceService {
         }
 
         String uid = principal.uid();
-        boolean alreadyRegistered = deviceReadRepository.findByUidOrderByUpdatedAtDesc(uid)
-                .stream()
-                .anyMatch(device -> request.deviceType().equals(device.deviceType())
-                        && request.connectionSource().equals(device.connectionSource()));
+        boolean alreadyRegistered = deviceReadRepository.existsByUidAndDeviceTypeAndConnectionSource(
+                uid, request.deviceType(), request.connectionSource());
         if (alreadyRegistered) {
             throw new DeviceAlreadyRegisteredException();
         }

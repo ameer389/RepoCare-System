@@ -60,7 +60,8 @@ class DeviceServiceTests {
 
     @Test
     void registerCreatesConnectedDeviceWithBackendOwnedFieldsAndTrimmedName() {
-        when(repository.findByUidOrderByUpdatedAtDesc("uid-123")).thenReturn(List.of());
+        when(repository.existsByUidAndDeviceTypeAndConnectionSource("uid-123", "REPOCARE_BAND", "FLUTTER_BLE"))
+                .thenReturn(false);
 
         var response = service.registerDevice(PRINCIPAL,
                 new RegisterDeviceRequest("  RepoCare Band  ", "REPOCARE_BAND", "FLUTTER_BLE", null));
@@ -88,7 +89,8 @@ class DeviceServiceTests {
 
     @Test
     void registerAcceptsManualTestSourceAndKeepsNameAtExactlyMaximumLength() {
-        when(repository.findByUidOrderByUpdatedAtDesc("uid-123")).thenReturn(List.of());
+        when(repository.existsByUidAndDeviceTypeAndConnectionSource("uid-123", "OXIMETER", "MANUAL_TEST"))
+                .thenReturn(false);
         String name = "a".repeat(DeviceService.MAX_DEVICE_NAME_LENGTH);
 
         service.registerDevice(PRINCIPAL, new RegisterDeviceRequest("  " + name + "  ", "OXIMETER", "MANUAL_TEST", null));
@@ -159,8 +161,8 @@ class DeviceServiceTests {
 
     @Test
     void registerReturnsConflictWhenSameDeviceTypeAndSourceAlreadyRegistered() {
-        when(repository.findByUidOrderByUpdatedAtDesc("uid-123"))
-                .thenReturn(List.of(device("dev-1", "REPOCARE_BAND", "FLUTTER_BLE")));
+        when(repository.existsByUidAndDeviceTypeAndConnectionSource("uid-123", "REPOCARE_BAND", "FLUTTER_BLE"))
+                .thenReturn(true);
 
         assertThatThrownBy(() -> service.registerDevice(PRINCIPAL,
                 new RegisterDeviceRequest("Band again", "REPOCARE_BAND", "FLUTTER_BLE", null)))
@@ -172,13 +174,18 @@ class DeviceServiceTests {
 
     @Test
     void registerAllowsSameDeviceTypeWithDifferentSource() {
-        when(repository.findByUidOrderByUpdatedAtDesc("uid-123"))
-                .thenReturn(List.of(device("dev-1", "OXIMETER", "RASPBERRY_PI_GATEWAY")));
+        when(repository.existsByUidAndDeviceTypeAndConnectionSource("uid-123", "OXIMETER", "RASPBERRY_PI_GATEWAY"))
+                .thenReturn(true);
+        when(repository.existsByUidAndDeviceTypeAndConnectionSource("uid-123", "OXIMETER", "FLUTTER_BLE"))
+                .thenReturn(false);
 
         service.registerDevice(PRINCIPAL,
                 new RegisterDeviceRequest("Oximeter", "OXIMETER", "FLUTTER_BLE", null));
 
         verify(writeRepository).create(any(DeviceDocument.class));
+        // Registration checks one (type, source) pair and never reads the user's device list.
+        verify(repository).existsByUidAndDeviceTypeAndConnectionSource("uid-123", "OXIMETER", "FLUTTER_BLE");
+        verify(repository, never()).findByUidOrderByUpdatedAtDesc(any());
     }
 
     private DeviceDocument device(String deviceId) {

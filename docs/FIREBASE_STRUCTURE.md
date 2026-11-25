@@ -296,6 +296,42 @@ Rules:
 - Original uploaded files remain stored in Firebase Storage unless the report is deleted.
 - Raw extracted text and extraction provenance are not exposed directly to Flutter.
 
+## medicalReports reads and indexes
+
+Document ID: the `reportId` (upload creates the document with document ID = `reportId`).
+
+Backend read patterns (`FirestoreMedicalReportReadRepository`):
+
+| Read | Firestore access | Documents read |
+|---|---|---|
+| One report by ID (`findByUidAndReportId`) | `document(reportId).get()`; only if that is not an owned, API-visible report with that `reportId`: `where uid == ? and reportId == ? limit 1` | 1 (2 when not found) |
+| Several reports by ID (`findByUidAndReportIds`) | one `getAll` of the document IDs; the same fallback query for each ID not found | one per distinct ID |
+| Any COMPLETED report (`existsCompletedByUid`) | `where uid == ? and status == "COMPLETED" limit 1` | at most 1 |
+| All of a user's reports (`findByUidOrderByUploadedAtDesc`) | `where uid == ?`, API-visible filter and `uploadedAt DESC` sort in Java | all of the user's reports |
+
+Rules:
+
+- Every by-ID read checks `uid` before mapping a document. Another user's report, a missing report and a report with a non-API-visible status (`UPLOADING`, `DELETED`) all read as not found.
+- Indexes: no composite index is needed. All queries use equality filters only, which Firestore serves from its automatic single-field indexes. Do not add single-field index exemptions for `uid`, `reportId` or `status` on this collection.
+- The full-list read stays for callers that need every report: the Reports list API, Health Summary rebuild, Trends, and the chat lookups that choose reports in evidence order (`effectiveDate DESC, processedAt DESC, uploadedAt DESC, reportId ASC`). That order cannot be expressed as a Firestore `orderBy`, because `effectiveDate` is `reportDate` or else the Riyadh date of `uploadedAt`. An `uploadedAt`-bounded query would change which reports those lookups consider.
+
+### Planned future work: bounded evidence-order report lookups (not implemented)
+
+Goal: the chat lookups that take the newest COMPLETED reports in evidence order (latest report, newest with a result or panel among 20, name lookup among 50) read K reports instead of all of them. Deferred: it needs a data migration.
+
+1. Field: store `effectiveDate` on every `medicalReports` document as a `yyyy-MM-dd` string: `reportDate` when present, else the Asia/Riyadh date of `uploadedAt`, else an explicit `null`. Same rule as `EvidenceReports.effectiveDate`. Write it wherever `reportDate` or `uploadedAt` is written (upload, extraction mutations), and always write `processedAt`, even as `null`. Firestore `orderBy` leaves out documents where the field is missing, so a missing field would hide a report.
+2. Backfill: a one-off backend operator job sets `effectiveDate` (and `processedAt: null` where it is missing) on existing documents, in batches, idempotently. It logs counts only. Legacy `reportDate` values stored as Timestamps are converted with the same rule as `FirestoreDocumentMapper.toLocalDate`.
+3. Index (composite, collection scope): `medicalReports`: `uid` ASC, `status` ASC, `effectiveDate` DESC, `processedAt` DESC, `uploadedAt` DESC, `reportId` ASC.
+4. Query: `where uid == ? and status == "COMPLETED" orderBy effectiveDate desc, processedAt desc, uploadedAt desc, reportId asc limit K`. Firestore orders `null` below every value, so `DESC` puts nulls last, matching `EvidenceReports.ORDER`.
+5. Order of rollout: write path, then backfill (verify no COMPLETED report lacks the field), then create the index and wait until it is `READY`, then ship the query. Never deploy the query before the index exists.
+
+```text
+gcloud firestore indexes composite create --project=<PROJECT_ID> --collection-group=medicalReports --query-scope=COLLECTION \
+  --field-config=field-path=uid,order=ascending --field-config=field-path=status,order=ascending \
+  --field-config=field-path=effectiveDate,order=descending --field-config=field-path=processedAt,order=descending \
+  --field-config=field-path=uploadedAt,order=descending --field-config=field-path=reportId,order=ascending
+```
+
 ---
 
 ## Biomarker Structure
@@ -490,6 +526,14 @@ Rules:
 - Gateway-linked devices must be validated by the backend.
 - Device records must not expose device secrets, gateway tokens, credentials, or external API secrets.
 - Device data is informational and non-clinical.
+
+Reads and indexes (`FirestoreDeviceReadRepository`):
+
+- Document ID: the `deviceId` (registration creates the document with document ID = `deviceId`).
+- One device by ID (`findByUidAndDeviceId`, used by `GET /api/v1/devices/{deviceId}` and sensor reading submission): `document(deviceId).get()`; only if that is not an owned device with that `deviceId`: `where uid == ? and deviceId == ? limit 1`. One document read (two when not found). `uid` is checked before a document is mapped; another user's device reads as not found.
+- Registration duplicate check (`existsByUidAndDeviceTypeAndConnectionSource`): `where uid == ? and deviceType == ? and connectionSource == ? limit 1`. At most one document read.
+- Device list (`findByUidOrderByUpdatedAtDesc`, used by the Devices list API and the Health Summary rebuild): `where uid == ?`, `updatedAt DESC` sort in Java. Reads every device of the user.
+- Indexes: no composite index is needed (equality filters only).
 
 ---
 
@@ -730,6 +774,30 @@ Rules:
 - Raw Firebase documents must not be passed directly to AI modules.
 - AI modules consume processed context through backend retrieval boundaries.
 - AI provider details must not be hardcoded into the collection design.
+
+Reads and indexes (`FirestoreChatSessionRepository`):
+
+- Document ID: the `sessionId` (create uses a Firestore-generated ID and stores it as `sessionId`).
+- One session by ID (`findByUidAndSessionId`): `document(sessionId).get()`; only if that is not an owned session with that `sessionId`: `where uid == ? and sessionId == ? limit 1`. One document read (two when not found). `uid` is checked before a document is mapped; another user's session reads as not found.
+- Session list (`findByUidOrderByUpdatedAtDesc`): `where uid == ?`, `updatedAt DESC` sort in Java. It reads every session of the user, messages included.
+- Sending a chat message reads the session once, outside the transaction, and the history comes from that read. `appendExchange` reads it again inside its transaction to apply the capacity checks to the latest state.
+- Indexes: no composite index is needed (equality filters only).
+- Size: all messages are embedded in the session document, and Firestore limits a document to 1 MiB. `ChatSessionCapacityPolicy` caps a session at 100 stored messages and 262,144 UTF-8 bytes of message content. Per-message metadata (IDs, timestamps, `contextReferences`, `scope`) is not counted against that cap.
+- The session list needs `lastMessagePreview`, which comes from the last element of `messages[]`. A Firestore field projection (`select`) cannot return one array element, so the list still loads every session's messages.
+
+### Planned future work: messages subcollection (not implemented)
+
+Goal: a session document stays small whatever the conversation length, a chat message reads and writes only what it needs, and the session list stops loading message arrays. Deferred: it needs a data migration.
+
+1. Structure: `chatSessions/{sessionId}/messages/{messageId}`, one document per message with the current message fields plus `uid` and a per-session sequence number `seq`. The session document keeps `uid`, `sessionId`, `title`, `createdAt`, `updatedAt`, `contextReferences`, and new counters and summary fields: `messageCount`, `contentBytes` (UTF-8 bytes of message content, what the capacity policy counts) and `lastMessagePreview` (the trimmed, truncated last message content, written with each exchange).
+2. Writes: `appendExchange` reads only the session document in its transaction, checks capacity from `messageCount` and `contentBytes`, creates the two message documents with `seq` n+1 and n+2, and updates the counters, `lastMessagePreview`, `title` and `updatedAt`. The capacity limits stay the same.
+3. Reads:
+   - Chat history: `messages` `orderBy seq desc limit 8`, which also covers the 8-message report-name window.
+   - `GET /api/v1/ai-chat/sessions/{sessionId}`: `orderBy seq asc`, at most 100 messages under the capacity policy.
+   - Session list: session documents only, with the preview taken from `lastMessagePreview`.
+   - Session delete also deletes its `messages` documents.
+4. Indexes: none composite. A single-collection `orderBy seq` inside one session's subcollection uses the automatic single-field index.
+5. Migration: dual read. A session without `messageCount` is read from the embedded `messages[]` as today. A backfill job (or the next append, inside its transaction) moves embedded messages into the subcollection, sets the counters and preview, and removes `messages[]`. Ship the read-both code first, then backfill, then remove the embedded read path.
 
 ---
 

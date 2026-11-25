@@ -36,7 +36,7 @@ class PersonalNumericFidelityIntegrationTests {
     void setup() {
         var session = new ChatSessionDocument("private-document", owner.uid(), "private-session", "Chat", Instant.EPOCH, Instant.EPOCH, List.of(), List.of());
         when(repository.findByUidAndSessionId(owner.uid(), "private-session")).thenReturn(Optional.of(session));
-        when(history.load(any(), any())).thenReturn(List.of(new ConversationHistoryMessage("ASSISTANT", "Previous false HDL 999")));
+        when(history.fromMessages(any())).thenReturn(List.of(new ConversationHistoryMessage("ASSISTANT", "Previous false HDL 999")));
         when(repository.appendExchange(any(), any(), any(), any())).thenAnswer(call -> {
             ChatMessageDocument user = call.getArgument(2), assistant = call.getArgument(3);
             return new ChatSessionDocument("private-document", owner.uid(), "private-session", "Chat", Instant.EPOCH,

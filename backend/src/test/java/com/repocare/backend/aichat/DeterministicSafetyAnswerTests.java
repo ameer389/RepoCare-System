@@ -53,7 +53,7 @@ class DeterministicSafetyAnswerTests {
     void setup() {
         var session = new ChatSessionDocument("doc", "uid", "session", "Chat", Instant.EPOCH, Instant.EPOCH, List.of(), List.of());
         when(repository.findByUidAndSessionId("uid", "session")).thenReturn(Optional.of(session));
-        when(history.load(any(), any())).thenReturn(List.of());
+        when(history.fromMessages(any())).thenReturn(List.of());
         when(repository.appendExchange(any(), any(), any(), any())).thenAnswer(call -> {
             ChatMessageDocument user = call.getArgument(2), assistant = call.getArgument(3);
             return new ChatSessionDocument("doc", "uid", "session", "Chat", Instant.EPOCH, assistant.createdAt(),
@@ -187,7 +187,7 @@ class DeterministicSafetyAnswerTests {
 
     @Test
     void englishOnlyEmergencyIsAnsweredInEnglishEvenAfterArabicHistory() {
-        when(history.load(any(), any())).thenReturn(List.of(new ConversationHistoryMessage("USER", "اشرح نتيجة HDL عندي")));
+        when(history.fromMessages(any())).thenReturn(List.of(new ConversationHistoryMessage("USER", "اشرح نتيجة HDL عندي")));
         assertThat(send("I have severe chest pain").assistantMessage().content())
                 .isEqualTo(EmergencySignalDetector.answer(MEDICAL_EMERGENCY, EN));
         assertThat(send("I have severe chest pain, answer in Arabic").assistantMessage().content())

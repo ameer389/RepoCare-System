@@ -74,7 +74,7 @@ class Q10ChatAnswerTests {
         logger.addAppender(events);
         when(repository.findByUidAndSessionId(owner.uid(), "session")).thenReturn(Optional.of(new ChatSessionDocument(
                 "doc", owner.uid(), "session", "Chat", Instant.EPOCH, Instant.EPOCH, List.of(), List.of())));
-        when(history.load(any(), any())).thenReturn(List.of());
+        when(history.fromMessages(any())).thenReturn(List.of());
         // The user has data in RepoCare: the situation of the live D1 regression.
         when(personal.hasPersonalData(any())).thenReturn(true);
         when(repository.appendExchange(any(), any(), any(), any())).thenAnswer(call -> {

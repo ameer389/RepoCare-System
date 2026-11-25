@@ -35,11 +35,19 @@ public class ConversationHistoryService {
 
         var session = repository.findByUidAndSessionId(principal.uid(), sessionId)
                 .orElseThrow(() -> new ResourceNotFoundException("Chat session not found."));
-        if (session.messages() == null) {
+        return fromMessages(session.messages());
+    }
+
+    /**
+     * The same bounded history as {@link #load}, built from the stored messages of a session the caller has already
+     * read and ownership-verified, so the chat path reads the session once per message. No repository read.
+     */
+    public List<ConversationHistoryMessage> fromMessages(List<ChatMessageDocument> messages) {
+        if (messages == null) {
             return List.of();
         }
 
-        List<ConversationHistoryMessage> validMessages = session.messages().stream()
+        List<ConversationHistoryMessage> validMessages = messages.stream()
                 .filter(Objects::nonNull)
                 .filter(message -> "USER".equals(message.role()) || "ASSISTANT".equals(message.role()))
                 .filter(message -> message.content() != null && !message.content().isBlank())

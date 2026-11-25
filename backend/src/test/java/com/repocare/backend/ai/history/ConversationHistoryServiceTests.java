@@ -273,6 +273,26 @@ class ConversationHistoryServiceTests {
         verifyNoMoreInteractions(repository);
     }
 
+    @Test
+    void fromMessagesSelectsTheSameWindowAsLoadWithoutReadingTheRepository() {
+        var messages = new ArrayList<ChatMessageDocument>();
+        for (int index = 0; index < 12; index++) {
+            messages.add(message(index % 2 == 0 ? "USER" : "ASSISTANT", String.valueOf(index).repeat(1100)));
+        }
+        messages.add(message("SYSTEM", "Excluded internal message"));
+        messages.add(message("ASSISTANT", "x".repeat(8001)));
+        stored(messages);
+        var loaded = service.load(PRINCIPAL, SESSION_ID);
+        org.mockito.Mockito.clearInvocations(repository);
+
+        var built = service.fromMessages(messages);
+
+        assertThat(built).isEqualTo(loaded).isNotEmpty();
+        assertImmutable(built);
+        assertThat(service.fromMessages(null)).isEmpty();
+        verifyNoInteractions(repository);
+    }
+
     private void stored(List<ChatMessageDocument> messages) {
         when(repository.findByUidAndSessionId(PRINCIPAL.uid(), SESSION_ID)).thenReturn(Optional.of(
                 new ChatSessionDocument(SESSION_ID, PRINCIPAL.uid(), SESSION_ID, "Chat", null, null,

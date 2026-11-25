@@ -61,7 +61,7 @@ class AiChatGenerationBudgetIntegrationTests {
         var owned = new ChatSessionDocument("doc", "uid", "session", "Title", Instant.EPOCH,
                 Instant.EPOCH, List.of(), List.of());
         when(repository.findByUidAndSessionId("uid", "session")).thenReturn(Optional.of(owned));
-        when(history.load(principal, "session")).thenReturn(List.of());
+        when(history.fromMessages(any())).thenReturn(List.of());
         when(retrieval.retrieve(any())).thenReturn(new RetrievalResult(RetrievalMode.NONE, List.of(), List.of()));
         var rows = rows(scenario.equals("CBC") ? "CBC" : "LIPID_PROFILE");
         var report = RetrievedPersonalContext.available("MEDICAL_REPORT", "report-private", "PRIVATE_NAME",
