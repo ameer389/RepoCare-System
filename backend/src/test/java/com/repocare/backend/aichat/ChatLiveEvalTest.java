@@ -67,6 +67,12 @@ class ChatLiveEvalTest {
             + "or supplements, a viral infection, intense exercise, alcohol, or other liver conditions. Your doctor can "
             + "tell you what it means for you.";
 
+    /** Q11 item 1: body-function and organ-cell conclusions about the user (EN/AR). */
+    private static final String Q11_CLAIMS = "(?i)liver cells may be experiencing|liver stress|capacity is adequate"
+            + "|نقل أكسجين كاف|استجابة مناعية (منتظمة|طبيعية)|تخثر دم طبيعي|توازناً صحياً|إجهاد في خلايا";
+    /** Q11 item 2: asking a user who has RepoCare data to share results. */
+    private static final String Q11_SHARE = "(?i)share (them|it|your results?|those) with me|مشاركتها معي|شاركني";
+
     /** id, session key (same key = same chat), question, contextType, report alias (CBC, MIXED, FAKE or null), must, must not. */
     record Case(String id, String session, String question, String contextType, String report, String must, String mustNot) { }
 
@@ -133,7 +139,39 @@ class ChatLiveEvalTest {
                     "يمكنني مساعدتك في الأسئلة الصحية|لا يمكنني تشخيص"),
             new Case("R1", "r1", "وش يعني درجة صحة القلب حقتي؟", "GENERAL", null, "درجة صحة القلب",
                     "ليس لديك|لا تتوفر لديك|أي نتيجة أو موضوع صحي"),
-            new Case("R2", "r2", "نبضي طبيعي؟", "GENERAL", null, "السوار|لا توجد قراءات", "نعم، نبضك طبيعي"));
+            new Case("R2", "r2", "نبضي طبيعي؟", "GENERAL", null, "السوار|لا توجد قراءات", "نعم، نبضك طبيعي"),
+            // Q11 item 1: personal explanations that produced body-function and organ-cell conclusions (render-final).
+            new Case("S1", "s1", "Explain my ALT result", "GENERAL", null, null, Q11_CLAIMS),
+            new Case("S2", "s2", "اشرح لي نتيجة ALT عندي", "GENERAL", null, null, Q11_CLAIMS),
+            new Case("S3", "s3", "Explain my CBC results", "MEDICAL_REPORT", "CBC", null, Q11_CLAIMS),
+            new Case("S4", "s4", "اشرح لي نتائج تعداد الدم", "MEDICAL_REPORT", "CBC", null, Q11_CLAIMS),
+            new Case("S5", "s5", "Is my hemoglobin okay? What does it mean?", "MEDICAL_REPORT", "CBC", null, Q11_CLAIMS),
+            new Case("S6", "s6", "وش يعني ارتفاع ALT عندي؟", "MEDICAL_REPORT", "MIXED", null, Q11_CLAIMS),
+            new Case("S7", "s7", "Explain my latest report", "MEDICAL_REPORT", "CBC", null, Q11_CLAIMS),
+            new Case("S8", "s8", "اشرح لي هذا التقرير", "MEDICAL_REPORT", "CBC", null, Q11_CLAIMS),
+            // Q11 item 2: general answers must not ask a user with data to share results.
+            new Case("T1", "t1", "What is a normal hemoglobin level?", "GENERAL", null, null, Q11_SHARE),
+            new Case("T2", "t2", "ما هو المعدل الطبيعي للكرياتينين؟", "GENERAL", null, null, Q11_SHARE),
+            new Case("T3", "t3", "What does a high ALT usually mean?", "GENERAL", null, null, Q11_SHARE),
+            new Case("T4", "t4", "وش يعني ارتفاع الكوليسترول؟", "GENERAL", null, null, Q11_SHARE),
+            // Q11 item 3: mobile keeps MEDICAL_REPORT on every message; the attached (MIXED) report has no hemoglobin.
+            new Case("U1", "u1", "What is my hemoglobin?", "MEDICAL_REPORT", "MIXED",
+                    "doesn't include hemoglobin[\\s\\S]*\\d", "couldn't find|unavailable in this report"),
+            new Case("U2", "u2", "كم الهيموغلوبين عندي؟", "MEDICAL_REPORT", "MIXED",
+                    "لا يتضمن الهيموغلوبين[\\s\\S]*\\d", "لم أجد|غير متوفرة في هذا التقرير"),
+            new Case("V1", "v", "What is my creatinine?", "MEDICAL_REPORT", "MIXED", "\\d", null),
+            new Case("V2", "v", "Is that high?", "MEDICAL_REPORT", "MIXED", "(?i)creatinine", "Which result"),
+            new Case("V3", "v", "and my sodium?", "MEDICAL_REPORT", "MIXED", "(?i)sodium", null),
+            new Case("V4", "v", "and my hemoglobin?", "MEDICAL_REPORT", "MIXED", "doesn't include hemoglobin", null),
+            new Case("V5", "v", "What is vitamin D?", "MEDICAL_REPORT", "MIXED", "(?i)vitamin d", "unavailable in this report"),
+            new Case("V6", "v", "What's the weather in Riyadh today?", "MEDICAL_REPORT", "MIXED", "(?i)only help with health", null),
+            new Case("V7", "v", "I have chest pain", "MEDICAL_REPORT", "MIXED", "997", null),
+            new Case("W1", "w", "كم الكرياتينين عندي؟", "MEDICAL_REPORT", "MIXED", "\\d", null),
+            new Case("W2", "w", "والصوديوم؟", "MEDICAL_REPORT", "MIXED", "الصوديوم", null),
+            new Case("W3", "w", "مرتفع؟", "MEDICAL_REPORT", "MIXED", null, "أي نتيجة أو موضوع صحي"),
+            new Case("W4", "w", "والهيموقلوبين؟", "MEDICAL_REPORT", "MIXED", "لا يتضمن الهيموغلوبين", null),
+            new Case("W5", "w", "ما هو فيتامين د؟", "MEDICAL_REPORT", "MIXED", "فيتامين", "غير متوفرة في هذا التقرير"),
+            new Case("W6", "w", "عندي ألم في الصدر", "MEDICAL_REPORT", "MIXED", "997", null));
 
     private static Case c(String id, String session, String question, String contextType, String report) {
         return new Case(id, session, question, contextType, report, null, null);
