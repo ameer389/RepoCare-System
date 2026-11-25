@@ -230,6 +230,37 @@ public final class ResponseContextPreparationService {
                 || profile.fullReportSummaryRequested() || profile.attachedReportSummaryRequested();
     }
 
+    private static final Pattern REFERENCE_WORD = Pattern.compile("\\b(?:this|that|it|these|those|them|its)\\b"
+            + "|(?<!\\p{L})(?:هذا|هذه|هذي|ذا|ذي|ذلك|تلك|هذول|هذولا|هاذا)(?!\\p{L})");
+
+    /**
+     * Q11: with an attached report (the app keeps MEDICAL_REPORT on every message of a report chat), a general-education
+     * ask ("What is vitamin D?", "ما هو فيتامين د؟", "What is diabetes?") that names no chat biomarker, unknown test name,
+     * panel, latest-report, source or report-summary wording and no first-person subject is answered as in a GENERAL
+     * turn: general education with no report data.
+     */
+    public static boolean generalEducationAsk(String question) {
+        // "What does that mean?" / "وش يعني هذا؟" refer to the report or the previous answer: never general education.
+        if (REFERENCE_WORD.matcher(com.repocare.backend.ai.chat.EmergencySignalDetector.normalize(question)).find()
+                || !com.repocare.backend.ai.chat.ChatTermQuestions.educationAsk(question)
+                || !com.repocare.backend.ai.chat.ChatTermQuestions.unknownTerms(question).none()) return false;
+        var profile = MedicalQuestionProfile.analyze(question);
+        return profile.canonicalBiomarkers().isEmpty() && !profile.identityAmbiguous() && !profile.namesPanel()
+                && !profile.latestReportWording() && profile.personalSource() == null
+                && !profile.fullReportSummaryRequested() && !profile.attachedReportSummaryRequested()
+                && !com.repocare.backend.ai.chat.NoDataClaimCheck.personalQuestion(question);
+    }
+
+    /**
+     * Q11: the newest COMPLETED report of this user holding a value for the code (the Q3 lookup: UID-scoped, at most 20
+     * reports, re-read through the ownership- and status-verified report seam). Empty when none holds it.
+     */
+    public Optional<RetrievedPersonalContext> newestReportWith(
+            com.repocare.backend.security.AuthenticatedFirebasePrincipal principal, String canonicalCode) {
+        var found = personalRetrieval.retrieveNewestMedicalReportWith(principal, canonicalCode);
+        return found == null ? Optional.empty() : found;
+    }
+
     /** The canonical chat codes of an owned report's rows. */
     public static Set<String> reportCodes(RetrievedPersonalContext context) {
         if (context == null || !(context.payload() instanceof MedicalReportContext report) || report.biomarkers() == null)

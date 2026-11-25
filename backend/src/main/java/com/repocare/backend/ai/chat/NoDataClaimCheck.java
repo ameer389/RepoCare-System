@@ -76,7 +76,66 @@ public final class NoDataClaimCheck {
             + "|حالتي|درجتي|صحتي|قراءتي|قراءاتي|قرايتي|قراياتي|بياناتي|ملفي|سجلي|حسابي|جسمي|دمي|ضغطي|نبضي|وزني|كبدي"
             + "|كليتي|قلبي)(?!\\p{L})");
 
+    /** Q11: the line appended after a dropped share invitation in a general answer. */
+    public static final String ASK_ABOUT_RESULT_EN = "You can ask me about your result and I'll show it from your RepoCare reports.";
+    public static final String ASK_ABOUT_RESULT_AR = "يمكنك سؤالي عن نتيجتك وسأعرضها من تقاريرك في RepoCare.";
+
+    /**
+     * Q11: an invitation to share, send or upload results to the chat, conditional or not ("If you have results, share
+     * them with me", "feel free to send me your numbers", "إذا كان لديك نتائج… يمكنك مشاركتها معي", "أرسل لي نتائجك").
+     * Sharing with a doctor is not one (see {@link #TO_DOCTOR}).
+     */
+    private static final Pattern SHARE_INVITE = Pattern.compile(
+            "\\b(?:share|send|upload|provide|give|paste|post|attach|forward)\\b(?: \\S+){0,4}? (?:with me|to me|here"
+            + "|in (?:this|the) chat)\\b"
+            // Addressed to the reader only: "The test can provide results within a day" is not an invitation.
+            + "|(?:^|\\b(?:please|you can|you could|you may|feel free to|just|kindly|if you|once you|when you) )(?:share"
+            + "|send|upload|provide|paste|attach|forward)(?: me)? (?:your |the |those |these |them |it |any )?"
+            + "(?:\\w+ ){0,2}?(?:" + DATA_EN + "|numbers?|levels?|figures)\\b"
+            + "|\\bif you (?:share|send|upload|provide|paste|attach|give me)\\b"
+            + "|\\b(?:let me know|tell me) (?:your|what your)(?: \\w+){0,3} (?:results?|values?|numbers?|levels?|readings?)\\b"
+            // "إرسال الأكسجين إلى الأنسجة" is not one: the target is the chat (معي، لي، هنا).
+            + "|(?<!\\p{L})[وف]?(?:شارك|شاركي|شاركني|شاركيني|شاركها|شاركه|مشاركه|مشاركتها|مشاركته|مشاركتهم|ارسل|ارسلي"
+            + "|ارسالها|ارسلها|ارسله|ارفعها|زودني|زوديني|تزويدي|ابعث|ابعثها|ابعثي|اعطني|عطني|الصق|ارفق)"
+            + "(?: \\S+){0,3}? (?:معي|لي|هنا|في المحادثه)(?!\\p{L})"
+            + "|(?<!\\p{L})[وف]?(?:شارك|شاركي|شاركني|ارسل|ارسلي|زودني|زوديني|ابعث|ارفق)(?: لي)? (?:ب)?(?:\\S+ )?"
+            + AR_DATA + "(?:ك|كم|ي)?(?!\\p{L})");
+    /** Sharing results with a doctor or pharmacist is good advice, never an invitation to the chat. */
+    private static final Pattern TO_DOCTOR = Pattern.compile("\\b(?:doctor|doctors|physician|healthcare|care team|gp|nurse"
+            + "|pharmacist|clinician|provider)\\b|(?<!\\p{L})[وبل]?(?:ال)?(?:طبيب|طبيبك|دكتور|دكتورك|صيدلي|مختص)\\p{L}*");
+    /** Splits a line into sentences after . ! ? ؟ followed by a space ("6.5" stays whole). */
+    private static final Pattern SENTENCE_END = Pattern.compile("(?<=[.!?؟])\\s+");
+    /** A line with nothing left but list or emphasis markers. */
+    private static final Pattern EMPTY_LINE = Pattern.compile("^[\\s\\-*•>#_]*$");
+
     private NoDataClaimCheck() { }
+
+    /**
+     * Q11, deterministic (no regenerate call): the text without the sentences that invite the user to share results
+     * with the chat, or empty when there is none. Markdown lines and the other sentences are kept as written.
+     */
+    public static Optional<String> withoutShareInvites(String text) {
+        if (text == null || text.isBlank()) return Optional.empty();
+        boolean dropped = false;
+        var lines = new java.util.ArrayList<String>();
+        for (String line : text.split("\n", -1)) {
+            var kept = new java.util.ArrayList<String>();
+            for (String sentence : SENTENCE_END.split(line)) {
+                String normalized = EmergencySignalDetector.normalize(sentence);
+                if (SHARE_INVITE.matcher(normalized).find() && !TO_DOCTOR.matcher(normalized).find()) dropped = true;
+                else kept.add(sentence);
+            }
+            String rebuilt = String.join(" ", kept);
+            if (kept.size() < SENTENCE_END.split(line).length && EMPTY_LINE.matcher(rebuilt).matches()) continue;
+            lines.add(rebuilt);
+        }
+        if (!dropped) return Optional.empty();
+        return Optional.of(String.join("\n", lines).replaceAll("\n{3,}", "\n\n").strip());
+    }
+
+    public static String askAboutResult(AnswerLanguage language) {
+        return language == AnswerLanguage.AR ? ASK_ABOUT_RESULT_AR : ASK_ABOUT_RESULT_EN;
+    }
 
     /**
      * Q10: whether the no-data check applies to this answer: RepoCare knows the user has data (personalDataAvailable

@@ -352,10 +352,12 @@ class LiveChatQualityQ7bTests {
     @Test
     void knownTermsAlwaysWinOverFuzzyMatching() {
         // The lipid report holds HDL only: LDL is a known term the report lacks, never "Did you mean HDL?".
+        // Q11 (changed rows, were "The requested result is unavailable in this report." / "النتيجة المطلوبة غير متوفرة في
+        // هذا التقرير."): no other report of this user holds LDL, so the Q3 not-found answer.
         var ldl = send("what about LDL?", "MEDICAL_REPORT", LIPID);
-        assertThat(ldl.answer()).isEqualTo("The requested result is unavailable in this report.").doesNotContain("Did you mean");
+        assertThat(ldl.answer()).isEqualTo("I couldn't find LDL cholesterol in your reports.").doesNotContain("Did you mean");
         var arabic = send("ماذا عن LDL", "MEDICAL_REPORT", LIPID);
-        assertThat(arabic.answer()).isEqualTo("النتيجة المطلوبة غير متوفرة في هذا التقرير.");
+        assertThat(arabic.answer()).isEqualTo("لم أجد الكوليسترول LDL في تقاريرك.");
     }
 
     @Test

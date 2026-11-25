@@ -275,7 +275,6 @@
   "insights": "التحليلات الذكية",
   "insightsUnavailableYet": "التحليلات الذكية غير متوفرة حاليًا.",
   "recommendedFollowUp": "المتابعة الموصى بها",
-  "riskLevel": "مستوى الخطورة",
   "askRepoCareAi": "اسأل RepoCare AI",
   "biomarkerDetails": "تفاصيل المؤشر الحيوي",
   "biomarkerNotFound": "لم يتم العثور على المؤشر الحيوي",
@@ -662,5 +661,7 @@
   "medtronicFirstSyncSlow": "تستغرق قراءاتك الأولى وقتًا أطول من المعتاد. اضغط «مزامنة الآن» للمحاولة مرة أخرى.",
   "medtronicFirstSyncManual": "اضغط «مزامنة الآن» لجلب قراءاتك الأولى.",
   "medtronicSyncManualOnly": "المزامنة التلقائية متوقفة. تُحدَّث القراءات فقط عند الضغط على «مزامنة الآن».",
-  "medtronicSignInNotCompleted": "لم يكتمل تسجيل الدخول إلى Medtronic في الوقت المحدد، لذلك لم يتغير شيء. يمكنك المحاولة مرة أخرى."
+  "medtronicSignInNotCompleted": "لم يكتمل تسجيل الدخول إلى Medtronic في الوقت المحدد، لذلك لم يتغير شيء. يمكنك المحاولة مرة أخرى.",
+  "aboutThisTest": "عن التحليل",
+  "whatYourResultMayMean": "ماذا قد تعني نتيجتك"
 }

@@ -206,7 +206,15 @@ void main() {
       expect(insight.reportId, 'rep_123456');
       expect(insight.summary, contains('CBC'));
       expect(insight.recommendedFollowUp, contains('professional'));
-      expect(insight.riskLevel, 'MEDIUM');
+      expect(insight.language, 'en');
+      expect(insight.sourceAttribution, 'Source: MedlinePlus.');
+      expect(insight.knowledgeVersion, 'RC_INSIGHTS_V1');
+      expect(insight.biomarkerExplanations.map((e) => e.code), [
+        'HGB',
+        'LDL_C',
+      ]);
+      expect(insight.biomarkerExplanations.first.flag, isNull);
+      expect(insight.biomarkerExplanations.last.flag, 'NORMAL');
     });
 
     test('parses abnormal findings', () {
@@ -217,6 +225,28 @@ void main() {
       expect(finding.displayName, 'LDL');
       expect(finding.flag, 'HIGH');
       expect(finding.message, contains('above'));
+    });
+
+    test('preserves Arabic text, empty findings and nullable follow-up', () {
+      final json = _insightJson()
+        ..['language'] = 'ar'
+        ..['summary'] = 'ملخص التقرير'
+        ..['abnormalFindings'] = <Object>[]
+        ..['recommendedFollowUp'] = null
+        ..['sourceAttribution'] = 'المصدر: MedlinePlus.';
+      final insight = ReportInsightResponse.fromJson(json);
+      expect(insight.language, 'ar');
+      expect(insight.summary, 'ملخص التقرير');
+      expect(insight.abnormalFindings, isEmpty);
+      expect(insight.recommendedFollowUp, isNull);
+      expect(insight.sourceAttribution, 'المصدر: MedlinePlus.');
+    });
+
+    test('missing optional lists do not fabricate findings', () {
+      final insight = ReportInsightResponse.fromJson({'reportId': 'rep'});
+      expect(insight.biomarkerExplanations, isEmpty);
+      expect(insight.abnormalFindings, isEmpty);
+      expect(insight.recommendedFollowUp, isNull);
     });
   });
 }
@@ -288,7 +318,24 @@ Map<String, dynamic> _insightJson() {
   return {
     'insightId': 'insight_001',
     'reportId': 'rep_123456',
+    'language': 'en',
     'summary': 'Your CBC report contains structured biomarkers.',
+    'biomarkerExplanations': [
+      {
+        'code': 'HGB',
+        'displayName': 'Hemoglobin',
+        'flag': null,
+        'about': 'About hemoglobin.',
+        'meaning': 'No comparison.',
+      },
+      {
+        'code': 'LDL_C',
+        'displayName': 'LDL',
+        'flag': 'NORMAL',
+        'about': 'About LDL.',
+        'meaning': 'Within range.',
+      },
+    ],
     'abnormalFindings': [
       {
         'biomarkerCode': 'LDL_C',
@@ -298,7 +345,8 @@ Map<String, dynamic> _insightJson() {
       },
     ],
     'recommendedFollowUp': 'Review this result with a healthcare professional.',
-    'riskLevel': 'MEDIUM',
+    'sourceAttribution': 'Source: MedlinePlus.',
+    'knowledgeVersion': 'RC_INSIGHTS_V1',
     'generatedAt': '2026-07-04T12:30:00Z',
     'updatedAt': '2026-07-04T12:30:00Z',
   };

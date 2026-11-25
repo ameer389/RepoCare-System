@@ -26,6 +26,7 @@ class _Repository extends ChatRepository {
   String? sentContent;
   String? sentContextType;
   String? sentContextId;
+  final sentContexts = <({String type, String? id})>[];
   final reply = Completer<SendChatResult>();
 
   @override
@@ -50,6 +51,25 @@ class _Repository extends ChatRepository {
     sentContent = content;
     sentContextType = contextType;
     sentContextId = contextId;
+    sentContexts.add((type: contextType, id: contextId));
+    if (sends > 1) {
+      return Future.value(
+        SendChatResult(
+          userMessage: ChatMessage(
+            messageId: 'u$sends',
+            role: 'USER',
+            content: content,
+            contextReferences: const [],
+          ),
+          assistantMessage: ChatMessage(
+            messageId: 'a$sends',
+            role: 'ASSISTANT',
+            content: 'Follow-up reply.',
+            contextReferences: const [],
+          ),
+        ),
+      );
+    }
     return reply.future;
   }
 }
@@ -190,69 +210,89 @@ void main() {
     expect(find.text('ما هو الهيموغلوبين؟\nاشرح أكثر.'), findsOneWidget);
   });
 
-  testWidgets(
-    'contextual route sends once with real report context and renders returned Markdown',
-    (tester) async {
-      final repository = _Repository();
-      final intent = ChatLaunchIntent(
-        question: 'Please explain Hemoglobin: Report finding.',
-        contextType: 'REPORT_INSIGHT',
-        contextId: 'report-1',
-        reportId: 'report-1',
-        biomarkerCode: 'HGB',
-        biomarkerName: 'Hemoglobin',
-        insightText: 'Report finding.',
-      );
-      Widget app() => ProviderScope(
-        overrides: [
-          chatRepositoryProvider.overrideWithValue(repository),
-          authStateChangesProvider.overrideWith(
-            (ref) => Stream<User?>.value(_User()),
+  for (final contextType in ['MEDICAL_REPORT', 'REPORT_INSIGHT']) {
+    testWidgets(
+      '$contextType route sends once, keeps context for follow-up, and resets on New Chat',
+      (tester) async {
+        final repository = _Repository();
+        final intent = ChatLaunchIntent(
+          question: 'Please explain Hemoglobin: Report finding.',
+          contextType: contextType,
+          contextId: 'rep_123456',
+          reportId: 'rep_123456',
+          biomarkerCode: 'HGB',
+          biomarkerName: 'Hemoglobin',
+          insightText: 'Report finding.',
+        );
+        Widget app() => ProviderScope(
+          overrides: [
+            chatRepositoryProvider.overrideWithValue(repository),
+            authStateChangesProvider.overrideWith(
+              (ref) => Stream<User?>.value(_User()),
+            ),
+            profileOptionalDetailsBadgeProvider.overrideWith(
+              (ref) => const AsyncData(false),
+            ),
+          ],
+          child: MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: AiChatPage(intent: intent),
           ),
-          profileOptionalDetailsBadgeProvider.overrideWith(
-            (ref) => const AsyncData(false),
+        );
+        await tester.pumpWidget(app());
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(repository.creates, 1);
+        expect(repository.sends, 1);
+        expect(repository.sentContextType, contextType);
+        expect(repository.sentContextId, 'rep_123456');
+        expect(repository.sentContent, contains('Report finding.'));
+        expect(
+          tester.widget<TextField>(find.byType(TextField)).controller!.text,
+          isEmpty,
+        );
+        await tester.pumpWidget(app());
+        await tester.pump();
+        expect(repository.sends, 1);
+        repository.reply.complete(
+          SendChatResult(
+            userMessage: ChatMessage(
+              messageId: 'u1',
+              role: 'USER',
+              content: repository.sentContent!,
+              contextReferences: const [],
+            ),
+            assistantMessage: const ChatMessage(
+              messageId: 'a1',
+              role: 'ASSISTANT',
+              content: '**Backend reply**',
+              contextReferences: [],
+            ),
           ),
-        ],
-        child: MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: AiChatPage(intent: intent),
-        ),
-      );
-      await tester.pumpWidget(app());
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
-      expect(repository.creates, 1);
-      expect(repository.sends, 1);
-      expect(repository.sentContextType, 'REPORT_INSIGHT');
-      expect(repository.sentContextId, 'report-1');
-      expect(repository.sentContent, contains('Report finding.'));
-      expect(
-        tester.widget<TextField>(find.byType(TextField)).controller!.text,
-        isEmpty,
-      );
-      await tester.pumpWidget(app());
-      await tester.pump();
-      expect(repository.sends, 1);
-      repository.reply.complete(
-        SendChatResult(
-          userMessage: ChatMessage(
-            messageId: 'u1',
-            role: 'USER',
-            content: repository.sentContent!,
-            contextReferences: const [],
-          ),
-          assistantMessage: const ChatMessage(
-            messageId: 'a1',
-            role: 'ASSISTANT',
-            content: '**Backend reply**',
-            contextReferences: [],
-          ),
-        ),
-      );
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
-      expect(find.text('Backend reply'), findsOneWidget);
-    },
-  );
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(find.text('Backend reply'), findsOneWidget);
+        await tester.enterText(
+          find.byType(TextField),
+          'What does high creatinine mean?',
+        );
+        await tester.pump();
+        await tester.tap(find.byTooltip('Send'));
+        await tester.pump();
+        expect(repository.sentContexts, [
+          (type: contextType, id: 'rep_123456'),
+          (type: contextType, id: 'rep_123456'),
+        ]);
+        await tester.tap(find.byTooltip('New Chat'));
+        await tester.pump();
+        await tester.enterText(find.byType(TextField), 'General question');
+        await tester.pump();
+        await tester.tap(find.byTooltip('Send'));
+        await tester.pump();
+        expect(repository.sentContexts.last, (type: 'GENERAL', id: null));
+      },
+    );
+  }
 }

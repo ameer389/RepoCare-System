@@ -277,6 +277,15 @@ public class AiChatMessageService {
                         }
                     }
                 }
+                // Q11: the app keeps MEDICAL_REPORT on every message of a report chat. A general-education ask naming
+                // no chat biomarker ("What is vitamin D?", "ما هو فيتامين د؟") is answered as in a GENERAL turn.
+                if (answer == null && !insight && followUp.kind() == FollowUpScopeResolver.Kind.NONE
+                        && !resolvedByResolver && !routed.requiresClarification()
+                        && MEDICAL_REPORT.equals(effective.contextType()) && effective.contextId() != null
+                        && ResponseContextPreparationService.generalEducationAsk(effective.question())) {
+                    LOGGER.info("AI chat attached report: general-education question; no report data");
+                    effective = new RetrievalRequest(principal, effective.question(), GENERAL, null);
+                }
                 // Q7b: a test name the lexicon does not know (MVC, cbc4): did-you-mean, or a clear message, never
                 // "unavailable in this report".
                 boolean insightSummary = insight && named.codes().isEmpty() && !named.ambiguous()
@@ -339,7 +348,29 @@ public class AiChatMessageService {
                 } else {
                     RetrievalResult retrieval = retrievalManager.retrieve(new RetrievalRequest(principal,
                             routed.retrievalQuestion(), effective.contextType(), effective.contextId()));
-                    answer = retrievedAnswer(effective, history, retrieval, routed, customResolution, health, symptom);
+                    String missing = insight ? null : missingFromAttachedReport(effective, retrieval);
+                    if (missing == null) {
+                        answer = retrievedAnswer(effective, history, retrieval, routed, customResolution, health, symptom);
+                    } else {
+                        // Q11: the attached (or inherited) owned report, read and ownership-verified by this retrieval,
+                        // lacks the one known biomarker asked about ("What is my hemoglobin?" in a kidney-panel chat):
+                        // the newest COMPLETED report holding it answers (the Q3 lookup, ownership-verified) after a lead
+                        // line naming the gap and that report's date; none holds it: the Q3 not-found answer. The turn
+                        // keeps the attached report and the code, so "Is that high?" does the same.
+                        inheritedReportVerified = true;
+                        var other = preparation.newestReportWith(principal, missing);
+                        LOGGER.info("AI chat attached report: requested result not in it; otherReport={}", other.isPresent());
+                        if (other.isEmpty()) throw new RequestedResultNotFoundException(missing);
+                        String otherId = other.get().contextId();
+                        var date = other.get().payload() instanceof com.repocare.backend.ai.context.MedicalReportContext report
+                                ? report.reportDate() : null;
+                        Answer fromOther = retrievedAnswer(new RetrievalRequest(principal, effective.question(), MEDICAL_REPORT,
+                                otherId), history, retrievalManager.retrieve(new RetrievalRequest(principal,
+                                routed.retrievalQuestion(), MEDICAL_REPORT, otherId)), routed, customResolution, health, symptom);
+                        var leadLanguage = new ResponseLanguageResolver().resolve(question, history).answerLanguage();
+                        answer = CLARIFICATION.equals(fromOther.purpose()) ? fromOther
+                                : fromOther.withPrefix(notInAttachedReport(missing, date, leadLanguage));
+                    }
                 }
             }
         } catch (IntentClarificationRequiredException ambiguity) {
@@ -655,6 +686,16 @@ public class AiChatMessageService {
             if (report) return personalFallback(context, true, refs);
             return new Answer(NoDataClaimCheck.generalAnswer(context.language().answerLanguage()), List.of());
         }
+        // Q11: the user has data in RepoCare, so "if you have results, share them with me" is dropped (deterministic, no
+        // regenerate call, never the whole answer) and one line says how to see their own result.
+        if (!report && Boolean.TRUE.equals(context.personalDataAvailable())) {
+            var withoutInvite = NoDataClaimCheck.withoutShareInvites(content);
+            if (withoutInvite.isPresent()) {
+                LOGGER.info("AI chat answer wording: shareInviteDropped=true answerLanguage={}", context.language().answerLanguage());
+                String line = NoDataClaimCheck.askAboutResult(context.language().answerLanguage());
+                content = withoutInvite.get().isBlank() ? line : withoutInvite.get() + "\n\n" + line;
+            }
+        }
         String answer = content + (report ? "\n\n" + details : "");
         // Q9: a refusal or meta answer (instructions, another user's data, a story) carries no health education: no line.
         boolean refusal = GeneralKnowledgePolicy.metaRefusal(content);
@@ -820,6 +861,38 @@ public class AiChatMessageService {
                 || previous.userContent() == null || previous.userContent().isBlank()) return null;
         var match = com.repocare.backend.ai.chat.ChatBiomarkerLexicon.match(previous.userContent());
         return match.ambiguous() || match.codes().isEmpty() || match.codes().size() > 4 ? null : previous.userContent();
+    }
+
+    /**
+     * Q11: the single known code a MEDICAL_REPORT turn asks about when the report the retrieval read (the attached or
+     * inherited one, already ownership-verified by that read; no extra read) holds no value for it; otherwise null.
+     */
+    private static String missingFromAttachedReport(RetrievalRequest effective, RetrievalResult retrieval) {
+        if (!MEDICAL_REPORT.equals(effective.contextType()) || effective.contextId() == null || retrieval == null
+                || retrieval.questionDecision() == null || retrieval.personalContexts().size() != 1) return null;
+        var codes = retrieval.questionDecision().canonicalCodes();
+        var report = retrieval.personalContexts().get(0);
+        if (codes.size() != 1 || !MEDICAL_REPORT.equals(report.contextType())
+                || !effective.contextId().equals(report.contextId())
+                || report.status() != PersonalContextStatus.AVAILABLE
+                || !(report.payload() instanceof com.repocare.backend.ai.context.MedicalReportContext)) return null;
+        String code = codes.get(0);
+        return com.repocare.backend.ai.chat.ChatBiomarkerLexicon.codes().contains(code)
+                && !ResponseContextPreparationService.holdsValues(report, codes) ? code : null;
+    }
+
+    /**
+     * Q11: the lead line when the attached report lacks the result and another of the user's reports answers. An English
+     * name is lower-cased only when it is a plain word ("hemoglobin"), never an abbreviation ("ALT (…)").
+     */
+    static String notInAttachedReport(String code, java.time.LocalDate date, ResponseContext.AnswerLanguage language) {
+        String name = com.repocare.backend.ai.chat.ChatBiomarkerDisplayNames.name(code, language);
+        if (language == ResponseContext.AnswerLanguage.AR)
+            return "هذا التقرير لا يتضمن " + name + ". " + (date == null ? "من تقرير آخر لديك:" : "من تقريرك بتاريخ ⁦" + date + "⁩:");
+        if (name.length() > 1 && Character.isUpperCase(name.charAt(0)) && Character.isLowerCase(name.charAt(1)))
+            name = Character.toLowerCase(name.charAt(0)) + name.substring(1);
+        return "This report doesn't include " + name + ". " + (date == null ? "From another of your reports:"
+                : "From your report dated " + date + ":");
     }
 
     /** Several of the user's reports share the typed name: the newest one is used and its date is said. */

@@ -378,10 +378,13 @@ ReportInsightResponse _insight() {
   return ReportInsightResponse.fromJson({
     'insightId': 'insight-1',
     'reportId': 'rep-1',
+    'language': 'en',
     'summary': 'Backend summary.',
+    'biomarkerExplanations': const [],
     'abnormalFindings': const [],
     'recommendedFollowUp': 'Backend follow-up.',
-    'riskLevel': 'LOW',
+    'sourceAttribution': 'Source: MedlinePlus.',
+    'knowledgeVersion': 'RC_INSIGHTS_V1',
     'generatedAt': '2026-09-16T12:02:00Z',
     'updatedAt': '2026-09-16T12:02:00Z',
   });

@@ -42,9 +42,9 @@ class _AiChatPageState extends ConsumerState<AiChatPage> {
       final controller = ref.read(chatControllerProvider.notifier);
       if (widget.intent case final intent? when !intent.consumed) {
         intent.consumed = true;
-        controller.newChat();
+        controller.startFromIntent(intent);
         _input.text = intent.question;
-        _send(contextType: intent.contextType, contextId: intent.contextId);
+        _send();
       } else if (widget.sessionId case final id?) {
         controller.open(id);
       } else {
@@ -61,10 +61,7 @@ class _AiChatPageState extends ConsumerState<AiChatPage> {
     super.dispose();
   }
 
-  Future<void> _send({
-    String contextType = 'GENERAL',
-    String? contextId,
-  }) async {
+  Future<void> _send() async {
     final text = _input.text.trim();
     final chat = ref.read(chatControllerProvider);
     if (text.isEmpty ||
@@ -74,9 +71,7 @@ class _AiChatPageState extends ConsumerState<AiChatPage> {
         chat.loading) {
       return;
     }
-    final send = ref
-        .read(chatControllerProvider.notifier)
-        .send(text, contextType: contextType, contextId: contextId);
+    final send = ref.read(chatControllerProvider.notifier).send(text);
     // send() records the draft in pending state synchronously before its first await.
     final accepted = ref.read(chatControllerProvider);
     if (!accepted.sending || accepted.pending != text) {
