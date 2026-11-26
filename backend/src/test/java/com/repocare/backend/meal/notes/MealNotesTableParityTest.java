@@ -21,6 +21,13 @@ import org.junit.jupiter.api.Test;
 class MealNotesTableParityTest {
 
     private static final Path SHARED = Path.of("..", "shared", "domain", "meal-notes.md");
+    
+     @org.junit.jupiter.api.BeforeAll
+    static void requireSharedTable() {
+        org.junit.jupiter.api.Assumptions.assumeTrue(
+                java.nio.file.Files.exists(java.nio.file.Path.of("../shared/domain/meal-notes.md")),
+                "shared/ is not in the build context (Render Docker build); CI runs this test from the repo checkout");
+    }
 
     @Test
     void versionMatches() throws IOException {
