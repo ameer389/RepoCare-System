@@ -12,10 +12,9 @@ class MealAiResponseParserTest {
     private static final String VALID = """
             {
               "status": "COMPLETED",
-              "detectedFoods": [{"name": "Rice", "confidence": null}],
+              "detectedFoods": [{"name": "Rice", "category": "WHITE_RICE_REFINED_GRAINS", "confidence": null}],
               "estimatedCalories": 300,
-              "nutritionSummary": "Approximate calories for the visible meal.",
-              "riskLevel": "UNKNOWN"
+              "nutritionSummary": "Approximate calories for the visible meal."
             }
             """;
 
@@ -40,8 +39,8 @@ class MealAiResponseParserTest {
     void identifiesInvalidFields() {
         assertDiagnostic(
                 VALID.replace(
-                        "\"riskLevel\": \"UNKNOWN\"",
-                        "\"riskLevel\": \"UNKNOWN\", \"extra\": true"),
+                        "\"estimatedCalories\": 300",
+                        "\"estimatedCalories\": 300, \"extra\": true"),
                 "INVALID_FIELDS");
     }
 
@@ -53,11 +52,61 @@ class MealAiResponseParserTest {
     }
 
     @Test
-    void identifiesInvalidRiskLevel() {
+    void riskLevelIsNoLongerPartOfTheModelReply() {
+        // The backend decides riskLevel from the meal notes; the model reply may not carry it.
         assertDiagnostic(
-                VALID.replace("\"riskLevel\": \"UNKNOWN\"",
-                        "\"riskLevel\": \"HIGH\""),
-                "INVALID_RISK_LEVEL");
+                VALID.replace("\"estimatedCalories\": 300",
+                        "\"estimatedCalories\": 300, \"riskLevel\": \"UNKNOWN\""),
+                "INVALID_FIELDS");
+    }
+
+    @Test
+    void validCategoryIsKept() {
+        MealAiResult result = parser.parse(VALID);
+
+        assertEquals(FoodCategory.WHITE_RICE_REFINED_GRAINS, result.detectedFoods().get(0).category());
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {
+            "\"category\": \"PIZZA\"", "\"category\": \"\"", "\"category\": null", "\"category\": 7",
+            "\"category\": \"HIGH_RISK_FOOD\"", "\"category\": [\"POULTRY\"]"})
+    void unknownOrInvalidCategoryBecomesOther(String category) {
+        MealAiResult result = parser.parse(VALID.replace(
+                "\"category\": \"WHITE_RICE_REFINED_GRAINS\"", category));
+
+        assertEquals(FoodCategory.OTHER, result.detectedFoods().get(0).category());
+        assertEquals(MealAiResult.Status.COMPLETED, result.status());
+    }
+
+    @Test
+    void missingCategoryBecomesOther() {
+        MealAiResult result = parser.parse(VALID.replace(
+                "\"category\": \"WHITE_RICE_REFINED_GRAINS\", ", ""));
+
+        assertEquals(FoodCategory.OTHER, result.detectedFoods().get(0).category());
+    }
+
+    @Test
+    void categoryCaseIsIgnored() {
+        MealAiResult result = parser.parse(VALID.replace("WHITE_RICE_REFINED_GRAINS", "poultry"));
+
+        assertEquals(FoodCategory.POULTRY, result.detectedFoods().get(0).category());
+    }
+
+    @Test
+    void foodWithAnExtraFieldIsStillRejected() {
+        assertDiagnostic(
+                VALID.replace("\"confidence\": null", "\"confidence\": null, \"grams\": 200"),
+                "INVALID_FIELDS");
+    }
+
+    @Test
+    void everyCategoryNameParses() {
+        for (FoodCategory category : FoodCategory.values()) {
+            MealAiResult result = parser.parse(VALID.replace("WHITE_RICE_REFINED_GRAINS", category.name()));
+            assertEquals(category, result.detectedFoods().get(0).category());
+        }
     }
 
     @Test

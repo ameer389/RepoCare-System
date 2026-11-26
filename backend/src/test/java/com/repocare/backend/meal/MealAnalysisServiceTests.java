@@ -12,9 +12,24 @@ import static org.mockito.Mockito.when;
 
 import com.repocare.backend.ai.AiProviderException;
 import com.repocare.backend.ai.VisionProvider;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.eq;
+
+import com.repocare.backend.ai.meal.FoodCategory;
+import com.repocare.backend.ai.meal.MealAiAnalyzer;
 import com.repocare.backend.ai.meal.MealAiResult;
+import com.repocare.backend.ai.meal.ReviewedMealAiAnalyzer;
+import com.repocare.backend.firebase.document.BiomarkerDocument;
+import com.repocare.backend.firebase.document.MedicalReportDocument;
+import com.repocare.backend.firebase.document.ReferenceSource;
+import com.repocare.backend.firebase.repository.MedicalReportReadRepository;
 import com.repocare.backend.insight.InsightLanguage;
 import com.repocare.backend.meal.dto.MealAnalysisResponse;
+import com.repocare.backend.meal.dto.MealAnalysisStatus;
+import com.repocare.backend.meal.dto.MealRiskLevel;
+import com.repocare.backend.meal.notes.MealNotesService;
+import com.repocare.backend.meal.notes.StoredMealNote;
+import java.time.LocalDate;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.time.Clock;
@@ -29,17 +44,27 @@ import org.springframework.mock.web.MockMultipartFile;
 class MealAnalysisServiceTests {
 
     static final String COMPLETED = """
-            {"status":"COMPLETED","detectedFoods":[{"name":"Rice","confidence":null}],
-            "estimatedCalories":210,"nutritionSummary":"Visible rice.","riskLevel":"UNKNOWN"}
+            {"status":"COMPLETED","detectedFoods":[{"name":"Rice","category":"WHITE_RICE_REFINED_GRAINS","confidence":null}],
+            "estimatedCalories":210,"nutritionSummary":"Visible rice."}
+            """;
+    static final String SODA_AND_RICE = """
+            {"status":"COMPLETED","detectedFoods":[{"name":"Soft drink","category":"SUGARY_DRINK","confidence":null},
+            {"name":"Rice","category":"WHITE_RICE_REFINED_GRAINS","confidence":null}],
+            "estimatedCalories":500,"nutritionSummary":"Soft drink and rice."}
+            """;
+    static final String WATER = """
+            {"status":"COMPLETED","detectedFoods":[{"name":"Water","category":"UNSWEETENED_DRINK","confidence":null}],
+            "estimatedCalories":0,"nutritionSummary":"A glass of water."}
             """;
     static final String FAILED = """
             {"status":"FAILED","detectedFoods":[],"estimatedCalories":null,
-            "nutritionSummary":"Please upload a clearer image.","riskLevel":"UNKNOWN"}
+            "nutritionSummary":"Please upload a clearer image."}
             """;
     private static final MockMultipartFile IMAGE = new MockMultipartFile(
             "image", "meal.bin", "application/octet-stream", MealTestImages.WEBP_LOSSLESS);
 
     private final MealStore store = mock(MealStore.class);
+    private final MedicalReportReadRepository reports = mock(MedicalReportReadRepository.class);
 
     @Test
     void defaultAnalysisCallsVisionOnceAndSavesOwnedMeal() throws Exception {
@@ -56,11 +81,11 @@ class MealAnalysisServiceTests {
                 .analyze("uid", List.of(IMAGE), "Lunch", "Homemade", InsightLanguage.ARABIC);
 
         assertThat(prompts).singleElement().asString().contains("written in Arabic");
-        assertThat(result.status()).isEqualTo(MealAiResult.Status.COMPLETED);
+        assertThat(result.status()).isEqualTo(MealAnalysisStatus.COMPLETED);
         String path = "users/uid/meal-images/" + result.mealId() + "/original";
         var ordered = inOrder(store);
         ordered.verify(store).storeImage(path, IMAGE.getBytes(), "image/webp");
-        ordered.verify(store).save("uid", path, result);
+        ordered.verify(store).save(eq("uid"), eq(path), argThat(meal -> meal.mealId().equals(result.mealId())));
     }
 
     @Test
@@ -85,8 +110,13 @@ class MealAnalysisServiceTests {
         MealAnalysisResponse result = service(vision, true)
                 .analyze("uid", List.of(IMAGE), null, null, InsightLanguage.ENGLISH);
         assertThat(prompts).singleElement().asString().contains("written in English");
-        assertThat(result.status()).isEqualTo(MealAiResult.Status.FAILED);
-        verify(store).save("uid", "users/uid/meal-images/" + result.mealId() + "/original", result);
+        assertThat(result.status()).isEqualTo(MealAnalysisStatus.FAILED);
+        verify(store).save(eq("uid"), eq("users/uid/meal-images/" + result.mealId() + "/original"),
+                argThat(meal -> meal.mealId().equals(result.mealId())));
+        assertThat(result.riskLevel()).isEqualTo(MealRiskLevel.UNKNOWN);
+        assertThat(result.mealNotes()).isEmpty();
+        // A failed analysis never reads the user's reports.
+        verifyNoInteractions(reports);
     }
 
     @Test
@@ -103,7 +133,7 @@ class MealAnalysisServiceTests {
     @Test
     void deleteRemovesImageBeforeDocument() {
         String path = "users/uid/meal-images/meal/original";
-        when(store.find("uid", "meal")).thenReturn(Optional.of(new MealStore.OwnedMeal(null, path)));
+        when(store.find("uid", "meal")).thenReturn(Optional.of(new MealStore.OwnedMeal(storedMeal(List.of()), path)));
         service((system, user, bytes, type) -> COMPLETED, false).delete("uid", "meal");
         var ordered = inOrder(store);
         ordered.verify(store).deleteImage(path);
@@ -126,10 +156,10 @@ class MealAnalysisServiceTests {
     void corruptImageWithAValidSignatureIsRejectedBeforeAnyAiCallOrLimitUse() {
         AtomicInteger calls = new AtomicInteger();
         MealAnalysisRateLimiter limiter = new MealAnalysisRateLimiter(1, 1, FIXED_CLOCK);
-        MealAnalysisService service = new MealAnalysisService(store, (system, user, bytes, type) -> {
+        MealAnalysisService service = service((system, user, bytes, type) -> {
             calls.incrementAndGet();
             return COMPLETED;
-        }, new MealImagePreparer(), limiter, false);
+        }, limiter, false);
         byte[] corrupt = java.util.Arrays.copyOf(MealTestImages.png(64, 64), 60);
 
         assertThatThrownBy(() -> service.analyze("uid", List.of(new MockMultipartFile("image", corrupt)),
@@ -149,10 +179,10 @@ class MealAnalysisServiceTests {
     @Test
     void rateLimitIsCheckedBeforeTheAiCall() {
         AtomicInteger calls = new AtomicInteger();
-        MealAnalysisService service = new MealAnalysisService(store, (system, user, bytes, type) -> {
+        MealAnalysisService service = service((system, user, bytes, type) -> {
             calls.incrementAndGet();
             return COMPLETED;
-        }, new MealImagePreparer(), new MealAnalysisRateLimiter(1, 50, FIXED_CLOCK), false);
+        }, new MealAnalysisRateLimiter(1, 50, FIXED_CLOCK), false);
 
         service.analyze("uid", List.of(IMAGE), null, null, InsightLanguage.ENGLISH);
         assertThatThrownBy(() -> service.analyze("uid", List.of(IMAGE), null, null, InsightLanguage.ENGLISH))
@@ -194,8 +224,155 @@ class MealAnalysisServiceTests {
 
     private static final Clock FIXED_CLOCK = Clock.fixed(Instant.parse("2026-11-26T08:00:00Z"), ZoneOffset.UTC);
 
+    // ---- Meal notes ----
+
+    @Test
+    void completedMealGetsNotesFromTheNewestFlaggedReportInTheRequestLanguage() {
+        when(reports.findByUidOrderByUploadedAtDesc("uid")).thenReturn(List.of(
+                report("rep-old", LocalDate.parse("2026-01-10"), biomarker("HBA1C", "NORMAL", ReferenceSource.REPORT)),
+                report("rep-new", LocalDate.parse("2026-06-20"), biomarker("HBA1C", "HIGH", ReferenceSource.REPORT))));
+
+        MealAnalysisResponse english = service((system, user, bytes, type) -> SODA_AND_RICE, false)
+                .analyze("uid", List.of(IMAGE), "Lunch", null, InsightLanguage.ENGLISH);
+
+        assertThat(english.riskLevel()).isEqualTo(MealRiskLevel.ATTENTION);
+        assertThat(english.detectedFoods()).extracting(food -> food.category())
+                .containsExactly("SUGARY_DRINK", "WHITE_RICE_REFINED_GRAINS");
+        assertThat(english.mealNotes()).extracting(note -> note.key())
+                .containsExactly("SUGARY_DRINK_SUGARS", "REFINED_GRAINS_GLUCOSE");
+        assertThat(english.mealNotes().get(0)).satisfies(note -> {
+            assertThat(note.text()).isEqualTo("Your report from 2026-06-20 shows HbA1c above the reference range. "
+                    + "WHO advises limiting free sugars to less than 10% of daily energy; sugary drinks are a main "
+                    + "source. You may want to discuss your diet with your doctor.");
+            assertThat(note.biomarker()).isEqualTo("HBA1C");
+            assertThat(note.reportDate()).isEqualTo(LocalDate.parse("2026-06-20"));
+            assertThat(note.source()).isEqualTo("WHO Healthy diet fact sheet");
+        });
+        var saved = org.mockito.ArgumentCaptor.forClass(MealRecord.class);
+        verify(store).save(eq("uid"), any(), saved.capture());
+        assertThat(saved.getValue().notes()).extracting(StoredMealNote::reportId).containsOnly("rep-new");
+        assertThat(saved.getValue().notesVersion()).isEqualTo("v1");
+
+        MealAnalysisResponse arabic = service((system, user, bytes, type) -> SODA_AND_RICE, false)
+                .analyze("uid", List.of(IMAGE), null, null, InsightLanguage.ARABIC);
+        assertThat(arabic.mealNotes().get(0).text()).isEqualTo("يُظهر تقريرك بتاريخ \u20662026-06-20\u2069 أن "
+                + "السكر التراكمي (HbA1c) أعلى من النطاق المرجعي. توصي منظمة الصحة العالمية بأن تكون السكريات الحرة أقل "
+                + "من 10% من الطاقة اليومية، والمشروبات المحلّاة من أبرز مصادرها. قد ترغب في مناقشة نظامك الغذائي مع طبيبك.");
+        assertThat(arabic.mealNotes().get(0).source()).isEqualTo("صحيفة وقائع النظام الغذائي الصحي، منظمة الصحة العالمية");
+    }
+
+    @Test
+    void userWithoutReportsGetsNoNotes() {
+        MealAnalysisResponse result = service((system, user, bytes, type) -> SODA_AND_RICE, false)
+                .analyze("uid", List.of(IMAGE), null, null, InsightLanguage.ENGLISH);
+
+        assertThat(result.mealNotes()).isEmpty();
+        assertThat(result.riskLevel()).isEqualTo(MealRiskLevel.NO_NOTES);
+    }
+
+    @Test
+    void reportWithoutFlagsGivesNoNotes() {
+        when(reports.findByUidOrderByUploadedAtDesc("uid")).thenReturn(List.of(report("rep-1",
+                LocalDate.parse("2026-06-20"), biomarker("HBA1C", "NORMAL", ReferenceSource.REPORT),
+                biomarker("GLUCOSE_FASTING", null, ReferenceSource.REPORT))));
+
+        MealAnalysisResponse result = service((system, user, bytes, type) -> SODA_AND_RICE, false)
+                .analyze("uid", List.of(IMAGE), null, null, InsightLanguage.ENGLISH);
+
+        assertThat(result.mealNotes()).isEmpty();
+        assertThat(result.riskLevel()).isEqualTo(MealRiskLevel.NO_NOTES);
+    }
+
+    @Test
+    void mealWithoutTableCategoriesNeedsNoReportRead() {
+        MealAnalysisResponse result = service((system, user, bytes, type) -> WATER, false)
+                .analyze("uid", List.of(IMAGE), null, null, InsightLanguage.ENGLISH);
+
+        assertThat(result.riskLevel()).isEqualTo(MealRiskLevel.NO_NOTES);
+        verifyNoInteractions(reports);
+    }
+
+    @Test
+    void reportReadFailureKeepsThePaidAnalysisWithUnknownNotes(org.springframework.boot.test.system.CapturedOutput output) {
+        when(reports.findByUidOrderByUploadedAtDesc("uid"))
+                .thenThrow(new IllegalStateException("SENTINEL report detail"));
+
+        MealAnalysisResponse result = service((system, user, bytes, type) -> SODA_AND_RICE, false)
+                .analyze("uid", List.of(IMAGE), "SENTINEL-NAME", null, InsightLanguage.ENGLISH);
+
+        assertThat(result.status()).isEqualTo(MealAnalysisStatus.COMPLETED);
+        assertThat(result.riskLevel()).isEqualTo(MealRiskLevel.UNKNOWN);
+        assertThat(result.mealNotes()).isEmpty();
+        verify(store).save(eq("uid"), any(), argThat(meal -> meal.notesStatus() == MealRecord.NotesStatus.UNAVAILABLE));
+        assertThat(output.getOut()).containsPattern(
+                "WARN .*Meal notes unavailable mealId=[0-9a-f-]{36}: java.lang.IllegalStateException");
+        assertThat(output.getAll()).doesNotContain("SENTINEL", "Soft drink", "HbA1c");
+    }
+
+    @Test
+    void getReturnsTheStoredNotesWithoutReadingReportsAgain() {
+        String path = "users/uid/meal-images/meal/original";
+        when(store.find("uid", "meal")).thenReturn(Optional.of(new MealStore.OwnedMeal(storedMeal(List.of(
+                new StoredMealNote("FRIED_FAST_FOOD_FATS", "HDL_C", "LOW", "rep-1", LocalDate.parse("2026-05-01"), true),
+                new StoredMealNote("RETIRED_KEY", "HBA1C", "HIGH", "rep-1", LocalDate.parse("2026-05-01"), false))),
+                path)));
+        MealAnalysisService service = service((system, user, bytes, type) -> COMPLETED, false);
+
+        MealAnalysisResponse english = service.get("uid", "meal", InsightLanguage.ENGLISH);
+        MealAnalysisResponse arabic = service.get("uid", "meal", InsightLanguage.ARABIC);
+
+        // A key no longer in the table is left out; the standard-range wording follows the stored range source.
+        assertThat(english.mealNotes()).singleElement().satisfies(note -> assertThat(note.text()).startsWith(
+                "Your report from 2026-05-01 shows HDL cholesterol below the standard reference range. WHO advises"));
+        assertThat(arabic.mealNotes()).singleElement().satisfies(note -> assertThat(note.text()).startsWith(
+                "يُظهر تقريرك بتاريخ \u20662026-05-01\u2069 أن الكوليسترول HDL أقل من النطاق المرجعي القياسي."));
+        assertThat(english.riskLevel()).isEqualTo(MealRiskLevel.ATTENTION);
+        verifyNoInteractions(reports);
+    }
+
+    @Test
+    void analyzersAreInjectedSoTheyCanBeReplaced() {
+        MealAiAnalyzer analyzer = mock(MealAiAnalyzer.class);
+        when(analyzer.analyze(any(), any(), any(), any(), org.mockito.ArgumentMatchers.anyBoolean()))
+                .thenReturn(new MealAiResult(MealAiResult.Status.COMPLETED, List.of(new MealAiResult.DetectedFood(
+                        "Dates", FoodCategory.DATES, null)), null, "Dates."));
+        MealAnalysisService service = new MealAnalysisService(store, analyzer, mock(ReviewedMealAiAnalyzer.class),
+                new MealImagePreparer(), new MealAnalysisRateLimiter(1000, 1000, FIXED_CLOCK),
+                new MealNotesService(reports), false);
+
+        MealAnalysisResponse result = service.analyze("uid", List.of(IMAGE), null, null, InsightLanguage.ENGLISH);
+
+        assertThat(result.detectedFoods()).singleElement().satisfies(food -> assertThat(food.category()).isEqualTo("DATES"));
+    }
+
+    private static MealRecord storedMeal(List<StoredMealNote> notes) {
+        Instant created = Instant.parse("2026-11-20T09:00:00Z");
+        return new MealRecord("meal", "Lunch", MealAnalysisStatus.COMPLETED,
+                List.of(new MealRecord.StoredFood("Fries", FoodCategory.FRIED_FOOD)), 400, "Fries.", notes, "v1",
+                MealRecord.NotesStatus.EVALUATED, created, created);
+    }
+
+    static MedicalReportDocument report(String id, LocalDate date, BiomarkerDocument... biomarkers) {
+        return reportFor("uid", id, date, biomarkers);
+    }
+
+    static MedicalReportDocument reportFor(String uid, String id, LocalDate date, BiomarkerDocument... biomarkers) {
+        Instant uploaded = date.atStartOfDay(java.time.ZoneOffset.UTC).toInstant();
+        return new MedicalReportDocument(id, uid, id, "Report", null, List.of(), "COMPLETED", date, uploaded, uploaded,
+                null, null, null, null, null, null, null, null, null, List.of(biomarkers), uploaded, uploaded);
+    }
+
+    static BiomarkerDocument biomarker(String code, String flag, ReferenceSource source) {
+        return new BiomarkerDocument(code, code, null, 7.1, null, "unit", null, null, null, source, null, flag, 1);
+    }
+
     private MealAnalysisService service(VisionProvider vision, boolean review) {
-        return new MealAnalysisService(store, vision, new MealImagePreparer(),
-                new MealAnalysisRateLimiter(1000, 1000, FIXED_CLOCK), review);
+        return service(vision, new MealAnalysisRateLimiter(1000, 1000, FIXED_CLOCK), review);
+    }
+
+    private MealAnalysisService service(VisionProvider vision, MealAnalysisRateLimiter limiter, boolean review) {
+        MealAiAnalyzer analyzer = new MealAiAnalyzer(vision);
+        return new MealAnalysisService(store, analyzer, new ReviewedMealAiAnalyzer(vision, analyzer),
+                new MealImagePreparer(), limiter, new MealNotesService(reports), review);
     }
 }

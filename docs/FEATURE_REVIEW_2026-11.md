@@ -712,15 +712,18 @@ bodies):
   produce them).
 - Prompt injection: text in the image can still shape food names and the free-text `nutritionSummary` (for example a
   phone number or a health claim). The structure, the enums and the lengths are enforced; the content is not filtered.
-- `riskLevel` is always `UNKNOWN` and `confidence` always `null` (contract); calories are approximate.
+- `confidence` is always `null` (contract); calories are approximate. *Update (meal notes, 2026-11-26):* `riskLevel` is
+  now `ATTENTION` / `NO_NOTES` / `UNKNOWN`, decided by the backend from the meal notes (see below).
 - `GET /api/v1/meals` has no pagination (contract) and reads all of the user's meal documents, sorted in Java.
 - Meal images are kept until the user deletes the meal; there is no retention policy and no account-deletion
   cleanup.
 - A blank `mealName` is stored as sent (not trimmed or nulled).
-- No Flutter meal screen; AI Chat's meal context is a stub
-  (`ai/context/PersonalContextRetrievalService.java:443-452`).
+- No Flutter meal screen. *Update (meal notes, 2026-11-26):* AI Chat now reads the user's recent meals (see below).
 
 ### Notes for the planned follow-up (food categories and backend meal notes)
+
+*Update (2026-11-26, branch `feat/meal-notes`): all six points are **resolved**; see "Meal notes follow-up" below. The
+original notes are kept for the record.*
 
 Not a design; these are the parts of the current code that will make that change harder:
 
@@ -745,6 +748,41 @@ Not a design; these are the parts of the current code that will make that change
    category logic cannot be swapped or mocked on its own. The `mealName`/`notes` length rules are duplicated in
    `meal/MealAnalysisService.java:49-50` and `ai/meal/MealAiAnalyzer.java:40-41`. *Update (fix session A):* the image
    preparer and the rate limiter are injected; the analyzers are still built with `new`.
+
+### Meal notes follow-up (2026-11-26, branch `feat/meal-notes`)
+
+The vision model now returns one `category` per food from a fixed list of 21 values (unknown, invalid or missing →
+`OTHER`); it no longer returns `riskLevel`. The backend decides meal notes deterministically from the approved table
+`shared/domain/meal-notes.md` (10 rows, **pending review by Ameer**) and the user's newest `COMPLETED` value per
+biomarker (at most 20 reports, evidence order). Notes are stored as keys at analysis time and rendered per request
+language; `riskLevel` is `ATTENTION` (≥ 1 note), `NO_NOTES` or `UNKNOWN`. AI Chat answers meal questions from the stored
+keys with the same wording, without a provider call. Contract first: `shared/api-contracts/meal-analysis.md`, the
+`Meal-Analysis` DTO specs (new `MealNoteResponse.md`), `shared/domain/ai-chat.md` (Meals), `shared/README.md`,
+`docs/FIREBASE_STRUCTURE.md`, `docs/API_STRUCTURE.md`.
+
+| Point | Status | Resolution |
+|-------|--------|------------|
+| 1. API DTO reuses the AI types | **Resolved** | `meal/dto` owns `MealAnalysisResponse`, `DetectedFoodResponse` (`category` as a string), `MealNoteResponse`, `MealAnalysisStatus` and `MealRiskLevel`. The store works on an internal `meal/MealRecord`; `meal/MealResponses` maps it to the API. `ai/meal/MealAiResult` is internal to the AI layer and no longer has a `RiskLevel`. |
+| 2. Schema enforced in three places | **Resolved** | System prompt (`MealAiPromptBuilder`: category list, Saudi/Gulf examples, schema with `category`, no `riskLevel`), review prompt (`ReviewedMealAiAnalyzer`: checks categories, same schema) and parser (`MealAiResponseParser`: `{name, category, confidence}`, a food without `category` tolerated as `OTHER`) changed together. Tests: `MealAiAnalyzerTest.systemPromptSchemaMatchesTheParser` parses the prompt's own JSON example in both languages; `ReviewedMealAiAnalyzerTest` checks the draft's category in the review data and that the reviewed reply decides it; `MealAiResponseParserTest` covers valid, unknown, invalid, missing and lower-case categories, every enum value, and a reply that still carries `riskLevel` (`INVALID_FIELDS`). |
+| 3. `notes` not stored | **Resolved** | Backend meal notes are stored (`mealNotes`: key, biomarker, flag, reportId, reportDate, standardRange; `mealNotesVersion`; `mealNotesStatus`) with DTO and contract changes. The user's free-text `notes` stays AI input only (untrusted, JSON-encoded) and is not stored; the contract now says so. It cannot create a meal note: notes come only from the category enum and report flags. |
+| 4. Strict document mapping | **Resolved** | `FirebaseMealStore` treats every new field as optional: no `category` → `null`, no `mealNotesStatus` → no notes (`NO_NOTES`, or `UNKNOWN` when `FAILED`), a malformed note entry is dropped on its own with one WARN carrying the `mealId`. A stored key no longer in the table is left out. Tests: `FirebaseMealStoreTests.oldDocumentsWithoutCategoriesOrNotesHaveNullCategoriesAndNoNotes`, `savedFieldsReadBackAsTheSameMeal`, `malformedNoteEntryIsLeftOutAlone`. |
+| 5. No update path | **Resolved (by design)** | Notes are decided once at analysis time and never edited, so no update endpoint is needed; `updatedAt` equals `createdAt`. Documented in the contract (Update Behavior). |
+| 6. Analyzers built with `new`; duplicated length rules | **Resolved** | `meal/MealAiConfiguration` provides `MealAiAnalyzer` and `ReviewedMealAiAnalyzer` beans (the reviewed one reuses the first) and `MealAnalysisService` receives them and `meal/notes/MealNotesService` injected. The 200/2000 limits live once in `ai/meal/MealInputLimits`. Test: `MealAnalysisServiceTests.analyzersAreInjectedSoTheyCanBeReplaced`. |
+
+Other properties kept: the rate limit, decoding/downscaling and provider retries are unchanged and their tests pass. A
+report-read failure while deciding notes keeps the paid analysis with `riskLevel` `UNKNOWN` and logs
+`Meal notes unavailable mealId=… <exception class>` at WARN. Logs never contain food names, categories, note keys,
+note text or health values. No Firestore index was added: notes reuse the report list read, and chat reuses the meals
+list query (`whereEqualTo("uid")`) and filters the last 7 days / 10 meals in memory.
+
+Tests added or changed for this follow-up: `meal/notes/MealNotesEvaluatorTests` (every row, category and condition:
+match; normal, null or opposite flag, and every other category: no match; condition order; table order),
+`MealNoteRendererTests` (EN and AR wording, standard-range wording, outdated keys, wording limits and the chat safety
+checks on every possible note), `MealNotesServiceTests` (newest value wins, evidence order, ownership and status,
+aliases, 20-report bound, no read without a table category), `MealNotesTableParityTest` (Java table equals the shared
+table), `meal/MealChatReaderTests`, `ai/chat/MealChatAnswersTests`, `aichat/MealChatAnswerTests`,
+`ai/context/MealContextRetrievalTests`, and new cases in `MealAnalysisServiceTests` (no-report user, report without
+flags, report-read failure, stored notes on GET in EN and AR) and `MealAnalysisHttpTests`.
 
 ---
 

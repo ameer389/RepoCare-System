@@ -13,10 +13,9 @@ class MealAiContextTest {
     private static final String RESPONSE = """
             {
               "status": "COMPLETED",
-              "detectedFoods": [{"name": "Rice", "confidence": null}],
+              "detectedFoods": [{"name": "Rice", "category": "WHITE_RICE_REFINED_GRAINS", "confidence": null}],
               "estimatedCalories": null,
-              "nutritionSummary": "Calories could not be estimated reliably.",
-              "riskLevel": "UNKNOWN"
+              "nutritionSummary": "Calories could not be estimated reliably."
             }
             """;
 

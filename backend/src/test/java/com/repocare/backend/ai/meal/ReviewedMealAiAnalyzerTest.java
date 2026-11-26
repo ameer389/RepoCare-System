@@ -13,10 +13,9 @@ class ReviewedMealAiAnalyzerTest {
     private static final String DRAFT = """
             {
               "status": "COMPLETED",
-              "detectedFoods": [{"name": "Rice", "confidence": null}],
+              "detectedFoods": [{"name": "Rice", "category": "WHITE_RICE_REFINED_GRAINS", "confidence": null}],
               "estimatedCalories": 1800,
-              "nutritionSummary": "Approximate calories for the entire platter.",
-              "riskLevel": "UNKNOWN"
+              "nutritionSummary": "Approximate calories for the entire platter."
             }
             """;
 
@@ -25,8 +24,7 @@ class ReviewedMealAiAnalyzerTest {
               "status": "FAILED",
               "detectedFoods": [],
               "estimatedCalories": null,
-              "nutritionSummary": "No food identified.",
-              "riskLevel": "UNKNOWN"
+              "nutritionSummary": "No food identified."
             }
             """;
 
@@ -55,12 +53,16 @@ class ReviewedMealAiAnalyzerTest {
                 assertEquals("Serves 4", data.path("notes").asText());
                 assertEquals(1800,
                         data.path("draft").path("estimatedCalories").intValue());
+                assertEquals("WHITE_RICE_REFINED_GRAINS",
+                        data.path("draft").path("detectedFoods").path(0).path("category").asText());
+                assertTrue(user.contains("category from the fixed list"));
+                assertFalse(user.contains("riskLevel"));
             } catch (Exception exception) {
                 throw new AssertionError(exception);
             }
 
             return DRAFT.replace("\"estimatedCalories\": 1800",
-                    "\"estimatedCalories\": null");
+                    "\"estimatedCalories\": null").replace("WHITE_RICE_REFINED_GRAINS", "WHOLE_GRAINS");
         };
 
         MealAiResult result = new ReviewedMealAiAnalyzer(provider)
@@ -68,6 +70,23 @@ class ReviewedMealAiAnalyzerTest {
 
         assertEquals(2, calls.get());
         assertNull(result.estimatedCalories());
+        // The reviewed reply, not the draft, decides the category.
+        assertEquals(FoodCategory.WHOLE_GRAINS, result.detectedFoods().get(0).category());
+    }
+
+    @Test
+    void injectedFirstPassAnalyzerIsUsed() {
+        AtomicInteger calls = new AtomicInteger();
+        VisionProvider provider = (system, user, image, type) -> {
+            calls.incrementAndGet();
+            return FAILED;
+        };
+
+        MealAiResult result = new ReviewedMealAiAnalyzer(provider, new MealAiAnalyzer(provider))
+                .analyze(new byte[]{1}, "image/jpeg");
+
+        assertEquals(1, calls.get());
+        assertEquals(MealAiResult.Status.FAILED, result.status());
     }
 
     @Test

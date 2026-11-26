@@ -255,6 +255,11 @@ public final class ResponseContextPreparationService {
      * Q11: the newest COMPLETED report of this user holding a value for the code (the Q3 lookup: UID-scoped, at most 20
      * reports, re-read through the ownership- and status-verified report seam). Empty when none holds it.
      */
+    /** The user's recent analyzed meals for chat (UID-scoped; unsupported when Meal Analysis is not available). */
+    public RetrievedPersonalContext recentMeals(com.repocare.backend.security.AuthenticatedFirebasePrincipal principal) {
+        return personalRetrieval.retrieveMealAnalysis(principal, null);
+    }
+
     public Optional<RetrievedPersonalContext> newestReportWith(
             com.repocare.backend.security.AuthenticatedFirebasePrincipal principal, String canonicalCode) {
         var found = personalRetrieval.retrieveNewestMedicalReportWith(principal, canonicalCode);

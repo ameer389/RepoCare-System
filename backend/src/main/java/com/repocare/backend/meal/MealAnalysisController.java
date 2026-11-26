@@ -2,12 +2,12 @@ package com.repocare.backend.meal;
 
 import com.repocare.backend.ai.AiProviderException;
 import com.repocare.backend.ai.meal.ImageRejectedByProviderException;
-import com.repocare.backend.ai.meal.MealAiResult;
 import com.repocare.backend.common.response.ApiError;
 import com.repocare.backend.common.response.ApiResponse;
 import com.repocare.backend.insight.InsightLanguage;
 import com.repocare.backend.meal.dto.GetMealAnalysesResponse;
 import com.repocare.backend.meal.dto.MealAnalysisResponse;
+import com.repocare.backend.meal.dto.MealAnalysisStatus;
 import com.repocare.backend.security.AuthenticatedFirebasePrincipal;
 import java.time.Instant;
 import java.util.List;
@@ -53,7 +53,7 @@ public class MealAnalysisController {
     ) {
         MealAnalysisResponse meal = service.analyze(
                 principal.uid(), images, mealName, notes, InsightLanguage.fromAcceptLanguage(acceptLanguage));
-        if (meal.status() == MealAiResult.Status.FAILED) {
+        if (meal.status() == MealAnalysisStatus.FAILED) {
             return ResponseEntity.unprocessableEntity()
                     .body(new ApiResponse<>(false, "Meal analysis failed.", meal, null, Instant.now()));
         }
@@ -62,15 +62,22 @@ public class MealAnalysisController {
     }
 
     @GetMapping
-    ApiResponse<GetMealAnalysesResponse> list(@AuthenticationPrincipal AuthenticatedFirebasePrincipal principal) {
-        return ApiResponse.success("Meal analyses retrieved successfully.", service.list(principal.uid()));
+    ApiResponse<GetMealAnalysesResponse> list(
+            @AuthenticationPrincipal AuthenticatedFirebasePrincipal principal,
+            @RequestHeader(name = HttpHeaders.ACCEPT_LANGUAGE, required = false) String acceptLanguage
+    ) {
+        return ApiResponse.success("Meal analyses retrieved successfully.",
+                service.list(principal.uid(), InsightLanguage.fromAcceptLanguage(acceptLanguage)));
     }
 
+    // Meal note text follows each request's Accept-Language; the stored notes themselves never change.
     @GetMapping("/{mealId}")
     ApiResponse<MealAnalysisResponse> get(
-            @AuthenticationPrincipal AuthenticatedFirebasePrincipal principal, @PathVariable String mealId
+            @AuthenticationPrincipal AuthenticatedFirebasePrincipal principal, @PathVariable String mealId,
+            @RequestHeader(name = HttpHeaders.ACCEPT_LANGUAGE, required = false) String acceptLanguage
     ) {
-        return ApiResponse.success("Meal analysis retrieved successfully.", service.get(principal.uid(), mealId));
+        return ApiResponse.success("Meal analysis retrieved successfully.",
+                service.get(principal.uid(), mealId, InsightLanguage.fromAcceptLanguage(acceptLanguage)));
     }
 
     @DeleteMapping("/{mealId}")

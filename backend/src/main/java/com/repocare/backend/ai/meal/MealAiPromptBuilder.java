@@ -60,31 +60,48 @@ public final class MealAiPromptBuilder {
                 - When calories are estimated, clearly state that they are
                   approximate and depend on portions and unseen ingredients.
 
+                Food categories:
+                - Give every detected food exactly one category from this
+                  fixed list: %s.
+                - Choose the category of the food as seen, not a health
+                  judgement. Examples: soft drink or sweetened juice ->
+                  SUGARY_DRINK; kunafa, luqaimat or cake -> SWEETS_DESSERT;
+                  dates -> DATES; samosa, falafel or french fries ->
+                  FRIED_FOOD; sausage or mortadella -> PROCESSED_MEAT; kabsa
+                  or mandi lamb -> RED_MEAT; grilled chicken -> POULTRY;
+                  white kabsa or mandi rice -> WHITE_RICE_REFINED_GRAINS;
+                  brown rice or oats -> WHOLE_GRAINS; tamees or samoli ->
+                  BREAD; foul, lentils or hummus -> LEGUMES; salad ->
+                  VEGETABLES; laban or cheese -> DAIRY; burger, pizza or
+                  shawarma sandwich -> FAST_FOOD; water or Arabic coffee
+                  without sugar -> UNSWEETENED_DRINK.
+                - When unsure, use OTHER. Never invent a new category.
+                - Do not give grams, portion sizes, macronutrients, or any
+                  health advice.
+
                 Return exactly one JSON object.
                 Do not include Markdown, code fences, or additional text.
                 Use exactly these fields:
                 {
                   "status": "COMPLETED",
                   "detectedFoods": [
-                    {"name": "Food name", "confidence": null}
+                    {"name": "Food name", "category": "OTHER", "confidence": null}
                   ],
                   "estimatedCalories": null,
-                  "nutritionSummary": "Brief summary in %s.",
-                  "riskLevel": "UNKNOWN"
+                  "nutritionSummary": "Brief summary in %s."
                 }
 
                 Output rules:
                 - status must be COMPLETED or FAILED.
                 - For COMPLETED, include at least one identifiable food.
-                - Food names must be non-empty strings.
+                - Food names must be non-empty strings written in %s.
+                - category must be one value from the fixed list above.
                 - Set confidence to null. Do not invent calibrated scores.
                 - estimatedCalories must be a non-negative integer or null.
                 - nutritionSummary must be brief, non-empty, and informational, written in %s.
-                - riskLevel must always be UNKNOWN because no approved
-                  risk assessment criteria have been supplied.
+                  Do not judge whether the meal suits any person's health.
                 - If no food is visible or identifiable, return FAILED with
-                  detectedFoods [], estimatedCalories null, and
-                  riskLevel UNKNOWN.
+                  detectedFoods [] and estimatedCalories null.
                 - For FAILED, briefly explain why analysis was not possible
                   and suggest uploading a clearer meal photo.
                 - Do not include additional JSON fields.
@@ -93,7 +110,7 @@ public final class MealAiPromptBuilder {
                 - Do not write explanations or reasoning outside the JSON object.
                 - Use JSON null, not the strings "null" or "unknown".
                 - Ensure all JSON strings are properly escaped.
-                """.formatted(summaryLanguage, summaryLanguage);
+                """.formatted(FoodCategory.promptList(), summaryLanguage, summaryLanguage, summaryLanguage);
     }
 
     public static String userPrompt() {

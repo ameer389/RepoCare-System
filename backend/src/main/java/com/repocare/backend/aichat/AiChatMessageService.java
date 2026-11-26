@@ -8,6 +8,7 @@ import com.repocare.backend.ai.chat.ChatTermQuestions;
 import com.repocare.backend.ai.chat.ChatTopicClassifier;
 import com.repocare.backend.ai.chat.ClassificationLabels;
 import com.repocare.backend.ai.chat.GeneralKnowledgePolicy;
+import com.repocare.backend.ai.chat.MealChatAnswers;
 import com.repocare.backend.ai.chat.ConversationQuestionResolver;
 import com.repocare.backend.ai.chat.EmergencySignalDetector;
 import com.repocare.backend.ai.chat.MedicationDecisionDetector;
@@ -249,6 +250,13 @@ public class AiChatMessageService {
                                 ? base.withPrefix(duplicateNameNote(namedReport.get().reportDate(), nameLanguage)) : base;
                     }
                 }
+                // Meals: "is my lunch ok for my sugar?" is answered from the stored meal note keys with the approved
+                // table wording (shared/domain/meal-notes.md); no provider call, no AI text.
+                if (answer == null && health && general(contextType) && followUp.kind() == FollowUpScopeResolver.Kind.NONE
+                        && MealChatAnswers.isMealQuestion(question)) {
+                    scopeContextType = MEAL_ANALYSIS;
+                    answer = mealAnswer(preparation.recentMeals(principal), question, history);
+                }
                 // Q9: "is my liver ok?" / "do I have anemia?" are answered from the user's own results, deterministically;
                 // a panel named as a follow-up ("CBC" after another report's summary) is the newest report with that panel.
                 if (answer == null && health && general(contextType) && followUp.kind() == FollowUpScopeResolver.Kind.NONE) {
@@ -418,6 +426,9 @@ public class AiChatMessageService {
         var source = preparation.prepareSource(validated, history, retrieval, resolution.retrievalQuestion());
         if (source.isPresent()) return sourceAnswer(source.get());
         var contexts = retrieval.personalContexts();
+        var meals = contexts.stream().filter(c -> MEAL_ANALYSIS.equals(c.contextType())
+                && c.status() == PersonalContextStatus.AVAILABLE).findFirst();
+        if (meals.isPresent()) return mealAnswer(meals.get(), validated.question(), history);
         if (!contexts.isEmpty() && contexts.stream().allMatch(c -> c.status() == PersonalContextStatus.UNSUPPORTED)) {
             var language = new ResponseLanguageResolver().resolvePreferringScript(validated.question(), history).answerLanguage();
             boolean meal = contexts.stream().anyMatch(c -> "MEAL_ANALYSIS".equals(c.contextType()));
@@ -489,6 +500,22 @@ public class AiChatMessageService {
      * have anemia?": the user's newest hemoglobin result with its knowledge-base explanation and a fixed sentence that
      * whether a condition is present, or its type, cannot be determined here. Null for any other question.
      */
+    /** Stored meal note keys rendered with the approved table wording; the fixed message when meals are unavailable. */
+    private Answer mealAnswer(com.repocare.backend.ai.context.RetrievedPersonalContext context, String question,
+            List<ConversationHistoryMessage> history) {
+        var language = deterministicAnswerLanguage(question, history);
+        if (context == null || context.status() != PersonalContextStatus.AVAILABLE
+                || !(context.payload() instanceof com.repocare.backend.ai.context.MealHistoryContext meals)) {
+            return new Answer(PersonalSourceFormatter.mealUnavailable(language), List.of(), "SOURCE_UNAVAILABLE",
+                    List.of(), MEAL_ANALYSIS);
+        }
+        var rendered = MealChatAnswers.answer(meals, question, language);
+        LOGGER.info("AI chat meal answer: meals={} notes={} topic={} answerLanguage={}", rendered.meals(),
+                rendered.notes(), rendered.topic(), language);
+        return new Answer(rendered.text(), rendered.references(), FollowUpScopeResolver.PURPOSE_SOURCE_PROJECTION,
+                List.of(), MEAL_ANALYSIS);
+    }
+
     private Answer organOrConditionAnswer(AuthenticatedFirebasePrincipal principal, String question,
             List<ConversationHistoryMessage> history) {
         var organ = OrganHealthQuestions.organPanel(question);
@@ -849,6 +876,7 @@ public class AiChatMessageService {
     private static final String CLARIFICATION = "CLARIFICATION";
     private static final String UNKNOWN_TERM = "UNKNOWN_TERM";
     private static final String NO_SOURCE = "NONE";
+    private static final String MEAL_ANALYSIS = "MEAL_ANALYSIS";
 
     private static boolean general(String contextType) { return contextType == null || GENERAL.equals(contextType); }
 

@@ -1,6 +1,5 @@
 package com.repocare.backend.meal;
 
-import com.repocare.backend.meal.dto.MealAnalysisResponse;
 import java.util.List;
 import java.util.Optional;
 
@@ -10,14 +9,15 @@ interface MealStore {
 
     void deleteImage(String path);
 
-    void save(String uid, String imagePath, MealAnalysisResponse meal);
+    void save(String uid, String imagePath, MealRecord meal);
 
-    List<MealAnalysisResponse> list(String uid);
+    /** Every readable meal of the user, newest first (the GET /meals query; also chat's meal history read). */
+    List<MealRecord> list(String uid);
 
     Optional<OwnedMeal> find(String uid, String mealId);
 
     void delete(String mealId);
 
-    record OwnedMeal(MealAnalysisResponse response, String imagePath) {
+    record OwnedMeal(MealRecord meal, String imagePath) {
     }
 }

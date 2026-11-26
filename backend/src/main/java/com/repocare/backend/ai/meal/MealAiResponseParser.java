@@ -16,6 +16,9 @@ public final class MealAiResponseParser {
 
     private static final int MAX_RESPONSE_LENGTH = 16000;
 
+    private static final Set<String> FOOD_FIELDS = Set.of("name", "category", "confidence");
+    private static final Set<String> FOOD_FIELDS_WITHOUT_CATEGORY = Set.of("name", "confidence");
+
     private final ObjectMapper mapper = new ObjectMapper()
             .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
             .enable(DeserializationFeature.FAIL_ON_READING_DUP_TREE_KEY);
@@ -35,7 +38,7 @@ public final class MealAiResponseParser {
 
         requireFields(root, Set.of(
                 "status", "detectedFoods", "estimatedCalories",
-                "nutritionSummary", "riskLevel"));
+                "nutritionSummary"));
 
         MealAiResult.Status status;
         String statusText = requireText(root.get("status"), 20, "INVALID_STATUS");
@@ -48,13 +51,6 @@ public final class MealAiResponseParser {
 
         String summary = requireText(
                 root.get("nutritionSummary"), 2000, "INVALID_SUMMARY");
-
-        String risk = requireText(
-                root.get("riskLevel"), 20, "INVALID_RISK_LEVEL");
-
-        if (!"UNKNOWN".equals(risk)) {
-            throw invalidResponse("INVALID_RISK_LEVEL");
-        }
 
         JsonNode caloriesNode = root.get("estimatedCalories");
         Integer calories = null;
@@ -78,7 +74,12 @@ public final class MealAiResponseParser {
         List<MealAiResult.DetectedFood> foods = new ArrayList<>();
 
         for (JsonNode food : foodsNode) {
-            requireFields(food, Set.of("name", "confidence"));
+            // category is expected; a food without it is kept as OTHER rather than failing the whole (paid) analysis.
+            if (food != null && food.has("category")) {
+                requireFields(food, FOOD_FIELDS);
+            } else {
+                requireFields(food, FOOD_FIELDS_WITHOUT_CATEGORY);
+            }
 
             String name = requireText(
                     food.get("name"), 200, "INVALID_FOOD_NAME");
@@ -87,7 +88,10 @@ public final class MealAiResponseParser {
                 throw invalidResponse("INVALID_CONFIDENCE");
             }
 
-            foods.add(new MealAiResult.DetectedFood(name, null));
+            JsonNode category = food.get("category");
+            foods.add(new MealAiResult.DetectedFood(name,
+                    FoodCategory.fromModel(category != null && category.isTextual() ? category.textValue() : null),
+                    null));
         }
 
         if (status == MealAiResult.Status.COMPLETED && foods.isEmpty()) {
@@ -99,8 +103,7 @@ public final class MealAiResponseParser {
                     status,
                     foods,
                     calories,
-                    summary,
-                    MealAiResult.RiskLevel.UNKNOWN);
+                    summary);
         } catch (IllegalArgumentException exception) {
             throw invalidResponse("INVALID_RESULT");
         }

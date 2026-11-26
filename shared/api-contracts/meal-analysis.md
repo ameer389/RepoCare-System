@@ -5,7 +5,9 @@
 
 The Meal Analysis module allows authenticated users to upload a meal image and receive an informational nutrition analysis.
 
-Meal analysis may include detected foods, estimated calories, nutrition summary, and an informational risk level.
+Meal analysis may include detected foods with a food category, estimated calories, a nutrition summary, meal notes linked to the user's own report results, and an informational `riskLevel` that says whether the meal has notes.
+
+The AI only identifies the foods and assigns each one a category from a fixed list. The backend decides the meal notes deterministically from the approved table in `shared/domain/meal-notes.md` and the user's flagged report biomarkers. The AI never writes health advice.
 
 Flutter uploads the meal image through backend APIs only.
 
@@ -78,11 +80,71 @@ If future analysis becomes long-running, a `PROCESSING` state may be added later
 
 ---
 
+# Food Categories
+
+Every detected food has exactly one `category` from this fixed list. The AI picks it; an unknown, invalid or missing value from the AI is stored as `OTHER`. No grams, macros or portion sizes are returned.
+
+| Category | Examples (Saudi/Gulf meals) |
+|----------|-----------------------------|
+| `SUGARY_DRINK` | Soft drinks, sweetened juice, sweetened tea or coffee, energy drinks |
+| `SWEETS_DESSERT` | Kunafa, luqaimat, basbousa, cake, chocolate, ice cream |
+| `DATES` | Dates, date paste |
+| `FRIED_FOOD` | Samosa, falafel, french fries, fried chicken, fried fish |
+| `PROCESSED_MEAT` | Sausages, mortadella, salami, burger patties from processed meat |
+| `RED_MEAT` | Lamb, camel, beef (kabsa meat, mandi meat, grilled meat) |
+| `POULTRY` | Chicken, turkey (not fried) |
+| `FISH_SEAFOOD` | Grilled or baked fish, shrimp (not fried) |
+| `EGGS` | Boiled, scrambled or fried eggs, shakshuka |
+| `DAIRY` | Laban, yoghurt, milk, cheese |
+| `WHITE_RICE_REFINED_GRAINS` | White rice (kabsa, mandi, biryani rice), white pasta, jareesh with white flour |
+| `WHOLE_GRAINS` | Brown rice, oats, whole-wheat (burr) bread, freekeh |
+| `BREAD` | Tamees, samoli, pita, white bread, when the grain type is not visible |
+| `LEGUMES` | Foul, lentils, chickpeas, hummus, beans |
+| `VEGETABLES` | Salad, cooked vegetables, vegetable stew (not potatoes) |
+| `FRUIT` | Fresh fruit, unsweetened fruit pieces |
+| `NUTS_SEEDS` | Almonds, pistachios, walnuts, sesame (tahini) |
+| `SALTY_SNACKS` | Chips, salted crackers, salted nuts |
+| `FAST_FOOD` | Burgers, pizza, shawarma sandwiches, fast-food meals |
+| `UNSWEETENED_DRINK` | Water, unsweetened tea or coffee, Arabic coffee |
+| `OTHER` | Anything else, or a food whose category is unclear |
+
+The category describes the food as seen; it is not a nutrition or health judgement.
+
+---
+
+# Meal Notes
+
+A meal note links a food category in this meal to one of the user's own flagged report results. Notes come only from the approved table in `shared/domain/meal-notes.md` (one note per table row at most, in table order). The text is the approved table wording in the response language; no note text is written by the AI.
+
+Inputs used when the meal is analyzed:
+
+- The categories of the detected foods.
+- For each biomarker the table uses, the value from the user's newest `COMPLETED` medical report that holds a value for it (among the user's 20 newest `COMPLETED` reports, in Health Summary evidence order). Only that newest value's `flag` is used; an older flagged value never replaces a newer normal one.
+- Band and sensor readings are never used.
+
+A user with no `COMPLETED` report, or whose newest values are not flagged in the way a matching row needs, gets no notes. Notes are decided once, when the meal is analyzed, and stored with the meal (categories, note keys, the biomarker, its flag, the report date and the table version). `GET` returns what was stored; a newer report does not change an earlier meal's notes. The note text is rendered from the stored note key in the language of each request.
+
+Meal notes never create Health Alerts.
+
+`MealNoteResponse` fields: `key`, `text`, `biomarker` (canonical code, for example `HBA1C`), `reportDate` (`yyyy-MM-dd`, the report's date or, without one, its upload date in Asia/Riyadh), `source` (localized source name). See `shared/dto-specs/Meal-Analysis/MealNoteResponse.md`.
+
+Wording rules (every note): informational only; no causation ("this meal raised your…"), no diagnosis, no treatment, and never the words "risk", "danger" or "خطر". Each note states the report finding, the approved source's general advice, and ends with "You may want to discuss your diet with your doctor." / "قد ترغب في مناقشة نظامك الغذائي مع طبيبك."
+
+---
+
 # Risk Level Values
 
-The current API always returns `UNKNOWN`. Detected food confidence is always `null`.
+`riskLevel` says only whether the meal has notes. It is not a health risk, a diagnosis or a judgement of the meal.
 
-It is not a medical diagnosis.
+| Value | Meaning |
+|-------|---------|
+| `ATTENTION` | The analysis completed and the meal has at least one meal note. |
+| `NO_NOTES` | The analysis completed and the meal has no meal notes (including meals analyzed before meal notes existed). |
+| `UNKNOWN` | The analysis failed, or the notes could not be evaluated when the meal was analyzed (for example the report read failed). |
+
+**Display label.** The UI label for `ATTENTION` is "انتباه" (Arabic) / "Attention" (English). Never show "خطر" or "Risk" for any value. `NO_NOTES` and `UNKNOWN` need no badge.
+
+Detected food `confidence` is always `null`.
 
 ---
 
@@ -146,7 +208,11 @@ For analysis the backend sends a downscaled JPEG copy (long edge at most 1568 px
 
 Each user may start at most 20 analyses per rolling hour and 50 per rolling day (configurable). The limit is checked after request validation and before any analysis. Over the limit, the backend returns `429 Too Many Requests` with the standard error body (`message: "Meal analysis limit reached. Please try again later."`, `errors: null`) and a `Retry-After` header in seconds. Rejected requests are not counted.
 
-The backend writes `nutritionSummary` in Arabic when the preferred `Accept-Language` language is Arabic. It uses English otherwise. History and details return the stored summary.
+The backend writes `nutritionSummary` and the detected food names in Arabic when the preferred `Accept-Language` language is Arabic. It uses English otherwise. History and details return the stored summary and names.
+
+Meal note `text` and `source` follow the `Accept-Language` of each request, on `POST`, `GET /meals` and `GET /meals/{mealId}` alike (Flutter sends it on every request). Arabic note text wraps the report date in Unicode directional isolates (U+2066 … U+2069) so it reads correctly inside right-to-left text.
+
+`mealName` and `notes` are untrusted context for the AI only. `notes` is not stored and not returned.
 
 ### Request Example
 
@@ -169,7 +235,7 @@ Status Code:
 201 Created
 ```
 
-Response:
+Response (`Accept-Language: en`; the user's newest report from 2026-06-20 shows HbA1c `HIGH` from the report's own range):
 
 ```json
 {
@@ -182,16 +248,39 @@ Response:
     "detectedFoods": [
       {
         "name": "Grilled chicken",
+        "category": "POULTRY",
         "confidence": null
       },
       {
-        "name": "Rice",
+        "name": "White rice",
+        "category": "WHITE_RICE_REFINED_GRAINS",
+        "confidence": null
+      },
+      {
+        "name": "Soft drink",
+        "category": "SUGARY_DRINK",
         "confidence": null
       }
     ],
-    "estimatedCalories": 620,
-    "nutritionSummary": "This meal appears to contain protein and carbohydrates. Portion size may affect the calorie estimate.",
-    "riskLevel": "UNKNOWN",
+    "estimatedCalories": 820,
+    "nutritionSummary": "This meal appears to contain grilled chicken, white rice and a soft drink. Portion size may affect the calorie estimate.",
+    "mealNotes": [
+      {
+        "key": "SUGARY_DRINK_SUGARS",
+        "text": "Your report from 2026-06-20 shows HbA1c above the reference range. WHO advises limiting free sugars to less than 10% of daily energy; sugary drinks are a main source. You may want to discuss your diet with your doctor.",
+        "biomarker": "HBA1C",
+        "reportDate": "2026-06-20",
+        "source": "WHO Healthy diet fact sheet"
+      },
+      {
+        "key": "REFINED_GRAINS_GLUCOSE",
+        "text": "Your report from 2026-06-20 shows HbA1c above the reference range. WHO lists whole grains, such as oats, whole wheat and brown rice, as part of a healthy diet; white rice and white bread are refined grains. You may want to discuss your diet with your doctor.",
+        "biomarker": "HBA1C",
+        "reportDate": "2026-06-20",
+        "source": "WHO Healthy diet fact sheet"
+      }
+    ],
+    "riskLevel": "ATTENTION",
     "createdAt": "2026-07-04T12:15:00Z",
     "updatedAt": "2026-07-04T12:15:00Z"
   },
@@ -199,6 +288,50 @@ Response:
   "timestamp": "2026-07-04T12:15:00Z"
 }
 ```
+
+The same meal with `Accept-Language: ar` (the analysis was also requested in Arabic, so the stored food names and summary are Arabic; `⁦` and `⁩` are the invisible isolates around the date):
+
+```json
+{
+  "success": true,
+  "message": "Meal analyzed successfully.",
+  "data": {
+    "mealId": "meal_001",
+    "mealName": "غداء",
+    "status": "COMPLETED",
+    "detectedFoods": [
+      { "name": "دجاج مشوي", "category": "POULTRY", "confidence": null },
+      { "name": "أرز أبيض", "category": "WHITE_RICE_REFINED_GRAINS", "confidence": null },
+      { "name": "مشروب غازي", "category": "SUGARY_DRINK", "confidence": null }
+    ],
+    "estimatedCalories": 820,
+    "nutritionSummary": "تبدو الوجبة مكوّنة من دجاج مشوي وأرز أبيض ومشروب غازي. قد يختلف تقدير السعرات حسب حجم الحصة.",
+    "mealNotes": [
+      {
+        "key": "SUGARY_DRINK_SUGARS",
+        "text": "يُظهر تقريرك بتاريخ ⁦2026-06-20⁩ أن السكر التراكمي (HbA1c) أعلى من النطاق المرجعي. توصي منظمة الصحة العالمية بأن تكون السكريات الحرة أقل من 10% من الطاقة اليومية، والمشروبات المحلّاة من أبرز مصادرها. قد ترغب في مناقشة نظامك الغذائي مع طبيبك.",
+        "biomarker": "HBA1C",
+        "reportDate": "2026-06-20",
+        "source": "صحيفة وقائع النظام الغذائي الصحي، منظمة الصحة العالمية"
+      },
+      {
+        "key": "REFINED_GRAINS_GLUCOSE",
+        "text": "يُظهر تقريرك بتاريخ ⁦2026-06-20⁩ أن السكر التراكمي (HbA1c) أعلى من النطاق المرجعي. تُدرج منظمة الصحة العالمية الحبوب الكاملة، مثل الشوفان والقمح الكامل والأرز البني، ضمن النظام الغذائي الصحي، أما الأرز الأبيض والخبز الأبيض فهما من الحبوب المكررة. قد ترغب في مناقشة نظامك الغذائي مع طبيبك.",
+        "biomarker": "HBA1C",
+        "reportDate": "2026-06-20",
+        "source": "صحيفة وقائع النظام الغذائي الصحي، منظمة الصحة العالمية"
+      }
+    ],
+    "riskLevel": "ATTENTION",
+    "createdAt": "2026-07-04T12:15:00Z",
+    "updatedAt": "2026-07-04T12:15:00Z"
+  },
+  "errors": null,
+  "timestamp": "2026-07-04T12:15:00Z"
+}
+```
+
+A completed meal with no matching flagged result has `"mealNotes": []` and `"riskLevel": "NO_NOTES"`.
 
 DTO Reference:
 
@@ -224,7 +357,7 @@ shared/dto-specs/Meal-Analysis/MealAnalysisResponse.md
 
 ### Analysis Failure Response
 
-An image that the analyzer cannot identify as a meal produces `422 Unprocessable Entity` with `success: false`, `message: "Meal analysis failed."`, and `errors: null`. The `data` field contains a `MealAnalysisResponse` with `status: "FAILED"`, an empty `detectedFoods` list, `estimatedCalories: null`, an informational `nutritionSummary`, and `riskLevel: "UNKNOWN"`. Use `mealId` to retrieve or delete the failed result.
+An image that the analyzer cannot identify as a meal produces `422 Unprocessable Entity` with `success: false`, `message: "Meal analysis failed."`, and `errors: null`. The `data` field contains a `MealAnalysisResponse` with `status: "FAILED"`, an empty `detectedFoods` list, `estimatedCalories: null`, an informational `nutritionSummary`, `mealNotes: []`, and `riskLevel: "UNKNOWN"`. Use `mealId` to retrieve or delete the failed result.
 
 A provider exception returns the standard AI error response with HTTP `500`.
 
@@ -258,7 +391,7 @@ Authorization: Bearer <Firebase ID Token>
 
 No query parameters are required in the current prototype.
 
-Meal analyses are returned as a simple list sorted by `createdAt` descending.
+Meal analyses are returned as a simple list sorted by `createdAt` descending. Each item has the same shape as `GET /api/v1/meals/{mealId}`, including the stored `mealNotes` (text in this request's `Accept-Language`).
 
 ---
 
@@ -285,12 +418,14 @@ Response:
         "detectedFoods": [
           {
             "name": "Grilled chicken",
+            "category": "POULTRY",
             "confidence": null
           }
         ],
         "estimatedCalories": 620,
         "nutritionSummary": "This meal appears to contain protein and carbohydrates.",
-        "riskLevel": "UNKNOWN",
+        "mealNotes": [],
+        "riskLevel": "NO_NOTES",
         "createdAt": "2026-07-04T12:15:00Z",
         "updatedAt": "2026-07-04T12:15:00Z"
       }
@@ -325,6 +460,8 @@ shared/dto-specs/Meal-Analysis/GetMealAnalysesResponse.md
 Returns one meal analysis owned by the authenticated user.
 
 This endpoint is used when Flutter opens a meal analysis details screen.
+
+It returns the categories and meal notes stored when the meal was analyzed; note `text` and `source` use this request's `Accept-Language`. A meal analyzed before categories existed has `category: null` for each food, `mealNotes: []` and `riskLevel: "NO_NOTES"` (or `"UNKNOWN"` when its status is `FAILED`).
 
 ---
 
@@ -369,16 +506,19 @@ Response:
     "detectedFoods": [
       {
         "name": "Grilled chicken",
+        "category": "POULTRY",
         "confidence": null
       },
       {
-        "name": "Rice",
+        "name": "Lentil soup",
+        "category": "LEGUMES",
         "confidence": null
       }
     ],
     "estimatedCalories": 620,
-    "nutritionSummary": "This meal appears to contain protein and carbohydrates. Portion size may affect the calorie estimate.",
-    "riskLevel": "UNKNOWN",
+    "nutritionSummary": "This meal appears to contain protein and legumes. Portion size may affect the calorie estimate.",
+    "mealNotes": [],
+    "riskLevel": "NO_NOTES",
     "createdAt": "2026-07-04T12:15:00Z",
     "updatedAt": "2026-07-04T12:15:00Z"
   },
@@ -521,6 +661,8 @@ The backend enforces the following rules:
 
 The backend stores both completed and failed analysis results in `mealAnalyses`.
 
+A meal is written once, when it is analyzed, with its food categories, its meal note keys (with biomarker, flag, report date and report id) and the meal-notes table version. There is no edit endpoint: notes are never recomputed, so `updatedAt` equals `createdAt`. Meals stored before categories existed are returned with `category: null`, `mealNotes: []` and `riskLevel` `NO_NOTES` (`UNKNOWN` when `FAILED`). A stored note key that is no longer in the current table is left out of `mealNotes`.
+
 ---
 
 # Related DTO Specifications
@@ -528,6 +670,7 @@ The backend stores both completed and failed analysis results in `mealAnalyses`.
 ```text
 shared/dto-specs/Meal-Analysis/AnalyzeMealRequest.md
 shared/dto-specs/Meal-Analysis/DetectedFoodResponse.md
+shared/dto-specs/Meal-Analysis/MealNoteResponse.md
 shared/dto-specs/Meal-Analysis/MealAnalysisResponse.md
 shared/dto-specs/Meal-Analysis/GetMealAnalysesResponse.md
 ```
@@ -537,9 +680,11 @@ shared/dto-specs/Meal-Analysis/GetMealAnalysesResponse.md
 # Related Documents
 
 ```text
+shared/domain/meal-notes.md
 docs/FIREBASE_STRUCTURE.md
 docs/API_STRUCTURE.md
 shared/domain/health-summary.md
+shared/domain/medical-reports.md
 shared/api-contracts/alerts.md
 ```
 

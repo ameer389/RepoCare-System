@@ -1,16 +1,22 @@
 package com.repocare.backend.meal;
 
-import com.repocare.backend.ai.VisionProvider;
+import com.repocare.backend.ai.meal.FoodCategory;
 import com.repocare.backend.ai.meal.MealAiAnalyzer;
 import com.repocare.backend.ai.meal.MealAiResult;
+import com.repocare.backend.ai.meal.MealInputLimits;
 import com.repocare.backend.ai.meal.ReviewedMealAiAnalyzer;
 import com.repocare.backend.common.exception.ResourceNotFoundException;
 import com.repocare.backend.insight.InsightLanguage;
 import com.repocare.backend.meal.dto.GetMealAnalysesResponse;
 import com.repocare.backend.meal.dto.MealAnalysisResponse;
+import com.repocare.backend.meal.dto.MealAnalysisStatus;
+import com.repocare.backend.meal.notes.MealNotesService;
+import com.repocare.backend.meal.notes.MealNotesTable;
+import com.repocare.backend.meal.notes.StoredMealNote;
 import java.io.IOException;
 import java.time.Instant;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -32,28 +38,32 @@ public class MealAnalysisService {
     private final ReviewedMealAiAnalyzer reviewedAnalyzer;
     private final MealImagePreparer imagePreparer;
     private final MealAnalysisRateLimiter rateLimiter;
+    private final MealNotesService notesService;
     private final boolean reviewEnabled;
 
     MealAnalysisService(
             MealStore store,
-            VisionProvider provider,
+            MealAiAnalyzer analyzer,
+            ReviewedMealAiAnalyzer reviewedAnalyzer,
             MealImagePreparer imagePreparer,
             MealAnalysisRateLimiter rateLimiter,
+            MealNotesService notesService,
             @Value("${MEAL_AI_REVIEW_ENABLED:false}") boolean reviewEnabled
     ) {
         this.store = store;
-        this.analyzer = new MealAiAnalyzer(provider);
-        this.reviewedAnalyzer = new ReviewedMealAiAnalyzer(provider);
+        this.analyzer = analyzer;
+        this.reviewedAnalyzer = reviewedAnalyzer;
         this.imagePreparer = imagePreparer;
         this.rateLimiter = rateLimiter;
+        this.notesService = notesService;
         this.reviewEnabled = reviewEnabled;
     }
 
     MealAnalysisResponse analyze(
             String uid, List<MultipartFile> images, String mealName, String notes, InsightLanguage language
     ) {
-        validateLength(mealName, "mealName", 200);
-        validateLength(notes, "notes", 2000);
+        validateLength(mealName, "mealName", MealInputLimits.MAX_MEAL_NAME_LENGTH);
+        validateLength(notes, "notes", MealInputLimits.MAX_NOTES_LENGTH);
         if (images == null || images.size() != 1 || images.get(0).isEmpty()) {
             throw new MealRequestException(HttpStatus.BAD_REQUEST, "image", "Exactly one meal image is required.");
         }
@@ -72,9 +82,7 @@ public class MealAnalysisService {
         String mealId = UUID.randomUUID().toString();
         String imagePath = "users/%s/meal-images/%s/original".formatted(uid, mealId);
         Instant now = Instant.now();
-        MealAnalysisResponse meal = new MealAnalysisResponse(mealId, mealName, result.status(),
-                result.detectedFoods(), result.estimatedCalories(), result.nutritionSummary(),
-                result.riskLevel(), now, now);
+        MealRecord meal = record(uid, mealId, mealName, result, now);
 
         try {
             store.storeImage(imagePath, bytes, mediaType);
@@ -89,7 +97,7 @@ public class MealAnalysisService {
             // A failed write may have reached Firestore. Verify before removing the image.
             try {
                 if (store.find(uid, mealId).isPresent()) {
-                    return meal;
+                    return MealResponses.toResponse(meal, language);
                 }
                 store.deleteImage(imagePath);
             } catch (RuntimeException cleanupFailure) {
@@ -97,15 +105,45 @@ public class MealAnalysisService {
             }
             throw failure;
         }
-        return meal;
+        return MealResponses.toResponse(meal, language);
     }
 
-    GetMealAnalysesResponse list(String uid) {
-        return new GetMealAnalysesResponse(store.list(uid));
+    GetMealAnalysesResponse list(String uid, InsightLanguage language) {
+        return new GetMealAnalysesResponse(store.list(uid).stream()
+                .map(meal -> MealResponses.toResponse(meal, language))
+                .toList());
     }
 
-    MealAnalysisResponse get(String uid, String mealId) {
-        return requireOwned(uid, mealId).response();
+    MealAnalysisResponse get(String uid, String mealId, InsightLanguage language) {
+        return MealResponses.toResponse(requireOwned(uid, mealId).meal(), language);
+    }
+
+    /**
+     * The stored meal. A COMPLETED analysis gets its notes from the approved table and the user's newest flagged
+     * report values; if that report read fails, the paid analysis is still kept, with notes UNAVAILABLE.
+     */
+    private MealRecord record(String uid, String mealId, String mealName, MealAiResult result, Instant now) {
+        List<MealRecord.StoredFood> foods = result.detectedFoods().stream()
+                .map(food -> new MealRecord.StoredFood(food.name(), food.category()))
+                .toList();
+        boolean completed = result.status() == MealAiResult.Status.COMPLETED;
+        List<StoredMealNote> notes = List.of();
+        MealRecord.NotesStatus notesStatus = MealRecord.NotesStatus.NOT_EVALUATED;
+        if (completed) {
+            try {
+                List<FoodCategory> categories = foods.stream().map(MealRecord.StoredFood::category)
+                        .filter(Objects::nonNull).distinct().toList();
+                notes = notesService.notesFor(uid, categories);
+                notesStatus = MealRecord.NotesStatus.EVALUATED;
+            } catch (RuntimeException failure) {
+                LOGGER.warn("Meal notes unavailable mealId={}: {}", mealId, failure.getClass().getName());
+                notesStatus = MealRecord.NotesStatus.UNAVAILABLE;
+            }
+        }
+        return new MealRecord(mealId, mealName,
+                completed ? MealAnalysisStatus.COMPLETED : MealAnalysisStatus.FAILED,
+                foods, result.estimatedCalories(), result.nutritionSummary(), notes,
+                completed ? MealNotesTable.VERSION : null, notesStatus, now, now);
     }
 
     void delete(String uid, String mealId) {

@@ -10,10 +10,9 @@ class MealAiAnalyzerTest {
     private static final String VALID = """
             {
               "status": "COMPLETED",
-              "detectedFoods": [{"name": "Rice", "confidence": null}],
+              "detectedFoods": [{"name": "Rice", "category": "WHITE_RICE_REFINED_GRAINS", "confidence": null}],
               "estimatedCalories": 300,
-              "nutritionSummary": "Approximate calories for the visible portion.",
-              "riskLevel": "UNKNOWN"
+              "nutritionSummary": "Approximate calories for the visible portion."
             }
             """;
 
@@ -55,8 +54,7 @@ class MealAiAnalyzerTest {
                   "status": "FAILED",
                   "detectedFoods": [],
                   "estimatedCalories": null,
-                  "nutritionSummary": "No food identified. Upload a clear meal photo.",
-                  "riskLevel": "UNKNOWN"
+                  "nutritionSummary": "No food identified. Upload a clear meal photo."
                 }
                 """);
 
@@ -77,15 +75,15 @@ class MealAiAnalyzerTest {
                     "\"estimatedCalories\": -1"),
             VALID.replace("\"estimatedCalories\": 300",
                     "\"estimatedCalories\": 12.5"),
-            VALID.replace("\"riskLevel\": \"UNKNOWN\"",
-                    "\"riskLevel\": \"HIGH\""),
+            VALID.replace("\"estimatedCalories\": 300",
+                    "\"estimatedCalories\": 300, \"riskLevel\": \"HIGH\""),
             VALID.replace("\"confidence\": null", "\"confidence\": 0.99"),
             VALID.replace("\"name\": \"Rice\"", "\"name\": \" \""),
-            VALID.replace("[{\"name\": \"Rice\", \"confidence\": null}]", "[]"),
+            VALID.replace("[{\"name\": \"Rice\", \"category\": \"WHITE_RICE_REFINED_GRAINS\", \"confidence\": null}]", "[]"),
             VALID.replace("\"status\": \"COMPLETED\"", "\"status\": \"FAILED\""),
             VALID.replace("\"estimatedCalories\": 300,", ""),
-            VALID.replace("\"riskLevel\": \"UNKNOWN\"",
-                    "\"riskLevel\": \"UNKNOWN\", \"extra\": true")
+            VALID.replace("\"estimatedCalories\": 300",
+                    "\"estimatedCalories\": 300, \"extra\": true")
         };
 
         for (String response : responses) {
@@ -96,6 +94,25 @@ class MealAiAnalyzerTest {
             assertEquals(
                     AiProviderException.Reason.INVALID_RESPONSE,
                     error.reason());
+        }
+    }
+
+    @Test
+    void systemPromptSchemaMatchesTheParser() {
+        for (boolean arabic : new boolean[]{false, true}) {
+            String prompt = MealAiPromptBuilder.systemPrompt(arabic);
+            int start = prompt.indexOf("Use exactly these fields:");
+            String example = prompt.substring(prompt.indexOf('{', start), prompt.indexOf("\n}", start) + 2);
+
+            MealAiResult parsed = parser.parse(example);
+
+            assertEquals(FoodCategory.OTHER, parsed.detectedFoods().get(0).category());
+            for (FoodCategory category : FoodCategory.values()) {
+                assertTrue(prompt.contains(category.name()), category.name());
+            }
+            assertFalse(prompt.contains("riskLevel"));
+            assertFalse(prompt.contains("%s"));
+            assertTrue(prompt.contains("written in " + (arabic ? "Arabic" : "English")));
         }
     }
 

@@ -437,10 +437,13 @@ mealId
 mealName
 imagePath
 status
-detectedFoods
+detectedFoods          (name, category, confidence: null)
 estimatedCalories
 nutritionSummary
-riskLevel
+mealNotes              (key, biomarker, flag, reportId, reportDate "yyyy-MM-dd", standardRange)
+mealNotesVersion       (meal-notes table version, e.g. "v1"; null for FAILED)
+mealNotesStatus        (EVALUATED | UNAVAILABLE | NOT_EVALUATED)
+riskLevel              (ATTENTION | NO_NOTES | UNKNOWN, written at analysis time)
 createdAt
 updatedAt
 ```
@@ -452,7 +455,7 @@ COMPLETED
 FAILED
 ```
 
-Risk level is always `UNKNOWN`. Each detected food has `confidence: null`.
+Each detected food has `confidence: null` and a `category` from the fixed list in `shared/api-contracts/meal-analysis.md`. Meal notes are decided once, at analysis time, from `shared/domain/meal-notes.md` and the user's newest flagged report values, and stored as keys with their report reference; no note text is stored. The API derives `riskLevel` from `status`, `mealNotesStatus` and the notes still in the current table. Documents written before meal notes have no `category`, `mealNotes`, `mealNotesVersion` or `mealNotesStatus`; they are read with `category: null`, no notes and `riskLevel` `NO_NOTES` (`UNKNOWN` when `FAILED`). The user's optional `notes` text is sent to the AI as untrusted context and is not stored.
 
 Rules:
 

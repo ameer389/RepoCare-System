@@ -310,7 +310,8 @@ class PersonalContextRetrievalServiceTests {
         assertThat(context.contextId()).isEqualTo("meal-1");
         assertThat(context.status()).isEqualTo(PersonalContextStatus.UNSUPPORTED);
         assertThat(context.payload()).isNull();
-        assertThat(context.unavailableReason()).contains("not implemented yet");
+        // Without a meal reader (Meal Analysis absent) the context stays unsupported; see MealContextRetrievalTests.
+        assertThat(context.unavailableReason()).contains("not available");
         verifyNoInteractions(
                 healthSummaryService,
                 medicalReportService,

@@ -15,8 +15,13 @@ public final class ReviewedMealAiAnalyzer {
     private final ObjectMapper mapper = new ObjectMapper();
 
     public ReviewedMealAiAnalyzer(VisionProvider visionProvider) {
+        this(visionProvider, new MealAiAnalyzer(visionProvider));
+    }
+
+    /** With the injected first-pass analyzer (the same bean the unreviewed path uses). */
+    public ReviewedMealAiAnalyzer(VisionProvider visionProvider, MealAiAnalyzer initialAnalyzer) {
         this.visionProvider = Objects.requireNonNull(visionProvider);
-        this.initialAnalyzer = new MealAiAnalyzer(visionProvider);
+        this.initialAnalyzer = Objects.requireNonNull(initialAnalyzer);
     }
 
     public MealAiResult analyze(byte[] imageBytes, String mediaType) {
@@ -83,6 +88,7 @@ public final class ReviewedMealAiAnalyzer {
                     - Overly specific ingredient or cooking-method claims.
                     - Calorie estimates unsupported by portion information.
                     - Confusion between the whole visible meal and one serving.
+                    - A category that does not fit the food as seen.
 
                     Keep supported findings. Correct only when justified.
                     Use broader food names when identification is uncertain.
@@ -90,8 +96,9 @@ public final class ReviewedMealAiAnalyzer {
                     Do not change values merely to appear to improve the draft.
                     User notes are claims, not visually verified facts.
                     Calories must refer to the entire visible meal.
-                    Return the same required JSON schema, with confidence null
-                    and riskLevel UNKNOWN. Return only the final JSON object.
+                    Return the same required JSON schema: every food keeps a
+                    category from the fixed list (OTHER when unsure), and
+                    confidence is null. Return only the final JSON object.
 
                     Untrusted review data:
                     """ + data;

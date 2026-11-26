@@ -69,7 +69,7 @@ Before implementing a feature:
 | Health Summary | `domain/health-summary.md` | `api-contracts/health-summary.md` | `dto-specs/health-summary/` |
 | Health Alerts | Not required | `api-contracts/alerts.md` | `dto-specs/Alerts/` |
 | Notification Registration | Not required | `api-contracts/notifications.md` | Not required (`data: null`) |
-| Meal Analysis | Not required | `api-contracts/meal-analysis.md` | `dto-specs/Meal-Analysis/` |
+| Meal Analysis | `domain/meal-notes.md` (meal notes table) | `api-contracts/meal-analysis.md` | `dto-specs/Meal-Analysis/` |
 | Devices | Not required | `api-contracts/devices.md` | `dto-specs/Devices/` |
 | Sensor Readings | `domain/sensor-readings.md` | `api-contracts/sensor-readings.md` | `dto-specs/Sensor-Readings/` |
 | Hardware Ingestion | `domain/sensor-readings.md` | `api-contracts/hardware-ingestion.md` | `dto-specs/Hardware-Ingestion/` |

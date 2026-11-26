@@ -41,6 +41,7 @@ public class PersonalContextRetrievalService {
     private static final String LATEST_SENSOR_CONTEXT_ID = "latestSensorReadings";
     private static final String DEVICES_CONTEXT_ID = "devices";
     private static final String PROFILE_CONTEXT_ID = "profile";
+    private static final String RECENT_MEALS_CONTEXT_ID = "recentMeals";
     private static final String COMPLETED_REPORT_STATUS = "COMPLETED";
     private static final Logger LOGGER = LoggerFactory.getLogger(PersonalContextRetrievalService.class);
     /** Device type chat uses for the Google Health connection; never a stored device. */
@@ -63,6 +64,7 @@ public class PersonalContextRetrievalService {
     private final MedicalReportReadRepository medicalReportReadRepository;
 
     private final ObjectProvider<GoogleHealthConnectionService> googleHealth;
+    private final ObjectProvider<RecentMealReader> meals;
 
     @Autowired
     public PersonalContextRetrievalService(
@@ -73,7 +75,8 @@ public class PersonalContextRetrievalService {
             DeviceService deviceService,
             ProfileService profileService,
             MedicalReportReadRepository medicalReportReadRepository,
-            ObjectProvider<GoogleHealthConnectionService> googleHealth
+            ObjectProvider<GoogleHealthConnectionService> googleHealth,
+            ObjectProvider<RecentMealReader> meals
     ) {
         this.healthSummaryService = healthSummaryService;
         this.medicalReportService = medicalReportService;
@@ -83,6 +86,22 @@ public class PersonalContextRetrievalService {
         this.profileService = profileService;
         this.medicalReportReadRepository = medicalReportReadRepository;
         this.googleHealth = googleHealth;
+        this.meals = meals;
+    }
+
+    /** Without meal history (meals in chat answer with the fixed unavailable message). */
+    public PersonalContextRetrievalService(
+            HealthSummaryService healthSummaryService,
+            MedicalReportService medicalReportService,
+            HealthAlertService healthAlertService,
+            SensorReadingService sensorReadingService,
+            DeviceService deviceService,
+            ProfileService profileService,
+            MedicalReportReadRepository medicalReportReadRepository,
+            ObjectProvider<GoogleHealthConnectionService> googleHealth
+    ) {
+        this(healthSummaryService, medicalReportService, healthAlertService, sensorReadingService, deviceService,
+                profileService, medicalReportReadRepository, googleHealth, null);
     }
 
     /** Without the optional Google Health integration. */
@@ -96,7 +115,7 @@ public class PersonalContextRetrievalService {
             MedicalReportReadRepository medicalReportReadRepository
     ) {
         this(healthSummaryService, medicalReportService, healthAlertService, sensorReadingService, deviceService,
-                profileService, medicalReportReadRepository, null);
+                profileService, medicalReportReadRepository, null, null);
     }
 
     /**
@@ -440,15 +459,31 @@ public class PersonalContextRetrievalService {
                         emptyIfNull(profile.medications())));
     }
 
+    /**
+     * Without a mealId: the user's COMPLETED meals from the last 7 days (at most 10, newest first). With a mealId: that
+     * owned COMPLETED meal, else not found. UID-scoped through Meal Analysis; each meal carries its date, meal name,
+     * stored food categories and stored note keys only (no image, food names or AI text).
+     */
     public RetrievedPersonalContext retrieveMealAnalysis(
             AuthenticatedFirebasePrincipal principal,
             String mealId
     ) {
-        return RetrievedPersonalContext.unsupported(
-                PersonalContextTypes.MEAL_ANALYSIS,
-                mealId,
-                "Meal analysis",
-                "Meal Analysis backend retrieval is not implemented yet.");
+        RecentMealReader reader = meals == null ? null : meals.getIfAvailable();
+        if (reader == null) {
+            return RetrievedPersonalContext.unsupported(
+                    PersonalContextTypes.MEAL_ANALYSIS,
+                    mealId,
+                    "Meal analysis",
+                    "Meal Analysis backend retrieval is not available.");
+        }
+        if (mealId != null) {
+            MealContext meal = reader.meal(principal.uid(), mealId)
+                    .orElseThrow(() -> new ResourceNotFoundException("Meal analysis not found."));
+            return RetrievedPersonalContext.available(PersonalContextTypes.MEAL_ANALYSIS, mealId, "Meal analysis",
+                    new MealHistoryContext(List.of(meal), true));
+        }
+        return RetrievedPersonalContext.available(PersonalContextTypes.MEAL_ANALYSIS, RECENT_MEALS_CONTEXT_ID,
+                "Recent meals", new MealHistoryContext(reader.recentMeals(principal.uid()), false));
     }
 
     private HealthAlertContext toHealthAlertContext(AlertResponse alert, Map<String, LocalDate> reportDates) {

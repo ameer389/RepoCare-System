@@ -22,6 +22,25 @@ Branch `fix/chat-quality`, items P1, P2, Q1–Q7b, Q9 and Q10; branch `fix/chat-
 | Q10 | The no-data check runs only on answers with personal context (measurements, facts, a personal purpose or a first-person question), and conditional phrasing is never a claim. In general education, a third-person, non-numeric mention of unnamed medicines is not advice, and a rejected general-knowledge answer gets the Q5 fallback instead of the old medical fallback. Arabic tanween/accusative forms reach the organ-conclusion patterns, with "يعكس تحكماً جيداً" as its own rule. Arabic answers do not show English quote text; the quotes field is still validated. The live tool writes to `backend/local-eval/`. | Live probe after Q9: D1 "What is HbA1c?" got the no-data answer, P1 "Does hot weather affect blood pressure?" got the old medical fallback (`EN_MEDICINE_ADVICE` on "If you have high blood pressure or take blood pressure medications…"), A7 passed "يعكس تحكماً جيداً بمستويات الجلوكوز", and H5 showed an English Mayo quote inside an Arabic answer. |
 | Q11 | Personal answers reject a body function inferred as adequate ("Your result suggests oxygen-carrying capacity is adequate", "تشير إلى استجابة مناعية منتظمة", "تعكس توازناً صحياً") and organ-cell stress tied to the user ("your liver cells may be experiencing … stress", "ارتفاعه قد يشير إلى إجهاد في خلايا الكبد"); mechanisms pass. A general answer for a user with data drops "share your results with me" sentences and adds "You can ask me about your result and I'll show it from your RepoCare reports." With `MEDICAL_REPORT` kept on every message, a result the attached report lacks comes from the newest report holding it, after "This report doesn't include hemoglobin. From your report dated <date>:"; general education in a report chat reads no report data. | Render probe render-final: the item-1 sentences passed every check, general answers asked a user with RepoCare data to share results, and the app's report chats (now `MEDICAL_REPORT` on every message) answered "What is my hemoglobin?" in a kidney-function chat, and "What is vitamin D?", with "The requested result is unavailable in this report." |
 
+## Meals in chat (2026-11-26, branch `feat/meal-notes`)
+
+Chat reads the user's meals. Rules: `shared/domain/ai-chat.md` (Source-specific answers, Meals) and the approved
+meal-notes table `shared/domain/meal-notes.md` (pending review).
+
+| Change | Detail |
+|--------|--------|
+| Personal context | `PersonalContextRetrievalService.retrieveMealAnalysis` returns the user's COMPLETED meals from the last 7 days (at most 10, newest first) through `ai/context/RecentMealReader` (implemented by `meal/MealChatReader` on the existing meals list query; no new index), or one attached owned meal. Each meal: date (Asia/Riyadh), meal name, stored categories, stored note keys with their biomarker, flag, report date and range wording. Never images, food names, the nutrition summary or other AI text. |
+| Answer | `ai/chat/MealChatAnswers` renders the stored keys with the approved table wording, in the answer language, with a fixed lead ("RepoCare doesn't judge whether a meal is right for you; …"), the table closing sentence once, and the standard footer. One biomarker group named in the question (sugar, cholesterol/fats, hemoglobin/iron) narrows the notes. No provider call, so nothing about meals reaches a model. |
+| Routing (`aichat/AiChatMessageService`, minimal) | A GENERAL health turn whose question names the user's own meal ("my lunch", "وجبتي", "غدائي", "meal notes", …) is answered by the meal answer after the safety answers and the report-name lookup; a retrieval that returns an available `MEAL_ANALYSIS` context (attached meal, follow-up) is answered the same way before any projection or prepared answer. When Meal Analysis is unavailable the old fixed message stays. |
+| Safety | The table wording has no causation, diagnosis, treatment or "risk"/"خطر"; a test runs the personal-claim check, the final response check and those word limits on every possible note and on whole answers. Logs: `AI chat meal answer: meals=… notes=… topic=… answerLanguage=…` (counts and enum names only). |
+
+Tests: `ai/chat/MealChatAnswersTests` (recognized and not-recognized questions in EN/AR, EN and AR answers, topic
+filter, no meals, no notes, single meal, name cleaning, outdated keys, safety checks), `aichat/MealChatAnswerTests`
+(end to end through `AiChatMessageService`: EN and AR sugar questions, attached meal, no meals, unavailable meals, urgent
+wording first, a diet question that is not about the user's meals reads no meals, log content),
+`ai/context/MealContextRetrievalTests`, `meal/MealChatReaderTests`. The existing chat tests that expect the fixed
+unavailable message for an unsupported meal context still pass unchanged.
+
 ## Live evaluation tool (Q9)
 
 `ChatLiveEvalTest` (test sources, disabled unless `-Dchat.live.eval=true`, like `MealAiLiveTest`) runs the live probe
@@ -83,7 +102,8 @@ Of the last 6: A10 (the model stitched two sentences into one "verbatim" quote) 
   text. In a report chat the new reroute covers education asks ("what is / tell me about X"); a general question that is
   not about the report ("Does hot weather affect blood pressure?") already reads no report data. A bare state
   without an inference verb ("توزيع أنواع الخلايا البيضاء متوازن", seen live in H1) is not a Q11 rule.
-- **Not covered:** meals in chat, Mayo coverage beyond laboratory tests, and the semantic intent classifier (`REPOCARE_AI_INTENT_ENABLED`, still off by default).
+- **Not covered:** Mayo coverage beyond laboratory tests, and the semantic intent classifier (`REPOCARE_AI_INTENT_ENABLED`, still off by default). Meals are covered since 2026-11-26 (see "Meals in chat" below).
+- **Meals in chat.** Meal questions are recognized by possessive or dated meal words only (EN, MSA, Saudi dialect); "what should I eat for my cholesterol?" stays a normal question. Meal history is read with the existing meals list query, which reads all of the user's meal documents before the 7-day / 10-meal filter in memory (no new index).
 
 ## Follow-up work (separate branch)
 

@@ -48,12 +48,14 @@ This means newest meal analyses appear first.
       "detectedFoods": [
         {
           "name": "Grilled chicken",
+          "category": "POULTRY",
           "confidence": null
         }
       ],
       "estimatedCalories": 620,
       "nutritionSummary": "This meal appears to contain protein and carbohydrates.",
-      "riskLevel": "UNKNOWN",
+      "mealNotes": [],
+      "riskLevel": "NO_NOTES",
       "createdAt": "2026-07-04T12:15:00Z",
       "updatedAt": "2026-07-04T12:15:00Z"
     }
@@ -88,12 +90,14 @@ This means newest meal analyses appear first.
         "detectedFoods": [
           {
             "name": "Grilled chicken",
+            "category": "POULTRY",
             "confidence": null
           }
         ],
         "estimatedCalories": 620,
         "nutritionSummary": "This meal appears to contain protein and carbohydrates.",
-        "riskLevel": "UNKNOWN",
+        "mealNotes": [],
+        "riskLevel": "NO_NOTES",
         "createdAt": "2026-07-04T12:15:00Z",
         "updatedAt": "2026-07-04T12:15:00Z"
       }
@@ -113,3 +117,4 @@ This means newest meal analyses appear first.
 - Flutter must not access meal image storage paths.
 - Flutter must not call AI providers directly.
 - Backend owns meal analysis and ownership validation.
+- Each item carries its stored `mealNotes`; note `text` and `source` follow the request's `Accept-Language`.

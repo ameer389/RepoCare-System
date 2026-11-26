@@ -37,8 +37,8 @@ public final class MealAiAnalyzer {
             String notes,
             boolean arabicSummary) {
 
-        String name = validateText(mealName, 200, "mealName");
-        String mealNotes = validateText(notes, 2000, "notes");
+        String name = validateText(mealName, MealInputLimits.MAX_MEAL_NAME_LENGTH, "mealName");
+        String mealNotes = validateText(notes, MealInputLimits.MAX_NOTES_LENGTH, "notes");
 
         String userPrompt = MealAiPromptBuilder.userPrompt();
 
@@ -69,6 +69,8 @@ public final class MealAiAnalyzer {
                     Do not treat user claims as visually verified facts.
                     Use relevant ingredient or cooking details cautiously,
                     identifying user-provided information in the summary.
+                    User-provided context never changes the food categories: categorize foods only
+                    as they appear in the image.
                     estimatedCalories must still describe the entire visible meal,
                     not an individual share or the amount reportedly eaten.
                     If serving or consumption details are provided, explain the

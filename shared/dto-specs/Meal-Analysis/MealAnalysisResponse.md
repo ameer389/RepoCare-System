@@ -4,7 +4,7 @@
 
 Represents a completed or failed meal analysis result returned to Flutter.
 
-This DTO is used to display detected foods, estimated calories, nutrition summary, and informational risk level.
+This DTO is used to display detected foods with their category, estimated calories, nutrition summary, meal notes linked to the user's report results, and the informational `riskLevel`.
 
 Meal analysis results are informational only and must not be treated as medical advice or diagnosis.
 
@@ -26,10 +26,11 @@ GET /api/v1/meals/{mealId}
 | mealId | String | No | Unique meal analysis identifier. |
 | mealName | String | Yes | Optional user-provided meal name. |
 | status | String | No | Meal analysis status. |
-| detectedFoods | List<DetectedFoodResponse> | No | Foods detected from the meal image. |
+| detectedFoods | List<DetectedFoodResponse> | No | Foods detected from the meal image, each with a `category`. |
 | estimatedCalories | Integer | Yes | Estimated total calories. |
-| nutritionSummary | String | No | User-facing nutrition summary. |
-| riskLevel | String | No | Always UNKNOWN in the current implementation. |
+| nutritionSummary | String | No | User-facing nutrition summary (AI-written, informational, stored in the language of the analysis request). |
+| mealNotes | List<MealNoteResponse> | No | Meal notes from the approved table (`shared/domain/meal-notes.md`), stored at analysis time; text in the request language. Empty when there are none. |
+| riskLevel | String | No | `ATTENTION`, `NO_NOTES` or `UNKNOWN` (see below). |
 | createdAt | Instant | No | Timestamp when the meal analysis was created. |
 | updatedAt | Instant | No | Timestamp when the meal analysis was last updated. |
 
@@ -48,11 +49,15 @@ For the current prototype, meal analysis is handled as a direct request-response
 
 # Risk Level Values
 
-The current implementation always returns `UNKNOWN`.
+| Value | Meaning |
+|-------|---------|
+| `ATTENTION` | `COMPLETED` and at least one meal note. |
+| `NO_NOTES` | `COMPLETED` and no meal notes, including meals analyzed before meal notes existed. |
+| `UNKNOWN` | `FAILED`, or the notes could not be evaluated when the meal was analyzed. |
 
-Risk level is informational only.
+`riskLevel` only says whether the meal has notes. It is not a health risk or a diagnosis.
 
-It is not a medical diagnosis.
+Display label: `ATTENTION` is shown as "انتباه" / "Attention". Never show "خطر" or "Risk".
 
 ---
 
@@ -66,16 +71,27 @@ It is not a medical diagnosis.
   "detectedFoods": [
     {
       "name": "Grilled chicken",
+      "category": "POULTRY",
       "confidence": null
     },
     {
-      "name": "Rice",
+      "name": "Soft drink",
+      "category": "SUGARY_DRINK",
       "confidence": null
     }
   ],
   "estimatedCalories": 620,
-  "nutritionSummary": "This meal appears to contain protein and carbohydrates. Portion size may affect the calorie estimate.",
-  "riskLevel": "UNKNOWN",
+  "nutritionSummary": "This meal appears to contain grilled chicken and a soft drink. Portion size may affect the calorie estimate.",
+  "mealNotes": [
+    {
+      "key": "SUGARY_DRINK_SUGARS",
+      "text": "Your report from 2026-06-20 shows HbA1c above the reference range. WHO advises limiting free sugars to less than 10% of daily energy; sugary drinks are a main source. You may want to discuss your diet with your doctor.",
+      "biomarker": "HBA1C",
+      "reportDate": "2026-06-20",
+      "source": "WHO Healthy diet fact sheet"
+    }
+  ],
+  "riskLevel": "ATTENTION",
   "createdAt": "2026-07-04T12:15:00Z",
   "updatedAt": "2026-07-04T12:15:00Z"
 }
@@ -93,6 +109,7 @@ It is not a medical diagnosis.
   "detectedFoods": [],
   "estimatedCalories": null,
   "nutritionSummary": "Meal analysis could not be completed. Please try again with a clearer image.",
+  "mealNotes": [],
   "riskLevel": "UNKNOWN",
   "createdAt": "2026-07-04T18:10:00Z",
   "updatedAt": "2026-07-04T18:10:00Z"
@@ -105,7 +122,7 @@ It is not a medical diagnosis.
 
 - Flutter must not calculate calories.
 - Flutter must not generate nutrition summaries.
-- Flutter must not assign risk levels.
+- Flutter must not assign risk levels or create meal notes; it shows `mealNotes[].text` as returned.
 - Flutter must not call AI providers directly.
 - Backend owns meal analysis and result generation.
 - This DTO must not expose Firebase Storage paths.

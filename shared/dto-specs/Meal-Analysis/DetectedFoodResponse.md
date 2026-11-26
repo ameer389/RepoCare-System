@@ -23,8 +23,37 @@ GetMealAnalysesResponse
 
 | Field | Type | Nullable | Description |
 |-------|------|----------|-------------|
-| name | String | No | Detected food name. |
+| name | String | No | Detected food name, in the language the analysis was requested in. |
+| category | String | Yes | Food category from the fixed list in `shared/api-contracts/meal-analysis.md` (Food Categories). Always set for meals analyzed since meal notes; `null` only for meals analyzed before categories existed. |
 | confidence | Decimal | Yes | Always null in the current implementation. |
+
+# Category Values
+
+```text
+SUGARY_DRINK
+SWEETS_DESSERT
+DATES
+FRIED_FOOD
+PROCESSED_MEAT
+RED_MEAT
+POULTRY
+FISH_SEAFOOD
+EGGS
+DAIRY
+WHITE_RICE_REFINED_GRAINS
+WHOLE_GRAINS
+BREAD
+LEGUMES
+VEGETABLES
+FRUIT
+NUTS_SEEDS
+SALTY_SNACKS
+FAST_FOOD
+UNSWEETENED_DRINK
+OTHER
+```
+
+An unknown, invalid or missing category from the AI is stored as `OTHER`.
 
 ---
 
@@ -33,6 +62,7 @@ GetMealAnalysesResponse
 ```json
 {
   "name": "Grilled chicken",
+  "category": "POULTRY",
   "confidence": null
 }
 ```
@@ -45,3 +75,4 @@ GetMealAnalysesResponse
 - Food detection may not be fully accurate.
 - Flutter should display detected foods as estimated results.
 - The backend detects foods and returns null for confidence.
+- The category is the food as seen, not a health judgement. Flutter may show it as a small label but must not derive advice from it.

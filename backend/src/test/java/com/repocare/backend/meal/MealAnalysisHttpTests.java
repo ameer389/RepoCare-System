@@ -18,13 +18,18 @@ import com.repocare.backend.ai.AiProviderException;
 import com.repocare.backend.ai.VisionProvider;
 import com.repocare.backend.ai.meal.ImageRejectedByProviderException;
 import com.repocare.backend.common.exception.GlobalExceptionHandler;
+import com.repocare.backend.firebase.repository.MedicalReportReadRepository;
+import com.repocare.backend.meal.notes.MealNotesService;
 import com.repocare.backend.security.AuthenticatedFirebasePrincipal;
 import com.repocare.backend.security.FirebaseAuthenticationFilter;
 import com.repocare.backend.security.FirebaseTokenVerifier;
 import com.repocare.backend.security.RepoCareAccessDeniedHandler;
 import com.repocare.backend.security.RepoCareAuthenticationEntryPoint;
 import com.repocare.backend.security.SecurityConfig;
+import com.repocare.backend.firebase.document.ReferenceSource;
+import java.util.List;
 import java.util.Optional;
+import org.mockito.ArgumentCaptor;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -35,7 +40,8 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(MealAnalysisController.class)
-@Import({MealAnalysisService.class, MealImagePreparer.class, SecurityConfig.class, FirebaseAuthenticationFilter.class,
+@Import({MealAnalysisService.class, MealImagePreparer.class, MealAiConfiguration.class, MealNotesService.class,
+        SecurityConfig.class, FirebaseAuthenticationFilter.class,
         RepoCareAuthenticationEntryPoint.class, RepoCareAccessDeniedHandler.class, GlobalExceptionHandler.class})
 class MealAnalysisHttpTests {
 
@@ -57,6 +63,9 @@ class MealAnalysisHttpTests {
 
     @MockitoBean
     private MealAnalysisRateLimiter rateLimiter;
+
+    @MockitoBean
+    private MedicalReportReadRepository reports;
 
     @BeforeEach
     void authenticateOwner() {
@@ -100,12 +109,16 @@ class MealAnalysisHttpTests {
         mvc.perform(multipart(ANALYZE).file("image", JPEG).header("Authorization", TOKEN))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.data.detectedFoods[0].confidence").value(nullValue()))
-                .andExpect(jsonPath("$.data.riskLevel").value("UNKNOWN"))
+                .andExpect(jsonPath("$.data.detectedFoods[0].category").value("WHITE_RICE_REFINED_GRAINS"))
+                .andExpect(jsonPath("$.data.mealNotes").isEmpty())
+                .andExpect(jsonPath("$.data.riskLevel").value("NO_NOTES"))
                 .andExpect(jsonPath("$.data.imagePath").doesNotExist());
         mvc.perform(multipart(ANALYZE).file("image", JPEG).header("Authorization", TOKEN))
                 .andExpect(status().isUnprocessableEntity())
                 .andExpect(jsonPath("$.success").value(false))
                 .andExpect(jsonPath("$.data.status").value("FAILED"))
+                .andExpect(jsonPath("$.data.mealNotes").isEmpty())
+                .andExpect(jsonPath("$.data.riskLevel").value("UNKNOWN"))
                 .andExpect(jsonPath("$.data.mealId").isString());
     }
 
@@ -158,6 +171,43 @@ class MealAnalysisHttpTests {
                 .andExpect(jsonPath("$.errors[0].field").value("image"))
                 .andExpect(jsonPath("$.errors[0].message").value("Meal image could not be read."));
         verifyNoInteractions(vision, store, rateLimiter);
+    }
+
+    @Test
+    void analyzeReturnsNotesFromTheFlaggedReportAndGetUsesEachRequestsLanguage() throws Exception {
+        when(reports.findByUidOrderByUploadedAtDesc("owner")).thenReturn(List.of(MealAnalysisServiceTests.reportFor("owner",
+                "rep-1", java.time.LocalDate.parse("2026-06-20"),
+                MealAnalysisServiceTests.biomarker("HBA1C", "HIGH", ReferenceSource.REPORT))));
+        when(vision.generateFromImage(any(), any(), any(), any())).thenReturn(MealAnalysisServiceTests.SODA_AND_RICE);
+        var saved = ArgumentCaptor.forClass(MealRecord.class);
+
+        mvc.perform(multipart(ANALYZE).file("image", JPEG).header("Authorization", TOKEN))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.riskLevel").value("ATTENTION"))
+                .andExpect(jsonPath("$.data.mealNotes[0].key").value("SUGARY_DRINK_SUGARS"))
+                .andExpect(jsonPath("$.data.mealNotes[0].biomarker").value("HBA1C"))
+                .andExpect(jsonPath("$.data.mealNotes[0].reportDate").value("2026-06-20"))
+                .andExpect(jsonPath("$.data.mealNotes[0].source").value("WHO Healthy diet fact sheet"))
+                .andExpect(jsonPath("$.data.mealNotes[0].text").value(org.hamcrest.Matchers.startsWith(
+                        "Your report from 2026-06-20 shows HbA1c above the reference range.")))
+                .andExpect(jsonPath("$.data.mealNotes[0].reportId").doesNotExist())
+                .andExpect(jsonPath("$.data.mealNotes[1].key").value("REFINED_GRAINS_GLUCOSE"));
+        verify(store).save(org.mockito.ArgumentMatchers.eq("owner"), any(), saved.capture());
+
+        when(store.find("owner", "meal-1")).thenReturn(Optional.of(new MealStore.OwnedMeal(saved.getValue(), "path")));
+        when(store.list("owner")).thenReturn(List.of(saved.getValue()));
+        mvc.perform(get("/api/v1/meals/meal-1").header("Authorization", TOKEN).header("Accept-Language", "ar-SA"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.riskLevel").value("ATTENTION"))
+                .andExpect(jsonPath("$.data.mealNotes[0].text").value(org.hamcrest.Matchers.startsWith(
+                        "يُظهر تقريرك بتاريخ \u20662026-06-20\u2069 أن السكر التراكمي (HbA1c)")))
+                .andExpect(jsonPath("$.data.mealNotes[0].source").value("صحيفة وقائع النظام الغذائي الصحي، منظمة الصحة العالمية"));
+        mvc.perform(get("/api/v1/meals").header("Authorization", TOKEN).header("Accept-Language", "en"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.meals[0].mealNotes[0].text").value(org.hamcrest.Matchers.startsWith(
+                        "Your report from 2026-06-20")));
+        // GET returns what was stored: the report is read once, at analysis time.
+        verify(reports, org.mockito.Mockito.times(1)).findByUidOrderByUploadedAtDesc("owner");
     }
 
     @Test

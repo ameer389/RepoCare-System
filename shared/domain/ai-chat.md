@@ -250,7 +250,8 @@ validator, bounded-result narrative check, safety checks) and then the line is a
 what's / how much is my <biomarker>" with no explanation wording is a stored-fact question.
 
 **Reference-unavailable answer.** No chat path returns the old reference-unavailable message any more.
-Unsupported specimens keep their existing clarification answer and unsupported sources (meals) their fixed message.
+Unsupported specimens keep their existing clarification answer; when Meal Analysis is not available, a meal question
+keeps its fixed message.
 
 ## Topic gate
 
@@ -288,7 +289,7 @@ AI Chat may use processed context from:
 | `healthSummary` | Overall status, attention items, Heart Health Score (`healthScore`), score basis, latest summary, active alerts, connected devices, latest biomarkers. |
 | `medicalReports` | Structured biomarkers, report type, report date, status, normalized values. |
 | Report Insights (computed on read; no `reportInsights` collection) | Non-diagnostic report summary, abnormal finding explanations, and follow-up (English). Per-biomarker `about` / `meaning` texts are not mapped into AI context in V1 (planned after AI Stage B). AI does not generate insights. In chat, a `REPORT_INSIGHT` request projects the owned report's biomarkers instead; insight prose never reaches the AI provider (see Source-specific answers). |
-| `mealAnalyses` | Detected foods, estimated calories, nutrition summary, risk level. Not yet available in chat: a meal request gets a fixed message. |
+| `mealAnalyses` | The user's COMPLETED meals from the last 7 days (at most 10, newest first), or one attached owned meal: date, meal name, stored food categories and stored meal note keys only. Never images, food names, the nutrition summary or any other AI text. Answers use the approved meal-notes wording (see Source-specific answers, Meals). |
 | `sensorReadings` | Latest `VALID` band reading per type (heart rate, SpO2, wrist temperature) with its time; quality is used only to exclude unreliable readings. |
 | `healthAlerts` | Active informational alerts and alert source references. |
 | `healthProfiles` | User-provided profile context when needed for personalization. Free-text fields (conditions, allergies, medications) are never shown or sent in chat answers. |
@@ -932,8 +933,31 @@ Without data (`personalDataAvailable` false or unknown) the answer is unchanged.
 claim in a first-person question still gets its own answer). Logged as `shareInviteDropped=true` with the answer
 language only.
 
-**Meals** (`MEAL_ANALYSIS`) are not available in chat yet: "Meal analysis isn't available in chat yet; open
-the Meals page." / "تحليل الوجبات غير متاح في المحادثة حاليًا؛ افتح صفحة الوجبات.", with no AI call.
+**Meals** (`MEAL_ANALYSIS`) are answered deterministically, with no AI call, from the meal notes stored when each
+meal was analyzed (`shared/domain/meal-notes.md`). A GENERAL question about the user's own meals ("is my lunch ok for
+my sugar?", "هل غدائي مناسب للسكر؟"; possessive or dated meal words: my meal / lunch / dinner / breakfast, today's
+meal, meal notes, what I ate, وجبتي، غدائي، عشائي، فطوري، أكلي، ملاحظات الوجبة) reads the user's COMPLETED meals from the
+last 7 days (at most 10, through the existing meals list query); `contextType` `MEAL_ANALYSIS` with a `contextId`
+reads that one owned meal. The answer:
+
+- opens with "RepoCare doesn't judge whether a meal is right for you; the notes only link foods to your report
+  results." / "لا يحكم RepoCare على مدى ملاءمة الوجبة لك؛ الملاحظات تربط الأطعمة بنتائج تقاريرك فقط.";
+- lists each meal that has notes (date, the user's meal name cleaned and cut to 60 characters, or "Meal" / "وجبة") with
+  its notes rendered from the stored keys in the approved table wording (finding sentence + row text), in the answer
+  language;
+- names how many other meals have no notes, then the table's closing sentence once ("You may want to discuss your diet
+  with your doctor." / "قد ترغب في مناقشة نظامك الغذائي مع طبيبك.") and the standard footer;
+- narrows the notes to one biomarker group when the question names exactly one (blood sugar: HbA1c and fasting
+  glucose; cholesterol and blood fats: LDL, total cholesterol, triglycerides, HDL; hemoglobin), and says when there
+  are none for it;
+- has fixed text when there are no meals in the last 7 days or no notes ("Notes appear only when a food in a meal
+  relates to a result outside the reference range in your newest reports.").
+
+The answer never says a meal is good, bad, safe or unsafe for the user, never links a meal to a result as a cause,
+and adds no advice beyond the table. Each meal shown is a `MEAL_ANALYSIS` context reference. Urgent and
+medication-decision questions are still answered first. When Meal Analysis is not available, a meal question gets the
+fixed message "Meal analysis isn't available in chat yet; open the Meals page." / "تحليل الوجبات غير متاح في المحادثة
+حاليًا؛ افتح صفحة الوجبات.". Logs carry counts, the topic enum and the answer language only.
 
 ## Safety of personal claims
 
@@ -1255,20 +1279,21 @@ Not allowed:
 
 # Relationship With Meal Analysis
 
-AI Chat may use meal analysis results.
+AI Chat may use meal analysis results, limited to each meal's date, meal name, stored food categories and stored
+meal note keys (see Source-specific answers, Meals). Meal notes come only from `shared/domain/meal-notes.md`.
 
 Allowed:
 
-- Explain detected foods.
-- Explain estimated calories.
-- Explain nutrition summary.
-- Explain risk level as informational.
+- Show the stored meal notes in the approved table wording.
+- Say that a meal has no notes, and why notes appear.
 
 Not allowed:
 
 - Prescribe strict diets.
 - Make clinical nutrition decisions.
 - Claim exact calorie accuracy.
+- Say a meal is good, bad, safe or unsafe for the user, or that it caused, raised or lowered a result.
+- Send meal images, food names, nutrition summaries or any other AI-written meal text to a provider.
 
 ---
 
