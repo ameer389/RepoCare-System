@@ -6,6 +6,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../../../core/validation/profile_contract_validation.dart';
 import '../providers/auth_providers.dart';
 import '../utils/auth_error_messages.dart';
 import '../utils/auth_form_validators.dart';
@@ -56,6 +57,8 @@ class _RegisterAccountPageState extends ConsumerState<RegisterAccountPage> {
 
     if (fullName.isEmpty) {
       fullNameError = l10n.validationFullNameRequired;
+    } else if (!ProfileContractValidation.name(fullName)) {
+      fullNameError = l10n.validationNameTooLong;
     }
     if (email.isEmpty) {
       emailError = l10n.validationEmailRequired;

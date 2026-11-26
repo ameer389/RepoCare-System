@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:typed_data';
+import 'package:dio/dio.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -23,6 +24,63 @@ import 'package:mobile/features/reports/presentation/services/report_file_picker
 import 'package:mobile/l10n/app_localizations.dart';
 
 void main() {
+  testWidgets('report name is limited and PDF guidance is accurate', (
+    tester,
+  ) async {
+    await _setUploadSurface(tester);
+    await tester.pumpWidget(_uploadApp());
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('PDFs are processed up to 20 pages'),
+      findsOneWidget,
+    );
+    final field = tester.widget<TextField>(
+      find.byKey(const ValueKey('report-name-field')),
+    );
+    expect(field.maxLength, 100);
+  });
+
+  testWidgets('422 reportName error retains selected file and input', (
+    tester,
+  ) async {
+    await _setUploadSurface(tester);
+    final options = RequestOptions(path: '/reports');
+    final repository = _FakeReportsRepository(
+      uploadError: DioException(
+        requestOptions: options,
+        response: Response(
+          requestOptions: options,
+          statusCode: 422,
+          data: {
+            'errors': [
+              {'field': 'reportName', 'message': 'too long'},
+            ],
+          },
+        ),
+      ),
+    );
+    await tester.pumpWidget(
+      _uploadApp(
+        repository: repository,
+        picker: _FakeReportFilePicker(_file()),
+        initialReportDate: DateTime(2026, 9, 16),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await _selectFileAndType(tester);
+    await tester.enterText(
+      find.byKey(const ValueKey('report-name-field')),
+      'My report',
+    );
+    await _tapSubmit(tester);
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Report name must be 100 characters or fewer.'),
+      findsOneWidget,
+    );
+    expect(find.text('report.pdf'), findsOneWidget);
+    expect(find.text('My report'), findsOneWidget);
+  });
   testWidgets('Reports Upload button opens /reports/upload', (tester) async {
     await _setUploadSurface(tester);
     await tester.pumpWidget(
@@ -428,7 +486,7 @@ PickedReportFile _file({String name = 'report.pdf'}) {
   return PickedReportFile(
     name: name,
     extension: extension,
-    bytes: Uint8List.fromList([1, 2, 3]),
+    bytes: Uint8List.fromList([0x25, 0x50, 0x44, 0x46, 0x2d]),
   );
 }
 
@@ -464,11 +522,13 @@ class _FakeReportsRepository implements ReportsRepository {
     this.reports = const [],
     this.failUpload = false,
     this.holdUploadOpen = false,
+    this.uploadError,
   });
 
   final List<MedicalReportSummary> reports;
   final bool failUpload;
   final bool holdUploadOpen;
+  final Object? uploadError;
   final Completer<UploadMedicalReportResponse> heldUpload = Completer();
   int uploadCallCount = 0;
   int getReportsCallCount = 0;
@@ -526,6 +586,7 @@ class _FakeReportsRepository implements ReportsRepository {
     if (failUpload) {
       throw Exception('upload failed');
     }
+    if (uploadError != null) throw uploadError!;
     if (holdUploadOpen) {
       return heldUpload.future;
     }

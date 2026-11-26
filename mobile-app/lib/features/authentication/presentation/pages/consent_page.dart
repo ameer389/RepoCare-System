@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../../core/network/validation_errors.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
@@ -74,12 +75,26 @@ class _ConsentPageState extends ConsumerState<ConsentPage> {
       }
 
       setState(() => _submissionError = l10n.registrationNotCompleted);
-    } on Object {
+    } on Object catch (error) {
       if (!mounted) {
         return;
       }
-
-      setState(() => _submissionError = l10n.completeRegistrationFailed);
+      final fields = validationFields(error);
+      if (fields.isNotEmpty) {
+        ref.read(authOnboardingErrorsProvider.notifier).setFields(fields);
+        final personal = fields.keys.any(
+          (field) => const {
+            'fullName',
+            'age',
+            'heightCm',
+            'weightKg',
+            'gender',
+          }.contains(field),
+        );
+        context.go(personal ? '/register/personal' : '/register/health');
+      } else {
+        setState(() => _submissionError = l10n.completeRegistrationFailed);
+      }
     } finally {
       if (mounted) {
         setState(() => _isSubmitting = false);

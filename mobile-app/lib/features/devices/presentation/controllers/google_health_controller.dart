@@ -33,6 +33,7 @@ enum GoogleHealthConnectionNotice {
   browserUnavailable,
   sessionExpired,
   network,
+  providerUnavailable,
   disconnected,
   disconnectFailed,
 }
@@ -272,6 +273,8 @@ class GoogleHealthController extends AsyncNotifier<GoogleHealthState> {
       GoogleHealthErrorKind.sessionExpired =>
         GoogleHealthConnectionNotice.sessionExpired,
       GoogleHealthErrorKind.network => GoogleHealthConnectionNotice.network,
+      GoogleHealthErrorKind.providerUnavailable =>
+        GoogleHealthConnectionNotice.providerUnavailable,
       _ => fallback,
     };
   }

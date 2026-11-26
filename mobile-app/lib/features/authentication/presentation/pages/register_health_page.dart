@@ -6,6 +6,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../../../core/validation/profile_contract_validation.dart';
 import '../providers/auth_providers.dart';
 import '../widgets/registration_notice.dart';
 import '../widgets/selectable_chip_group.dart';
@@ -19,6 +20,38 @@ class RegisterHealthPage extends ConsumerStatefulWidget {
 }
 
 class _RegisterHealthPageState extends ConsumerState<RegisterHealthPage> {
+  @override
+  void initState() {
+    super.initState();
+    final draft = ref.read(authOnboardingDraftProvider);
+    _selectedConditions = draft?.chronicConditions.toSet() ?? {};
+    _selectedGoals = draft?.healthGoals.toSet() ?? {};
+    _customConditions.addAll(
+      _selectedConditions.where((value) => !_conditions.contains(value)),
+    );
+    _customGoals.addAll(
+      _selectedGoals.where((value) => !_goals.contains(value)),
+    );
+    final fields = ref.read(authOnboardingErrorsProvider);
+    if (fields.containsKey('chronicConditions')) {
+      final index = fields['chronicConditions'];
+      final values = draft?.chronicConditions ?? const <String>[];
+      _conditionError = index != null && index < values.length
+          ? 'backend:${values[index]}'
+          : 'backend';
+    }
+    if (fields.containsKey('healthGoals')) {
+      final index = fields['healthGoals'];
+      final values = draft?.healthGoals ?? const <String>[];
+      _goalError = index != null && index < values.length
+          ? 'backend:${values[index]}'
+          : 'backend';
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) ref.read(authOnboardingErrorsProvider.notifier).clear();
+    });
+  }
+
   // Holds the selected chip values for the current screen.
   Set<String> _selectedConditions = {};
   Set<String> _selectedGoals = {};
@@ -35,6 +68,8 @@ class _RegisterHealthPageState extends ConsumerState<RegisterHealthPage> {
   // Shows or hides the custom input rows below each chip group.
   bool _showCustomConditionField = false;
   bool _showCustomGoalField = false;
+  String? _conditionError;
+  String? _goalError;
 
   // Default condition options shown before the user adds custom choices.
   static const _conditions = [
@@ -87,7 +122,9 @@ class _RegisterHealthPageState extends ConsumerState<RegisterHealthPage> {
   // Adds a custom condition and avoids duplicate chip values.
   void _addCustomCondition() {
     final customCondition = _customConditionController.text.trim();
-    if (customCondition.isEmpty) {
+    final l10n = AppLocalizations.of(context);
+    if (customCondition.isEmpty || customCondition.length > 100) {
+      setState(() => _conditionError = l10n.validationListItem);
       return;
     }
 
@@ -100,9 +137,13 @@ class _RegisterHealthPageState extends ConsumerState<RegisterHealthPage> {
       ..._customConditions,
     ].where((condition) => condition.toLowerCase() == normalizedCondition);
 
-    if (customCondition.toLowerCase() == 'other') {
-      _customConditionController.clear();
-      setState(() => _showCustomConditionField = false);
+    if (customCondition.toLowerCase() == 'other' ||
+        existingCondition.isNotEmpty) {
+      setState(() => _conditionError = l10n.validationListDuplicate);
+      return;
+    }
+    if (_selectedConditions.length >= 20) {
+      setState(() => _conditionError = l10n.validationListLimit);
       return;
     }
 
@@ -117,13 +158,16 @@ class _RegisterHealthPageState extends ConsumerState<RegisterHealthPage> {
       _selectedConditions.add(conditionToSelect);
       _customConditionController.clear();
       _showCustomConditionField = false;
+      _conditionError = null;
     });
   }
 
   // Adds a custom goal and avoids duplicate chip values.
   void _addCustomGoal() {
     final customGoal = _customGoalController.text.trim();
-    if (customGoal.isEmpty) {
+    final l10n = AppLocalizations.of(context);
+    if (customGoal.isEmpty || customGoal.length > 100) {
+      setState(() => _goalError = l10n.validationListItem);
       return;
     }
 
@@ -132,6 +176,14 @@ class _RegisterHealthPageState extends ConsumerState<RegisterHealthPage> {
       ..._goals,
       ..._customGoals,
     ].where((goal) => goal.toLowerCase() == normalizedGoal);
+    if (existingGoal.isNotEmpty) {
+      setState(() => _goalError = l10n.validationListDuplicate);
+      return;
+    }
+    if (_selectedGoals.length >= 20) {
+      setState(() => _goalError = l10n.validationListLimit);
+      return;
+    }
     final goalToSelect = existingGoal.isEmpty ? customGoal : existingGoal.first;
 
     setState(() {
@@ -141,10 +193,23 @@ class _RegisterHealthPageState extends ConsumerState<RegisterHealthPage> {
       _selectedGoals.add(goalToSelect);
       _customGoalController.clear();
       _showCustomGoalField = false;
+      _goalError = null;
     });
   }
 
   void _continueToConsent() {
+    final l10n = AppLocalizations.of(context);
+    final conditionsValid = ProfileContractValidation.list(
+      _selectedConditions.toList(),
+    );
+    final goalsValid = ProfileContractValidation.list(_selectedGoals.toList());
+    if (!conditionsValid || !goalsValid) {
+      setState(() {
+        _conditionError = conditionsValid ? null : l10n.validationFailed;
+        _goalError = goalsValid ? null : l10n.validationFailed;
+      });
+      return;
+    }
     ref
         .read(authOnboardingDraftProvider.notifier)
         .saveHealthInfo(
@@ -234,9 +299,25 @@ class _RegisterHealthPageState extends ConsumerState<RegisterHealthPage> {
                         setState(() => _showCustomConditionField = true);
                       },
                       onChanged: (values) {
-                        setState(() => _selectedConditions = values);
+                        setState(() {
+                          if (values.length <= 20) {
+                            _selectedConditions = values;
+                            _conditionError = null;
+                          } else {
+                            _conditionError = l10n.validationListLimit;
+                          }
+                        });
                       },
                     ),
+                    if (_conditionError != null)
+                      Text(
+                        _conditionError!.startsWith('backend:')
+                            ? '${_conditionError!.substring(8)}: ${l10n.validationListItem}'
+                            : _conditionError == 'backend'
+                            ? l10n.validationFailed
+                            : _conditionError!,
+                        style: const TextStyle(color: AppColors.error),
+                      ),
                     if (_showCustomConditionField) ...[
                       const SizedBox(height: 12),
                       _CustomConditionInput(
@@ -262,9 +343,25 @@ class _RegisterHealthPageState extends ConsumerState<RegisterHealthPage> {
                         setState(() => _showCustomGoalField = true);
                       },
                       onChanged: (values) {
-                        setState(() => _selectedGoals = values);
+                        setState(() {
+                          if (values.length <= 20) {
+                            _selectedGoals = values;
+                            _goalError = null;
+                          } else {
+                            _goalError = l10n.validationListLimit;
+                          }
+                        });
                       },
                     ),
+                    if (_goalError != null)
+                      Text(
+                        _goalError!.startsWith('backend:')
+                            ? '${_goalError!.substring(8)}: ${l10n.validationListItem}'
+                            : _goalError == 'backend'
+                            ? l10n.validationFailed
+                            : _goalError!,
+                        style: const TextStyle(color: AppColors.error),
+                      ),
                     if (_showCustomGoalField) ...[
                       const SizedBox(height: 12),
                       _CustomGoalInput(

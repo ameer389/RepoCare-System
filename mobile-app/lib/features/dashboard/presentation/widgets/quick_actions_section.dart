@@ -9,7 +9,7 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../l10n/app_localizations.dart';
 import 'dashboard_section_header.dart';
 
-// Quick actions are navigation-only placeholders in this phase.
+// Quick actions open their dedicated feature screens.
 class QuickActionsSection extends StatelessWidget {
   const QuickActionsSection({super.key});
 
@@ -53,7 +53,7 @@ class QuickActionsSection extends StatelessWidget {
                 icon: Icons.photo_camera_outlined,
                 iconColor: AppColors.teal,
                 iconBackground: const Color(0xFFD9FAF3),
-                onTap: () => _comingSoon(context),
+                onTap: () => context.push(AppRoutes.meals),
               ),
             ),
           ],
@@ -137,10 +137,4 @@ class _QuickActionCard extends StatelessWidget {
       ),
     );
   }
-}
-
-void _comingSoon(BuildContext context) {
-  ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(content: Text(AppLocalizations.of(context).comingSoon)),
-  );
 }

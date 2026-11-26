@@ -238,6 +238,8 @@ String googleHealthNoticeMessage(
     GoogleHealthConnectionNotice.sessionExpired =>
       l10n.googleHealthNoticeSessionExpired,
     GoogleHealthConnectionNotice.network => l10n.googleHealthSyncNetworkError,
+    GoogleHealthConnectionNotice.providerUnavailable =>
+      l10n.googleHealthSyncProviderUnavailable,
     GoogleHealthConnectionNotice.disconnected =>
       l10n.googleHealthNoticeDisconnected,
     GoogleHealthConnectionNotice.disconnectFailed =>

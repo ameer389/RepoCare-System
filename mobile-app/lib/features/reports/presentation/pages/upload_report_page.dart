@@ -29,6 +29,7 @@ class _UploadReportPageState extends ConsumerState<UploadReportPage> {
   PickedReportFile? _selectedFile;
   String? _selectedReportType;
   DateTime? _reportDate;
+  String? _reportNameError;
 
   @override
   void initState() {
@@ -81,7 +82,11 @@ class _UploadReportPageState extends ConsumerState<UploadReportPage> {
                     onSelectDate: _selectDate,
                   ),
                   const SizedBox(height: AppSpacing.md),
-                  _ReportNameSection(controller: _reportNameController),
+                  _ReportNameSection(
+                    controller: _reportNameController,
+                    errorText: _reportNameError,
+                    onChanged: () => setState(() => _reportNameError = null),
+                  ),
                   const SizedBox(height: AppSpacing.md),
                   const _PrivacyNote(),
                   const SizedBox(height: AppSpacing.md),
@@ -114,6 +119,10 @@ class _UploadReportPageState extends ConsumerState<UploadReportPage> {
     }
 
     if (!_isSupportedExtension(file.extension)) {
+      _showMessage(l10n.pleaseSelectPdfJpgJpegPngFile);
+      return;
+    }
+    if (!_hasSupportedSignature(file)) {
       _showMessage(l10n.pleaseSelectPdfJpgJpegPngFile);
       return;
     }
@@ -159,6 +168,14 @@ class _UploadReportPageState extends ConsumerState<UploadReportPage> {
       _showMessage(l10n.pleaseSelectPdfJpgJpegPngFile);
       return;
     }
+    if (!_hasSupportedSignature(file)) {
+      _showMessage(l10n.pleaseSelectPdfJpgJpegPngFile);
+      return;
+    }
+    if (_reportNameController.text.trim().length > 100) {
+      setState(() => _reportNameError = l10n.reportNameTooLong);
+      return;
+    }
     if (reportType == null) {
       _showMessage(l10n.pleaseSelectReportType);
       return;
@@ -198,6 +215,10 @@ class _UploadReportPageState extends ConsumerState<UploadReportPage> {
     }
 
     final failureKind = ref.read(uploadReportControllerProvider).failureKind;
+    if (failureKind == UploadReportFailureKind.reportNameInvalid) {
+      setState(() => _reportNameError = l10n.reportNameTooLong);
+      return;
+    }
     _showMessage(_failureMessage(failureKind, l10n));
   }
 
@@ -623,9 +644,15 @@ class _ReportDateSection extends StatelessWidget {
 }
 
 class _ReportNameSection extends StatelessWidget {
-  const _ReportNameSection({required this.controller});
+  const _ReportNameSection({
+    required this.controller,
+    this.errorText,
+    required this.onChanged,
+  });
 
   final TextEditingController controller;
+  final String? errorText;
+  final VoidCallback onChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -647,6 +674,8 @@ class _ReportNameSection extends StatelessWidget {
           child: TextField(
             key: const ValueKey('report-name-field'),
             controller: controller,
+            maxLength: 100,
+            onChanged: (_) => onChanged(),
             textInputAction: TextInputAction.done,
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
               color: AppColors.textPrimary,
@@ -654,6 +683,7 @@ class _ReportNameSection extends StatelessWidget {
             ),
             decoration: InputDecoration(
               hintText: l10n.reportNameHint,
+              errorText: errorText,
               hintStyle: Theme.of(context).textTheme.bodyMedium?.copyWith(
                 color: const Color(0xFF9AAEC2),
                 fontWeight: FontWeight.w600,
@@ -678,6 +708,10 @@ class _ReportNameSection extends StatelessWidget {
               ),
             ),
           ),
+        ),
+        Text(
+          l10n.reportPdfPageGuidance,
+          style: const TextStyle(color: AppColors.textSecondary, fontSize: 12),
         ),
       ],
     );
@@ -883,6 +917,35 @@ bool _isSupportedExtension(String extension) {
   return const {'pdf', 'jpg', 'jpeg', 'png'}.contains(extension.toLowerCase());
 }
 
+bool _hasSupportedSignature(PickedReportFile file) {
+  final bytes = file.bytes;
+  if (bytes == null) return true;
+  final ext = file.extension.toLowerCase();
+  if (ext == 'pdf') {
+    for (var i = 0; i + 4 < bytes.length && i < 1024; i++) {
+      if (bytes[i] == 0x25 &&
+          bytes[i + 1] == 0x50 &&
+          bytes[i + 2] == 0x44 &&
+          bytes[i + 3] == 0x46 &&
+          bytes[i + 4] == 0x2d) {
+        return true;
+      }
+    }
+    return false;
+  }
+  if (ext == 'png') {
+    return bytes.length >= 8 &&
+        bytes[0] == 0x89 &&
+        bytes[1] == 0x50 &&
+        bytes[2] == 0x4e &&
+        bytes[3] == 0x47;
+  }
+  return bytes.length >= 3 &&
+      bytes[0] == 0xff &&
+      bytes[1] == 0xd8 &&
+      bytes[2] == 0xff;
+}
+
 bool _isImageExtension(String extension) {
   return const {'jpg', 'jpeg', 'png'}.contains(extension.toLowerCase());
 }
@@ -901,6 +964,7 @@ String _formatBackendDate(DateTime value) {
 String _failureMessage(UploadReportFailureKind? kind, AppLocalizations l10n) {
   return switch (kind) {
     UploadReportFailureKind.fileTooLarge => l10n.fileTooLarge,
+    UploadReportFailureKind.reportNameInvalid => l10n.reportNameTooLong,
     UploadReportFailureKind.timeout => l10n.unableToUploadReportTryAgain,
     UploadReportFailureKind.invalidRequest => l10n.unableToUploadReport,
     UploadReportFailureKind.authenticationRequired => l10n.unableToUploadReport,

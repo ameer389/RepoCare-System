@@ -6,6 +6,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../../../core/validation/profile_contract_validation.dart';
 import '../providers/auth_providers.dart';
 import '../widgets/auth_inline_error.dart';
 
@@ -41,7 +42,11 @@ class _RegisterPersonalPageState extends ConsumerState<RegisterPersonalPage> {
     super.initState();
     // Resume with anything already entered for this account.
     final draft = ref.read(authOnboardingDraftProvider);
-    _askName = draft == null || !draft.hasFullName;
+    final backendFields = ref.read(authOnboardingErrorsProvider);
+    _askName =
+        draft == null ||
+        !ProfileContractValidation.name(draft.fullName) ||
+        backendFields.containsKey('fullName');
     if (draft != null) {
       _nameController.text = draft.fullName.trim();
       _ageController.text = draft.age?.toString() ?? '';
@@ -49,6 +54,13 @@ class _RegisterPersonalPageState extends ConsumerState<RegisterPersonalPage> {
       _weightController.text = _formatDecimal(draft.weightKg);
       _gender = draft.gender ?? _gender;
     }
+    _nameError = backendFields.containsKey('fullName') ? 'name' : null;
+    _ageError = backendFields.containsKey('age') ? 'age' : null;
+    _heightError = backendFields.containsKey('heightCm') ? 'height' : null;
+    _weightError = backendFields.containsKey('weightKg') ? 'weight' : null;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) ref.read(authOnboardingErrorsProvider.notifier).clear();
+    });
   }
 
   @override
@@ -73,8 +85,13 @@ class _RegisterPersonalPageState extends ConsumerState<RegisterPersonalPage> {
     final age = int.tryParse(_ageController.text.trim());
     final height = _parseDecimal(_heightController.text);
     final weight = _parseDecimal(_weightController.text);
-    final nameError = _askName && _nameController.text.trim().isEmpty
+    final effectiveName = _askName
+        ? _nameController.text.trim()
+        : ref.read(authOnboardingDraftProvider)?.fullName ?? '';
+    final nameError = effectiveName.isEmpty
         ? l10n.validationFullNameRequired
+        : !ProfileContractValidation.name(effectiveName)
+        ? l10n.validationNameTooLong
         : null;
     String? ageError;
     String? heightError;
@@ -82,20 +99,20 @@ class _RegisterPersonalPageState extends ConsumerState<RegisterPersonalPage> {
 
     if (_ageController.text.trim().isEmpty) {
       ageError = l10n.validationAgeRequired;
-    } else if (age == null || age <= 0) {
-      ageError = l10n.validationAgeInvalid;
+    } else if (!ProfileContractValidation.age(age)) {
+      ageError = l10n.validationAgeRange;
     }
 
     if (_heightController.text.trim().isEmpty) {
       heightError = l10n.validationHeightRequired;
-    } else if (height == null || height <= 0) {
-      heightError = l10n.validationHeightInvalid;
+    } else if (!ProfileContractValidation.height(height)) {
+      heightError = l10n.validationHeightRange;
     }
 
     if (_weightController.text.trim().isEmpty) {
       weightError = l10n.validationWeightRequired;
-    } else if (weight == null || weight <= 0) {
-      weightError = l10n.validationWeightInvalid;
+    } else if (!ProfileContractValidation.weight(weight)) {
+      weightError = l10n.validationWeightRange;
     }
 
     setState(() {
@@ -218,7 +235,9 @@ class _RegisterPersonalPageState extends ConsumerState<RegisterPersonalPage> {
                         unit: '',
                         keyboardType: TextInputType.name,
                         textInputAction: TextInputAction.next,
-                        errorText: _nameError,
+                        errorText: _nameError == 'name'
+                            ? l10n.validationNameTooLong
+                            : _nameError,
                         onChanged: (_) {
                           if (_nameError != null) {
                             setState(() => _nameError = null);
@@ -235,7 +254,9 @@ class _RegisterPersonalPageState extends ConsumerState<RegisterPersonalPage> {
                       unit: l10n.yearsUnit,
                       keyboardType: TextInputType.number,
                       textInputAction: TextInputAction.next,
-                      errorText: _ageError,
+                      errorText: _ageError == 'age'
+                          ? l10n.validationAgeRange
+                          : _ageError,
                       onChanged: (_) => _clearAgeError(),
                     ),
                     const SizedBox(height: 13),
@@ -246,7 +267,9 @@ class _RegisterPersonalPageState extends ConsumerState<RegisterPersonalPage> {
                       unit: l10n.centimetersUnit,
                       keyboardType: TextInputType.number,
                       textInputAction: TextInputAction.next,
-                      errorText: _heightError,
+                      errorText: _heightError == 'height'
+                          ? l10n.validationHeightRange
+                          : _heightError,
                       onChanged: (_) => _clearHeightError(),
                     ),
                     const SizedBox(height: 13),
@@ -257,7 +280,9 @@ class _RegisterPersonalPageState extends ConsumerState<RegisterPersonalPage> {
                       unit: l10n.kilogramsUnit,
                       keyboardType: TextInputType.number,
                       textInputAction: TextInputAction.done,
-                      errorText: _weightError,
+                      errorText: _weightError == 'weight'
+                          ? l10n.validationWeightRange
+                          : _weightError,
                       onChanged: (_) => _clearWeightError(),
                     ),
                     const SizedBox(height: 15),

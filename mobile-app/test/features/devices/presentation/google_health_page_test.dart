@@ -19,6 +19,28 @@ import '../google_health_fakes.dart';
 final _now = DateTime(2026, 11, 12, 14);
 
 void main() {
+  testWidgets('temporary status failure shows localized message', (
+    tester,
+  ) async {
+    await _setSurface(tester);
+    await tester.pumpWidget(
+      _app(
+        const GoogleHealthPage(),
+        FakeGoogleHealthRepository(
+          statusError: const GoogleHealthException(
+            GoogleHealthErrorKind.providerUnavailable,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.text(
+        'Google Health is temporarily unavailable. Please try again later.',
+      ),
+      findsOneWidget,
+    );
+  });
   testWidgets('connected account shows sync status, latest values, provenance, '
       'and non-data states', (tester) async {
     await _setSurface(tester);
@@ -223,7 +245,7 @@ void main() {
       ),
       (
         const GoogleHealthException(GoogleHealthErrorKind.providerUnavailable),
-        'Google Health is temporarily unavailable. Try again later.',
+        'Google Health is temporarily unavailable. Please try again later.',
       ),
       (
         const GoogleHealthException(GoogleHealthErrorKind.network),

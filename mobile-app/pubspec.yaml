@@ -83,6 +83,7 @@ flutter:
 
   assets:
     - assets/images/repocare_app_icon.png
+    - assets/images/meal_example.jpg
 
   # To add assets to your application, add an assets section, like this:
   # assets:

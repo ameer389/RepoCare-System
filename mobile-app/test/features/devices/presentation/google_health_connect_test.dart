@@ -14,6 +14,27 @@ import 'package:mobile/l10n/app_localizations.dart';
 import '../google_health_fakes.dart';
 
 void main() {
+  testWidgets(
+    'temporary connect failure shows provider message without reconnecting',
+    (tester) async {
+      await _setSurface(tester);
+      final repository = FakeGoogleHealthRepository()
+        ..connectError = const GoogleHealthException(
+          GoogleHealthErrorKind.providerUnavailable,
+        );
+      await tester.pumpWidget(_app(repository, _FakeLauncher()));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('device-primary-action')));
+      await tester.pumpAndSettle();
+      expect(
+        find.text(
+          'Google Health is temporarily unavailable. Please try again later.',
+        ),
+        findsOneWidget,
+      );
+      expect(repository.calls.where((call) => call == 'connect'), hasLength(1));
+    },
+  );
   testWidgets('Connect opens Google consent in the system browser once, even '
       'with repeated taps', (tester) async {
     await _setSurface(tester);

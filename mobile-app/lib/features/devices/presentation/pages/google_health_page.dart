@@ -108,7 +108,13 @@ class _GoogleHealthPageState extends ConsumerState<GoogleHealthPage> {
       actionHint: loaded?.connecting == true
           ? l10n.googleHealthConnectingHint
           : '',
-      message: notice == null ? null : googleHealthNoticeMessage(notice, l10n),
+      message:
+          error is GoogleHealthException &&
+              error.kind == GoogleHealthErrorKind.providerUnavailable
+          ? l10n.googleHealthSyncProviderUnavailable
+          : notice == null
+          ? null
+          : googleHealthNoticeMessage(notice, l10n),
     );
   }
 }

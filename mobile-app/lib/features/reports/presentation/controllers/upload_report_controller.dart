@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/network/validation_errors.dart';
 
 import '../../data/models/upload_medical_report_request.dart';
 import '../../data/models/upload_medical_report_response.dart';
@@ -13,6 +14,7 @@ enum UploadReportFailureKind {
   authenticationRequired,
   unauthorized,
   fileTooLarge,
+  reportNameInvalid,
   timeout,
   unknown,
 }
@@ -82,6 +84,8 @@ UploadReportFailureKind _failureKind(Object error) {
       401 => UploadReportFailureKind.authenticationRequired,
       403 => UploadReportFailureKind.unauthorized,
       413 => UploadReportFailureKind.fileTooLarge,
+      422 when validationFields(error).containsKey('reportName') =>
+        UploadReportFailureKind.reportNameInvalid,
       500 => UploadReportFailureKind.unknown,
       _ => UploadReportFailureKind.unknown,
     };

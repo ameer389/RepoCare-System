@@ -195,6 +195,7 @@ class _ReadingCard extends StatelessWidget {
   static String _displayUnit(String unit) {
     return switch (unit) {
       'percent' => '%',
+      'celsius' => '°C',
       _ => unit,
     };
   }
@@ -202,6 +203,7 @@ class _ReadingCard extends StatelessWidget {
   static String _readingLabel(AppLocalizations l10n, String readingType) {
     return switch (readingType) {
       'heartRate' => l10n.heartRateDashboard,
+      'bodyTemperature' => l10n.bodyTemperatureDashboard,
       'glucose' => l10n.glucose,
       'spo2' => l10n.spo2,
       'stressLevel' => l10n.stressLevel,

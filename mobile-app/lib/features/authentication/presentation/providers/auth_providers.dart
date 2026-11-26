@@ -2,6 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/network/dio_client_provider.dart';
+import '../../../../core/validation/profile_contract_validation.dart';
 import '../../data/datasources/auth_remote_datasource.dart';
 import '../../data/datasources/firebase_auth_datasource.dart';
 import '../../data/models/complete_registration_request_model.dart';
@@ -64,20 +65,22 @@ class AuthOnboardingDraft {
     final heightCm = this.heightCm;
     final weightKg = this.weightKg;
 
-    if (fullName.trim().isEmpty ||
-        age == null ||
-        gender == null ||
-        heightCm == null ||
-        weightKg == null) {
+    if (!ProfileContractValidation.name(fullName) ||
+        !ProfileContractValidation.age(age) ||
+        (gender != 'MALE' && gender != 'FEMALE') ||
+        !ProfileContractValidation.height(heightCm) ||
+        !ProfileContractValidation.weight(weightKg) ||
+        !ProfileContractValidation.list(chronicConditions) ||
+        !ProfileContractValidation.list(healthGoals)) {
       return null;
     }
 
     return CompleteRegistrationRequestModel(
       fullName: fullName.trim(),
-      age: age,
-      gender: gender,
-      heightCm: heightCm,
-      weightKg: weightKg,
+      age: age!,
+      gender: gender!,
+      heightCm: heightCm!,
+      weightKg: weightKg!,
       chronicConditions: chronicConditions,
       healthGoals: healthGoals,
     );
@@ -145,6 +148,19 @@ class AuthOnboardingDraftNotifier extends Notifier<AuthOnboardingDraft?> {
     state = null;
   }
 }
+
+class AuthOnboardingErrors extends Notifier<Map<String, int?>> {
+  @override
+  Map<String, int?> build() => const {};
+
+  void setFields(Map<String, int?> fields) => state = fields;
+  void clear() => state = const {};
+}
+
+final authOnboardingErrorsProvider =
+    NotifierProvider<AuthOnboardingErrors, Map<String, int?>>(
+      AuthOnboardingErrors.new,
+    );
 
 // Provides the Firebase Auth SDK instance used by the auth datasource.
 final firebaseAuthProvider = Provider<FirebaseAuth>((ref) {

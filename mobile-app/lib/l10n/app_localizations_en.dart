@@ -1377,7 +1377,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get googleHealthSyncProviderUnavailable =>
-      'Google Health is temporarily unavailable. Try again later.';
+      'Google Health is temporarily unavailable. Please try again later.';
 
   @override
   String get googleHealthSyncNetworkError =>
@@ -2097,4 +2097,275 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get whatYourResultMayMean => 'What your result may mean';
+
+  @override
+  String get mealExample => 'EXAMPLE';
+
+  @override
+  String get mealPhotoTip =>
+      'Photograph your meal from above for better results.';
+
+  @override
+  String get mealTakePhoto => 'Take a photo';
+
+  @override
+  String get mealChooseLibrary => 'Choose from library';
+
+  @override
+  String get mealRecent => 'Recent meals';
+
+  @override
+  String get mealNoHistory => 'No meals analyzed yet.';
+
+  @override
+  String get mealNoHistoryHint => 'Take a photo to analyze your first meal.';
+
+  @override
+  String get mealHistoryError => 'Could not load recent meals.';
+
+  @override
+  String get mealChange => 'Change';
+
+  @override
+  String get mealPhotoReady => 'Photo ready for analysis';
+
+  @override
+  String get mealNameOptional => 'Meal name · Optional';
+
+  @override
+  String get mealNameHint => 'e.g. Lunch bowl';
+
+  @override
+  String get mealNotesOptional => 'Notes · Optional';
+
+  @override
+  String get mealNotesHint => 'Anything to add about this meal';
+
+  @override
+  String get mealAnalyze => 'Analyze meal';
+
+  @override
+  String get mealAnalyzing => 'Analyzing your meal...';
+
+  @override
+  String get mealComplete => 'Analysis complete';
+
+  @override
+  String get mealFailed => 'Analysis failed';
+
+  @override
+  String get mealFailedHint =>
+      'This photo could not be analyzed. You can try a new photo.';
+
+  @override
+  String get mealCalories => 'Estimated calories';
+
+  @override
+  String get mealUnavailable => 'Unavailable';
+
+  @override
+  String get mealEstimateNote => 'An estimate — actual values may vary.';
+
+  @override
+  String get mealFoods => 'Detected foods';
+
+  @override
+  String get mealNoFoods => 'No foods were identified.';
+
+  @override
+  String get mealFoodNote => 'Food identification is approximate.';
+
+  @override
+  String get mealNutrition => 'repoCare Nutrition Overview';
+
+  @override
+  String get mealNoSummary => 'No nutrition overview is available.';
+
+  @override
+  String get mealDisclaimer =>
+      'Nutrition information is estimated and is not medical advice.';
+
+  @override
+  String get mealNew => 'New meal';
+
+  @override
+  String get mealDone => 'Done';
+
+  @override
+  String get mealSavedPhotoUnavailable =>
+      'Photos aren’t shown for saved analyses.';
+
+  @override
+  String get mealDelete => 'Delete analysis';
+
+  @override
+  String get mealDeleteQuestion => 'Delete this analysis?';
+
+  @override
+  String get mealDeleteHint =>
+      'This saved analysis will be permanently deleted.';
+
+  @override
+  String get mealDeleteFailed =>
+      'Could not delete the analysis. Please try again.';
+
+  @override
+  String get mealNotFound =>
+      'This analysis is unavailable or you don\'t have access.';
+
+  @override
+  String get mealImageMissing => 'Choose a meal photo first.';
+
+  @override
+  String get mealImageEmpty =>
+      'The selected photo is empty. Choose another photo.';
+
+  @override
+  String get mealImageTooLarge =>
+      'The photo is over 5 MB. Choose a smaller photo.';
+
+  @override
+  String get mealImageUnsupported => 'Choose a JPEG, PNG, or WebP photo.';
+
+  @override
+  String get mealImageUnreadable =>
+      'The photo could not be read. Choose another photo.';
+
+  @override
+  String get mealPickerError => 'Could not open the camera or photo library.';
+
+  @override
+  String get mealUploadError =>
+      'Could not analyze this meal. Please try again.';
+
+  @override
+  String get mealUploadUncertain =>
+      'The connection ended before we could confirm the result. Check recent meals before choosing to try again.';
+
+  @override
+  String get mealLoginRequired => 'Sign in to view meal analyses.';
+
+  @override
+  String get mealItems => 'items';
+
+  @override
+  String get mealAttention => 'Attention';
+
+  @override
+  String get mealNotesTitle => 'Meal notes';
+
+  @override
+  String get mealNoteSource => 'Source';
+
+  @override
+  String get mealCategorySUGARY_DRINK => 'Sugary drink';
+
+  @override
+  String get mealCategorySWEETS_DESSERT => 'Sweets and dessert';
+
+  @override
+  String get mealCategoryDATES => 'Dates';
+
+  @override
+  String get mealCategoryFRIED_FOOD => 'Fried food';
+
+  @override
+  String get mealCategoryPROCESSED_MEAT => 'Processed meat';
+
+  @override
+  String get mealCategoryRED_MEAT => 'Red meat';
+
+  @override
+  String get mealCategoryPOULTRY => 'Poultry';
+
+  @override
+  String get mealCategoryFISH_SEAFOOD => 'Fish and seafood';
+
+  @override
+  String get mealCategoryEGGS => 'Eggs';
+
+  @override
+  String get mealCategoryDAIRY => 'Dairy';
+
+  @override
+  String get mealCategoryWHITE_RICE_REFINED_GRAINS =>
+      'White rice and refined grains';
+
+  @override
+  String get mealCategoryWHOLE_GRAINS => 'Whole grains';
+
+  @override
+  String get mealCategoryBREAD => 'Bread';
+
+  @override
+  String get mealCategoryLEGUMES => 'Legumes';
+
+  @override
+  String get mealCategoryVEGETABLES => 'Vegetables';
+
+  @override
+  String get mealCategoryFRUIT => 'Fruit';
+
+  @override
+  String get mealCategoryNUTS_SEEDS => 'Nuts and seeds';
+
+  @override
+  String get mealCategorySALTY_SNACKS => 'Salty snacks';
+
+  @override
+  String get mealCategoryFAST_FOOD => 'Fast food';
+
+  @override
+  String get mealCategoryUNSWEETENED_DRINK => 'Unsweetened drink';
+
+  @override
+  String get mealCategoryOTHER => 'Other';
+
+  @override
+  String get mealRateLimited => 'Analysis limit reached. Try again later.';
+
+  @override
+  String mealRetryMinutes(int minutes) {
+    return 'Analysis limit reached. Try again in $minutes minutes.';
+  }
+
+  @override
+  String get mealRetryMinute =>
+      'Analysis limit reached. Try again in 1 minute.';
+
+  @override
+  String get validationNameTooLong => 'Name must be 100 characters or fewer.';
+
+  @override
+  String get validationAgeRange => 'Enter an age from 1 to 120.';
+
+  @override
+  String get validationHeightRange => 'Enter a height from 50 to 250 cm.';
+
+  @override
+  String get validationWeightRange => 'Enter a weight from 2 to 400 kg.';
+
+  @override
+  String get validationListLimit => 'Add no more than 20 items.';
+
+  @override
+  String get validationListItem =>
+      'Each item must contain 1 to 100 characters.';
+
+  @override
+  String get validationListDuplicate => 'This item is already in the list.';
+
+  @override
+  String get validationFailed => 'Please correct the highlighted fields.';
+
+  @override
+  String get reportNameTooLong =>
+      'Report name must be 100 characters or fewer.';
+
+  @override
+  String get reportPdfPageGuidance =>
+      'PDFs are processed up to 20 pages. Longer files may fail after upload.';
+
+  @override
+  String get bodyTemperatureDashboard => 'Wrist temperature';
 }

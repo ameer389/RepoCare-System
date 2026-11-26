@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/features/profile/data/models/profile_model.dart';
@@ -54,9 +55,9 @@ void main() {
 
     expect(controller.validate(AppLocalizationsEn()), isFalse);
     final state = container.read(profileEditControllerProvider);
-    expect(state.ageError, 'Enter a valid age');
-    expect(state.heightError, 'Enter a valid height');
-    expect(state.weightError, 'Enter a valid weight');
+    expect(state.ageError, 'Enter an age from 1 to 120.');
+    expect(state.heightError, 'Enter a height from 50 to 250 cm.');
+    expect(state.weightError, 'Enter a weight from 2 to 400 kg.');
   });
 
   test('validation allows empty allergies and medications', () async {
@@ -79,8 +80,7 @@ void main() {
 
     final controller = container.read(profileEditControllerProvider.notifier);
     controller.updateFullName('  Ahmed Updated  ');
-    controller.addAllergy(' Pollen ');
-    controller.addAllergy('pollen');
+    controller.addAllergy(' Peanuts ');
     controller.addMedication(' Vitamin D ');
 
     final success = await controller.submit(AppLocalizationsEn());
@@ -88,7 +88,7 @@ void main() {
     expect(success, isTrue);
     expect(repository.lastRequest?.fullName, 'Ahmed Updated');
     expect(repository.lastRequest?.gender, 'MALE');
-    expect(repository.lastRequest?.allergies, ['Pollen']);
+    expect(repository.lastRequest?.allergies, ['Pollen', 'Peanuts']);
     expect(repository.lastRequest?.medications, ['Vitamin D']);
   });
 
@@ -109,6 +109,35 @@ void main() {
       container.read(profileEditControllerProvider).submitError,
       'Unable to update profile',
     );
+  });
+
+  test('indexed 422 highlights list item and retains form data', () async {
+    final options = RequestOptions(path: '/profile');
+    final repository = _FakeProfileRepository(
+      profile: _profile(),
+      updateError: DioException(
+        requestOptions: options,
+        response: Response(
+          requestOptions: options,
+          statusCode: 422,
+          data: {
+            'errors': [
+              {'field': 'allergies[0]', 'message': 'invalid item'},
+            ],
+          },
+        ),
+      ),
+    );
+    final container = await _container(repository);
+    addTearDown(container.dispose);
+    final controller = container.read(profileEditControllerProvider.notifier);
+    controller.updateFullName('Updated name');
+    expect(await controller.submit(AppLocalizationsEn()), isFalse);
+    final state = container.read(profileEditControllerProvider);
+    expect(state.fullName, 'Updated name');
+    expect(state.allergies, ['Pollen']);
+    expect(state.listErrors['allergies'], contains('Pollen'));
+    expect(state.submitError, AppLocalizationsEn().validationFailed);
   });
 }
 
@@ -142,10 +171,15 @@ ProfileModel _profile({
 }
 
 class _FakeProfileRepository implements ProfileRepository {
-  _FakeProfileRepository({required this.profile, this.failUpdate = false});
+  _FakeProfileRepository({
+    required this.profile,
+    this.failUpdate = false,
+    this.updateError,
+  });
 
   ProfileModel profile;
   final bool failUpdate;
+  final Object? updateError;
   UpdateProfileRequestModel? lastRequest;
 
   @override
@@ -160,6 +194,7 @@ class _FakeProfileRepository implements ProfileRepository {
     if (failUpdate) {
       throw Exception('update failed');
     }
+    if (updateError != null) throw updateError!;
 
     lastRequest = request;
     profile = ProfileModel(

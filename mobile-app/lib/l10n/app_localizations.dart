@@ -2675,7 +2675,7 @@ abstract class AppLocalizations {
   /// No description provided for @googleHealthSyncProviderUnavailable.
   ///
   /// In en, this message translates to:
-  /// **'Google Health is temporarily unavailable. Try again later.'**
+  /// **'Google Health is temporarily unavailable. Please try again later.'**
   String get googleHealthSyncProviderUnavailable;
 
   /// No description provided for @googleHealthSyncNetworkError.
@@ -3871,6 +3871,510 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'What your result may mean'**
   String get whatYourResultMayMean;
+
+  /// No description provided for @mealExample.
+  ///
+  /// In en, this message translates to:
+  /// **'EXAMPLE'**
+  String get mealExample;
+
+  /// No description provided for @mealPhotoTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Photograph your meal from above for better results.'**
+  String get mealPhotoTip;
+
+  /// No description provided for @mealTakePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Take a photo'**
+  String get mealTakePhoto;
+
+  /// No description provided for @mealChooseLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose from library'**
+  String get mealChooseLibrary;
+
+  /// No description provided for @mealRecent.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent meals'**
+  String get mealRecent;
+
+  /// No description provided for @mealNoHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'No meals analyzed yet.'**
+  String get mealNoHistory;
+
+  /// No description provided for @mealNoHistoryHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Take a photo to analyze your first meal.'**
+  String get mealNoHistoryHint;
+
+  /// No description provided for @mealHistoryError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load recent meals.'**
+  String get mealHistoryError;
+
+  /// No description provided for @mealChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get mealChange;
+
+  /// No description provided for @mealPhotoReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo ready for analysis'**
+  String get mealPhotoReady;
+
+  /// No description provided for @mealNameOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Meal name · Optional'**
+  String get mealNameOptional;
+
+  /// No description provided for @mealNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Lunch bowl'**
+  String get mealNameHint;
+
+  /// No description provided for @mealNotesOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes · Optional'**
+  String get mealNotesOptional;
+
+  /// No description provided for @mealNotesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Anything to add about this meal'**
+  String get mealNotesHint;
+
+  /// No description provided for @mealAnalyze.
+  ///
+  /// In en, this message translates to:
+  /// **'Analyze meal'**
+  String get mealAnalyze;
+
+  /// No description provided for @mealAnalyzing.
+  ///
+  /// In en, this message translates to:
+  /// **'Analyzing your meal...'**
+  String get mealAnalyzing;
+
+  /// No description provided for @mealComplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Analysis complete'**
+  String get mealComplete;
+
+  /// No description provided for @mealFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Analysis failed'**
+  String get mealFailed;
+
+  /// No description provided for @mealFailedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'This photo could not be analyzed. You can try a new photo.'**
+  String get mealFailedHint;
+
+  /// No description provided for @mealCalories.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimated calories'**
+  String get mealCalories;
+
+  /// No description provided for @mealUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Unavailable'**
+  String get mealUnavailable;
+
+  /// No description provided for @mealEstimateNote.
+  ///
+  /// In en, this message translates to:
+  /// **'An estimate — actual values may vary.'**
+  String get mealEstimateNote;
+
+  /// No description provided for @mealFoods.
+  ///
+  /// In en, this message translates to:
+  /// **'Detected foods'**
+  String get mealFoods;
+
+  /// No description provided for @mealNoFoods.
+  ///
+  /// In en, this message translates to:
+  /// **'No foods were identified.'**
+  String get mealNoFoods;
+
+  /// No description provided for @mealFoodNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Food identification is approximate.'**
+  String get mealFoodNote;
+
+  /// No description provided for @mealNutrition.
+  ///
+  /// In en, this message translates to:
+  /// **'repoCare Nutrition Overview'**
+  String get mealNutrition;
+
+  /// No description provided for @mealNoSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'No nutrition overview is available.'**
+  String get mealNoSummary;
+
+  /// No description provided for @mealDisclaimer.
+  ///
+  /// In en, this message translates to:
+  /// **'Nutrition information is estimated and is not medical advice.'**
+  String get mealDisclaimer;
+
+  /// No description provided for @mealNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New meal'**
+  String get mealNew;
+
+  /// No description provided for @mealDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get mealDone;
+
+  /// No description provided for @mealSavedPhotoUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos aren’t shown for saved analyses.'**
+  String get mealSavedPhotoUnavailable;
+
+  /// No description provided for @mealDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete analysis'**
+  String get mealDelete;
+
+  /// No description provided for @mealDeleteQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this analysis?'**
+  String get mealDeleteQuestion;
+
+  /// No description provided for @mealDeleteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'This saved analysis will be permanently deleted.'**
+  String get mealDeleteHint;
+
+  /// No description provided for @mealDeleteFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not delete the analysis. Please try again.'**
+  String get mealDeleteFailed;
+
+  /// No description provided for @mealNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'This analysis is unavailable or you don\'t have access.'**
+  String get mealNotFound;
+
+  /// No description provided for @mealImageMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a meal photo first.'**
+  String get mealImageMissing;
+
+  /// No description provided for @mealImageEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'The selected photo is empty. Choose another photo.'**
+  String get mealImageEmpty;
+
+  /// No description provided for @mealImageTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'The photo is over 5 MB. Choose a smaller photo.'**
+  String get mealImageTooLarge;
+
+  /// No description provided for @mealImageUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a JPEG, PNG, or WebP photo.'**
+  String get mealImageUnsupported;
+
+  /// No description provided for @mealImageUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'The photo could not be read. Choose another photo.'**
+  String get mealImageUnreadable;
+
+  /// No description provided for @mealPickerError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the camera or photo library.'**
+  String get mealPickerError;
+
+  /// No description provided for @mealUploadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not analyze this meal. Please try again.'**
+  String get mealUploadError;
+
+  /// No description provided for @mealUploadUncertain.
+  ///
+  /// In en, this message translates to:
+  /// **'The connection ended before we could confirm the result. Check recent meals before choosing to try again.'**
+  String get mealUploadUncertain;
+
+  /// No description provided for @mealLoginRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to view meal analyses.'**
+  String get mealLoginRequired;
+
+  /// No description provided for @mealItems.
+  ///
+  /// In en, this message translates to:
+  /// **'items'**
+  String get mealItems;
+
+  /// No description provided for @mealAttention.
+  ///
+  /// In en, this message translates to:
+  /// **'Attention'**
+  String get mealAttention;
+
+  /// No description provided for @mealNotesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Meal notes'**
+  String get mealNotesTitle;
+
+  /// No description provided for @mealNoteSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Source'**
+  String get mealNoteSource;
+
+  /// No description provided for @mealCategorySUGARY_DRINK.
+  ///
+  /// In en, this message translates to:
+  /// **'Sugary drink'**
+  String get mealCategorySUGARY_DRINK;
+
+  /// No description provided for @mealCategorySWEETS_DESSERT.
+  ///
+  /// In en, this message translates to:
+  /// **'Sweets and dessert'**
+  String get mealCategorySWEETS_DESSERT;
+
+  /// No description provided for @mealCategoryDATES.
+  ///
+  /// In en, this message translates to:
+  /// **'Dates'**
+  String get mealCategoryDATES;
+
+  /// No description provided for @mealCategoryFRIED_FOOD.
+  ///
+  /// In en, this message translates to:
+  /// **'Fried food'**
+  String get mealCategoryFRIED_FOOD;
+
+  /// No description provided for @mealCategoryPROCESSED_MEAT.
+  ///
+  /// In en, this message translates to:
+  /// **'Processed meat'**
+  String get mealCategoryPROCESSED_MEAT;
+
+  /// No description provided for @mealCategoryRED_MEAT.
+  ///
+  /// In en, this message translates to:
+  /// **'Red meat'**
+  String get mealCategoryRED_MEAT;
+
+  /// No description provided for @mealCategoryPOULTRY.
+  ///
+  /// In en, this message translates to:
+  /// **'Poultry'**
+  String get mealCategoryPOULTRY;
+
+  /// No description provided for @mealCategoryFISH_SEAFOOD.
+  ///
+  /// In en, this message translates to:
+  /// **'Fish and seafood'**
+  String get mealCategoryFISH_SEAFOOD;
+
+  /// No description provided for @mealCategoryEGGS.
+  ///
+  /// In en, this message translates to:
+  /// **'Eggs'**
+  String get mealCategoryEGGS;
+
+  /// No description provided for @mealCategoryDAIRY.
+  ///
+  /// In en, this message translates to:
+  /// **'Dairy'**
+  String get mealCategoryDAIRY;
+
+  /// No description provided for @mealCategoryWHITE_RICE_REFINED_GRAINS.
+  ///
+  /// In en, this message translates to:
+  /// **'White rice and refined grains'**
+  String get mealCategoryWHITE_RICE_REFINED_GRAINS;
+
+  /// No description provided for @mealCategoryWHOLE_GRAINS.
+  ///
+  /// In en, this message translates to:
+  /// **'Whole grains'**
+  String get mealCategoryWHOLE_GRAINS;
+
+  /// No description provided for @mealCategoryBREAD.
+  ///
+  /// In en, this message translates to:
+  /// **'Bread'**
+  String get mealCategoryBREAD;
+
+  /// No description provided for @mealCategoryLEGUMES.
+  ///
+  /// In en, this message translates to:
+  /// **'Legumes'**
+  String get mealCategoryLEGUMES;
+
+  /// No description provided for @mealCategoryVEGETABLES.
+  ///
+  /// In en, this message translates to:
+  /// **'Vegetables'**
+  String get mealCategoryVEGETABLES;
+
+  /// No description provided for @mealCategoryFRUIT.
+  ///
+  /// In en, this message translates to:
+  /// **'Fruit'**
+  String get mealCategoryFRUIT;
+
+  /// No description provided for @mealCategoryNUTS_SEEDS.
+  ///
+  /// In en, this message translates to:
+  /// **'Nuts and seeds'**
+  String get mealCategoryNUTS_SEEDS;
+
+  /// No description provided for @mealCategorySALTY_SNACKS.
+  ///
+  /// In en, this message translates to:
+  /// **'Salty snacks'**
+  String get mealCategorySALTY_SNACKS;
+
+  /// No description provided for @mealCategoryFAST_FOOD.
+  ///
+  /// In en, this message translates to:
+  /// **'Fast food'**
+  String get mealCategoryFAST_FOOD;
+
+  /// No description provided for @mealCategoryUNSWEETENED_DRINK.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsweetened drink'**
+  String get mealCategoryUNSWEETENED_DRINK;
+
+  /// No description provided for @mealCategoryOTHER.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get mealCategoryOTHER;
+
+  /// No description provided for @mealRateLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Analysis limit reached. Try again later.'**
+  String get mealRateLimited;
+
+  /// No description provided for @mealRetryMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'Analysis limit reached. Try again in {minutes} minutes.'**
+  String mealRetryMinutes(int minutes);
+
+  /// No description provided for @mealRetryMinute.
+  ///
+  /// In en, this message translates to:
+  /// **'Analysis limit reached. Try again in 1 minute.'**
+  String get mealRetryMinute;
+
+  /// No description provided for @validationNameTooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'Name must be 100 characters or fewer.'**
+  String get validationNameTooLong;
+
+  /// No description provided for @validationAgeRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an age from 1 to 120.'**
+  String get validationAgeRange;
+
+  /// No description provided for @validationHeightRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a height from 50 to 250 cm.'**
+  String get validationHeightRange;
+
+  /// No description provided for @validationWeightRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a weight from 2 to 400 kg.'**
+  String get validationWeightRange;
+
+  /// No description provided for @validationListLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Add no more than 20 items.'**
+  String get validationListLimit;
+
+  /// No description provided for @validationListItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Each item must contain 1 to 100 characters.'**
+  String get validationListItem;
+
+  /// No description provided for @validationListDuplicate.
+  ///
+  /// In en, this message translates to:
+  /// **'This item is already in the list.'**
+  String get validationListDuplicate;
+
+  /// No description provided for @validationFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Please correct the highlighted fields.'**
+  String get validationFailed;
+
+  /// No description provided for @reportNameTooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'Report name must be 100 characters or fewer.'**
+  String get reportNameTooLong;
+
+  /// No description provided for @reportPdfPageGuidance.
+  ///
+  /// In en, this message translates to:
+  /// **'PDFs are processed up to 20 pages. Longer files may fail after upload.'**
+  String get reportPdfPageGuidance;
+
+  /// No description provided for @bodyTemperatureDashboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrist temperature'**
+  String get bodyTemperatureDashboard;
 }
 
 class _AppLocalizationsDelegate

@@ -119,9 +119,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Full name is required'), findsOneWidget);
-    expect(find.text('Enter a valid age'), findsOneWidget);
-    expect(find.text('Enter a valid height'), findsOneWidget);
-    expect(find.text('Enter a valid weight'), findsOneWidget);
+    expect(find.text('Enter an age from 1 to 120.'), findsOneWidget);
+    expect(find.text('Enter a height from 50 to 250 cm.'), findsOneWidget);
+    expect(find.text('Enter a weight from 2 to 400 kg.'), findsOneWidget);
   });
 
   testWidgets('Save button submits when valid', (tester) async {

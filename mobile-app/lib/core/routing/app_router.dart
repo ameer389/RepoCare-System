@@ -13,6 +13,8 @@ import '../../features/authentication/presentation/pages/register_personal_page.
 import '../../features/authentication/presentation/pages/splash_page.dart';
 import '../../features/dashboard/presentation/pages/dashboard_page.dart';
 import '../../features/dashboard/presentation/pages/health_score_details_page.dart';
+import '../../features/meal_analysis/presentation/pages/meal_analysis_page.dart';
+import '../../features/meal_analysis/presentation/pages/meal_details_page.dart';
 import '../../features/devices/presentation/pages/devices_page.dart';
 import '../../features/devices/presentation/google_health_routes.dart';
 import '../../features/devices/presentation/pages/medtronic_page.dart';
@@ -35,6 +37,9 @@ abstract final class AppRoutes {
   static const registerHealth = '/register/health';
   static const consent = '/consent';
   static const dashboard = '/dashboard';
+  static const meals = '/meals';
+  static const mealDetailsPath = '/meals/:mealId';
+  static String mealDetails(String id) => '/meals/${Uri.encodeComponent(id)}';
   static const healthScoreDetails = '/health-score';
   static const alerts = '/alerts';
   static const aiChat = '/ai-chat';
@@ -89,6 +94,12 @@ final GoRouter appRouter = GoRouter(
     GoRoute(
       path: AppRoutes.dashboard,
       builder: (_, _) => const DashboardPage(),
+    ),
+    GoRoute(path: AppRoutes.meals, builder: (_, _) => const MealAnalysisPage()),
+    GoRoute(
+      path: AppRoutes.mealDetailsPath,
+      builder: (_, state) =>
+          MealDetailsPage(mealId: state.pathParameters['mealId'] ?? ''),
     ),
     GoRoute(
       path: AppRoutes.healthScoreDetails,

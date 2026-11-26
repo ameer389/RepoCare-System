@@ -144,6 +144,7 @@ class _EditProfileContent extends ConsumerWidget {
                 listKey: 'chronic',
                 title: l10n.chronicConditions,
                 values: state.chronicConditions,
+                errorText: state.listErrors['chronicConditions'],
                 color: const Color(0xFFFFB74D),
                 onAdd: ref
                     .read(profileEditControllerProvider.notifier)
@@ -157,6 +158,7 @@ class _EditProfileContent extends ConsumerWidget {
                 listKey: 'goals',
                 title: l10n.healthGoals,
                 values: state.healthGoals,
+                errorText: state.listErrors['healthGoals'],
                 color: AppColors.sky,
                 onAdd: ref
                     .read(profileEditControllerProvider.notifier)
@@ -179,6 +181,7 @@ class _EditProfileContent extends ConsumerWidget {
                 listKey: 'allergies',
                 title: l10n.allergies,
                 values: state.allergies,
+                errorText: state.listErrors['allergies'],
                 color: const Color(0xFFFF8AA3),
                 onAdd: ref
                     .read(profileEditControllerProvider.notifier)
@@ -192,6 +195,7 @@ class _EditProfileContent extends ConsumerWidget {
                 listKey: 'medications',
                 title: l10n.medications,
                 values: state.medications,
+                errorText: state.listErrors['medications'],
                 color: AppColors.teal,
                 onAdd: ref
                     .read(profileEditControllerProvider.notifier)
@@ -402,6 +406,7 @@ class _EditableChipGroup extends StatelessWidget {
     required this.listKey,
     required this.title,
     required this.values,
+    this.errorText,
     required this.color,
     required this.onAdd,
     required this.onRemove,
@@ -410,6 +415,7 @@ class _EditableChipGroup extends StatelessWidget {
   final String listKey;
   final String title;
   final List<String> values;
+  final String? errorText;
   final Color color;
   final ValueChanged<String> onAdd;
   final ValueChanged<String> onRemove;
@@ -445,10 +451,14 @@ class _EditableChipGroup extends StatelessWidget {
             _AddChipButton(
               key: ValueKey('edit-add-$listKey'),
               label: l10n.add,
-              onPressed: () => _showAddValueDialog(context, onAdd),
+              onPressed: () => _showAddValueDialog(context, values, onAdd),
             ),
           ],
         ),
+        if (errorText != null) ...[
+          const SizedBox(height: AppSpacing.xs),
+          Text(errorText!, style: const TextStyle(color: AppColors.error)),
+        ],
       ],
     );
   }
@@ -887,41 +897,74 @@ class _DecimalTextInputFormatter extends TextInputFormatter {
 
 Future<void> _showAddValueDialog(
   BuildContext context,
+  List<String> existing,
   ValueChanged<String> onAdd,
 ) async {
   final l10n = AppLocalizations.of(context);
   var inputValue = '';
+  String? errorText;
 
   final value = await showDialog<String>(
     context: context,
     builder: (context) {
-      return AlertDialog(
-        title: Text(l10n.enterValue),
-        content: TextField(
-          key: const ValueKey('edit-add-value-field'),
-          autofocus: true,
-          decoration: InputDecoration(hintText: l10n.enterValue),
-          textInputAction: TextInputAction.done,
-          onChanged: (value) => inputValue = value,
-          onSubmitted: (value) => Navigator.of(context).pop(value),
+      return StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: Text(l10n.enterValue),
+          content: TextField(
+            key: const ValueKey('edit-add-value-field'),
+            autofocus: true,
+            maxLength: 100,
+            decoration: InputDecoration(
+              hintText: l10n.enterValue,
+              errorText: errorText,
+            ),
+            textInputAction: TextInputAction.done,
+            onChanged: (value) => inputValue = value,
+            onSubmitted: (value) {
+              inputValue = value;
+              final trimmed = value.trim();
+              if (trimmed.isEmpty || value.length > 100) {
+                setDialogState(() => errorText = l10n.validationListItem);
+              } else if (existing.length >= 20) {
+                setDialogState(() => errorText = l10n.validationListLimit);
+              } else if (existing.contains(trimmed)) {
+                setDialogState(() => errorText = l10n.validationListDuplicate);
+              } else {
+                Navigator.of(context).pop(trimmed);
+              }
+            },
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: Text(l10n.cancel),
+            ),
+            FilledButton(
+              key: const ValueKey('edit-add-value-confirm'),
+              onPressed: () {
+                final trimmed = inputValue.trim();
+                if (trimmed.isEmpty || inputValue.length > 100) {
+                  setDialogState(() => errorText = l10n.validationListItem);
+                } else if (existing.length >= 20) {
+                  setDialogState(() => errorText = l10n.validationListLimit);
+                } else if (existing.contains(trimmed)) {
+                  setDialogState(
+                    () => errorText = l10n.validationListDuplicate,
+                  );
+                } else {
+                  Navigator.of(context).pop(trimmed);
+                }
+              },
+              child: Text(l10n.add),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: Text(l10n.cancel),
-          ),
-          FilledButton(
-            key: const ValueKey('edit-add-value-confirm'),
-            onPressed: () => Navigator.of(context).pop(inputValue),
-            child: Text(l10n.add),
-          ),
-        ],
       );
     },
   );
 
   final trimmed = value?.trim();
-  if (trimmed == null || trimmed.isEmpty) {
+  if (trimmed == null) {
     return;
   }
 

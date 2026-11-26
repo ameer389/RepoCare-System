@@ -1371,7 +1371,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get googleHealthSyncProviderUnavailable =>
-      'خدمة Google Health غير متاحة مؤقتًا. حاول لاحقًا.';
+      'خدمة Google Health غير متاحة مؤقتًا، جرّب لاحقًا.';
 
   @override
   String get googleHealthSyncNetworkError =>
@@ -2095,4 +2095,263 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get whatYourResultMayMean => 'ماذا قد تعني نتيجتك';
+
+  @override
+  String get mealExample => 'مثال';
+
+  @override
+  String get mealPhotoTip => 'صوّر وجبتك من الأعلى للحصول على نتائج أفضل.';
+
+  @override
+  String get mealTakePhoto => 'التقاط صورة';
+
+  @override
+  String get mealChooseLibrary => 'الاختيار من المعرض';
+
+  @override
+  String get mealRecent => 'الوجبات الأخيرة';
+
+  @override
+  String get mealNoHistory => 'لا توجد وجبات محللة بعد.';
+
+  @override
+  String get mealNoHistoryHint => 'التقط صورة لتحليل وجبتك الأولى.';
+
+  @override
+  String get mealHistoryError => 'تعذر تحميل الوجبات الأخيرة.';
+
+  @override
+  String get mealChange => 'تغيير';
+
+  @override
+  String get mealPhotoReady => 'الصورة جاهزة للتحليل';
+
+  @override
+  String get mealNameOptional => 'اسم الوجبة · اختياري';
+
+  @override
+  String get mealNameHint => 'مثلاً طبق الغداء';
+
+  @override
+  String get mealNotesOptional => 'ملاحظات · اختياري';
+
+  @override
+  String get mealNotesHint => 'أي معلومات تود إضافتها عن الوجبة';
+
+  @override
+  String get mealAnalyze => 'تحليل الوجبة';
+
+  @override
+  String get mealAnalyzing => 'جارٍ تحليل وجبتك...';
+
+  @override
+  String get mealComplete => 'اكتمل التحليل';
+
+  @override
+  String get mealFailed => 'فشل التحليل';
+
+  @override
+  String get mealFailedHint => 'تعذر تحليل هذه الصورة. يمكنك تجربة صورة جديدة.';
+
+  @override
+  String get mealCalories => 'السعرات الحرارية المقدرة';
+
+  @override
+  String get mealUnavailable => 'غير متاح';
+
+  @override
+  String get mealEstimateNote => 'تقدير — قد تختلف القيم الفعلية.';
+
+  @override
+  String get mealFoods => 'الأطعمة المكتشفة';
+
+  @override
+  String get mealNoFoods => 'لم يتم التعرف على أطعمة.';
+
+  @override
+  String get mealFoodNote => 'تحديد الأطعمة تقريبي.';
+
+  @override
+  String get mealNutrition => 'نظرة repoCare الغذائية';
+
+  @override
+  String get mealNoSummary => 'لا تتوفر نظرة غذائية.';
+
+  @override
+  String get mealDisclaimer => 'المعلومات الغذائية تقديرية وليست نصيحة طبية.';
+
+  @override
+  String get mealNew => 'وجبة جديدة';
+
+  @override
+  String get mealDone => 'تم';
+
+  @override
+  String get mealSavedPhotoUnavailable =>
+      'لا تُعرض الصور في التحليلات المحفوظة.';
+
+  @override
+  String get mealDelete => 'حذف التحليل';
+
+  @override
+  String get mealDeleteQuestion => 'حذف هذا التحليل؟';
+
+  @override
+  String get mealDeleteHint => 'سيُحذف هذا التحليل المحفوظ نهائياً.';
+
+  @override
+  String get mealDeleteFailed => 'تعذر حذف التحليل. حاول مرة أخرى.';
+
+  @override
+  String get mealNotFound =>
+      'هذا التحليل غير متاح أو لا تملك صلاحية الوصول إليه.';
+
+  @override
+  String get mealImageMissing => 'اختر صورة وجبة أولاً.';
+
+  @override
+  String get mealImageEmpty => 'الصورة المحددة فارغة. اختر صورة أخرى.';
+
+  @override
+  String get mealImageTooLarge => 'الصورة أكبر من 5 ميغابايت. اختر صورة أصغر.';
+
+  @override
+  String get mealImageUnsupported => 'اختر صورة JPEG أو PNG أو WebP.';
+
+  @override
+  String get mealImageUnreadable => 'تعذرت قراءة الصورة. اختر صورة أخرى.';
+
+  @override
+  String get mealPickerError => 'تعذر فتح الكاميرا أو معرض الصور.';
+
+  @override
+  String get mealUploadError => 'تعذر تحليل الوجبة. حاول مرة أخرى.';
+
+  @override
+  String get mealUploadUncertain =>
+      'انتهى الاتصال قبل تأكيد النتيجة. تحقق من الوجبات الأخيرة قبل إعادة المحاولة.';
+
+  @override
+  String get mealLoginRequired => 'سجّل الدخول لعرض تحليلات الوجبات.';
+
+  @override
+  String get mealItems => 'عناصر';
+
+  @override
+  String get mealAttention => 'انتباه';
+
+  @override
+  String get mealNotesTitle => 'ملاحظات الوجبة';
+
+  @override
+  String get mealNoteSource => 'المصدر';
+
+  @override
+  String get mealCategorySUGARY_DRINK => 'مشروب محلى';
+
+  @override
+  String get mealCategorySWEETS_DESSERT => 'حلويات';
+
+  @override
+  String get mealCategoryDATES => 'تمر';
+
+  @override
+  String get mealCategoryFRIED_FOOD => 'طعام مقلي';
+
+  @override
+  String get mealCategoryPROCESSED_MEAT => 'لحوم مصنعة';
+
+  @override
+  String get mealCategoryRED_MEAT => 'لحوم حمراء';
+
+  @override
+  String get mealCategoryPOULTRY => 'دواجن';
+
+  @override
+  String get mealCategoryFISH_SEAFOOD => 'أسماك ومأكولات بحرية';
+
+  @override
+  String get mealCategoryEGGS => 'بيض';
+
+  @override
+  String get mealCategoryDAIRY => 'ألبان';
+
+  @override
+  String get mealCategoryWHITE_RICE_REFINED_GRAINS => 'أرز أبيض وحبوب مكررة';
+
+  @override
+  String get mealCategoryWHOLE_GRAINS => 'حبوب كاملة';
+
+  @override
+  String get mealCategoryBREAD => 'خبز';
+
+  @override
+  String get mealCategoryLEGUMES => 'بقوليات';
+
+  @override
+  String get mealCategoryVEGETABLES => 'خضروات';
+
+  @override
+  String get mealCategoryFRUIT => 'فواكه';
+
+  @override
+  String get mealCategoryNUTS_SEEDS => 'مكسرات وبذور';
+
+  @override
+  String get mealCategorySALTY_SNACKS => 'وجبات خفيفة مالحة';
+
+  @override
+  String get mealCategoryFAST_FOOD => 'وجبات سريعة';
+
+  @override
+  String get mealCategoryUNSWEETENED_DRINK => 'مشروب غير محلى';
+
+  @override
+  String get mealCategoryOTHER => 'أخرى';
+
+  @override
+  String get mealRateLimited => 'وصلت للحد المسموح للتحليل، جرّب لاحقًا.';
+
+  @override
+  String mealRetryMinutes(int minutes) {
+    return 'وصلت للحد المسموح للتحليل، جرّب بعد $minutes دقيقة.';
+  }
+
+  @override
+  String get mealRetryMinute =>
+      'وصلت للحد المسموح للتحليل، جرّب بعد دقيقة واحدة.';
+
+  @override
+  String get validationNameTooLong => 'يجب ألا يتجاوز الاسم 100 حرف.';
+
+  @override
+  String get validationAgeRange => 'أدخل عمرًا بين 1 و120 سنة.';
+
+  @override
+  String get validationHeightRange => 'أدخل طولًا بين 50 و250 سم.';
+
+  @override
+  String get validationWeightRange => 'أدخل وزنًا بين 2 و400 كجم.';
+
+  @override
+  String get validationListLimit => 'لا تضف أكثر من 20 عنصرًا.';
+
+  @override
+  String get validationListItem => 'يجب أن يحتوي كل عنصر على 1 إلى 100 حرف.';
+
+  @override
+  String get validationListDuplicate => 'هذا العنصر موجود في القائمة بالفعل.';
+
+  @override
+  String get validationFailed => 'يرجى تصحيح الحقول المحددة.';
+
+  @override
+  String get reportNameTooLong => 'يجب ألا يتجاوز اسم التقرير 100 حرف.';
+
+  @override
+  String get reportPdfPageGuidance =>
+      'تُعالج ملفات PDF حتى 20 صفحة. قد تفشل الملفات الأطول بعد رفعها.';
+
+  @override
+  String get bodyTemperatureDashboard => 'حرارة المعصم';
 }

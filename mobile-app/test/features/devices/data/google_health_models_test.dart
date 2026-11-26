@@ -94,6 +94,7 @@ void main() {
     );
     expect(_kind(409), GoogleHealthErrorKind.unexpected);
     expect(_kind(502), GoogleHealthErrorKind.providerUnavailable);
+    expect(_kind(503), GoogleHealthErrorKind.providerUnavailable);
     expect(_kind(500), GoogleHealthErrorKind.unexpected);
 
     final throttled = GoogleHealthException.fromDio(

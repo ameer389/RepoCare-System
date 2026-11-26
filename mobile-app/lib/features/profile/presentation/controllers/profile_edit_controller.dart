@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../l10n/app_localizations.dart';
+import '../../../../core/network/validation_errors.dart';
+import '../../../../core/validation/profile_contract_validation.dart';
 import '../../../dashboard/presentation/providers/dashboard_providers.dart';
 import '../../data/models/profile_model.dart';
 import '../../data/models/update_profile_request_model.dart';
@@ -25,6 +27,7 @@ class ProfileEditState {
     this.heightError,
     this.weightError,
     this.submitError,
+    this.listErrors = const {},
     this.isLoading = false,
     this.isSubmitting = false,
     this.didSubmitSuccessfully = false,
@@ -43,10 +46,10 @@ class ProfileEditState {
       gender: _normalizeGender(profile.gender),
       heightCm: _formatNumber(profile.heightCm),
       weightKg: _formatNumber(profile.weightKg),
-      chronicConditions: _normalizeList(profile.chronicConditions),
-      healthGoals: _normalizeList(profile.healthGoals),
-      allergies: _normalizeList(profile.allergies),
-      medications: _normalizeList(profile.medications),
+      chronicConditions: List.of(profile.chronicConditions),
+      healthGoals: List.of(profile.healthGoals),
+      allergies: List.of(profile.allergies),
+      medications: List.of(profile.medications),
     );
   }
 
@@ -67,6 +70,7 @@ class ProfileEditState {
   final String? heightError;
   final String? weightError;
   final String? submitError;
+  final Map<String, String> listErrors;
   final bool isLoading;
   final bool isSubmitting;
   final bool didSubmitSuccessfully;
@@ -109,6 +113,7 @@ class ProfileEditState {
     String? heightError,
     String? weightError,
     String? submitError,
+    Map<String, String>? listErrors,
     bool clearFullNameError = false,
     bool clearAgeError = false,
     bool clearGenderError = false,
@@ -139,6 +144,7 @@ class ProfileEditState {
       heightError: clearHeightError ? null : heightError ?? this.heightError,
       weightError: clearWeightError ? null : weightError ?? this.weightError,
       submitError: clearSubmitError ? null : submitError ?? this.submitError,
+      listErrors: listErrors ?? this.listErrors,
       isLoading: isLoading ?? this.isLoading,
       isSubmitting: isSubmitting ?? this.isSubmitting,
       didSubmitSuccessfully:
@@ -151,20 +157,27 @@ class ProfileEditState {
     final parsedHeight = double.tryParse(heightCm.trim());
     final parsedWeight = double.tryParse(weightKg.trim());
 
-    if (parsedAge == null || parsedHeight == null || parsedWeight == null) {
+    if (!ProfileContractValidation.name(fullName.trim()) ||
+        !ProfileContractValidation.age(parsedAge) ||
+        !ProfileContractValidation.height(parsedHeight) ||
+        !ProfileContractValidation.weight(parsedWeight) ||
+        !ProfileContractValidation.list(chronicConditions) ||
+        !ProfileContractValidation.list(healthGoals) ||
+        !ProfileContractValidation.list(allergies) ||
+        !ProfileContractValidation.list(medications)) {
       return null;
     }
 
     return UpdateProfileRequestModel(
       fullName: fullName.trim(),
-      age: parsedAge,
+      age: parsedAge!,
       gender: gender,
-      heightCm: parsedHeight,
-      weightKg: parsedWeight,
-      chronicConditions: _normalizeList(chronicConditions),
-      healthGoals: _normalizeList(healthGoals),
-      allergies: _normalizeList(allergies),
-      medications: _normalizeList(medications),
+      heightCm: parsedHeight!,
+      weightKg: parsedWeight!,
+      chronicConditions: chronicConditions,
+      healthGoals: healthGoals,
+      allergies: allergies,
+      medications: medications,
     );
   }
 
@@ -239,6 +252,7 @@ class ProfileEditController extends Notifier<ProfileEditState> {
   void addChronicCondition(String value) {
     state = state.copyWith(
       chronicConditions: _addToList(state.chronicConditions, value),
+      listErrors: {...state.listErrors}..remove('chronicConditions'),
       clearSubmitError: true,
       didSubmitSuccessfully: false,
     );
@@ -247,6 +261,7 @@ class ProfileEditController extends Notifier<ProfileEditState> {
   void removeChronicCondition(String value) {
     state = state.copyWith(
       chronicConditions: _removeFromList(state.chronicConditions, value),
+      listErrors: {...state.listErrors}..remove('chronicConditions'),
       clearSubmitError: true,
       didSubmitSuccessfully: false,
     );
@@ -255,6 +270,7 @@ class ProfileEditController extends Notifier<ProfileEditState> {
   void addHealthGoal(String value) {
     state = state.copyWith(
       healthGoals: _addToList(state.healthGoals, value),
+      listErrors: {...state.listErrors}..remove('healthGoals'),
       clearSubmitError: true,
       didSubmitSuccessfully: false,
     );
@@ -263,6 +279,7 @@ class ProfileEditController extends Notifier<ProfileEditState> {
   void removeHealthGoal(String value) {
     state = state.copyWith(
       healthGoals: _removeFromList(state.healthGoals, value),
+      listErrors: {...state.listErrors}..remove('healthGoals'),
       clearSubmitError: true,
       didSubmitSuccessfully: false,
     );
@@ -271,6 +288,7 @@ class ProfileEditController extends Notifier<ProfileEditState> {
   void addAllergy(String value) {
     state = state.copyWith(
       allergies: _addToList(state.allergies, value),
+      listErrors: {...state.listErrors}..remove('allergies'),
       clearSubmitError: true,
       didSubmitSuccessfully: false,
     );
@@ -279,6 +297,7 @@ class ProfileEditController extends Notifier<ProfileEditState> {
   void removeAllergy(String value) {
     state = state.copyWith(
       allergies: _removeFromList(state.allergies, value),
+      listErrors: {...state.listErrors}..remove('allergies'),
       clearSubmitError: true,
       didSubmitSuccessfully: false,
     );
@@ -287,6 +306,7 @@ class ProfileEditController extends Notifier<ProfileEditState> {
   void addMedication(String value) {
     state = state.copyWith(
       medications: _addToList(state.medications, value),
+      listErrors: {...state.listErrors}..remove('medications'),
       clearSubmitError: true,
       didSubmitSuccessfully: false,
     );
@@ -295,6 +315,7 @@ class ProfileEditController extends Notifier<ProfileEditState> {
   void removeMedication(String value) {
     state = state.copyWith(
       medications: _removeFromList(state.medications, value),
+      listErrors: {...state.listErrors}..remove('medications'),
       clearSubmitError: true,
       didSubmitSuccessfully: false,
     );
@@ -309,22 +330,42 @@ class ProfileEditController extends Notifier<ProfileEditState> {
 
     final fullNameError = state.fullName.trim().isEmpty
         ? l10n.fullNameRequired
+        : !ProfileContractValidation.name(state.fullName.trim())
+        ? l10n.validationNameTooLong
         : null;
-    final ageError = parsedAge == null || parsedAge <= 0
-        ? l10n.enterValidAge
+    final ageError = !ProfileContractValidation.age(parsedAge)
+        ? l10n.validationAgeRange
         : null;
     final genderError = cleanGender != 'MALE' && cleanGender != 'FEMALE'
         ? l10n.selectGender
         : null;
-    final heightError = parsedHeight == null || parsedHeight <= 0
-        ? l10n.enterValidHeight
+    final heightError = !ProfileContractValidation.height(parsedHeight)
+        ? l10n.validationHeightRange
         : null;
-    final weightError = parsedWeight == null || parsedWeight <= 0
-        ? l10n.enterValidWeight
+    final weightError = !ProfileContractValidation.weight(parsedWeight)
+        ? l10n.validationWeightRange
         : null;
+    final listErrors = <String, String>{};
+    for (final entry in <String, List<String>>{
+      'chronicConditions': state.chronicConditions,
+      'healthGoals': state.healthGoals,
+      'allergies': state.allergies,
+      'medications': state.medications,
+    }.entries) {
+      if (!ProfileContractValidation.list(entry.value)) {
+        listErrors[entry.key] = entry.value.length > 20
+            ? l10n.validationListLimit
+            : entry.value.any(
+                (value) => value.trim().isEmpty || value.length > 100,
+              )
+            ? l10n.validationListItem
+            : l10n.validationListDuplicate;
+      }
+    }
 
     state = state.copyWith(
       gender: cleanGender,
+      listErrors: listErrors,
       fullNameError: fullNameError,
       ageError: ageError,
       genderError: genderError,
@@ -343,7 +384,8 @@ class ProfileEditController extends Notifier<ProfileEditState> {
         ageError == null &&
         genderError == null &&
         heightError == null &&
-        weightError == null;
+        weightError == null &&
+        listErrors.isEmpty;
   }
 
   Future<bool> submit(AppLocalizations l10n) async {
@@ -369,10 +411,44 @@ class ProfileEditController extends Notifier<ProfileEditState> {
       ref.invalidate(dashboardControllerProvider);
       state = state.copyWith(isSubmitting: false, didSubmitSuccessfully: true);
       return true;
-    } on Object {
+    } on Object catch (error) {
+      final fields = validationFields(error);
+      final lists = <String, String>{};
+      for (final field in <String>[
+        'chronicConditions',
+        'healthGoals',
+        'allergies',
+        'medications',
+      ]) {
+        if (fields.containsKey(field)) {
+          final index = fields[field];
+          final values = switch (field) {
+            'chronicConditions' => state.chronicConditions,
+            'healthGoals' => state.healthGoals,
+            'allergies' => state.allergies,
+            _ => state.medications,
+          };
+          lists[field] = index != null && index < values.length
+              ? '${values[index]}: ${l10n.validationListItem}'
+              : l10n.validationFailed;
+        }
+      }
       state = state.copyWith(
         isSubmitting: false,
-        submitError: l10n.unableToUpdateProfile,
+        fullNameError: fields.containsKey('fullName')
+            ? l10n.validationNameTooLong
+            : null,
+        ageError: fields.containsKey('age') ? l10n.validationAgeRange : null,
+        heightError: fields.containsKey('heightCm')
+            ? l10n.validationHeightRange
+            : null,
+        weightError: fields.containsKey('weightKg')
+            ? l10n.validationWeightRange
+            : null,
+        listErrors: lists,
+        submitError: fields.isEmpty
+            ? l10n.unableToUpdateProfile
+            : l10n.validationFailed,
       );
       return false;
     }
@@ -383,26 +459,8 @@ String _normalizeGender(String value) {
   return value.trim().toUpperCase();
 }
 
-List<String> _normalizeList(List<String> values) {
-  final seen = <String>{};
-  final cleaned = <String>[];
-
-  for (final value in values) {
-    final trimmed = value.trim();
-    final key = trimmed.toLowerCase();
-    if (trimmed.isEmpty || seen.contains(key)) {
-      continue;
-    }
-
-    seen.add(key);
-    cleaned.add(trimmed);
-  }
-
-  return cleaned;
-}
-
 List<String> _addToList(List<String> values, String value) {
-  return _normalizeList([...values, value]);
+  return [...values, value.trim()];
 }
 
 List<String> _removeFromList(List<String> values, String value) {
