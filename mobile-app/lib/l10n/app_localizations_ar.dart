@@ -1185,7 +1185,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get repoCareBandDescription =>
-      'اقرن سوار RepoCare لتسجيل معدل النبض والأكسجين ودرجة الحرارة.';
+      'اتصل بسوار RepoCare لعرض معدل النبض وتقدير SpO₂ وحرارة جلد المعصم وتقدير التوتر.';
 
   @override
   String get medtronicTitle => 'Medtronic';
@@ -1275,13 +1275,15 @@ class AppLocalizationsAr extends AppLocalizations {
   String get repoCareBandStep1 => 'اشحن السوار وفعّل البلوتوث في هاتفك.';
 
   @override
-  String get repoCareBandStep2 => 'اقرن السوار مع RepoCare.';
+  String get repoCareBandStep2 =>
+      'اضغط توصيل السوار واسمح بالوصول إلى البلوتوث. لا حاجة للإقران من الإعدادات.';
 
   @override
-  String get repoCareBandStep3 => 'ارتدِ السوار لتسجيل قراءاتك.';
+  String get repoCareBandStep3 =>
+      'لقياس النبض وSpO₂، ضع طرف إصبعك برفق على المستشعر وحافظ على الثبات.';
 
   @override
-  String get repoCareBandPair => 'إقران سوار RepoCare';
+  String get repoCareBandPair => 'توصيل السوار';
 
   @override
   String get medtronicStep1 => 'سجّل الدخول إلى حساب Medtronic الخاص بك.';
@@ -2354,4 +2356,372 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get bodyTemperatureDashboard => 'حرارة المعصم';
+
+  @override
+  String get deviceDataStress => 'تقدير التوتر';
+
+  @override
+  String get bandPhaseDisconnected => 'غير متصل';
+
+  @override
+  String get bandPhaseScanning => 'جارٍ البحث عن سوار RepoCare…';
+
+  @override
+  String get bandPhaseConnecting => 'جارٍ الاتصال…';
+
+  @override
+  String get bandPhaseConnected => 'متصل';
+
+  @override
+  String bandPhaseReconnecting(int attempt, int total) {
+    return 'جارٍ إعادة الاتصال… ($attempt من $total)';
+  }
+
+  @override
+  String get bandPhaseSleeping => 'في وضع السكون';
+
+  @override
+  String get bandPhaseWaking => 'جارٍ التنشيط…';
+
+  @override
+  String get bandPhaseSleepPending => 'جارٍ الانتقال إلى السكون…';
+
+  @override
+  String get bandPhaseNoData => 'متصل – لا توجد بيانات';
+
+  @override
+  String get bandActionSleep => 'إسكان السوار';
+
+  @override
+  String get bandActionWake => 'تنشيط السوار';
+
+  @override
+  String get bandActionDisconnect => 'قطع الاتصال';
+
+  @override
+  String get bandActionCancel => 'إلغاء';
+
+  @override
+  String get bandBatteryUnavailable => 'البطارية غير متاحة';
+
+  @override
+  String get bandBatteryCharging => 'قيد الشحن';
+
+  @override
+  String get bandMetricHeartRate => 'معدل النبض';
+
+  @override
+  String get bandMetricSpo2 => 'تقدير SpO₂';
+
+  @override
+  String get bandMetricSkinTemp => 'حرارة جلد المعصم';
+
+  @override
+  String get bandMetricStress => 'تقدير التوتر';
+
+  @override
+  String get bandUnitBpm => 'نبضة/د';
+
+  @override
+  String get bandConfidenceHigh => 'ثقة عالية';
+
+  @override
+  String get bandConfidenceMedium => 'ثقة متوسطة';
+
+  @override
+  String get bandConfidenceLow => 'ثقة منخفضة';
+
+  @override
+  String get bandSpo2Note => 'تقدير أولي غير معاير';
+
+  @override
+  String get bandTempStabilizing => 'قيد الاستقرار';
+
+  @override
+  String get bandTempReady => 'جاهزة';
+
+  @override
+  String get bandTempDeviceHeat => 'السوار يسخن';
+
+  @override
+  String get bandTempNote => 'حرارة سطح الجلد، وليست حرارة الجسم الداخلية.';
+
+  @override
+  String get bandValueUnavailable => 'غير متاح';
+
+  @override
+  String get bandReasonNoContact => 'ضع طرف إصبعك برفق على المستشعر';
+
+  @override
+  String get bandReasonSettling => 'جارٍ الاستقرار…';
+
+  @override
+  String get bandReasonMeasuring => 'جارٍ القياس…';
+
+  @override
+  String get bandReasonSensorMissing => 'لم يُكتشف مستشعر النبض';
+
+  @override
+  String get bandReasonMotion => 'حافظ على الثبات';
+
+  @override
+  String get bandStressLow => 'منخفض';
+
+  @override
+  String get bandStressModerate => 'متوسط';
+
+  @override
+  String get bandStressHigh => 'مرتفع';
+
+  @override
+  String bandStressScore(int score) {
+    return '$score / 100';
+  }
+
+  @override
+  String get bandStressBaselineNote => 'مقارنةً بخط الأساس الشخصي لك';
+
+  @override
+  String get bandStressDisclaimer => 'تقدير فسيولوجي تجريبي، وليس تشخيصًا.';
+
+  @override
+  String bandStressLastResult(String level, int score) {
+    return 'آخر نتيجة: $level ($score / 100)';
+  }
+
+  @override
+  String get bandStressMsgSensorMissing => 'لم يُكتشف مستشعر النبض';
+
+  @override
+  String get bandStressMsgMovement => 'تم رصد حركة – حافظ على الثبات';
+
+  @override
+  String get bandStressMsgNotCalibrated =>
+      'لم تتم المعايرة بعد – ضع طرف إصبعك على المستشعر واجلس بثبات لمدة دقيقتين';
+
+  @override
+  String get bandStressMsgPlaceFinger =>
+      'ضع طرف إصبعك على المستشعر وحافظ على الثبات لفحص مدته 60 ثانية';
+
+  @override
+  String bandStressMsgCalibrating(int seconds) {
+    return 'جارٍ المعايرة – اجلس بثبات، متبقٍ $seconds ث';
+  }
+
+  @override
+  String get bandStressMsgWaitingHr => 'جارٍ المعايرة – بانتظار نبض صالح';
+
+  @override
+  String get bandStressMsgWaitingWindow =>
+      'جارٍ المعايرة – بانتظار دقيقتين من إشارة نظيفة';
+
+  @override
+  String bandStressMsgCalibrationSaved(int seconds) {
+    return 'تم حفظ خط الأساس – حافظ على الثبات $seconds ث إضافية';
+  }
+
+  @override
+  String bandStressMsgMeasuring(int seconds) {
+    return 'جارٍ القياس – حافظ على الثبات، متبقٍ $seconds ث';
+  }
+
+  @override
+  String get bandStressMsgWaitingBeats => 'بانتظار نبضات نظيفة';
+
+  @override
+  String get bandStressMsgStable => 'نتيجة مستقرة';
+
+  @override
+  String get bandStressMsgPreliminary =>
+      'نتيجة أولية – حافظ على الثبات للحصول على نتيجة مستقرة';
+
+  @override
+  String get bandStressMsgSleeping => 'السوار في وضع السكون';
+
+  @override
+  String get bandStressMsgDisconnected => 'السوار غير متصل';
+
+  @override
+  String get bandSignalGood => 'إشارة جيدة';
+
+  @override
+  String get bandSignalFair => 'إشارة مقبولة';
+
+  @override
+  String get bandSignalWeak => 'إشارة ضعيفة';
+
+  @override
+  String get bandSignalNone => 'لا توجد إشارة';
+
+  @override
+  String get bandStill => 'ثابت';
+
+  @override
+  String get bandMoving => 'متحرك';
+
+  @override
+  String get bandUpdatedNow => 'تم التحديث الآن';
+
+  @override
+  String bandUpdatedAgo(int seconds) {
+    return 'آخر تحديث قبل $seconds ث';
+  }
+
+  @override
+  String get bandFingertipHint =>
+      'المس المستشعر بطرف إصبعك بلطف وثبات، ولا تضغط عليه بقوة.';
+
+  @override
+  String get bandSleepingHint =>
+      'السوار في وضع الاستعداد. القياسات متوقفة ويبقى البلوتوث متصلاً.';
+
+  @override
+  String get bandWakingHint =>
+      'جارٍ إعادة تشغيل المستشعرات. ستستقر القراءات قبل ظهورها.';
+
+  @override
+  String bandSessionProgress(int seconds) {
+    return 'جلسة القياس $seconds ث';
+  }
+
+  @override
+  String bandSavedReadings(int count) {
+    return 'تم حفظ $count قراءة في RepoCare';
+  }
+
+  @override
+  String get bandSavingFailed =>
+      'تعذر حفظ بعض القراءات، ولن تُعاد محاولة حفظها.';
+
+  @override
+  String get bandRegistering => 'جارٍ ربط السوار بحسابك…';
+
+  @override
+  String get bandRegistrationFailed =>
+      'تعذر ربط السوار بحسابك. لا تُحفظ القراءات بعد.';
+
+  @override
+  String get bandDemoNotice =>
+      'سوار تجريبي (محاكي). القيم مُحاكاة ولا تُحفظ أبدًا.';
+
+  @override
+  String get bandDemoSimulateLoss => 'محاكاة فقدان الإشارة';
+
+  @override
+  String get bandIssueBluetoothUnsupported =>
+      'البلوتوث غير متاح على هذا الجهاز.';
+
+  @override
+  String get bandIssueBluetoothOff => 'البلوتوث مغلق. شغّله ثم حاول مجددًا.';
+
+  @override
+  String get bandIssuePermissionDenied =>
+      'تم رفض إذن البلوتوث. اسمح بـ«الأجهزة المجاورة» لتطبيق RepoCare من الإعدادات ثم حاول مجددًا.';
+
+  @override
+  String get bandIssueLocationOff =>
+      'شغّل خدمات الموقع للبحث عن السوار (مطلوب في هذا الإصدار من أندرويد).';
+
+  @override
+  String get bandIssueDeviceNotFound =>
+      'لم يُعثر على سوار RepoCare. تأكد من شحنه وقربه منك.';
+
+  @override
+  String get bandIssueConnectionFailed => 'تعذر الاتصال بالسوار. حاول مجددًا.';
+
+  @override
+  String get bandIssueConnectionLost => 'انقطع الاتصال بالسوار.';
+
+  @override
+  String get bandIssueProtocolUnsupported =>
+      'يرسل هذا السوار بيانات بتنسيق غير مدعوم. حدّث برنامج السوار أو التطبيق.';
+
+  @override
+  String get bandIssueMissingCharacteristics =>
+      'لا يوفر هذا الجهاز خدمة سوار RepoCare.';
+
+  @override
+  String get bandIssueCommandFailed => 'تعذر إرسال الأمر. حاول مجددًا.';
+
+  @override
+  String get bandIssueCommandNotConfirmed =>
+      'لم يؤكد السوار الأمر. تحقق من الاتصال وحاول مجددًا.';
+
+  @override
+  String get bandIssueCommandRejected => 'لم يقبل السوار الأمر.';
+
+  @override
+  String get bandIssueWakeNoData => 'تنشّط السوار لكنه لم يرسل قياسات بعد.';
+
+  @override
+  String get bandTechnicalDetails => 'التفاصيل التقنية';
+
+  @override
+  String get bandTechPpgState => 'حالة PPG';
+
+  @override
+  String get bandTechSignalQuality => 'جودة الإشارة';
+
+  @override
+  String get bandTechHrConfidence => 'ثقة النبض';
+
+  @override
+  String get bandTechRhythm => 'فحص الإيقاع (الارتباط الذاتي)';
+
+  @override
+  String get bandTechPrv => 'PRV (RMSSD)';
+
+  @override
+  String get bandTechPrvWindow => 'نافذة PRV';
+
+  @override
+  String get bandTechCoverage => 'تغطية النبضات';
+
+  @override
+  String get bandTechRejected => 'النبضات المرفوضة';
+
+  @override
+  String get bandTechSession => 'مدة الجلسة';
+
+  @override
+  String get bandTechSpo2Ratio => 'نسبة SpO₂ (R)';
+
+  @override
+  String get bandTechPerfusion => 'مؤشر التروية';
+
+  @override
+  String get bandTechMotion => 'حركة RMS';
+
+  @override
+  String get bandTechTempState => 'حالة الحرارة';
+
+  @override
+  String get bandTechBatteryVoltage => 'جهد البطارية';
+
+  @override
+  String get bandTechUptime => 'مدة التشغيل';
+
+  @override
+  String get bandTechBootId => 'معرّف الإقلاع';
+
+  @override
+  String get bandTechSequence => 'تسلسل الحزم';
+
+  @override
+  String get bandTechMissed => 'الحزم المفقودة';
+
+  @override
+  String get bandTechPacketVersion => 'إصدار الحزمة';
+
+  @override
+  String get bandTechBaseline => 'خط أساس التوتر';
+
+  @override
+  String get bandTechBaselineNone => 'غير معاير';
+
+  @override
+  String get bandTechBaselineNotSaved => 'محفوظ لهذا الاتصال فقط (تعذر الحفظ)';
+
+  @override
+  String get bandRecalibrate => 'إعادة معايرة خط أساس التوتر';
 }

@@ -14,4 +14,6 @@ Example payload shape:
 }
 ```
 
-Current RepoCare Band reading names are `heartRate`, `spo2`, and `bodyTemperature`; the normalized temperature unit is `celsius`.
+Current RepoCare Band reading names are `heartRate`, `spo2`, `bodyTemperature` (wrist skin temperature, unit `celsius`) and `stressLevel` (experimental estimate, unit `score`).
+
+The RepoCare Band V1 BLE contract is [REPOCARE_BAND_BLE_PROTOCOL.md](REPOCARE_BAND_BLE_PROTOCOL.md).

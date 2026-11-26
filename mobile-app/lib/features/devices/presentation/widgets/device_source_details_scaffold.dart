@@ -83,7 +83,8 @@ class DeviceSourceDetailsScaffold extends ConsumerWidget {
     final textTheme = Theme.of(context).textTheme;
 
     return RouteLifecycleListener(
-      onVisibleAgain: () => unawaited(onRefresh?.call() ?? controller.refresh()),
+      onVisibleAgain: () =>
+          unawaited(onRefresh?.call() ?? controller.refresh()),
       onResumed: () => unawaited(onRefresh?.call() ?? controller.refresh()),
       child: Scaffold(
         extendBody: true,
@@ -416,6 +417,7 @@ String _dataTypeLabel(DeviceDataType type, AppLocalizations l10n) {
     DeviceDataType.heartRateVariability => l10n.deviceDataHeartRateVariability,
     DeviceDataType.spo2 => l10n.spo2,
     DeviceDataType.wristTemperature => l10n.deviceDataWristTemperature,
+    DeviceDataType.stress => l10n.deviceDataStress,
     DeviceDataType.glucose => l10n.glucose,
   };
 }
@@ -429,6 +431,7 @@ IconData _dataTypeIcon(DeviceDataType type) {
     DeviceDataType.heartRateVariability => Icons.monitor_heart_outlined,
     DeviceDataType.spo2 => Icons.air_rounded,
     DeviceDataType.wristTemperature => Icons.thermostat_rounded,
+    DeviceDataType.stress => Icons.self_improvement_rounded,
     DeviceDataType.glucose => Icons.water_drop_outlined,
   };
 }
@@ -447,7 +450,7 @@ IconData _dataTypeIcon(DeviceDataType type) {
       background: const Color(0xFFF4F9FF),
       accent: AppColors.blue,
     ),
-    DeviceDataType.steps => (
+    DeviceDataType.steps || DeviceDataType.stress => (
       background: const Color(0xFFF0FFFC),
       accent: AppColors.teal,
     ),

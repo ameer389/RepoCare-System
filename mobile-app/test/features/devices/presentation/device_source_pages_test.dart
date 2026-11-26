@@ -92,12 +92,19 @@ void main() {
     expect(find.text('Synced'), findsOneWidget);
     expect(find.text('Battery 76%'), findsOneWidget);
     expect(find.textContaining('Last synced'), findsOneWidget);
-    for (final type in ['heartRate', 'spo2', 'wristTemperature']) {
+    for (final type in ['heartRate', 'spo2', 'wristTemperature', 'stress']) {
       expect(find.byKey(ValueKey('device-data-$type')), findsOneWidget);
     }
     expect(find.byKey(const ValueKey('device-data-steps')), findsNothing);
-    expect(find.text('Pair RepoCare Band'), findsOneWidget);
-    _expectPrimaryActionDisabled(tester);
+    // BLE connection is implemented: Connect Band is enabled.
+    expect(find.text('Connect Band'), findsOneWidget);
+    final connect = tester.widget<FilledButton>(
+      find.descendant(
+        of: find.byKey(const ValueKey('device-primary-action')),
+        matching: find.byType(FilledButton),
+      ),
+    );
+    expect(connect.onPressed, isNotNull);
   });
 
   testWidgets('Medtronic page shows the glucose safety notice', (tester) async {
@@ -194,7 +201,7 @@ void main() {
     await _setSurface(tester);
     const expectations = <(Widget, String)>[
       (GoogleHealthPage(), 'ربط Google Health'),
-      (RepoCareBandPage(), 'إقران سوار RepoCare'),
+      (RepoCareBandPage(), 'توصيل السوار'),
       (MedtronicPage(), 'ربط حساب Medtronic'),
     ];
 
@@ -246,16 +253,6 @@ void main() {
       }
     }
   });
-}
-
-void _expectPrimaryActionDisabled(WidgetTester tester) {
-  final button = tester.widget<FilledButton>(
-    find.descendant(
-      of: find.byKey(const ValueKey('device-primary-action')),
-      matching: find.byType(FilledButton),
-    ),
-  );
-  expect(button.onPressed, isNull);
 }
 
 Future<void> _setSurface(WidgetTester tester) async {

@@ -28,10 +28,14 @@ enum DeviceSource {
         DeviceDataType.heartRateVariability,
         DeviceDataType.spo2,
       ],
+      // RepoCare Band V1: fingertip HR and SpO2 estimate, wrist skin
+      // temperature, and the experimental stress estimate (scored on the
+      // phone from the band's PRV). Steps are not a V1 metric.
       DeviceSource.repoCareBand => const [
         DeviceDataType.heartRate,
         DeviceDataType.spo2,
         DeviceDataType.wristTemperature,
+        DeviceDataType.stress,
       ],
       DeviceSource.medtronic => const [DeviceDataType.glucose],
     };
@@ -45,6 +49,7 @@ enum DeviceDataType {
   heartRateVariability,
   spo2,
   wristTemperature,
+  stress,
   glucose,
 }
 

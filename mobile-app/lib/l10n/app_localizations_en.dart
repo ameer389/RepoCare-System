@@ -1191,7 +1191,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get repoCareBandDescription =>
-      'Pair the RepoCare wearable to record heart rate, SpO₂, and temperature.';
+      'Connect the RepoCare wearable to see heart rate, an SpO₂ estimate, wrist skin temperature and a stress estimate.';
 
   @override
   String get medtronicTitle => 'Medtronic';
@@ -1282,13 +1282,15 @@ class AppLocalizationsEn extends AppLocalizations {
       'Charge the band and turn on Bluetooth on your phone.';
 
   @override
-  String get repoCareBandStep2 => 'Pair the band with RepoCare.';
+  String get repoCareBandStep2 =>
+      'Tap Connect Band and allow Bluetooth access. No pairing in Settings is needed.';
 
   @override
-  String get repoCareBandStep3 => 'Wear the band to record your readings.';
+  String get repoCareBandStep3 =>
+      'For heart rate and SpO₂, rest a fingertip lightly on the sensor and keep still.';
 
   @override
-  String get repoCareBandPair => 'Pair RepoCare Band';
+  String get repoCareBandPair => 'Connect Band';
 
   @override
   String get medtronicStep1 => 'Sign in to your Medtronic account.';
@@ -2368,4 +2370,380 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get bodyTemperatureDashboard => 'Wrist temperature';
+
+  @override
+  String get deviceDataStress => 'Stress Estimate';
+
+  @override
+  String get bandPhaseDisconnected => 'Disconnected';
+
+  @override
+  String get bandPhaseScanning => 'Searching for RepoCare Band…';
+
+  @override
+  String get bandPhaseConnecting => 'Connecting…';
+
+  @override
+  String get bandPhaseConnected => 'Connected';
+
+  @override
+  String bandPhaseReconnecting(int attempt, int total) {
+    return 'Reconnecting… ($attempt of $total)';
+  }
+
+  @override
+  String get bandPhaseSleeping => 'Sleeping';
+
+  @override
+  String get bandPhaseWaking => 'Waking…';
+
+  @override
+  String get bandPhaseSleepPending => 'Going to sleep…';
+
+  @override
+  String get bandPhaseNoData => 'Connected – no data';
+
+  @override
+  String get bandActionSleep => 'Sleep Band';
+
+  @override
+  String get bandActionWake => 'Wake Band';
+
+  @override
+  String get bandActionDisconnect => 'Disconnect';
+
+  @override
+  String get bandActionCancel => 'Cancel';
+
+  @override
+  String get bandBatteryUnavailable => 'Battery unavailable';
+
+  @override
+  String get bandBatteryCharging => 'Charging';
+
+  @override
+  String get bandMetricHeartRate => 'Heart Rate';
+
+  @override
+  String get bandMetricSpo2 => 'SpO₂ Estimate';
+
+  @override
+  String get bandMetricSkinTemp => 'Wrist Skin Temperature';
+
+  @override
+  String get bandMetricStress => 'Stress Estimate';
+
+  @override
+  String get bandUnitBpm => 'BPM';
+
+  @override
+  String get bandConfidenceHigh => 'High confidence';
+
+  @override
+  String get bandConfidenceMedium => 'Medium confidence';
+
+  @override
+  String get bandConfidenceLow => 'Low confidence';
+
+  @override
+  String get bandSpo2Note => 'Uncalibrated prototype estimate';
+
+  @override
+  String get bandTempStabilizing => 'Stabilizing';
+
+  @override
+  String get bandTempReady => 'Ready';
+
+  @override
+  String get bandTempDeviceHeat => 'Device warming';
+
+  @override
+  String get bandTempNote =>
+      'Skin surface temperature, not core body temperature.';
+
+  @override
+  String get bandValueUnavailable => 'Unavailable';
+
+  @override
+  String get bandReasonNoContact => 'Rest a fingertip lightly on the sensor';
+
+  @override
+  String get bandReasonSettling => 'Settling…';
+
+  @override
+  String get bandReasonMeasuring => 'Measuring…';
+
+  @override
+  String get bandReasonSensorMissing => 'Pulse sensor not detected';
+
+  @override
+  String get bandReasonMotion => 'Keep still';
+
+  @override
+  String get bandStressLow => 'Low';
+
+  @override
+  String get bandStressModerate => 'Moderate';
+
+  @override
+  String get bandStressHigh => 'High';
+
+  @override
+  String bandStressScore(int score) {
+    return '$score / 100';
+  }
+
+  @override
+  String get bandStressBaselineNote => 'Compared with your personal baseline';
+
+  @override
+  String get bandStressDisclaimer =>
+      'Experimental physiological estimate, not a diagnosis.';
+
+  @override
+  String bandStressLastResult(String level, int score) {
+    return 'Last result: $level ($score / 100)';
+  }
+
+  @override
+  String get bandStressMsgSensorMissing => 'Pulse sensor not detected';
+
+  @override
+  String get bandStressMsgMovement => 'Movement detected – keep still';
+
+  @override
+  String get bandStressMsgNotCalibrated =>
+      'Not calibrated yet – rest a fingertip on the sensor and sit still for 2 minutes';
+
+  @override
+  String get bandStressMsgPlaceFinger =>
+      'Rest a fingertip on the sensor and keep still for a 60 s check';
+
+  @override
+  String bandStressMsgCalibrating(int seconds) {
+    return 'Calibrating – sit still, $seconds s left';
+  }
+
+  @override
+  String get bandStressMsgWaitingHr =>
+      'Calibrating – waiting for valid heart rate';
+
+  @override
+  String get bandStressMsgWaitingWindow =>
+      'Calibrating – waiting for a clean 2-minute window';
+
+  @override
+  String bandStressMsgCalibrationSaved(int seconds) {
+    return 'Baseline saved – keep still $seconds s more';
+  }
+
+  @override
+  String bandStressMsgMeasuring(int seconds) {
+    return 'Measuring – keep still, $seconds s left';
+  }
+
+  @override
+  String get bandStressMsgWaitingBeats => 'Waiting for clean beats';
+
+  @override
+  String get bandStressMsgStable => 'Stable result';
+
+  @override
+  String get bandStressMsgPreliminary =>
+      'Preliminary – keep still for a stable result';
+
+  @override
+  String get bandStressMsgSleeping => 'Band is sleeping';
+
+  @override
+  String get bandStressMsgDisconnected => 'Band not connected';
+
+  @override
+  String get bandSignalGood => 'Good signal';
+
+  @override
+  String get bandSignalFair => 'Fair signal';
+
+  @override
+  String get bandSignalWeak => 'Weak signal';
+
+  @override
+  String get bandSignalNone => 'No signal';
+
+  @override
+  String get bandStill => 'Still';
+
+  @override
+  String get bandMoving => 'Moving';
+
+  @override
+  String get bandUpdatedNow => 'Updated now';
+
+  @override
+  String bandUpdatedAgo(int seconds) {
+    return 'Updated $seconds s ago';
+  }
+
+  @override
+  String get bandFingertipHint =>
+      'Use light, steady fingertip contact. Do not press the sensor hard.';
+
+  @override
+  String get bandSleepingHint =>
+      'The band is in standby. Measurements are paused and Bluetooth stays connected.';
+
+  @override
+  String get bandWakingHint =>
+      'Restarting sensors. Readings settle again before they appear.';
+
+  @override
+  String bandSessionProgress(int seconds) {
+    return 'Measurement session $seconds s';
+  }
+
+  @override
+  String bandSavedReadings(int count) {
+    return '$count readings saved to RepoCare';
+  }
+
+  @override
+  String get bandSavingFailed =>
+      'Some readings could not be saved. They are not retried.';
+
+  @override
+  String get bandRegistering => 'Linking the band to your account…';
+
+  @override
+  String get bandRegistrationFailed =>
+      'Could not link the band to your account. Readings are not saved yet.';
+
+  @override
+  String get bandDemoNotice =>
+      'Demo band (emulator). Values are simulated and never saved.';
+
+  @override
+  String get bandDemoSimulateLoss => 'Simulate signal loss';
+
+  @override
+  String get bandIssueBluetoothUnsupported =>
+      'Bluetooth is not available on this device.';
+
+  @override
+  String get bandIssueBluetoothOff =>
+      'Bluetooth is off. Turn it on and try again.';
+
+  @override
+  String get bandIssuePermissionDenied =>
+      'Bluetooth permission was denied. Allow “Nearby devices” for RepoCare in Settings, then try again.';
+
+  @override
+  String get bandIssueLocationOff =>
+      'Turn on Location services to scan for the band (required on this Android version).';
+
+  @override
+  String get bandIssueDeviceNotFound =>
+      'RepoCare Band was not found. Make sure it is charged and nearby.';
+
+  @override
+  String get bandIssueConnectionFailed =>
+      'Could not connect to the band. Try again.';
+
+  @override
+  String get bandIssueConnectionLost => 'Connection to the band was lost.';
+
+  @override
+  String get bandIssueProtocolUnsupported =>
+      'This band sends an unsupported data format. Update the band firmware or the app.';
+
+  @override
+  String get bandIssueMissingCharacteristics =>
+      'This device does not provide the RepoCare Band service.';
+
+  @override
+  String get bandIssueCommandFailed =>
+      'The command could not be sent. Try again.';
+
+  @override
+  String get bandIssueCommandNotConfirmed =>
+      'The band did not confirm the command. Check the connection and try again.';
+
+  @override
+  String get bandIssueCommandRejected => 'The band did not accept the command.';
+
+  @override
+  String get bandIssueWakeNoData =>
+      'The band woke up but has not sent measurements yet.';
+
+  @override
+  String get bandTechnicalDetails => 'Technical details';
+
+  @override
+  String get bandTechPpgState => 'PPG state';
+
+  @override
+  String get bandTechSignalQuality => 'Signal quality';
+
+  @override
+  String get bandTechHrConfidence => 'HR confidence';
+
+  @override
+  String get bandTechRhythm => 'Rhythm check (autocorrelation)';
+
+  @override
+  String get bandTechPrv => 'PRV (RMSSD)';
+
+  @override
+  String get bandTechPrvWindow => 'PRV window';
+
+  @override
+  String get bandTechCoverage => 'Beat coverage';
+
+  @override
+  String get bandTechRejected => 'Rejected beats';
+
+  @override
+  String get bandTechSession => 'Session time';
+
+  @override
+  String get bandTechSpo2Ratio => 'SpO₂ ratio (R)';
+
+  @override
+  String get bandTechPerfusion => 'Perfusion index';
+
+  @override
+  String get bandTechMotion => 'Motion RMS';
+
+  @override
+  String get bandTechTempState => 'Temperature state';
+
+  @override
+  String get bandTechBatteryVoltage => 'Battery voltage';
+
+  @override
+  String get bandTechUptime => 'Uptime';
+
+  @override
+  String get bandTechBootId => 'Boot ID';
+
+  @override
+  String get bandTechSequence => 'Packet sequence';
+
+  @override
+  String get bandTechMissed => 'Missed packets';
+
+  @override
+  String get bandTechPacketVersion => 'Packet version';
+
+  @override
+  String get bandTechBaseline => 'Stress baseline';
+
+  @override
+  String get bandTechBaselineNone => 'Not calibrated';
+
+  @override
+  String get bandTechBaselineNotSaved =>
+      'Kept for this connection only (could not be saved)';
+
+  @override
+  String get bandRecalibrate => 'Recalibrate stress baseline';
 }
