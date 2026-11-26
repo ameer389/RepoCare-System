@@ -138,6 +138,14 @@ shared/dto-specs/Meal-Analysis/AnalyzeMealRequest.md
 
 Send exactly one non-empty image. The maximum image size is 5 MiB. The backend recognizes JPEG, PNG, and WebP by file signature. Optional `mealName` and `notes` have limits of 200 and 2000 characters respectively.
 
+The backend decodes the image before any analysis. An image that cannot be decoded (for example a truncated or corrupt file with a valid signature), or one larger than 50 megapixels, returns `400` with `errors[0] = {field: "image", message: "Meal image could not be read."}`. The same response is returned when the analysis provider rejects the image itself. Both `413` cases (the 5 MiB image limit and the multipart request limit) return `errors[0].field = "image"`.
+
+For analysis the backend sends a downscaled JPEG copy (long edge at most 1568 px); the stored image is the original upload.
+
+### Rate Limit
+
+Each user may start at most 20 analyses per rolling hour and 50 per rolling day (configurable). The limit is checked after request validation and before any analysis. Over the limit, the backend returns `429 Too Many Requests` with the standard error body (`message: "Meal analysis limit reached. Please try again later."`, `errors: null`) and a `Retry-After` header in seconds. Rejected requests are not counted.
+
 The backend writes `nutritionSummary` in Arabic when the preferred `Accept-Language` language is Arabic. It uses English otherwise. History and details return the stored summary.
 
 ### Request Example
@@ -209,6 +217,7 @@ shared/dto-specs/Meal-Analysis/MealAnalysisResponse.md
 | 413 | Uploaded image is too large. |
 | 415 | Unsupported image type. |
 | 422 | The analysis completed with status FAILED. The image and result are retained. |
+| 429 | Meal analysis limit reached for this user. Retry after the `Retry-After` seconds. |
 | 500 | Unexpected server error. |
 
 ---

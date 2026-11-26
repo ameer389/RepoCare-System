@@ -1,6 +1,7 @@
 package com.repocare.backend.meal;
 
 import com.repocare.backend.ai.AiProviderException;
+import com.repocare.backend.ai.meal.ImageRejectedByProviderException;
 import com.repocare.backend.ai.meal.MealAiResult;
 import com.repocare.backend.common.response.ApiError;
 import com.repocare.backend.common.response.ApiResponse;
@@ -85,6 +86,23 @@ public class MealAnalysisController {
         LOGGER.warn("Meal request rejected: {} {}", exception.getClass().getSimpleName(), exception.status().name());
         return ResponseEntity.status(exception.status()).body(ApiResponse.failure(
                 "Validation failed.", List.of(new ApiError(exception.field(), exception.getMessage()))));
+    }
+
+    @ExceptionHandler(MealRateLimitException.class)
+    ResponseEntity<ApiResponse<Void>> rateLimited(MealRateLimitException exception) {
+        LOGGER.warn("Meal request rejected: {} {}", exception.getClass().getSimpleName(),
+                HttpStatus.TOO_MANY_REQUESTS.name());
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .header(HttpHeaders.RETRY_AFTER, Long.toString(exception.retryAfterSeconds()))
+                .body(ApiResponse.failure("Meal analysis limit reached. Please try again later.", null));
+    }
+
+    // The provider rejected the image itself: the client's input, so 400 like an image we cannot decode (MA-3, MA-4).
+    @ExceptionHandler(ImageRejectedByProviderException.class)
+    ResponseEntity<ApiResponse<Void>> imageRejected(ImageRejectedByProviderException exception) {
+        LOGGER.warn("Meal request rejected: {} {}", exception.getClass().getSimpleName(), HttpStatus.BAD_REQUEST.name());
+        return ResponseEntity.badRequest().body(ApiResponse.failure(
+                "Validation failed.", List.of(new ApiError("image", "Meal image could not be read."))));
     }
 
     @ExceptionHandler({AiProviderException.class, MealStorageException.class})

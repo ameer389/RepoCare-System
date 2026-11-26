@@ -13,11 +13,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ExecutionException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Repository;
 
 @Repository
 public class FirestoreHealthProfileRepository implements HealthProfileRepository {
 
+    private static final Logger LOGGER = LoggerFactory.getLogger(FirestoreHealthProfileRepository.class);
     private static final String COLLECTION_NAME = "healthProfiles";
 
     private final Firestore firestore;
@@ -101,10 +104,10 @@ public class FirestoreHealthProfileRepository implements HealthProfileRepository
                 (String) data.get("gender"),
                 toDouble(data.get("heightCm")),
                 toDouble(data.get("weightKg")),
-                toStringList(data.get("chronicConditions")),
-                toStringList(data.get("healthGoals")),
-                toStringList(data.get("allergies")),
-                toStringList(data.get("medications")),
+                toStringList(uid, data.get("chronicConditions")),
+                toStringList(uid, data.get("healthGoals")),
+                toStringList(uid, data.get("allergies")),
+                toStringList(uid, data.get("medications")),
                 toInstant(data.get("updatedAt")));
     }
 
@@ -140,7 +143,11 @@ public class FirestoreHealthProfileRepository implements HealthProfileRepository
         return null;
     }
 
-    private List<String> toStringList(Object value) {
+    /**
+     * Null or blank items (stored before the AP-2 list rules) are dropped, so an old profile stays readable and can be
+     * repaired with PUT /api/v1/profile. Logged with the uid only, never the values.
+     */
+    private List<String> toStringList(String uid, Object value) {
         if (value == null) {
             return null;
         }
@@ -148,11 +155,19 @@ public class FirestoreHealthProfileRepository implements HealthProfileRepository
             throw new FirestorePersistenceException("Invalid health profile list data.");
         }
         List<String> strings = new ArrayList<>(values.size());
+        int dropped = 0;
         for (Object element : values) {
+            if (element == null || (element instanceof String blank && blank.isBlank())) {
+                dropped++;
+                continue;
+            }
             if (!(element instanceof String string)) {
                 throw new FirestorePersistenceException("Invalid health profile list data.");
             }
             strings.add(string);
+        }
+        if (dropped > 0) {
+            LOGGER.warn("Dropped {} null or blank health profile list items uid={}", dropped, uid);
         }
         return List.copyOf(strings);
     }

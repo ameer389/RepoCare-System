@@ -18,6 +18,10 @@ import java.util.List;
 public final class HeartHealthScoreCalculator {
 
     static final int MIN_ELIGIBLE_AGE = 20;
+    private static final double MIN_HEIGHT_CM = 50.0;
+    private static final double MAX_HEIGHT_CM = 250.0;
+    private static final double MIN_WEIGHT_KG = 2.0;
+    private static final double MAX_WEIGHT_KG = 400.0;
 
     private HeartHealthScoreCalculator() {
     }
@@ -38,9 +42,15 @@ public final class HeartHealthScoreCalculator {
         return new HeartHealthScore(healthScore(scoreBasis), scoreBasis, bmi);
     }
 
-    /** weightKg / (heightCm / 100)^2, unrounded; null when height or weight is missing or invalid. */
+    /**
+     * weightKg / (heightCm / 100)^2, unrounded; null when height or weight is missing or invalid. Values outside the
+     * profile bounds (height 50-250 cm, weight 2-400 kg; shared/dto-specs/profile/UpdateProfileRequest.md) count as
+     * invalid, so an implausible stored profile (e.g. height 1.75 entered in metres) is never scored.
+     */
     static Double bmi(Double heightCm, Double weightKg) {
-        if (!positiveFinite(heightCm) || !positiveFinite(weightKg)) {
+        if (!positiveFinite(heightCm) || !positiveFinite(weightKg)
+                || heightCm < MIN_HEIGHT_CM || heightCm > MAX_HEIGHT_CM
+                || weightKg < MIN_WEIGHT_KG || weightKg > MAX_WEIGHT_KG) {
             return null;
         }
         double heightMeters = heightCm / 100.0;

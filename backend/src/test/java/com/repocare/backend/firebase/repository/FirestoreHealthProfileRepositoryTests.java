@@ -131,7 +131,7 @@ class FirestoreHealthProfileRepositoryTests {
         };
         for (Object invalid : Arrays.asList(Map.of("unexpectedSecret", "SENTINEL_SECRET",
                 "nested", Map.of("internal", "SENTINEL_NESTED")), List.of("SENTINEL_SECRET"),
-                123, true, hostile, null)) {
+                123, true, hostile)) {
             DocumentSnapshot snapshot = mock(DocumentSnapshot.class);
             when(documentReference.get()).thenReturn(ApiFutures.immediateFuture(snapshot));
             when(snapshot.exists()).thenReturn(true);
@@ -142,6 +142,26 @@ class FirestoreHealthProfileRepositoryTests {
                     .hasMessage("Invalid health profile list data.")
                     .hasMessageNotContaining("SENTINEL_SECRET").hasMessageNotContaining("SENTINEL_NESTED");
         }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"chronicConditions", "healthGoals", "allergies", "medications"})
+    void storedNullOrBlankListItemsAreDroppedSoTheProfileStaysReadable(String field) {
+        DocumentSnapshot snapshot = mock(DocumentSnapshot.class);
+        when(documentReference.get()).thenReturn(ApiFutures.immediateFuture(snapshot));
+        when(snapshot.exists()).thenReturn(true);
+        when(snapshot.getId()).thenReturn(UID);
+        when(snapshot.getData()).thenReturn(Map.of(field, Arrays.asList(null, "Diabetes", " ", "", "Asthma")));
+
+        HealthProfileDocument profile = repository.findByUid(UID).orElseThrow();
+
+        List<String> list = switch (field) {
+            case "chronicConditions" -> profile.getChronicConditions();
+            case "healthGoals" -> profile.getHealthGoals();
+            case "allergies" -> profile.getAllergies();
+            default -> profile.getMedications();
+        };
+        assertThat(list).containsExactly("Diabetes", "Asthma");
     }
 
     @Test

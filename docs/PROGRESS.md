@@ -30,7 +30,7 @@ This is a status dashboard, not a contract. `shared/` remains the cross-team sou
 | Sensor Readings | `READ + SUBMIT API IMPLEMENTED`; daily averages for Trends implemented (compute on read) | `POST` validates, normalizes, assigns backend quality, and updates the device sync state. Backend owns quality and processed downstream data. |
 | Hardware gateway ingestion | `FUTURE / OPTIONAL` | Contract retained as an alternative; it is not the primary prototype path. |
 | AI Chat / RAG | `BACKEND INTEGRATED INTO MAIN`; live end-to-end verification done; Flutter AI Chat UI not built | Backend AI Chat + RAG (provider, hybrid retrieval, sessions) is merged into `main` and AI-team owned. Live end-to-end verification was done locally and on Render on 2026-10-08; the Mayo r2 cutover was verified on 2026-10-10 (see `docs/AI_CHAT_LIVE_INTEGRATION_FINDINGS.md`). The Flutter AI Chat UI has not been built. Health Summary and Medical Reports `valueComparator` values are propagated into AI context; a missing comparator stays null, never EQ. |
-| Meal Analysis | `PROVISIONAL / NOT YET IMPLEMENTED` | Backend boundary is defined; provider/model/workflow details remain AI-team pending. |
+| Meal Analysis | Backend implemented; Flutter UI not built | Upload, analysis, history, details and delete per `shared/api-contracts/meal-analysis.md`, with a per-user rate limit. The Flutter meal screen is not built yet. |
 | Trends | `BIOMARKER V1 IMPLEMENTED / CLOSED`; `SENSOR IMPLEMENTED` | Deterministic, non-AI, read-only backend aggregation; SENSOR trends come from Sensor Readings' compute-on-read daily averages, and `healthScoreTrend` remains null until Trends reads the Health Summary score history. No Trends collection. |
 
 ## Medical Reports v1 acceptance

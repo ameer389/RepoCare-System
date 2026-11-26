@@ -177,16 +177,37 @@ REPOCARE_MEDICAL_REPORT_GOOGLE_DOCUMENT_AI_PROCESSOR_VERSION
 
 Document AI uses Google Application Default Credentials. Keep credential material in the deployment platform's secret mechanism and never commit it. Optional gateway secrets are required only when that not-yet-main workflow is deployed; their values remain team-owned.
 
-Required when the Anthropic-backed generation provider is enabled:
+Required at startup (the backend does not start when either is missing or blank):
 
 ```text
 ANTHROPIC_API_KEY
+GEMINI_API_KEY
 ```
 
-Required when the RAG embedding implementation is enabled:
+Optional, meal analysis (defaults in brackets):
 
 ```text
-GEMINI_API_KEY
+MEAL_AI_MODEL                           [claude-sonnet-4-6]
+MEAL_AI_REVIEW_ENABLED                  [false]
+REPOCARE_MEAL_ANALYSIS_LIMIT_PER_HOUR   [20]
+REPOCARE_MEAL_ANALYSIS_LIMIT_PER_DAY    [50]
+```
+
+The meal analysis limits are counted in memory per instance and reset on every deploy or restart. They are correct only while the service runs as a single instance; scaling out needs a shared counter first.
+
+Optional, upload size limits (defaults in brackets; the meal image limit of 5 MiB is fixed in code):
+
+```text
+REPOCARE_MULTIPART_MAX_FILE_SIZE        [6MB]
+REPOCARE_MULTIPART_MAX_REQUEST_SIZE     [6MB]
+REPOCARE_MEDICAL_REPORT_MAX_FILE_SIZE   [5MB]
+```
+
+Medtronic CareLink is off by default (`REPOCARE_MEDTRONIC_ENABLED=false`); the full list of its variables is in `backend/.env.example`. These local-development switches must stay unset or `false` on Render and any other shared deployment:
+
+```text
+REPOCARE_MEDTRONIC_MANUAL_COMPLETION_ENABLED
+REPOCARE_MEDTRONIC_EMULATOR_CAPTURE_ENABLED
 ```
 
 Rules:

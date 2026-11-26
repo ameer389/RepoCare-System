@@ -354,7 +354,7 @@ The authenticated UID is never supplied by Flutter. Registrations are embedded i
 
 ## Meal Analysis
 
-The analysis endpoint accepts one JPEG, PNG, or WebP image up to 5 MiB. Results always contain `riskLevel: "UNKNOWN"` and detected foods have `confidence: null`. Completed analyses return `201`. Failed analyses are stored and return `422` with the result in `data`. See `shared/api-contracts/meal-analysis.md`.
+The analysis endpoint accepts one JPEG, PNG, or WebP image up to 5 MiB. The image is decoded on the server (an unreadable image is `400`) and a downscaled JPEG copy is sent for analysis. Each user may start at most 20 analyses per rolling hour and 50 per rolling day; over the limit returns `429` with `Retry-After`. Results always contain `riskLevel: "UNKNOWN"` and detected foods have `confidence: null`. Completed analyses return `201`. Failed analyses are stored and return `422` with the result in `data`. See `shared/api-contracts/meal-analysis.md`.
 
 ```text
 POST /api/v1/meals/analyze

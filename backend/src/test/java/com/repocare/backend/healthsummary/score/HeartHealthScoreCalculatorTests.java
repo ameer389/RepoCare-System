@@ -77,6 +77,24 @@ class HeartHealthScoreCalculatorTests {
         assertThat(score.scoreBasis().get(2).used()).isTrue();
     }
 
+    @ParameterizedTest
+    @CsvSource({"1.75, 70", "49.99, 70", "250.01, 70", "175, 1.99", "175, 400.01", "175, 70000"})
+    void heightOrWeightOutsideProfileBoundsIsNotScored(Double heightCm, Double weightKg) {
+        HeartHealthScore score = HeartHealthScoreCalculator.calculate(30, heightCm, weightKg, scorableEvidence());
+
+        assertUnavailable(score.scoreBasis().get(0), Component.BMI, Reason.MISSING_PROFILE_DATA, null, null, null);
+        assertThat(score.bmi()).isNull();
+        assertThat(score.healthScore()).isNull();
+    }
+
+    @ParameterizedTest
+    @CsvSource({"50, 2", "250, 400", "50, 400", "250, 2"})
+    void heightAndWeightOnTheProfileBoundsAreStillUsed(Double heightCm, Double weightKg) {
+        HeartHealthScore score = HeartHealthScoreCalculator.calculate(30, heightCm, weightKg, scorableEvidence());
+
+        assertThat(score.bmi()).isCloseTo(weightKg / Math.pow(heightCm / 100.0, 2), within(1e-9));
+    }
+
     @Test
     void nonFiniteBmiIsMissingProfileData() {
         HeartHealthScore score = HeartHealthScoreCalculator.calculate(30, 1e-200, 70.0, scorableEvidence());

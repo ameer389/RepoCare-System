@@ -56,7 +56,8 @@ The backend validates:
 - Exactly one non-empty image.
 - Image file signature (JPEG, PNG, or WebP).
 - Image file size of at most 5 MiB.
-- Image readability.
+- Image readability: the image is decoded on the server; an image that cannot be decoded, or is larger than 50 megapixels, returns `400` with `errors[0] = {field: "image", message: "Meal image could not be read."}`.
+- Per-user rate limit (20 per rolling hour, 50 per rolling day by default), checked after the rules above and before analysis; over the limit returns `429`.
 - Optional meal name length of at most 200 characters.
 - Optional notes length of at most 2000 characters.
 

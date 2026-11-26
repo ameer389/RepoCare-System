@@ -30,16 +30,22 @@ public class MealAnalysisService {
     private final MealStore store;
     private final MealAiAnalyzer analyzer;
     private final ReviewedMealAiAnalyzer reviewedAnalyzer;
+    private final MealImagePreparer imagePreparer;
+    private final MealAnalysisRateLimiter rateLimiter;
     private final boolean reviewEnabled;
 
     MealAnalysisService(
             MealStore store,
             VisionProvider provider,
+            MealImagePreparer imagePreparer,
+            MealAnalysisRateLimiter rateLimiter,
             @Value("${MEAL_AI_REVIEW_ENABLED:false}") boolean reviewEnabled
     ) {
         this.store = store;
         this.analyzer = new MealAiAnalyzer(provider);
         this.reviewedAnalyzer = new ReviewedMealAiAnalyzer(provider);
+        this.imagePreparer = imagePreparer;
+        this.rateLimiter = rateLimiter;
         this.reviewEnabled = reviewEnabled;
     }
 
@@ -54,11 +60,14 @@ public class MealAnalysisService {
         MultipartFile image = images.get(0);
         byte[] bytes = readImage(image);
         String mediaType = detectMediaType(bytes);
+        // Decoded and downscaled before the limit check: an unreadable image is a 400 and is not counted (MA-3).
+        MealImagePreparer.PreparedImage prepared = imagePreparer.prepare(bytes, mediaType);
+        rateLimiter.acquire(uid);
 
         boolean arabicSummary = language == InsightLanguage.ARABIC;
         MealAiResult result = reviewEnabled
-                ? reviewedAnalyzer.analyze(bytes, mediaType, mealName, notes, arabicSummary)
-                : analyzer.analyze(bytes, mediaType, mealName, notes, arabicSummary);
+                ? reviewedAnalyzer.analyze(prepared.bytes(), prepared.mediaType(), mealName, notes, arabicSummary)
+                : analyzer.analyze(prepared.bytes(), prepared.mediaType(), mealName, notes, arabicSummary);
 
         String mealId = UUID.randomUUID().toString();
         String imagePath = "users/%s/meal-images/%s/original".formatted(uid, mealId);
@@ -67,10 +76,16 @@ public class MealAnalysisService {
                 result.detectedFoods(), result.estimatedCalories(), result.nutritionSummary(),
                 result.riskLevel(), now, now);
 
-        store.storeImage(imagePath, bytes, mediaType);
+        try {
+            store.storeImage(imagePath, bytes, mediaType);
+        } catch (RuntimeException failure) {
+            LOGGER.warn("Meal image upload failed mealId={}: {}", mealId, failure.getClass().getName());
+            throw failure;
+        }
         try {
             store.save(uid, imagePath, meal);
         } catch (RuntimeException failure) {
+            LOGGER.warn("Meal document write failed mealId={}: {}", mealId, failure.getClass().getName());
             // A failed write may have reached Firestore. Verify before removing the image.
             try {
                 if (store.find(uid, mealId).isPresent()) {
@@ -78,7 +93,7 @@ public class MealAnalysisService {
                 }
                 store.deleteImage(imagePath);
             } catch (RuntimeException cleanupFailure) {
-                LOGGER.warn("Meal upload cleanup failed: {}", cleanupFailure.getClass().getName());
+                LOGGER.warn("Meal upload cleanup failed mealId={}: {}", mealId, cleanupFailure.getClass().getName());
             }
             throw failure;
         }
