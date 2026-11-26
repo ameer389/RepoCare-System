@@ -52,13 +52,26 @@ class KnowledgeBaseAnswerTests {
         // EGFR has no "high" text in RC_INSIGHTS_V1.
         var high = m("EGFR", "eGFR", "KFT", 130.0, "HIGH");
         assertThat(KnowledgeBaseExplanations.direction(high, AnswerLanguage.EN)).isEqualTo(
-                "This result is above the reference range in this report. Your doctor can explain what it means for you.");
+                "This result is above its reference range. Your doctor can explain what it means for you.");
         assertThat(KnowledgeBaseExplanations.direction(high, AnswerLanguage.AR)).isEqualTo(KnowledgeBaseExplanations.HIGH_AR);
         // LDL_C has no "low" text.
         assertThat(KnowledgeBaseExplanations.direction(m("LDL_C", "LDL", "LIPID_PROFILE", 40.0, "LOW"), AnswerLanguage.EN))
                 .isEqualTo(KnowledgeBaseExplanations.LOW_EN);
         assertThat(KnowledgeBaseExplanations.direction(m("LDL_C", "LDL", "LIPID_PROFILE", 40.0, null), AnswerLanguage.AR))
                 .isEqualTo(KnowledgeBaseExplanations.UNCLASSIFIED_AR);
+    }
+
+    @Test
+    void directionSentencesNeverSayTheRangeIsTheReportsBecauseTheFlagMayComeFromAStandardRange() {
+        // RI-1 / HS-1 follow-up: a built-in band or trusted fallback flag has no range printed on the report.
+        for (String flag : new String[] {"HIGH", "LOW", "NORMAL"}) {
+            var band = m("EGFR", "eGFR", "KFT", 90.0, flag);
+            assertThat(KnowledgeBaseExplanations.direction(band, AnswerLanguage.EN))
+                    .doesNotContainIgnoringCase("report").doesNotContain("provided").doesNotContain("printed");
+            assertThat(KnowledgeBaseExplanations.direction(band, AnswerLanguage.AR)).doesNotContain("التقرير");
+        }
+        assertThat(KnowledgeBaseExplanations.direction(m("LDL_C", "LDL", "LIPID_PROFILE", 90.0, "LOW"),
+                AnswerLanguage.EN)).doesNotContainIgnoringCase("report");
     }
 
     @Test

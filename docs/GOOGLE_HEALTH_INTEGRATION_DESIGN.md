@@ -283,9 +283,22 @@ The existing Google Cloud OAuth client is reused; no cloud settings are changed 
 - **Keys (development, decided):** Render environment secrets — `REPOCARE_GOOGLE_HEALTH_TOKEN_KEYS`
   (`keyId:base64(32 bytes)` entries) and `REPOCARE_GOOGLE_HEALTH_TOKEN_ACTIVE_KEY_ID`. Rotation: add a key, switch the
   active ID, re-encrypt on next refresh, remove the old key later. Losing the key forces users to reconnect.
+- **Undecryptable token (GH-4, 2026-11-26):** a stored token whose key id is missing from the key set, has no key id,
+  or does not decrypt under its key id is a configuration problem, not the user's grant. The sync returns `503`
+  ("temporarily unavailable"), logs `category=TOKEN_KEY_UNAVAILABLE` with the key id only, keeps the token, and never
+  moves the connection to `NEEDS_REAUTH`; restoring the key recovers every user. A key id listed twice in
+  `REPOCARE_GOOGLE_HEALTH_TOKEN_KEYS` keeps the previous behaviour (the last entry is used; startup does not fail) and
+  logs one `ERROR` naming the key id, never key material.
 - **Access token:** obtained by refresh at the start of each sync, held in memory for the request only.
-- **Refresh failures:** `invalid_grant` (revoked, expired, evicted, 7-day Testing-mode expiry) → connection
-  `NEEDS_REAUTH`, tokens deleted, Flutter shows "Reconnect". A Health API `401` → refresh once, retry once.
+- **Refresh failures:** only `invalid_grant` (revoked, expired, evicted, 7-day Testing-mode expiry) → connection
+  `NEEDS_REAUTH`, tokens deleted, Flutter shows "Reconnect". Any other error from the token endpoint (for example
+  `401 invalid_client` after a wrong or rotated `REPOCARE_GOOGLE_HEALTH_CLIENT_SECRET`) keeps the token and the
+  `CONNECTED` status, returns `502`, and is logged with its HTTP status and error code only (GH-1, 2026-11-26).
+- **Health API `401` (GH-7, as implemented):** not retried. The access token is refreshed at the start of every
+  sync, so a `401` inside the 20-second budget is unlikely; when it happens the metric is recorded as `ERROR` with the
+  reason code and is retried from its checkpoint on the next sync.
+- **Rotated refresh token (GH-5):** written only while the connection is still `CONNECTED` (one transaction), so a
+  disconnect during a sync is never undone.
 - **Logging:** never log tokens, codes, state, or health values. Google Health logs only the Firebase `uid` (through
   MDC, as the rest of the backend does), the error class, HTTP status, reason, and counts. It never logs
   `providerUserId` or Google's `healthUserId`, hashed or not.
@@ -520,6 +533,13 @@ Within Firestore's normal pricing at this scale; optional compaction (§8.3) is 
 6. **Connection:** update `lastSyncAt`, `pairedWearables`, `lastSyncResult`.
 7. **Time budget:** stop starting new metrics after 20 s; unfinished metrics resume from their own checkpoint on the
    next sync, so large backfills progress over several syncs.
+8. **Lease fencing (GH-3, 2026-11-26):** the sync renews its lease before every chunk (a transaction that succeeds
+   only while this sync still owns it) and stops for good, writing nothing more, once another owner holds it.
+   Inside a chunk no page or retry starts after 60 s (`CHUNK_TIME_LIMIT`), and no write starts with less than 30 s of
+   lease left (`LEASE_WRITE_MARGIN`). One call in flight is bounded by the 5 s connect and 20 s read timeouts, so a
+   chunk ends within 60 + 25 + 30 = 115 s of its renewal, inside the 2-minute lease. A data deletion takes the lease
+   only after it expired or was released, so it always wins over an older sync: that sync's next renewal or write
+   fails and it returns `PARTIAL` without touching the deleted data, checkpoints or sync summary.
 
 ### 9.3 Duplicate prevention
 
@@ -532,9 +552,12 @@ Within Firestore's normal pricing at this scale; optional compaction (§8.3) is 
 
 | Condition | Action |
 |---|---|
-| `429`, `5xx`, timeout | Exponential backoff with jitter (1 s, 2 s, 4 s; max 3 tries), honoring `Retry-After`; then stop that metric for this run |
-| `401` | Refresh once, retry once |
-| `invalid_grant` | `NEEDS_REAUTH`, stop |
+| `429`, `5xx`, timeout | Exponential backoff with jitter (1 s, 2 s, 4 s; max 3 tries), honoring `Retry-After`; then stop that metric for this run. No retry or wait that would end after the chunk's 60-second limit (GH-3). |
+| `401` from the Health API | Not retried (GH-7): metric `ERROR` with the reason; retried from its checkpoint on the next sync |
+| `invalid_grant` from the token endpoint | `NEEDS_REAUTH`, token deleted, stop |
+| Any other token-endpoint error (for example `401 invalid_client`) | Token and `CONNECTED` kept; `502`; status and error code logged (GH-1) |
+| Stored token cannot be decrypted | Token and `CONNECTED` kept; `503`; key id logged (GH-4) |
+| Paired-devices response unreadable | Previous `pairedWearables` kept; sync continues (GH-6) |
 | `403` on a data type | `NOT_GRANTED`, continue |
 | `400 INVALID_ARGUMENT` (type/method/family) | Retry once without the family if the family was the cause, else `UNSUPPORTED`; continue |
 | `400 ACCOUNT_NOT_LINKED` | `NEEDS_REAUTH` with that reason |
@@ -657,6 +680,7 @@ Not touched in M4/M5: AI/RAG, Health Summary, Trends, Alerts, Reports, Profile, 
 | Data point IDs often absent | Naive dedup would duplicate samples | Bucket rebuild, deterministic IDs (§9.3) |
 | No change feed; on-demand sync only | Freshness depends on app use | Lookback window; scheduler/webhooks later |
 | Render restart mid-sync | Partial sync | Per-metric checkpoints + lease expiry |
+| OAuth account injection (GH-2) | An attacker's flow, completed by a tricked victim, links the victim's Google data to the attacker's RepoCare account | Accepted for the prototype with mitigations; see §17 |
 | Encryption key loss | All users reconnect | Keys only in Render secrets with a named backup owner |
 | Unexpectedly dense samples | Large documents | 4,000-point cap with part documents (§8.3) |
 | Health data sensitivity (PDPL, Limited Use) | Compliance | Read-only scopes, explicit consent, separate disconnect and deletion, no values in logs |
@@ -763,3 +787,41 @@ Shared documents still to update with the Backend owner (not changed in M4/M5): 
 - OAuth 2.0 for web server apps: https://developers.google.com/identity/protocols/oauth2/web-server
 - OAuth 2.0 token expiration: https://developers.google.com/identity/protocols/oauth2
 - Google API Services User Data Policy (Limited Use): https://developers.google.com/terms/api-services-user-data-policy
+
+---
+
+## 17. Known limitation: OAuth completion is not bound to the app session (GH-2)
+
+Status: **Accepted (mitigated)**, feature review 2026-11-26. Reason: the fix needs a Flutter deep-link change at code
+freeze, and the attack needs social engineering and the victim's explicit consent on Google's screen.
+
+**Attack.** The callback links the Google grant to the `uid` that started the flow (the one stored with the `state`).
+Nothing checks that the same app session finishes it. An attacker calls `POST /connect` with their own RepoCare
+account and sends the returned `authorizationUrl` to a victim. If the victim consents within the state lifetime, the
+victim's Google Health data syncs into the attacker's RepoCare account. State and PKCE do not stop this, because both
+belong to the attacker's flow.
+
+**Mitigations in place.** The `state` is 32 random bytes, stored only as a SHA-256 hash, lives at most 10 minutes (a
+hard cap in `GoogleHealthProperties`; configuration can shorten it, never lengthen it), is single use (deleted in the
+same transaction that reads it, also when expired), and is bound to the `uid` that started the flow (the PKCE verifier
+is encrypted with that `uid` as associated data). The consent screen names RepoCare and the scopes, and one Google
+account can be linked to only one RepoCare user, so a victim who already connected cannot be linked a second time.
+
+**Planned fix (two-step completion), for after the freeze:**
+
+1. `GET /callback` (public) exchanges nothing yet. It consumes the `state`, stores `{ uid, encryptedCode,
+   encryptedVerifier, expiresAt (2 min) }` under the SHA-256 hash of a new random 32-byte one-time **completion code**,
+   and redirects to the app deep link `repocare://devices/google-health?result=pending&completion=<code>`. The Google
+   authorization code never appears in the deep link.
+2. Flutter receives the deep link and calls the authenticated
+   `POST /api/v1/devices/google-health/connect/complete` with `{ "completion": "<code>" }`.
+3. The backend consumes the completion record in a transaction **only if the caller's Firebase `uid` equals the stored
+   `uid`** (the same `consumeOwned` check Medtronic already uses); otherwise it returns `404` and leaves the record for
+   its owner. Then it exchanges the code, checks the identity and account link, and saves the connection exactly as
+   today.
+4. An unknown, expired, reused or foreign completion code returns `404`; the record expires after 2 minutes (TTL policy
+   as for `oauthStates`).
+
+Result: a grant is linked only when the RepoCare user who started the flow is signed in on the device that finishes
+it. Needs a contract change (`shared/api-contracts/google-health.md`: new endpoint, new `result=pending`) and Flutter
+deep-link handling, which is why it is not done at the freeze.

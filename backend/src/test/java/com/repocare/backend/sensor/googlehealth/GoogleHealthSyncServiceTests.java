@@ -465,6 +465,129 @@ class GoogleHealthSyncServiceTests {
         assertThat(connections.leaseOwners).isEmpty();
     }
 
+    // ---- GH-3: a deletion always wins over an older sync -------------------------------------------------------------
+
+    @Test
+    void deletionThatTookAnExpiredLeaseWinsOverTheOlderSyncStillWaitingOnGoogle() {
+        connect(GoogleHealthScopes.REQUESTED, null);
+        MutableClock time = useMutableClock();
+        stubStepsAndSleepWithData();
+        int[] heartRateCalls = {0};
+        when(api.listDataPoints(eq("access"), eq("heart-rate"), anyString(), any(), anyBoolean(), anyInt(), any()))
+                .thenAnswer(invocation -> {
+                    if (++heartRateCalls[0] == 3) {
+                        // Google hangs on this chunk beyond the lease; meanwhile the user deletes the stored data.
+                        time.set(time.instant().plus(Duration.ofMinutes(3)));
+                        var deletion = deletionService(time).deleteStoredData("uid-1");
+                        assertThat(deletion.status()).isEqualTo("DONE");
+                        return json("[{\"heartRate\":{\"sampleTime\":{\"physicalTime\":\"2026-11-12T09:30:00Z\"},"
+                                + "\"beatsPerMinute\":\"66\"}}]");
+                    }
+                    return List.of();
+                });
+
+        var response = service().sync("uid-1", GoogleHealthSyncService.Trigger.MANUAL);
+
+        // The older sync wrote nothing after the deletion: no data, no checkpoints, no sync summary.
+        assertThat(samples.buckets).isEmpty();
+        assertThat(daily.metrics).isEmpty();
+        assertThat(sessions.sessions).isEmpty();
+        ProviderConnectionDocument stored = connections.find("uid-1", "GOOGLE_HEALTH").orElseThrow();
+        assertThat(stored.metrics()).isEmpty();
+        assertThat(stored.dataDeletion().status()).isEqualTo("DONE");
+        assertThat(stored.lastSyncAt()).isNull();
+        assertThat(response.result()).isEqualTo("PARTIAL");
+        assertThat(response.pendingMetrics()).contains("heart_rate_samples");
+        assertThat(heartRateCalls[0]).isEqualTo(3);
+        assertThat(connections.leaseOwners).isEmpty();
+    }
+
+    @Test
+    void syncStopsAtTheNextChunkWhenADeletionTookAndReleasedTheLeaseInBetween() {
+        connect(GoogleHealthScopes.REQUESTED, null);
+        MutableClock time = useMutableClock();
+        stubStepsAndSleepWithData();
+        connections.beforeRenew = () -> {
+            if (connections.renewals == 4) {
+                time.set(time.instant().plus(Duration.ofMinutes(3)));
+                deletionService(time).deleteStoredData("uid-1");
+            }
+        };
+
+        var response = service().sync("uid-1", GoogleHealthSyncService.Trigger.MANUAL);
+
+        assertThat(response.result()).isEqualTo("PARTIAL");
+        assertThat(daily.metrics).isEmpty();
+        assertThat(sessions.sessions).isEmpty();
+        ProviderConnectionDocument stored = connections.find("uid-1", "GOOGLE_HEALTH").orElseThrow();
+        assertThat(stored.metrics()).isEmpty();
+        assertThat(stored.lastSyncAt()).isNull();
+        // The released lease was never taken again by the older sync.
+        assertThat(connections.leaseOwners).isEmpty();
+    }
+
+    @Test
+    void healthySyncRenewsItsLeaseBeforeEveryChunkSoADeletionMustWait() {
+        connect(GoogleHealthScopes.REQUESTED, null);
+        connections.beforeRenew = () -> {
+            if (connections.renewals == 2) {
+                assertThatThrownBy(() -> deletionService(clock).deleteStoredData("uid-1"))
+                        .isInstanceOf(GoogleHealthConflictException.class)
+                        .extracting("reason").isEqualTo("SYNC_IN_PROGRESS");
+            }
+        };
+
+        var response = service().sync("uid-1", GoogleHealthSyncService.Trigger.MANUAL);
+
+        assertThat(response.result()).isEqualTo("SUCCESS");
+        assertThat(connections.renewals).isGreaterThan(GoogleHealthMetricCatalog.all().size());
+    }
+
+    @Test
+    void chunkTimeLimitIsReportedAsPendingNotFailed() {
+        connect(GoogleHealthScopes.REQUESTED, null);
+        when(api.listDataPoints(eq("access"), eq("heart-rate"), anyString(), any(), anyBoolean(), anyInt(), any()))
+                .thenThrow(new GoogleHealthApiException(429, GoogleHealthApiClient.TIME_BUDGET_EXHAUSTED));
+
+        var response = service().sync("uid-1", GoogleHealthSyncService.Trigger.MANUAL);
+
+        assertThat(response.result()).isEqualTo("PARTIAL");
+        assertThat(response.pendingMetrics()).contains("heart_rate_samples");
+        assertThat(response.failedMetrics()).isEmpty();
+        assertThat(connections.find("uid-1", "GOOGLE_HEALTH").orElseThrow().metrics().get("heart_rate_samples")
+                .lastError()).isNull();
+    }
+
+    @Test
+    void everyChunkGetsATimeLimitWellInsideItsRenewedLease() {
+        connect(GoogleHealthScopes.REQUESTED, null);
+        List<Instant> limits = new ArrayList<>();
+        when(api.listDataPoints(eq("access"), eq("heart-rate"), anyString(), any(), anyBoolean(), anyInt(), any()))
+                .thenAnswer(invocation -> {
+                    limits.add(invocation.<GoogleHealthApiClient.CallCounter>getArgument(6).deadline());
+                    return List.of();
+                });
+
+        service().sync("uid-1", GoogleHealthSyncService.Trigger.MANUAL);
+
+        assertThat(limits).isNotEmpty().allSatisfy(limit -> assertThat(limit).isEqualTo(NOW.plusSeconds(60)));
+        assertThat(GoogleHealthSyncService.CHUNK_TIME_LIMIT.plusSeconds(25)
+                .plus(GoogleHealthSyncService.LEASE_WRITE_MARGIN))
+                .isLessThan(GoogleHealthSyncService.LEASE_DURATION);
+    }
+
+    // ---- GH-6 ----------------------------------------------------------------------------------------------------------
+
+    @Test
+    void unreadablePairedDeviceMetadataNeverFailsTheSync() {
+        connect(GoogleHealthScopes.REQUESTED, null);
+        when(api.pairedDevices("access")).thenThrow(new java.time.format.DateTimeParseException("bad", "x", 0));
+
+        var response = service().sync("uid-1", GoogleHealthSyncService.Trigger.MANUAL);
+
+        assertThat(response.result()).isEqualTo("SUCCESS");
+    }
+
     @Test
     void notConnectedUsersCannotSync() {
         assertThatThrownBy(() -> service().sync("uid-1", GoogleHealthSyncService.Trigger.MANUAL))
@@ -489,6 +612,20 @@ class GoogleHealthSyncServiceTests {
         assertThat(reading.getValue().firestoreDocumentId()).isEqualTo("gh_uid-1_heartRate");
         assertThat(reading.getValue().value()).isEqualTo(66.0);
         assertThat(reading.getValue().quality()).isEqualTo("VALID");
+    }
+
+    private GoogleHealthDataDeletionService deletionService(Clock deletionClock) {
+        return new GoogleHealthDataDeletionService(GoogleHealthTestSupport.properties(), connections, samples, daily,
+                sessions, new GoogleHealthLatestReadingsWriter(sensorReadings), deletionClock);
+    }
+
+    private void stubStepsAndSleepWithData() {
+        when(api.dailyRollUp(eq("access"), eq("steps"), any(), any(), any(), anyInt(), any()))
+                .thenReturn(json("[{\"civilStartTime\":{\"date\":{\"year\":2026,\"month\":11,\"day\":11}},"
+                        + "\"steps\":{\"countSum\":\"9100\"}}]"));
+        when(api.listDataPoints(eq("access"), eq("sleep"), anyString(), isNull(), eq(true), eq(25), any()))
+                .thenReturn(json("[{\"sleep\":{\"interval\":{\"startTime\":\"2026-11-11T21:00:00Z\","
+                        + "\"endTime\":\"2026-11-12T05:00:00Z\"},\"summary\":{\"minutesAsleep\":\"420\"}}}]"));
     }
 
     private List<String> filtersFor(String dataType) {

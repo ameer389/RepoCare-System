@@ -66,8 +66,7 @@ class HealthSummaryServiceTests {
     private final HealthSummaryReadRepository summaries = mock(HealthSummaryReadRepository.class);
     private final HealthSummaryWriteRepository writer = mock(HealthSummaryWriteRepository.class);
     private final HealthSummaryService service = new HealthSummaryService(
-            new HealthSummaryGenerationService(profiles, reports, alerts, mock(DeviceReadRepository.class), summaries,
-                    writer,
+            new HealthSummaryGenerationService(profiles, reports, alerts, mock(DeviceReadRepository.class), writer,
                     Clock.fixed(NOW, ZoneOffset.UTC)),
             summaries);
 
@@ -80,8 +79,8 @@ class HealthSummaryServiceTests {
         assertThat(response.healthScore()).isEqualTo(100);
         assertThat(response.overallStatus()).isEqualTo("ATTENTION");
         assertThat(response.lastUpdated()).isEqualTo(NOW);
-        verify(writer).replace(any());
-        verify(summaries, times(1)).findByUid(UID);
+        verify(writer).replaceMergingScoreHistory(any(), any());
+        verify(summaries, never()).findByUid(UID);
     }
 
     @Test
@@ -94,7 +93,7 @@ class HealthSummaryServiceTests {
 
         assertThat(response).isEqualTo(HealthSummaryResponseMapper.toResponse(previousSnapshot()));
         assertThat(response.lastUpdated()).isEqualTo(Instant.parse("2026-07-03T17:30:00Z"));
-        verify(writer, never()).replace(any());
+        verify(writer, never()).replaceMergingScoreHistory(any(), any());
     }
 
     @Test
@@ -107,25 +106,27 @@ class HealthSummaryServiceTests {
 
         assertThat(response).isEqualTo(HealthSummaryResponseMapper.emptyState());
         assertThat(response.lastUpdated()).isNull();
-        verify(writer, never()).replace(any());
+        verify(writer, never()).replaceMergingScoreHistory(any(), any());
     }
 
     @Test
     void persistFailureReturnsPreviousSnapshot() {
         givenS4Sources();
         when(summaries.findByUid(UID)).thenReturn(Optional.of(previousSnapshot()));
-        doThrow(new FirestorePersistenceException("Failed to write health summary.")).when(writer).replace(any());
+        doThrow(new FirestorePersistenceException("Failed to write health summary.")).when(writer)
+                .replaceMergingScoreHistory(any(), any());
 
         GetHealthSummaryResponse response = service.getHealthSummary(PRINCIPAL);
 
         assertThat(response).isEqualTo(HealthSummaryResponseMapper.toResponse(previousSnapshot()));
-        verify(writer, times(1)).replace(any());
+        verify(writer, times(1)).replaceMergingScoreHistory(any(), any());
     }
 
     @Test
     void persistFailureWithoutSnapshotReturnsEmptyState() {
         givenS4Sources();
-        doThrow(new FirestorePersistenceException("Failed to write health summary.")).when(writer).replace(any());
+        doThrow(new FirestorePersistenceException("Failed to write health summary.")).when(writer)
+                .replaceMergingScoreHistory(any(), any());
 
         GetHealthSummaryResponse response = service.getHealthSummary(PRINCIPAL);
 
@@ -140,7 +141,7 @@ class HealthSummaryServiceTests {
 
         assertThatThrownBy(() -> service.getHealthSummary(PRINCIPAL))
                 .isInstanceOf(FirestorePersistenceException.class);
-        verify(writer, never()).replace(any());
+        verify(writer, never()).replaceMergingScoreHistory(any(), any());
     }
 
     @Test
@@ -189,7 +190,7 @@ class HealthSummaryServiceTests {
     @Test
     void storedComparatorsArePreservedAndMissingComparatorStaysNullOnFallback() {
         givenS4Sources();
-        doThrow(new FirestorePersistenceException("write")).when(writer).replace(any());
+        doThrow(new FirestorePersistenceException("write")).when(writer).replaceMergingScoreHistory(any(), any());
         when(summaries.findByUid(UID)).thenReturn(Optional.of(previousSnapshot()));
 
         GetHealthSummaryResponse response = service.getHealthSummary(PRINCIPAL);
@@ -203,7 +204,7 @@ class HealthSummaryServiceTests {
     @Test
     void olderStoredDocumentWithoutNewFieldsMapsMissingListsToEmptyOnFallback() {
         givenS4Sources();
-        doThrow(new FirestorePersistenceException("write")).when(writer).replace(any());
+        doThrow(new FirestorePersistenceException("write")).when(writer).replaceMergingScoreHistory(any(), any());
         when(summaries.findByUid(UID)).thenReturn(Optional.of(new HealthSummaryDocument(
                 UID, UID, 82, null, "GOOD", null, "Older summary.", null, null,
                 null, null, null, null, null, Instant.parse("2026-07-03T17:30:00Z"))));
@@ -255,6 +256,7 @@ class HealthSummaryServiceTests {
                 lipidNormal(UID, "rep-lipid", TODAY, NOW.minusSeconds(5400))));
         when(alerts.findByUid(UID)).thenReturn(List.of(alert(UID, "alert-cbc", "UNREAD", "rep-cbc", NOW)));
         when(summaries.findByUid(UID)).thenReturn(Optional.empty());
+        TransactionalSummaryWriter.stub(writer);
     }
 
     private static HealthSummaryDocument previousSnapshot() {

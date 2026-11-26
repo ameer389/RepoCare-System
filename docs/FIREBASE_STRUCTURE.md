@@ -588,6 +588,8 @@ Rules:
 
 Stores backend-validated/normalized readings received from Flutter BLE, optional gateway hardware, external API sources, or manual prototype testing. Avoid retaining an unbounded raw BLE stream; exact processed retention and aggregation strategy is implementation-time Sensor Readings work.
 
+Document ID: `reading_<random UUID>` for a submission without `clientReadingId`. With `clientReadingId` (2026-11-26, review finding SD-1) it is `reading_` + the SHA-256 hex of `uid`, `readingType` and `clientReadingId`, created inside a transaction that first reads that one document: a repeat finds it and writes nothing. No query and no new index.
+
 Example fields:
 
 ```text
@@ -950,7 +952,7 @@ Rules:
 - `latestBiomarkers` holds up to 5 highlights from the latest `COMPLETED` report only.
 - `activeAlerts` holds only real persisted Health Alerts; no synthetic alerts are stored.
 - `lastUpdated` is the time of the last successful snapshot generation.
-- `scoreHistory` is a bounded list of approximately the latest 90 `{date, score, scoreVersion}` items using Asia/Riyadh calendar days, written only on days when the summary is computed. Same-day recalculation replaces the existing item; if today's score becomes `null`, today's item is removed. Points from different `scoreVersion` values are never compared: only the current version's item for today is replaced or removed, items of another version are kept unchanged (one date may hold one item per version), the list is ordered by date and keeps the latest 90 items across versions so older-version items age out, and consumers filter by `scoreVersion`. Stored items without a date, score, or version are dropped.
+- `scoreHistory` is a bounded list of approximately the latest 90 `{date, score, scoreVersion}` items using Asia/Riyadh calendar days, written only on days when the summary is computed. The snapshot is written in one transaction that reads the stored `scoreHistory` again and merges today's item into it, so two rebuilds on either side of Riyadh midnight keep both days (review finding HS-2). Same-day recalculation replaces the existing item; if today's score becomes `null`, today's item is removed. Points from different `scoreVersion` values are never compared: only the current version's item for today is replaced or removed, items of another version are kept unchanged (one date may hold one item per version), the list is ordered by date and keeps the latest 90 items across versions so older-version items age out, and consumers filter by `scoreVersion`. Stored items without a date, score, or version are dropped.
 - `scoreBasis` (3 items: BMI, LIPIDS, GLUCOSE) and `attentionItems` are stored with the snapshot and returned in the public response. They never contain biomarker values. `scoreHistory` and `scoreVersion` stay internal.
 - Do not create a separate Health Score history collection unless a later active implementation proves embedding unsafe.
 
@@ -1008,8 +1010,8 @@ Data deletion status values: `NONE`, `RUNNING`, `DONE`, `FAILED`.
 Rules:
 
 - The refresh token is the only secret here. It is encrypted with AES-256-GCM under a backend key ID, and its associated data binds it to the user and provider. The ciphertext is removed on disconnect and on `NEEDS_REAUTH`. It is never returned by any API.
-- `syncLease` serializes synchronization per user. It expires after a short period and is removed on disconnect.
-- Partial updates touch only the fields they own, so a sync running concurrently cannot restore a token removed by a disconnect.
+- `syncLease` serializes synchronization per user. It expires after a short period and is removed on disconnect. A Google Health sync renews it before every chunk and stops when another owner (for example a data deletion) holds it (review finding GH-3).
+- Partial updates touch only the fields they own. A rotated refresh token is written in a transaction only while `status` is still `CONNECTED`, so a sync running concurrently cannot restore a token removed by a disconnect (review finding GH-5).
 - Indexes: none needed. All access is by document ID.
 - TTL: none.
 

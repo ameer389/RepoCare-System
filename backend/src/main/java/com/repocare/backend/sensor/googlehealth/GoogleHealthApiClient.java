@@ -2,7 +2,9 @@ package com.repocare.backend.sensor.googlehealth;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import java.net.URI;
+import java.time.Clock;
 import java.time.Instant;
+import java.time.format.DateTimeParseException;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -20,6 +22,8 @@ public class GoogleHealthApiClient {
     /** Safety cap on pages per request window; windows are sized so this is never reached in practice. */
     static final int MAX_PAGES = 50;
     public static final String CALL_BUDGET_EXHAUSTED = "CALL_BUDGET_EXHAUSTED";
+    /** The current chunk reached its time limit (GH-3): not a failure, the metric resumes on the next sync. */
+    public static final String TIME_BUDGET_EXHAUSTED = "TIME_BUDGET_EXHAUSTED";
 
     private final RestClient restClient;
     private final GoogleHealthHttp http;
@@ -48,12 +52,11 @@ public class GoogleHealthApiClient {
         List<PairedDevice> devices = new ArrayList<>();
         for (JsonNode device : body.path("pairedDevices")) {
             JsonNode battery = device.path("batteryLevel");
-            String lastSync = device.path("lastSyncTime").asText("");
             devices.add(new PairedDevice(
                     textOrNull(device.path("name")),
                     textOrNull(device.path("deviceType")),
                     battery.isMissingNode() || battery.isNull() ? null : battery.asInt(),
-                    lastSync.isBlank() ? null : Instant.parse(lastSync)));
+                    instantOrNull(device.path("lastSyncTime").asText(""))));
         }
         return devices;
     }
@@ -82,7 +85,8 @@ public class GoogleHealthApiClient {
             query.put("pageToken", pageToken);
             query.put("dataSourceFamily", familyResource(sourceFamily));
             calls.increment();
-            JsonNode body = get(accessToken, path, query, reconcile ? "reconcile " + dataType : "list " + dataType);
+            JsonNode body = get(accessToken, path, query, reconcile ? "reconcile " + dataType : "list " + dataType,
+                    calls.deadline());
             body.path("dataPoints").forEach(points::add);
             pageToken = textOrNull(body.path("nextPageToken"));
             pages++;
@@ -122,7 +126,7 @@ public class GoogleHealthApiClient {
                 body.put("dataSourceFamily", family);
             }
             calls.increment();
-            JsonNode response = post(accessToken, path, body, "dailyRollUp " + dataType);
+            JsonNode response = post(accessToken, path, body, "dailyRollUp " + dataType, calls.deadline());
             response.path("rollupDataPoints").forEach(points::add);
             pageToken = textOrNull(response.path("nextPageToken"));
             pages++;
@@ -140,17 +144,21 @@ public class GoogleHealthApiClient {
     }
 
     JsonNode get(String accessToken, String path, Map<String, String> query, String operation) {
+        return get(accessToken, path, query, operation, null);
+    }
+
+    JsonNode get(String accessToken, String path, Map<String, String> query, String operation, Instant deadline) {
         URI uri = uri(path, query);
         String body = http.execute(operation, () -> restClient.get()
                 .uri(uri)
                 .headers(headers -> headers.setBearerAuth(accessToken))
                 .accept(MediaType.APPLICATION_JSON)
                 .retrieve()
-                .body(String.class));
+                .body(String.class), deadline);
         return http.readTree(body);
     }
 
-    JsonNode post(String accessToken, String path, Object requestBody, String operation) {
+    JsonNode post(String accessToken, String path, Object requestBody, String operation, Instant deadline) {
         URI uri = uri(path, Map.of());
         String body = http.execute(operation, () -> restClient.post()
                 .uri(uri)
@@ -159,7 +167,7 @@ public class GoogleHealthApiClient {
                 .accept(MediaType.APPLICATION_JSON)
                 .body(requestBody)
                 .retrieve()
-                .body(String.class));
+                .body(String.class), deadline);
         return http.readTree(body);
     }
 
@@ -179,6 +187,18 @@ public class GoogleHealthApiClient {
         return builder.encode().buildAndExpand(variables).toUri();
     }
 
+    /** GH-6: paired-device metadata is optional; an unreadable time is {@code null}, never a failed sync. */
+    static Instant instantOrNull(String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        try {
+            return Instant.parse(value);
+        } catch (DateTimeParseException exception) {
+            return null;
+        }
+    }
+
     private static String textOrNull(JsonNode node) {
         String value = node.asText("");
         return value.isBlank() ? null : value;
@@ -187,21 +207,43 @@ public class GoogleHealthApiClient {
     public record Identity(String healthUserId, String legacyUserId) {
     }
 
-    /** Counts API calls in one synchronization so it stays well under the 300 requests/user/minute quota. */
+    /**
+     * Counts API calls in one synchronization so it stays well under the 300 requests/user/minute quota, and carries
+     * the current chunk's time limit (GH-3): no page is requested, and no retry started, at or after it.
+     */
     public static final class CallCounter {
 
         private final int limit;
+        private final Clock clock;
         private int count;
+        private Instant deadline;
 
         public CallCounter(int limit) {
+            this(limit, Clock.systemUTC());
+        }
+
+        public CallCounter(int limit, Clock clock) {
             this.limit = limit;
+            this.clock = clock;
         }
 
         void increment() {
             if (count >= limit) {
                 throw new GoogleHealthApiException(429, CALL_BUDGET_EXHAUSTED);
             }
+            if (deadline != null && !clock.instant().isBefore(deadline)) {
+                throw new GoogleHealthApiException(429, TIME_BUDGET_EXHAUSTED);
+            }
             count++;
+        }
+
+        /** Sets the time limit for the calls that follow; {@code null} removes it. */
+        public void limitUntil(Instant deadline) {
+            this.deadline = deadline;
+        }
+
+        public Instant deadline() {
+            return deadline;
         }
 
         public int count() {

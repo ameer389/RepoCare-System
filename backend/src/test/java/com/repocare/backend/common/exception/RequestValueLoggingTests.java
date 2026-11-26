@@ -34,7 +34,8 @@ import org.springframework.test.web.servlet.MockMvc;
 
 /**
  * CC-1: a request value that the framework rejects (a health value in a wrong-type JSON field or query parameter) must
- * never reach a log line. The response stays the standard 400 body.
+ * never reach a log line. An unreadable JSON body gets the standard 400 body; a malformed Sensor Readings filter gets
+ * that endpoint's contracted 422 with the parameter name (SD-4), never the value.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -105,10 +106,41 @@ class RequestValueLoggingTests {
 
     @Test
     void wrongTypeQueryParameterIsNotLogged(CapturedOutput output) throws Exception {
-        mockMvc.perform(get("/api/v1/sensor-readings").param("limit", "85kg")
+        // Sensor Readings answers a malformed filter with 422 and the parameter name (SD-4,
+        // shared/api-contracts/sensor-readings.md); the rejected value is never echoed in the body or a log line.
+        String body = mockMvc.perform(get("/api/v1/sensor-readings").param("limit", "85kg")
                         .header("Authorization", "Bearer log-token"))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.message").value("Validation failed."))
+                .andExpect(jsonPath("$.errors[0].field").value("limit"))
+                .andExpect(jsonPath("$.errors[0].message").value("Limit must be between 1 and 200."))
+                .andReturn().getResponse().getContentAsString();
 
+        assertThat(body).doesNotContain("85kg");
         assertThat(output.getAll()).doesNotContain("85kg");
+        assertThat(output.getOut()).contains("GET /api/v1/sensor-readings -> 422");
+    }
+
+    @Test
+    void wrongTypeSensorValueInBodyIsHandledByTheGlobalHandlerAndNotLogged(CapturedOutput output) throws Exception {
+        // The Sensor Readings advice handles only query-parameter type mismatches; an unreadable JSON body on the
+        // same controller still gets the CC-1 handling (standard 400, class name and path only).
+        String body = """
+                {"deviceId":"dev-1","readingType":"heartRate","value":"85bpm-SENTINEL","unit":"bpm",
+                 "recordedAt":"2026-11-26T00:00:00Z","source":"FLUTTER_BLE"}
+                """;
+
+        mockMvc.perform(post("/api/v1/sensor-readings").header("Authorization", "Bearer log-token")
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.message").value("Bad request."))
+                .andExpect(jsonPath("$.errors").doesNotExist());
+
+        assertThat(output.getAll()).doesNotContain("85bpm-SENTINEL");
+        assertThat(output.getOut()).containsPattern(
+                "WARN .*Request rejected with 400: org.springframework.http.converter.HttpMessageNotReadableException "
+                        + "path=/api/v1/sensor-readings");
     }
 }

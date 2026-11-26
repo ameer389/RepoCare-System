@@ -15,14 +15,16 @@ import java.util.Optional;
  */
 public final class KnowledgeBaseExplanations {
 
-    static final String HIGH_EN = "This result is above the reference range in this report. Your doctor can explain what "
+    // Source-neutral on purpose: the stored flag can come from the report's range, a trusted fallback range or
+    // RepoCare's built-in bands, and the chat context has no referenceSource to tell them apart (RI-1, HS-1).
+    static final String HIGH_EN = "This result is above its reference range. Your doctor can explain what "
             + "it means for you.";
-    static final String HIGH_AR = "هذه النتيجة أعلى من المرجع في هذا التقرير. يمكن لطبيبك أن يوضح ما تعنيه بالنسبة لك.";
-    static final String LOW_EN = "This result is below the reference range in this report. Your doctor can explain what "
+    static final String HIGH_AR = "هذه النتيجة أعلى من المرجع. يمكن لطبيبك أن يوضح ما تعنيه بالنسبة لك.";
+    static final String LOW_EN = "This result is below its reference range. Your doctor can explain what "
             + "it means for you.";
-    static final String LOW_AR = "هذه النتيجة أقل من المرجع في هذا التقرير. يمكن لطبيبك أن يوضح ما تعنيه بالنسبة لك.";
-    static final String NORMAL_EN = "This result is within the reference range in this report.";
-    static final String NORMAL_AR = "هذه النتيجة ضمن المرجع في هذا التقرير.";
+    static final String LOW_AR = "هذه النتيجة أقل من المرجع. يمكن لطبيبك أن يوضح ما تعنيه بالنسبة لك.";
+    static final String NORMAL_EN = "This result is within its reference range.";
+    static final String NORMAL_AR = "هذه النتيجة ضمن المرجع.";
     static final String UNCLASSIFIED_EN = "This result has no classification in the report.";
     static final String UNCLASSIFIED_AR = "هذه النتيجة بدون تصنيف في التقرير.";
 

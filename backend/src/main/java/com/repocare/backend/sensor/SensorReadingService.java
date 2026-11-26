@@ -3,6 +3,7 @@ package com.repocare.backend.sensor;
 import com.repocare.backend.common.exception.InvalidFilterException;
 import com.repocare.backend.common.exception.ResourceNotFoundException;
 import com.repocare.backend.common.time.RepoCareTime;
+import com.repocare.backend.firebase.FirestorePersistenceException;
 import com.repocare.backend.firebase.document.DeviceDocument;
 import com.repocare.backend.firebase.document.SensorReadingDocument;
 import com.repocare.backend.firebase.repository.DeviceReadRepository;
@@ -13,15 +14,21 @@ import com.repocare.backend.sensor.dto.GetLatestSensorReadingsResponse;
 import com.repocare.backend.sensor.dto.GetSensorReadingsResponse;
 import com.repocare.backend.sensor.dto.SensorReadingResponse;
 import com.repocare.backend.sensor.dto.SubmitSensorReadingRequest;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.regex.Pattern;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -45,6 +52,11 @@ public class SensorReadingService {
     private static final String QUALITY_VALID = "VALID";
     private static final String QUALITY_SUSPECT = "SUSPECT";
     private static final String QUALITY_UNKNOWN = "UNKNOWN";
+    /**
+     * {@code clientReadingId} (SD-1): 1-64 characters, letters, digits, '.', '_', ':' or '-', starting with a letter or
+     * digit. The RepoCare Band sends {@code {serial}-{bootId}-{sequence}}.
+     */
+    static final Pattern CLIENT_READING_ID = Pattern.compile("[A-Za-z0-9][A-Za-z0-9._:-]{0,63}");
 
     /** Reading types that get processed daily points, in a fixed order. */
     public static final List<String> DAILY_READING_TYPES = List.of("heartRate", "spo2", "bodyTemperature");
@@ -92,6 +104,9 @@ public class SensorReadingService {
     ) {
         validateReadingType(readingType);
         int boundedLimit = boundedLimit(limit);
+        if (from != null && to != null && from.isAfter(to)) {
+            throw new InvalidFilterException("from", "From must be on or before to.");
+        }
         List<SensorReadingResponse> readings = sensorReadingReadRepository
                 .findByUid(principal.uid(), blankToNull(deviceId), readingType, from, to, boundedLimit)
                 .stream()
@@ -142,7 +157,12 @@ public class SensorReadingService {
         return pointsByType;
     }
 
-    public SensorReadingResponse submitReading(
+    /**
+     * Stores a reading. Without {@code clientReadingId} every call creates a new reading. With it, the reading id is
+     * derived from uid, reading type and {@code clientReadingId}, and a repeat returns the stored reading unchanged
+     * with {@code created = false} (SD-1, shared/dto-specs/Sensor-Readings/SubmitSensorReadingRequest.md).
+     */
+    public SensorReadingSubmission submitReading(
             AuthenticatedFirebasePrincipal principal,
             SubmitSensorReadingRequest request
     ) {
@@ -150,6 +170,7 @@ public class SensorReadingService {
         validateReadingType(request.readingType());
         validateUnit(request.readingType(), request.unit());
         validateValue(request.value());
+        validateClientReadingId(request.clientReadingId());
         Instant now = clock.instant();
         validateRecordedAt(request.recordedAt(), now);
 
@@ -158,7 +179,9 @@ public class SensorReadingService {
         DeviceDocument device = deviceReadRepository.findByUidAndDeviceId(uid, request.deviceId())
                 .orElseThrow(() -> new ResourceNotFoundException("Device not found."));
 
-        String readingId = "reading_" + UUID.randomUUID();
+        String readingId = request.clientReadingId() == null
+                ? "reading_" + UUID.randomUUID()
+                : clientKeyedReadingId(uid, request.readingType(), request.clientReadingId());
         SensorReadingDocument reading = new SensorReadingDocument(
                 readingId,
                 uid,
@@ -173,9 +196,45 @@ public class SensorReadingService {
                 request.recordedAt(),
                 now,
                 null);
-        // One atomic batch: the reading and the device sync state are saved together or not at all.
-        sensorReadingSubmissionRepository.saveReadingAndMarkDeviceSynced(reading, device.firestoreDocumentId(), now);
-        return toResponse(reading);
+        if (request.clientReadingId() == null) {
+            // One atomic batch: the reading and the device sync state are saved together or not at all.
+            sensorReadingSubmissionRepository.saveReadingAndMarkDeviceSynced(reading, device.firestoreDocumentId(),
+                    now);
+            return new SensorReadingSubmission(toResponse(reading), true);
+        }
+        // One transaction: create the reading and mark the device synced, or return the reading stored earlier.
+        Optional<SensorReadingDocument> stored = sensorReadingSubmissionRepository
+                .createReadingIfAbsentAndMarkDeviceSynced(reading, device.firestoreDocumentId(), now);
+        if (stored.isEmpty()) {
+            return new SensorReadingSubmission(toResponse(reading), true);
+        }
+        if (!uid.equals(stored.get().uid())) {
+            // The id hashes the uid, so this cannot happen by accident; never return another user's reading.
+            throw new FirestorePersistenceException("Stored sensor reading does not belong to the caller.");
+        }
+        return new SensorReadingSubmission(toResponse(stored.get()), false);
+    }
+
+    /**
+     * Deterministic reading id for a client-keyed reading: SHA-256 over uid, reading type and clientReadingId, so the
+     * id reveals none of them and two users (or two reading types of one Band result) never share an id.
+     */
+    static String clientKeyedReadingId(String uid, String readingType, String clientReadingId) {
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256").digest(
+                    (uid + "\n" + readingType + "\n" + clientReadingId).getBytes(StandardCharsets.UTF_8));
+            return "reading_" + HexFormat.of().formatHex(digest);
+        } catch (NoSuchAlgorithmException exception) {
+            throw new IllegalStateException("SHA-256 is not available.", exception);
+        }
+    }
+
+    private void validateClientReadingId(String clientReadingId) {
+        if (clientReadingId != null && !CLIENT_READING_ID.matcher(clientReadingId).matches()) {
+            throw new InvalidFilterException("clientReadingId",
+                    "Client reading ID must be 1 to 64 letters, digits, '.', '_', ':' or '-', "
+                            + "starting with a letter or digit.");
+        }
     }
 
     private void validateReadingType(String readingType) {

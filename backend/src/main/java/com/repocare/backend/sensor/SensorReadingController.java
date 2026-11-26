@@ -59,8 +59,12 @@ public class SensorReadingController {
             @AuthenticationPrincipal AuthenticatedFirebasePrincipal principal,
             @Valid @RequestBody SubmitSensorReadingRequest request
     ) {
+        SensorReadingSubmission submission = sensorReadingService.submitReading(principal, request);
+        if (!submission.created()) {
+            // A repeat of the same clientReadingId: the stored reading, nothing written (SD-1).
+            return ResponseEntity.ok(ApiResponse.success("Sensor reading already submitted.", submission.reading()));
+        }
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.success(
-                "Sensor reading submitted successfully.",
-                sensorReadingService.submitReading(principal, request)));
+                "Sensor reading submitted successfully.", submission.reading()));
     }
 }

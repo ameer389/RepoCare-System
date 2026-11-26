@@ -395,7 +395,7 @@ A recent CBC with all measured biomarkers `NORMAL` makes the status `GOOD`; no l
   ],
   "overallStatus": "GOOD",
   "attentionItems": [],
-  "latestSummary": "Your recent results are within their provided reference ranges. Add a recent lipid profile and a recent HbA1c or fasting glucose result to calculate your Heart Health Score.",
+  "latestSummary": "Your recent results are within their reference ranges. Add a recent lipid profile and a recent HbA1c or fasting glucose result to calculate your Heart Health Score.",
   "latestReportId": "rep_200001",
   "latestReportDate": "2026-09-10",
   "latestBiomarkers": [
@@ -460,7 +460,7 @@ Score `round((70 + 100 + 100) / 3) = 90`: BMI 27 gives 70 points but is not atte
     ],
     "overallStatus": "GOOD",
     "attentionItems": [],
-    "latestSummary": "Your estimated Heart Health Score is 90/100. Your recent results are within their provided reference ranges.",
+    "latestSummary": "Your estimated Heart Health Score is 90/100. Your recent results are within their reference ranges.",
     "latestReportId": "rep_123456",
     "latestReportDate": "2026-06-20",
     "latestBiomarkers": [

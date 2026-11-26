@@ -4,7 +4,13 @@
 
 Represents a request from Flutter to register or link a device or external data source to the authenticated user.
 
-This DTO is primarily used for Flutter BLE devices and may also support optional gateway-connected devices or external API sources.
+This DTO is used for Flutter BLE devices and manual test devices.
+
+In v1 this endpoint accepts only `connectionSource` `FLUTTER_BLE` and `MANUAL_TEST`, and `gatewayId` must be
+`null` (review finding SD-2, 2026-11-26). Any other connection source returns `422` (field `connectionSource`,
+"Connection source is not allowed for device registration."), and a non-null `gatewayId` returns `422` (field
+`gatewayId`, "Gateway ID must be empty for this connection source."). Gateway (`RASPBERRY_PI_GATEWAY`) and external
+API (`EXTERNAL_API`) registration is `FUTURE`; those sources will get their own onboarding path.
 
 Flutter sends this request to the backend only.
 
@@ -24,10 +30,10 @@ POST /api/v1/devices/register
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
-| deviceName | String | Yes | User-facing device name. |
+| deviceName | String | Yes | User-facing device name. Trimmed; 1–60 characters; no control characters. |
 | deviceType | String | Yes | Type of device or data source. |
-| connectionSource | String | Yes | How the device/source connects to RepoCare. |
-| gatewayId | String | No | Raspberry Pi or gateway identifier when applicable. |
+| connectionSource | String | Yes | How the device/source connects to RepoCare. v1 accepts `FLUTTER_BLE` and `MANUAL_TEST` only. |
+| gatewayId | String | No | Must be `null` in v1. Raspberry Pi or gateway identifier for future gateway registration. |
 
 ---
 
@@ -46,17 +52,20 @@ Possible values:
 
 # Connection Source Values
 
-Possible values:
+Accepted by registration in v1:
+
+- FLUTTER_BLE
+- MANUAL_TEST
+
+Defined but rejected with `422` by registration in v1 (`FUTURE`):
 
 - RASPBERRY_PI_GATEWAY
-- FLUTTER_BLE
 - EXTERNAL_API
-- MANUAL_TEST
 - UNKNOWN
 
 ---
 
-# Example - Gateway Device
+# Example - Gateway Device (`FUTURE`, returns `422` in v1)
 
 ```json
 {
@@ -82,7 +91,7 @@ Possible values:
 
 ---
 
-# Example - Glucose API Source
+# Example - Glucose API Source (`FUTURE`, returns `422` in v1)
 
 ```json
 {
@@ -101,10 +110,21 @@ The backend validates:
 
 - Firebase ID Token.
 - Authenticated user identity.
-- Device name.
+- Device name (trimmed, 1–60 characters, no control characters).
 - Device type.
-- Connection source.
-- Gateway ID when `connectionSource` is `RASPBERRY_PI_GATEWAY`.
+- Connection source (`FLUTTER_BLE` or `MANUAL_TEST` in v1).
+- Gateway ID (`null` in v1).
+
+Validation errors return `422 Validation failed.` with the field name:
+
+| Field | Message |
+|-------|---------|
+| deviceName | Device name is required. |
+| deviceName | Device name must be at most 60 characters. |
+| deviceName | Device name must not contain control characters. |
+| deviceType | Device type is not supported. |
+| connectionSource | Connection source is not allowed for device registration. |
+| gatewayId | Gateway ID must be empty for this connection source. |
 - Duplicate device registration.
 - Whether the device or source can be linked to the authenticated user.
 

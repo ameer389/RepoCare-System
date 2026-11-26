@@ -123,6 +123,11 @@ Backend owns quality; Flutter never sends or overrides it. For readings submitte
 
 `SUSPECT` readings are still stored. A value that is not a finite number greater than zero is rejected with `422` and never stored, so the submission path does not assign `INVALID`. `INVALID` readings must not be used as valid Health Summary, Trends, Alert-rule, or AI evidence.
 
+## Submission time window and duplicates
+
+- `recordedAt` must be at most 5 minutes after the server time and at most 7 days before it; otherwise `422` (field `recordedAt`). Both limits are inclusive of the boundary.
+- Duplicate detection is optional and keyed by the client: a submission with `clientReadingId` gets a deterministic reading id derived from `uid + readingType + clientReadingId`. A repeat returns `200` with the stored reading and writes nothing; without `clientReadingId` every submission is a new reading. The RepoCare Band key is `{serial}-{bootId}-{sequence}` (`shared/dto-specs/Sensor-Readings/SubmitSensorReadingRequest.md`). No query or composite index is involved: the check is a read of one document id inside the write transaction.
+
 ## Storage and downstream processing
 
 Avoid retaining an unbounded raw BLE stream forever. Backend storage must retain processed data sufficient for Latest, History, Trends, Alerts, Health Summary, and AI context. The Trends daily aggregation is defined below; raw-reading retention and any stored-aggregate strategy remain implementation-time work.
@@ -155,3 +160,10 @@ shared/api-contracts/hardware-ingestion.md
 shared/domain/trends.md
 shared/domain/health-summary.md
 ```
+
+## Decision log
+
+| Date | Decision | Reason |
+|------|----------|--------|
+| 2026-11-26 | Optional `clientReadingId` on `POST /api/v1/sensor-readings`; the reading id is derived from `uid + readingType + clientReadingId`; a repeat returns `200` with the stored reading. `readingType` is part of the key because one Band result carries several reading types under one `serial + bootId + sequence` (BLE protocol draft, section 12). | Review finding SD-1 (`docs/FEATURE_REVIEW_2026-11.md`): the Band resends a result until the phone ACKs it, so one lost response stored the same measurement twice. |
+| 2026-11-26 | The `recordedAt` window (5 minutes ahead, 7 days old) is now stated in the contract and DTO spec. | Review finding SD-5: the rule was enforced and tested but not documented. |

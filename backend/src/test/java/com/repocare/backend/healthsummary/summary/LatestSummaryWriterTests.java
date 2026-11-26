@@ -27,7 +27,7 @@ class LatestSummaryWriterTests {
         assertThat(LatestSummaryWriter.write(score(87, used(Component.BMI, 100), used(Component.LIPIDS, 100),
                 used(Component.GLUCOSE, 60)), GOOD, false))
                 .isEqualTo("Your estimated Heart Health Score is 87/100. "
-                        + "Your recent results are within their provided reference ranges.");
+                        + "Your recent results are within their reference ranges.");
     }
 
     @Test
@@ -42,7 +42,7 @@ class LatestSummaryWriterTests {
     void referenceGoodWithoutScore() {
         assertThat(LatestSummaryWriter.write(score(null, used(Component.BMI, 100),
                 unavailable(Component.LIPIDS, Reason.NO_RECENT_RESULT), used(Component.GLUCOSE, 100)), GOOD, false))
-                .isEqualTo("Your recent results are within their provided reference ranges. "
+                .isEqualTo("Your recent results are within their reference ranges. "
                         + "Add a recent lipid profile to calculate your Heart Health Score.");
     }
 
@@ -98,14 +98,14 @@ class LatestSummaryWriterTests {
     void knownDiabetesMissingGlucoseAsksForHba1cOnly() {
         assertThat(LatestSummaryWriter.write(score(null, used(Component.BMI, 100), used(Component.LIPIDS, 100),
                 unavailable(Component.GLUCOSE, Reason.NO_RECENT_RESULT)), GOOD, true))
-                .isEqualTo("Your recent results are within their provided reference ranges. "
+                .isEqualTo("Your recent results are within their reference ranges. "
                         + "Add a recent HbA1c result to calculate your Heart Health Score.");
     }
 
     @Test
     void ageNotEligibleWording() {
         assertThat(LatestSummaryWriter.write(allUnavailable(Reason.AGE_NOT_ELIGIBLE), GOOD, false))
-                .isEqualTo("Your recent results are within their provided reference ranges. "
+                .isEqualTo("Your recent results are within their reference ranges. "
                         + "The Heart Health Score is available for adults aged 20 and over.");
     }
 
@@ -124,7 +124,7 @@ class LatestSummaryWriterTests {
         assertThat(LatestSummaryWriter.write(score(null, unavailable(Component.BMI, Reason.BMI_NOT_SCORED),
                 unavailable(Component.LIPIDS, Reason.RESULT_NOT_SCORABLE),
                 unavailable(Component.GLUCOSE, Reason.NO_RECENT_RESULT)), GOOD, false))
-                .isEqualTo("Your recent results are within their provided reference ranges. "
+                .isEqualTo("Your recent results are within their reference ranges. "
                         + "Add a recent HbA1c or fasting glucose result to calculate your Heart Health Score. "
                         + "The Heart Health Score does not use your current BMI range. "
                         + "Your latest lipid result can't be used for the Heart Health Score.");

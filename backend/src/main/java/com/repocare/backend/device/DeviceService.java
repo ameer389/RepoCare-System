@@ -104,6 +104,10 @@ public class DeviceService {
             throw new InvalidFilterException("deviceName",
                     "Device name must be at most " + MAX_DEVICE_NAME_LENGTH + " characters.");
         }
+        // SD-6: the name is shown on the dashboard and copied into every reading; no line breaks or control characters.
+        if (trimmed.chars().anyMatch(Character::isISOControl)) {
+            throw new InvalidFilterException("deviceName", "Device name must not contain control characters.");
+        }
         return trimmed;
     }
 

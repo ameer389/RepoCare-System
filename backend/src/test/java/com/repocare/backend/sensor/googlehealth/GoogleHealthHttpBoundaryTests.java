@@ -21,6 +21,7 @@ import java.net.URI;
 import java.time.Instant;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -38,6 +39,7 @@ import org.springframework.test.web.servlet.MockMvc;
 })
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
+@org.junit.jupiter.api.extension.ExtendWith(org.springframework.boot.test.system.OutputCaptureExtension.class)
 class GoogleHealthHttpBoundaryTests {
 
     private static final AuthenticatedFirebasePrincipal PRINCIPAL =
@@ -119,6 +121,36 @@ class GoogleHealthHttpBoundaryTests {
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.data.authorizationUrl").value("https://accounts.google.com/o/oauth2/v2/auth?state=x"));
         verify(oauthService).startAuthorization("uid-123");
+    }
+
+    @Test
+    void tokenEndpointInvalidClientDuringSyncReturns502WithTheStandardBody(CapturedOutput output) throws Exception {
+        when(syncService.sync("uid-123", GoogleHealthSyncService.Trigger.MANUAL))
+                .thenThrow(new GoogleHealthApiException(401, "invalid_client"));
+
+        mockMvc.perform(post("/api/v1/devices/google-health/sync").header("Authorization", "Bearer valid-token"))
+                .andExpect(status().isBadGateway())
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.message").value("Google Health is temporarily unavailable. Please try again later."))
+                .andExpect(jsonPath("$.data").doesNotExist());
+        org.assertj.core.api.Assertions.assertThat(output.getOut())
+                .contains("Google Health upstream failure: status=401 reason=invalid_client");
+    }
+
+    @Test
+    void undecryptableTokenDuringSyncReturns503AndLogsOnlyTheKeyId(CapturedOutput output) throws Exception {
+        when(syncService.sync("uid-123", GoogleHealthSyncService.Trigger.MANUAL))
+                .thenThrow(new GoogleHealthTokenKeyUnavailableException("k-retired",
+                        "Provider secret was encrypted with an unknown key."));
+
+        mockMvc.perform(post("/api/v1/devices/google-health/sync").header("Authorization", "Bearer valid-token"))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.message").value("Google Health is temporarily unavailable. Please try again later."))
+                .andExpect(jsonPath("$.data").doesNotExist());
+        org.assertj.core.api.Assertions.assertThat(output.getOut())
+                .contains("category=TOKEN_KEY_UNAVAILABLE keyId=k-retired")
+                .doesNotContain(GoogleHealthTestSupport.KEY_ONE.substring(3));
     }
 
     @Test

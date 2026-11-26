@@ -1,5 +1,6 @@
 package com.repocare.backend.trend;
 
+import com.repocare.backend.common.time.RepoCareTime;
 import com.repocare.backend.firebase.document.BiomarkerDocument;
 import com.repocare.backend.firebase.document.MedicalReportDocument;
 import com.repocare.backend.firebase.document.ValueComparator;
@@ -191,7 +192,9 @@ public class TrendService {
     private List<TrendResponse> buildBiomarkerTrends(String uid, LocalDate from, LocalDate to, Integer limit) {
         Map<String, List<BiomarkerPoint>> pointsByCode = new TreeMap<>();
         for (MedicalReportDocument report : medicalReportReadRepository.findByUidOrderByUploadedAtDesc(uid)) {
-            if (!COMPLETED_STATUS.equals(report.status()) || !isInRange(report.reportDate(), from, to)) {
+            // TR-1: the same effective date as Health Summary, so a legacy report without reportDate is not left out.
+            LocalDate sourceDate = RepoCareTime.reportEffectiveDate(report.reportDate(), report.uploadedAt());
+            if (!COMPLETED_STATUS.equals(report.status()) || !isInRange(sourceDate, from, to)) {
                 continue;
             }
             for (BiomarkerDocument biomarker : report.biomarkers()) {
@@ -202,7 +205,7 @@ public class TrendService {
                 TrendPointResponse point = new TrendPointResponse(
                         biomarker.value(),
                         biomarker.unit(),
-                        report.reportDate(),
+                        sourceDate,
                         MEDICAL_REPORT_SOURCE,
                         report.reportId(),
                         biomarker.flag(),

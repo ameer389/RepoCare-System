@@ -3,6 +3,7 @@ package com.repocare.backend.sensor;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -25,6 +26,7 @@ import com.repocare.backend.security.AuthenticatedFirebasePrincipal;
 import com.repocare.backend.security.FirebaseTokenVerifier;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -220,6 +222,103 @@ class SensorReadingHttpBoundaryTests {
         verifyNoInteractions(sensorReadingSubmissionRepository);
     }
 
+    // ---- SD-1: clientReadingId ------------------------------------------------------------------------------------
+
+    @Test
+    void keyedSubmitIsCreatedThenARepeatReturnsOkWithTheSameStoredReading() throws Exception {
+        Map<String, SensorReadingDocument> store = storeKeyedReadingsInMemory();
+        String body = keyedBody("dev-2", 78, "A1B2C3D4E5F60718-1A2B3C4D-5");
+
+        String firstId = com.jayway.jsonpath.JsonPath.read(mockMvc.perform(post("/api/v1/sensor-readings")
+                        .header("Authorization", "Bearer valid-token")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.message").value("Sensor reading submitted successfully."))
+                .andExpect(jsonPath("$.data.value").value(78.0))
+                .andReturn().getResponse().getContentAsString(), "$.data.readingId");
+
+        mockMvc.perform(post("/api/v1/sensor-readings")
+                        .header("Authorization", "Bearer valid-token")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(keyedBody("dev-2", 79, "A1B2C3D4E5F60718-1A2B3C4D-5")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.message").value("Sensor reading already submitted."))
+                .andExpect(jsonPath("$.data.readingId").value(firstId))
+                .andExpect(jsonPath("$.data.value").value(78.0));
+
+        org.assertj.core.api.Assertions.assertThat(store).hasSize(1);
+        verify(sensorReadingSubmissionRepository, never()).saveReadingAndMarkDeviceSynced(any(), any(), any());
+    }
+
+    @Test
+    void sameClientReadingIdFromAnotherUserIsASeparateCreatedReading() throws Exception {
+        Map<String, SensorReadingDocument> store = storeKeyedReadingsInMemory();
+        when(tokenVerifier.verify("other-token")).thenReturn(
+                new AuthenticatedFirebasePrincipal("uid-456", "other@example.com", "Other", true));
+        when(deviceReadRepository.findByUidAndDeviceId("uid-456", "dev-9")).thenReturn(Optional.of(band("dev-9")));
+
+        mockMvc.perform(post("/api/v1/sensor-readings")
+                        .header("Authorization", "Bearer valid-token")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(keyedBody("dev-2", 78, "A1B2C3D4E5F60718-1A2B3C4D-5")))
+                .andExpect(status().isCreated());
+        mockMvc.perform(post("/api/v1/sensor-readings")
+                        .header("Authorization", "Bearer other-token")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(keyedBody("dev-9", 64, "A1B2C3D4E5F60718-1A2B3C4D-5")))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.value").value(64.0));
+
+        org.assertj.core.api.Assertions.assertThat(store.values())
+                .extracting(SensorReadingDocument::uid).containsExactlyInAnyOrder("uid-123", "uid-456");
+    }
+
+    @Test
+    void malformedClientReadingIdReturnsUnprocessableEntityWithItsField() throws Exception {
+        mockMvc.perform(post("/api/v1/sensor-readings")
+                        .header("Authorization", "Bearer valid-token")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(keyedBody("dev-2", 78, "has space")))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.errors[0].field").value("clientReadingId"));
+
+        verifyNoInteractions(sensorReadingSubmissionRepository);
+    }
+
+    // ---- SD-4: GET filters --------------------------------------------------------------------------------------------
+
+    @Test
+    void getReadingsWithFromAfterToReturnsUnprocessableEntityWithFromField() throws Exception {
+        mockMvc.perform(get("/api/v1/sensor-readings")
+                        .param("from", "2026-07-05T00:00:00Z")
+                        .param("to", "2026-07-04T00:00:00Z")
+                        .header("Authorization", "Bearer valid-token"))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.message").value("Validation failed."))
+                .andExpect(jsonPath("$.errors[0].field").value("from"));
+
+        verifyNoInteractions(sensorReadingReadRepository);
+    }
+
+    @Test
+    void malformedFromToAndLimitReturnUnprocessableEntityWithTheParameterName() throws Exception {
+        for (String[] parameter : new String[][]{{"from", "yesterday"}, {"to", "2026-13-40"}, {"limit", "ten"}}) {
+            mockMvc.perform(get("/api/v1/sensor-readings")
+                            .param(parameter[0], parameter[1])
+                            .header("Authorization", "Bearer valid-token"))
+                    .andExpect(status().isUnprocessableEntity())
+                    .andExpect(jsonPath("$.success").value(false))
+                    .andExpect(jsonPath("$.message").value("Validation failed."))
+                    .andExpect(jsonPath("$.errors[0].field").value(parameter[0]))
+                    .andExpect(jsonPath("$.errors[0].message").value(
+                            org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString(parameter[1]))));
+        }
+
+        verifyNoInteractions(sensorReadingReadRepository);
+    }
+
     @Test
     void getReadingsAcceptsBodyTemperatureFilter() throws Exception {
         when(sensorReadingReadRepository.findByUid("uid-123", null, "bodyTemperature", null, null, 50))
@@ -234,6 +333,24 @@ class SensorReadingHttpBoundaryTests {
                 .andExpect(jsonPath("$.data.readings[0].unit").value("celsius"));
 
         verify(sensorReadingReadRepository).findByUid("uid-123", null, "bodyTemperature", null, null, 50);
+    }
+
+    /** Simulates the create-if-absent transaction with an in-memory store keyed by document id. */
+    private Map<String, SensorReadingDocument> storeKeyedReadingsInMemory() {
+        Map<String, SensorReadingDocument> store = new java.util.concurrent.ConcurrentHashMap<>();
+        when(sensorReadingSubmissionRepository.createReadingIfAbsentAndMarkDeviceSynced(any(), any(), any()))
+                .thenAnswer(invocation -> {
+                    SensorReadingDocument reading = invocation.getArgument(0);
+                    SensorReadingDocument previous = store.putIfAbsent(reading.firestoreDocumentId(), reading);
+                    return Optional.ofNullable(previous);
+                });
+        return store;
+    }
+
+    private String keyedBody(String deviceId, int value, String clientReadingId) {
+        return "{\"deviceId\":\"" + deviceId + "\",\"readingType\":\"heartRate\",\"value\":" + value + ","
+                + "\"unit\":\"bpm\",\"recordedAt\":\"" + Instant.now().minusSeconds(60) + "\","
+                + "\"source\":\"FLUTTER_BLE\",\"clientReadingId\":\"" + clientReadingId + "\"}";
     }
 
     private String validBody(String readingType, String unit, String source) {

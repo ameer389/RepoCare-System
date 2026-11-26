@@ -22,7 +22,9 @@ Google Health data is informational only and is not shared with AI context or th
 # Authentication
 
 Every endpoint requires `Authorization: Bearer <Firebase ID Token>` except `GET .../callback`, which Google calls in the
-user's browser. The callback is protected by a single-use, 10-minute OAuth `state`; only its SHA-256 hash is stored.
+user's browser. The callback is protected by a single-use OAuth `state` that lives at most 10 minutes (a hard cap) and
+is bound to the user who started the flow; only its SHA-256 hash is stored. Known limitation: completion is not yet
+bound to the app session that started the flow (see `docs/GOOGLE_HEALTH_INTEGRATION_DESIGN.md` §17).
 
 When the feature flag is off, these routes do not exist.
 
@@ -170,14 +172,19 @@ Response `200`:
 | `result` | Meaning |
 |---|---|
 | `SUCCESS` | All metrics synchronized |
-| `PARTIAL` | Time/request budget reached or some metrics failed; the next sync continues from checkpoints |
+| `PARTIAL` | Time/request budget reached, some metrics failed, or another operation (for example a data deletion) took over the sync lease; the next sync continues from checkpoints |
 | `SKIPPED_RECENT` | App-open sync skipped because the last sync was recent |
 
 | Status | Meaning |
 |---|---|
 | 409 | `NOT_CONNECTED`, `NEEDS_REAUTH` (reconnect required), or `SYNC_IN_PROGRESS` (in `errors[0].message`) |
 | 429 | Manual sync requested too soon (`Retry-After`) |
-| 502 | Google Health temporarily unavailable |
+| 502 | Google Health temporarily unavailable. Also any token-endpoint error other than `invalid_grant` (for example `invalid_client`): the connection stays `CONNECTED` and its token is kept. |
+| 503 | Google Health temporarily unavailable: the stored token cannot be decrypted with the configured keys. The connection stays `CONNECTED` and its token is kept; it works again once the key is restored. |
+
+Only Google's `invalid_grant` (revoked or expired grant) moves the connection to `NEEDS_REAUTH`, which deletes the
+stored token and returns `409 NEEDS_REAUTH`. `502` and `503` use the standard error body with the message
+`Google Health is temporarily unavailable. Please try again later.` and `data = null`.
 
 ---
 

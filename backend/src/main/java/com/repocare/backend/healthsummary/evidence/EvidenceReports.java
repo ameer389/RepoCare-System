@@ -24,13 +24,7 @@ public final class EvidenceReports {
 
     /** reportDate, else the Asia/Riyadh calendar date of uploadedAt; null when neither exists. */
     public static LocalDate effectiveDate(EvidenceReport report) {
-        if (report.reportDate() != null) {
-            return report.reportDate();
-        }
-        if (report.uploadedAt() != null) {
-            return LocalDate.ofInstant(report.uploadedAt(), RepoCareTime.BUSINESS_ZONE);
-        }
-        return null;
+        return RepoCareTime.reportEffectiveDate(report.reportDate(), report.uploadedAt());
     }
 
     /** effectiveDate >= today minus 24 months (inclusive). */

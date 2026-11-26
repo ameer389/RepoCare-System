@@ -1075,14 +1075,17 @@ show the medical-fallback text without results:
   (2026-11-24), a deterministic explanation from the Report Insights knowledge base (`RC_INSIGHTS_V1`,
   `BiomarkerInsightKnowledgeBase`, read only, localized) instead of a bare fact or "could not be verified": a single
   result gets what the marker measures (`about`) and its stored direction (the entry's `high` / `low` text; "This result
-  is within the reference range in this report." / "هذه النتيجة ضمن المرجع في هذا التقرير."; "This result has no
+  is within its reference range." / "هذه النتيجة ضمن المرجع."; "This result has no
   classification in the report." / "هذه النتيجة بدون تصنيف في التقرير."), then the fact line and the footer
   "_Informational only, not a diagnosis. Discuss your results with your doctor._" / "_معلومات تثقيفية وليست تشخيصًا.
   ناقش نتائجك مع طبيبك._"; a report summary keeps its structured layout with one knowledge-base sentence per result
   outside the reference range (`**<name>:** <high/low text>`) in the explanation slot; a multi-result answer one
-  paragraph per result. A direction without knowledge-base text uses "This result is above / below the reference range
-  in this report. Your doctor can explain what it means for you." / "هذه النتيجة أعلى من / أقل من المرجع في هذا
-  التقرير. يمكن لطبيبك أن يوضح ما تعنيه بالنسبة لك." A `REPORT_INSIGHT` answer gets the same text, which is the
+  paragraph per result. A direction without knowledge-base text uses "This result is above / below its reference
+  range. Your doctor can explain what it means for you." / "هذه النتيجة أعلى من / أقل من المرجع. يمكن لطبيبك أن يوضح
+  ما تعنيه بالنسبة لك." These three sentences do not say the range is the report's: the flag can come from RepoCare's
+  built-in bands or a trusted fallback range, and the chat context does not carry `referenceSource` (2026-11-26,
+  feature review session 2, same rule as Report Insights RI-1 and Health Summary HS-1). A `REPORT_INSIGHT` answer gets
+  the same text, which is the
   backend-owned insight text itself. No general-information line is added (the text is from the approved knowledge
   base), and the context references are kept;
 - source answers keep their deterministic list and footer, without an explanation;

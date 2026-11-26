@@ -77,13 +77,13 @@ class TrendServiceTests {
     }
 
     @Test
-    void eligibilityUsesCompletedDatedExactValuesAndPreservesMedicalTruth() {
+    void eligibilityUsesCompletedExactValuesAndPreservesMedicalTruth() {
         LocalDate date1 = LocalDate.of(2026, 1, 10);
         LocalDate date2 = LocalDate.of(2026, 2, 10);
         when(repository.findByUidOrderByUploadedAtDesc(PRINCIPAL.uid())).thenReturn(List.of(
                 report("not-complete", "FAILED", date1, Instant.parse("2030-01-01T00:00:00Z"),
                         biomarker("LDL", 999.0, ValueComparator.EQ, "HIGH")),
-                report("no-date", "COMPLETED", null, Instant.parse("2031-01-01T00:00:00Z"),
+                report("no-dates-at-all", "COMPLETED", null, null,
                         biomarker("LDL", 999.0, ValueComparator.EQ, "HIGH")),
                 report("report-2", "COMPLETED", date2, Instant.parse("2020-01-01T00:00:00Z"),
                         biomarker("LDL", 110.0, ValueComparator.EQ, "HIGH"),
@@ -109,6 +109,38 @@ class TrendServiceTests {
         assertThat(trend.points()).extracting(TrendPointResponse::flag).containsExactly("NORMAL", "HIGH");
         assertThat(trend.points()).extracting(TrendPointResponse::quality).containsOnlyNulls();
         assertThat(trend.points()).extracting(TrendPointResponse::sourceType).containsOnly("MEDICAL_REPORT");
+    }
+
+    @Test
+    void reportWithoutReportDateUsesTheRiyadhDateOfUploadedAtLikeHealthSummary() {
+        // TR-1: 2026-03-09T21:30Z is 2026-03-10 00:30 in Riyadh.
+        when(repository.findByUidOrderByUploadedAtDesc(PRINCIPAL.uid())).thenReturn(List.of(
+                report("legacy", "COMPLETED", null, Instant.parse("2026-03-09T21:30:00Z"),
+                        biomarker("LDL", 130.0, ValueComparator.EQ, "HIGH")),
+                datedReport("report-1", 10, 100.0)));
+
+        TrendResponse trend = onlyTrend(service.getTrends(PRINCIPAL, "BIOMARKER", null, null, null));
+
+        assertThat(trend.points()).extracting(TrendPointResponse::recordedDate)
+                .containsExactly(LocalDate.of(2026, 1, 10), LocalDate.of(2026, 3, 10));
+        assertThat(trend.points()).extracting(TrendPointResponse::sourceId).containsExactly("report-1", "legacy");
+        assertThat(trend.points()).extracting(TrendPointResponse::flag).containsExactly("NORMAL", "HIGH");
+    }
+
+    @Test
+    void dateFiltersApplyToTheEffectiveDateOfAReportWithoutReportDate() {
+        when(repository.findByUidOrderByUploadedAtDesc(PRINCIPAL.uid())).thenReturn(List.of(
+                report("legacy", "COMPLETED", null, Instant.parse("2026-03-09T21:30:00Z"),
+                        biomarker("LDL", 130.0, ValueComparator.EQ, "HIGH")),
+                datedReport("report-1", 10, 100.0)));
+
+        GetTrendsResponse riyadhDay = service.getTrends(PRINCIPAL, "BIOMARKER",
+                LocalDate.of(2026, 1, 1), LocalDate.of(2026, 3, 10), null);
+        GetTrendsResponse utcDayOnly = service.getTrends(PRINCIPAL, "BIOMARKER",
+                LocalDate.of(2026, 1, 1), LocalDate.of(2026, 3, 9), null);
+
+        assertThat(onlyTrend(riyadhDay).points()).hasSize(2);
+        assertThat(utcDayOnly.biomarkerTrends()).isEmpty();
     }
 
     @Test

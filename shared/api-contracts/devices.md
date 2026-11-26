@@ -3,7 +3,7 @@
 ## Implementation status
 
 - Device list/detail `GET` endpoints: `IMPLEMENTED`.
-- `POST /api/v1/devices/register`: `IMPLEMENTED`.
+- `POST /api/v1/devices/register`: `IMPLEMENTED` for `FLUTTER_BLE` and `MANUAL_TEST` only. Gateway and external-API registration: `FUTURE` (returns `422` in v1).
 - Known limitation (accepted for the prototype): the duplicate check (same `deviceType` + `connectionSource` for the user) is read-then-write, not transactional, so two simultaneous registrations can both succeed.
 - `DELETE /api/v1/devices/{deviceId}` (unlink): `CONTRACTED / NOT YET IMPLEMENTED`.
 
@@ -281,7 +281,13 @@ shared/dto-specs/Devices/DeviceResponse.md
 
 Registers or links a device/source to the authenticated user.
 
-This endpoint may be used after Flutter BLE pairing, optional gateway pairing, or optional external API source linking.
+This endpoint is used after Flutter BLE pairing, or for a manual test device.
+
+In v1 this endpoint accepts only `connectionSource` `FLUTTER_BLE` and `MANUAL_TEST`, and `gatewayId` must be
+`null` (review finding SD-2, 2026-11-26). Any other connection source returns `422` (field `connectionSource`,
+"Connection source is not allowed for device registration."), and a non-null `gatewayId` returns `422` (field
+`gatewayId`, "Gateway ID must be empty for this connection source."). Gateway (`RASPBERRY_PI_GATEWAY`) and external
+API (`EXTERNAL_API`) registration is `FUTURE`; those sources will get their own onboarding path.
 
 For Raspberry Pi or gateway-based integration, the gateway may still use a separate hardware ingestion contract.
 
@@ -309,7 +315,18 @@ DTO Reference:
 shared/dto-specs/Devices/RegisterDeviceRequest.md
 ```
 
-Request Example:
+Request Example (Flutter BLE):
+
+```json
+{
+  "deviceName": "RepoCare Band",
+  "deviceType": "REPOCARE_BAND",
+  "connectionSource": "FLUTTER_BLE",
+  "gatewayId": null
+}
+```
+
+`FUTURE` (returns `422` in v1), gateway device:
 
 ```json
 {
@@ -320,18 +337,7 @@ Request Example:
 }
 ```
 
-For Flutter BLE:
-
-```json
-{
-  "deviceName": "Heart Rate Sensor",
-  "deviceType": "HEART_RATE_SENSOR",
-  "connectionSource": "FLUTTER_BLE",
-  "gatewayId": null
-}
-```
-
-For optional glucose API source:
+`FUTURE` (returns `422` in v1), optional glucose API source:
 
 ```json
 {
@@ -360,10 +366,10 @@ Response:
   "message": "Device registered successfully.",
   "data": {
     "deviceId": "dev_001",
-    "deviceName": "Oximeter Sensor",
-    "deviceType": "OXIMETER",
-    "connectionSource": "RASPBERRY_PI_GATEWAY",
-    "gatewayId": "gateway_001",
+    "deviceName": "RepoCare Band",
+    "deviceType": "REPOCARE_BAND",
+    "connectionSource": "FLUTTER_BLE",
+    "gatewayId": null,
     "status": "CONNECTED",
     "batteryLevel": null,
     "lastSyncAt": null,
@@ -389,10 +395,11 @@ The backend validates:
 
 - Firebase ID Token.
 - Authenticated user identity.
-- Device name.
+- Device name: trimmed, 1–60 characters, no control characters (line breaks, tabs and other ISO control characters
+  return `422`, field `deviceName`, "Device name must not contain control characters.").
 - Device type.
-- Connection source.
-- Gateway ID when required.
+- Connection source: `FLUTTER_BLE` or `MANUAL_TEST` only in v1 (`422` otherwise).
+- Gateway ID: must be `null` in v1 (`422` otherwise).
 - Duplicate device registration.
 - Whether the device can be linked to the authenticated user.
 

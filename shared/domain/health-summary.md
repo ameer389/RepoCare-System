@@ -783,7 +783,7 @@ Sentences, in this order:
 
 1. **Score** (when `healthScore` is non-null): "Your estimated Heart Health Score is {score}/100."
 2. **Status**:
-   - `GOOD`: "Your recent results are within their provided reference ranges."
+   - `GOOD`: "Your recent results are within their reference ranges."
    - `ATTENTION`: one sentence per attention item, for the first 2 items in `attentionItems` order; if more remain: "Results in {n} more panel may need attention." when n = 1, otherwise "Results in {n} more panels may need attention." n is the number of remaining attention items.
      - `MEDICAL_REPORT`: "{count} result in your {panel label} may need attention." when count = 1, otherwise "{count} results in your {panel label} may need attention." When `panel` is `null`: "in a recent report" instead of "in your {panel label}".
      - `PROFILE_BMI`: "Your BMI may need attention."
@@ -814,9 +814,9 @@ Panel labels:
 
 | Case | Wording |
 |------|---------|
-| GOOD + score | "Your estimated Heart Health Score is 87/100. Your recent results are within their provided reference ranges." |
+| GOOD + score | "Your estimated Heart Health Score is 87/100. Your recent results are within their reference ranges." |
 | ATTENTION + score | "Your estimated Heart Health Score is 87/100. 1 result in your blood glucose tests may need attention." |
-| GOOD without score | "Your recent results are within their provided reference ranges. Add a recent lipid profile to calculate your Heart Health Score." |
+| GOOD without score | "Your recent results are within their reference ranges. Add a recent lipid profile to calculate your Heart Health Score." |
 | ATTENTION without score | "3 results in your blood count (CBC) may need attention. Add a recent lipid profile and a recent HbA1c or fasting glucose result to calculate your Heart Health Score." |
 | Empty / new user | "Not enough recent health data is available yet to generate a complete health summary. Add your age, height, and weight to your profile to calculate your Heart Health Score." |
 
@@ -1109,3 +1109,11 @@ Review of 2026-10-10. The score tables were verified against published Life's Es
 | D9 | User-facing name "Heart Health Score"; 3 of 4 Life's Essential 8 health factors; no lipid-treatment decrement. | Accurate description of what is measured; medications are free text. |
 | D10 | New public `scoreBasis` (3 items, fixed order, neutral reason codes); replaces the internal-provenance rule. | Makes the score/report relationship visible. |
 | D11 | New public `attentionItems`, grouped by panel and report; non-empty iff `ATTENTION`. | Makes the status/report relationship visible without exposing values. |
+
+# Decision Log 2026-11-26
+
+Feature review session 2 (`docs/FEATURE_REVIEW_2026-11.md`).
+
+| ID | Decision | Rationale / source |
+|----|----------|--------------------|
+| D12 | The `GOOD` sentence is "Your recent results are within their reference ranges." (the word "provided" was removed). | Review finding HS-1: a lipid or glucose result can be `NORMAL` because of RepoCare's built-in bands (`referenceSource = NONE`) or a trusted fallback range, when the report printed no range. Same rule as Report Insights (RI-1). |

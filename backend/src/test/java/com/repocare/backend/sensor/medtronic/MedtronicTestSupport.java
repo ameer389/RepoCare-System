@@ -529,6 +529,11 @@ final class MedtronicTestSupport {
         }
 
         @Override
+        public boolean renewLease(String uid, String provider, String owner, Instant expiresAt) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
         public void releaseLease(String uid, String provider, String owner) {
             throw new UnsupportedOperationException();
         }

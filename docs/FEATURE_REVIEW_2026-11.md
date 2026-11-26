@@ -8,9 +8,9 @@ against `shared/` (the source of truth) and `docs/`. AI Chat was reviewed separa
 
 | Session | Date | Features | Status |
 |---------|------|----------|--------|
-| 1 | 2026-11-25 | Medical Reports, Report Insights, Health Alerts | Done (review, decisions and fixes) |
-| 2 | 2026-11-25 | Health Summary, Trends, Sensors and Devices, Google Health | Review done; decisions pending, nothing fixed yet |
-| 3 | — | (next session) | Not started |
+| 1 | 2026-11-25 | Medical Reports, Report Insights, Health Alerts | Done: 23 findings, 18 Fixed (1 documented), 5 Accepted (2 with the logging rule clarified) |
+| 2 | 2026-11-25 (review), 2026-11-26 (fixes) | Health Summary, Trends, Sensors and Devices, Google Health | Done: 18 findings, 14 Fixed (3 documented), 4 Accepted (GH-2 mitigated) |
+| 3 | 2026-11-25 (review), 2026-11-26 (fixes) | Meal Analysis, Auth and Profile, Cross-cutting | Done: 22 findings, 18 Fixed, 4 Accepted |
 
 Each feature section has the same parts: Summary, Findings, Tests, Known limitations.
 
@@ -121,7 +121,7 @@ reconstruction (`report/parsing/ReportRowExtractor.java`, `report/extraction/Log
 | MR-10 | Low | Reliability | `firebase/repository/FirestoreMedicalReportWriteRepository.java` (`deleteStaleUploading`) | An upload interrupted before processing left an `UPLOADING` document (and maybe a file) forever. **Fix:** the recovery pass deletes `UPLOADING` documents older than the threshold (guarded transaction that re-checks status and age) and then their file at the deterministic storage path. Tests: `FirestoreMedicalReportWriteRepositoryTests.staleUploadCleanup…`, `MedicalReportStaleProcessingRecoveryTests`. | Fixed |
 | MR-11 | Low | Observability | `report/MedicalReportProcessingJob.java:221-249` | A processing failure was not logged. **Fix:** one WARN per failed attempt with the report id and a fixed category (`LIMIT_EXCEEDED`, `EXTRACTION`, `FILE_MISSING`, `STORAGE`, `PERSISTENCE`, `STACK_OVERFLOW`, `NO_USABLE_VALUES`, `UNEXPECTED`), never the exception message. Tests: `MedicalReportProcessingJobTests.processingFailureIsLoggedAsACategoryWithoutExceptionText`, `failureCategoriesAreFixedNamesPerFailureKind`. | Fixed |
 | MR-12 | Low | Privacy rule | `docs/CODE_CONVENTIONS.md` (Logging, Privacy) | WARN lines include `reportId`/`alertId`, which the session brief disallowed but the conventions allowed. **Decision:** opaque record ids are allowed; names, health values, file content and tokens are never logged; AI Chat keeps its stricter rule. Stated in `CODE_CONVENTIONS.md`. Code unchanged. | Accepted (rule clarified) |
-| MR-13 | Low | Docs | `shared/domain/medical-reports.md` (Architectural Interfaces, Asynchronous Processing), `docs/ARCHITECTURE.md` | Docs named classes that do not exist (`MedicalReportProcessingOrchestrator`, `MedicalReportRepository`, `ReferenceRangeCatalog`, `TrustedReferenceResolver`) and claimed backend retries that are only client-library retries. **Fix:** both documents now name `MedicalReportProcessingJob`, `MedicalReportReadRepository`/`MedicalReportWriteRepository`, `NativePdfTextExtractor`, `TrustedReferenceCatalog`/`ReferenceRangeResolver`, and describe the retries accurately. (Out of scope, not changed: `GoogleHealthRepository` in `docs/GOOGLE_HEALTH_INTEGRATION_DESIGN.md` also has no class.) | Fixed |
+| MR-13 | Low | Docs | `shared/domain/medical-reports.md` (Architectural Interfaces, Asynchronous Processing), `docs/ARCHITECTURE.md` | Docs named classes that do not exist (`MedicalReportProcessingOrchestrator`, `MedicalReportRepository`, `ReferenceRangeCatalog`, `TrustedReferenceResolver`) and claimed backend retries that are only client-library retries. **Fix:** both documents now name `MedicalReportProcessingJob`, `MedicalReportReadRepository`/`MedicalReportWriteRepository`, `NativePdfTextExtractor`, `TrustedReferenceCatalog`/`ReferenceRangeResolver`, and describe the retries accurately. (Corrected in session 2, GH-7: `GoogleHealthRepository` in `docs/GOOGLE_HEALTH_INTEGRATION_DESIGN.md` is the Flutter repository `mobile-app/lib/features/devices/data/repositories/google_health_repository.dart`, so that document is correct.) | Fixed |
 | MR-14 | Low | Errors | `common/exception/GlobalExceptionHandler.java` (`handleMalformedUpload`) | A malformed multipart body on `POST /api/v1/reports` ended as 500. **Fix:** 400 `Validation failed.` with `errors[0] = {field: "file", message: "Report upload could not be read."}`; the exception text is never returned. Test: `MedicalReportUploadHttpBoundaryTests.malformedMultipartReportUpload…` (raises the exception at the controller boundary, because MockMvc cannot produce a broken multipart body). | Fixed |
 | MR-15 | Low | Correctness | `report/MedicalReportProcessingJob.java:172-176` | A report whose detected panel has no usable value becomes `FAILED`; a retry fails the same way. Matches the contract (`FAILED` includes "too unreadable"); now logged as `NO_USABLE_VALUES`. | Accepted |
 
@@ -254,43 +254,57 @@ Top missing tests:
 
 ---
 
-# Session 2 (2026-11-25): Health Summary, Trends, Sensors and Devices, Google Health
+# Session 2 (2026-11-25, fixes 2026-11-26): Health Summary, Trends, Sensors and Devices, Google Health
 
 Scope: Health Summary (score, `scoreBasis`, attention items), Trends (report and sensor trends), Sensors and Devices
 (registration, readings, validation, `SUSPECT` handling, ordering and limits) and the Google Health integration (OAuth,
 token encryption, sync, disconnect): backend code, tests, `shared/` contracts and `docs/`. Medtronic/CareLink was
-skipped (feature flags are off in production). `ai/**` and `aichat/**` were not changed; the only look into them was
-to confirm that AI chat's sensor context checks reading quality itself (`ai/context/PersonalContextRetrievalService.java`).
+skipped (feature flags are off in production); its test double only gained a stub for the new lease method.
 
-Rules for this session: review only, so no code or tests were changed. Logging was checked against
-`docs/CODE_CONVENTIONS.md`: opaque record ids are allowed in WARN logs (MR-12); health values, names, tokens, OAuth codes,
-state and keys are never allowed. Any change to `REPOCARE_GOOGLE_HEALTH_TOKEN_KEYS` handling must keep existing
-encrypted tokens readable.
+The session ran in two steps: the review on 2026-11-25 (every finding Proposed), then the team lead's decisions and
+the fixes on 2026-11-26 (branch `fix/review-2`), after which every finding below is Fixed or Accepted.
 
-Every finding below is **Proposed**. Findings that need a decision are listed first.
+Rules for the fix step: `shared/` first, then code and tests; no new Firestore composite index and no change to
+`firestore.indexes.json`; `REPOCARE_GOOGLE_HEALTH_TOKEN_KEYS` values, the encryption format and the active key are
+unchanged; `REPOCARE_AI_INTENT_ENABLED` stays `false`. Logs never contain health values, names, tokens, OAuth codes or
+keys; opaque ids (`uid`, key id) are allowed at WARN (MR-12). `ai/**` was changed only for the RI-1 follow-up below.
 
-### Decisions needed (team lead)
+### Decisions (team lead, 2026-11-26)
 
-| Finding | Question | Recommendation |
-|---------|----------|----------------|
-| HS-1 | Change the `GOOD` sentence in `shared/domain/health-summary.md`. It says the ranges were "provided", which is not true when RepoCare's own ranges or bands set the flag. | "Your recent results are within their reference ranges." This follows the RI-1 rule. |
-| SD-1 | How should duplicate sensor readings be detected? This needs a field name, a duplicate key, and the status code for a repeat (`200` with the stored reading, `201`, or `409`). | Add an optional `clientReadingId` (band serial + bootId + sequence, per the BLE protocol draft). A repeat returns `200` with the stored reading. |
-| SD-2 | The Devices contract shows gateway and external-API registrations returning `201`, but the code returns `422`. Which one should change? | Update `shared/` to match the code: v1 accepts only `FLUTTER_BLE` and `MANUAL_TEST`. |
-| GH-1 | Should only `invalid_grant` move a connection to `NEEDS_REAUTH` (which deletes the token)? | Yes. Any other `401` from the token endpoint becomes `502` and the token is kept. |
-| GH-2 | OAuth account injection: fix it before the freeze (two-step completion, which changes the contract and Flutter), or accept and document it for the prototype? Is `REPOCARE_GOOGLE_HEALTH_ENABLED` on in production? | Fix it if the flag is on in production. If not, accept it and document it. |
-| TR-1 | Should Trends use the same effective date as Health Summary (`reportDate`, else the Riyadh date of `uploadedAt`)? | Yes. Update `shared/domain/trends.md` first. |
+| Finding | Decision |
+|---------|----------|
+| HS-1 | The `GOOD` sentence is "Your recent results are within their reference ranges." `shared/` first, then code and tests. |
+| RI-1 follow-up | Check `ai/chat/KnowledgeBaseExplanations.java` for wording that calls the range the report's; change only that wording. |
+| SD-1 | Optional `clientReadingId` (Band serial + `bootId` + sequence). Deterministic document id; a repeat returns `200` with the stored reading; no new index, no extra query. Without it, behaviour is unchanged. |
+| SD-2 | `shared/` changes to match the code: registration accepts only `FLUTTER_BLE` and `MANUAL_TEST` (`422` otherwise). No code change. |
+| GH-1 | Only `invalid_grant` means "needs reconnect" and deletes the refresh token. Any other token-endpoint `401`/`4xx` keeps the token and returns `502`; log the error code only. |
+| GH-2 | Do not build the two-step completion now. Keep the state at 10 minutes, single use and bound to the `uid`; document the full design as a known limitation. **Accepted (mitigated)**: the fix needs a Flutter deep-link change at code freeze, and the attack needs social engineering and the victim's consent. |
+| GH-3 | A sync must never outlive its lock: time limit inside chunks and/or lock renewal; deletion wins over an older sync. |
+| GH-4 | A decryption failure never means "needs reconnect" and never deletes the token: `503`, key id only in logs. A duplicate key id logs an `ERROR` (id only) and does not fail startup. Never change how tokens are encrypted or which key is active. |
+| TR-1 | Trends uses the Health Summary effective date (`reportDate`, else the Riyadh date of `uploadedAt`). `shared/domain/trends.md` first. |
+| GH-7 | Correct the MR-13 note. |
+| Low findings | Fix every Low with effort S that needs no further decision; accept the others with a reason. |
 
 ### Shared contracts and docs changed
 
-None. This session was review only. The only file changed is this document.
+| File | Change |
+|------|--------|
+| `shared/domain/health-summary.md`, `shared/dto-specs/health-summary/GetHealthSummaryResponse.md` | `GOOD` sentence without "provided" (composition rule, reference wording, examples); Decision Log D12 (HS-1). |
+| `shared/domain/trends.md`, `shared/dto-specs/Trends/TrendPointResponse.md` | Biomarker source date is the Health Summary effective date; decision log (TR-1). |
+| `shared/api-contracts/sensor-readings.md` | Duplicate submissions with `clientReadingId` (`201` first, `200` repeat, example); `recordedAt` window and messages (SD-5); `GET` `from > to` and malformed `from`/`to`/`limit` → `422` with the field (SD-4). |
+| `shared/dto-specs/Sensor-Readings/SubmitSensorReadingRequest.md` | `clientReadingId` field, format rule, Band key format `{serial}-{bootId}-{sequence}`, Duplicate Detection; validation messages (SD-1, SD-5). |
+| `shared/domain/sensor-readings.md` | Submission time window and duplicates; decision log (SD-1, SD-5). |
+| `shared/api-contracts/devices.md`, `shared/dto-specs/Devices/RegisterDeviceRequest.md` | v1 registration accepts `FLUTTER_BLE` and `MANUAL_TEST` only, `gatewayId = null`; gateway and external-API examples marked `FUTURE` (`422`); `deviceName` control characters → `422` (SD-2, SD-6). |
+| `shared/api-contracts/google-health.md` | `502` for non-`invalid_grant` token errors, `503` for an undecryptable token, `PARTIAL` after a lease takeover; state lifetime cap and the GH-2 limitation. |
+| `shared/domain/ai-chat.md` | The three knowledge-base direction sentences no longer say "in this report" (RI-1 follow-up). |
+| `docs/GOOGLE_HEALTH_INTEGRATION_DESIGN.md` | §7.4 refresh failures (GH-1), undecryptable token (GH-4), Health API `401` as implemented (GH-7), rotated token (GH-5); §9.2 lease fencing (GH-3); §9.4 error table; §13 risk row; new §17 GH-2 limitation with the two-step design. |
+| `docs/FIREBASE_STRUCTURE.md` | `sensorReadings` document id for `clientReadingId`; `healthSummary` history merged in a transaction; `providerConnections` lease renewal and conditional token write. |
 
 ### Verification
 
-Only the in-scope test classes were run (`./mvnw test -Dtest=…`: the `healthsummary`, `trend`, `device`, `sensor` and
-`sensor.googlehealth` packages, plus the Firestore repository tests for Health Summary, Sensor Readings, provider
-connections and health data). Result: **42 classes, 485 tests, 0 failures, 0 errors, 0 skipped.** Parameterized cases
-are counted per case here, which is why this is higher than the per-method counts in the tables below. The full suite
-was not run because nothing changed; the last full run is in Session 1: 5,734 tests.
+`./mvnw clean test`: **5,802 tests, 0 failures, 0 errors, 2 skipped** (`MealAiLiveTest` and
+`ChatLiveEvalTest`, live tests that are off by default). Before the fixes: 5,734 tests, 0 failures, 0 errors, 2 skipped
+(clean copy of `5f1a234`). AI Chat packages (`ai`, `aichat`) after the RI-1 follow-up: 4,053 tests, 0 failures.
 
 ---
 
@@ -305,14 +319,15 @@ was not run because nothing changed; the last full run is in Session 1: 5,734 te
   when all three are `USED`. Both rules are enforced in the `HeartHealthScore` record constructor.
 - **Overall status.** `attentionItems` is non-empty only for `ATTENTION`, and the status is independent of the score.
 - **Evidence window and dates.** The 24-month window is inclusive and uses the Asia/Riyadh date. The effective date is
-  `reportDate`, else the Riyadh date of `uploadedAt`. Reports are ordered by effective date, then `processedAt`, then
-  `uploadedAt`, then `reportId`.
+  `reportDate`, else the Riyadh date of `uploadedAt` (now `RepoCareTime.reportEffectiveDate`, shared with Trends).
+  Reports are ordered by effective date, then `processedAt`, then `uploadedAt`, then `reportId`.
 - **Evidence selection.** The newest measured evidence decides, with the documented stop rules. A bounded value counts
   only when its whole interval falls in one score band; `LT`, `LTE`, `GT` and `GTE` were each checked against
   `ScoreBands.contains`. Derived non-HDL is used only when both parts are `EQ` and come from the same report.
 - **Profile rules.** Known-diabetes matching uses the documented terms and exclusions. BMI below 18.5 is not scored; it
   is attention evidence below 18.5 or at 30 and above.
-- **Score history.** At most 90 items, one score version only. A `null` score removes today's item.
+- **Score history.** At most 90 items, one score version only. A `null` score removes today's item. The history is now
+  merged inside the write transaction (HS-2).
 - **Failure handling.** If a rebuild fails, the last stored snapshot is returned (or the empty state). Only the exception
   class and its first stack frame are logged.
 - **Alerts and devices.** `activeAlerts` holds the same alerts as `GET /alerts`: `UNREAD`/`READ` alerts with a
@@ -321,36 +336,39 @@ was not run because nothing changed; the last full run is in Session 1: 5,734 te
 
 ### Findings
 
-| ID | Severity | Area | File:line | Finding | Proposed fix | Effort | Status |
+| ID | Severity | Area | File:line | Finding | Fix / reason | Effort | Status |
 |----|----------|------|-----------|---------|--------------|--------|--------|
-| HS-1 | Medium | Correctness (user-facing text) | `healthsummary/summary/LatestSummaryWriter.java:43`; `shared/domain/health-summary.md:786,817` | For `GOOD`, the summary says "Your recent results are within their provided reference ranges." But a lipid or glucose result can be `NORMAL` because of RepoCare's built-in bands (`referenceSource = NONE`, MR-2) or a trusted fallback range. In that case the report printed no range, so "provided" is wrong. This is the same issue RI-1 fixed for Report Insights. The wording comes from `shared/`. | Update the domain wording table and the `GOOD` examples in `shared/` first, using neutral text such as "Your recent results are within their reference ranges." Then update `LatestSummaryWriter`, `LatestSummaryWriterTests`, `HealthSummaryDomainExamplesTests` and the contract example. AI Chat reads `latestSummary`, so check its golden tests in the AI Chat follow-up. | S | Proposed |
-| HS-2 | Low | Concurrency | `healthsummary/HealthSummaryGenerationService.java:121,154`; `healthsummary/history/ScoreHistory.java:34-47` | `scoreHistory` is read when the rebuild starts. The whole document is then replaced at the end, with no precondition. If two rebuilds run across Riyadh midnight (for example the dashboard and AI chat at 23:59:59 and 00:00:01), day D's history item can be lost: the day D+1 run read the history before the day D run wrote it. The contract allows "last write wins" only within the same day. | Do the history merge and the write in one Firestore transaction that reads `scoreHistory` again. Otherwise, use an update-time precondition and retry once. | S | Proposed |
-| HS-3 | Low | Performance | `healthsummary/HealthSummaryGenerationService.java:104-123` | Every dashboard read and every AI context build reads all of the user's reports (projected, with biomarkers), all alerts, all devices and the summary document, then writes the summary. The cost grows with the user's history. The domain lists "writes on read" as a known limitation. | After the freeze: read only the reports inside the window plus the single latest report. Skip the write when the snapshot is unchanged apart from `lastUpdated`, which first needs a decision on what `lastUpdated` means. | M | Proposed |
+| HS-1 | Medium | Correctness (user-facing text) | `healthsummary/summary/LatestSummaryWriter.java:43`; `shared/domain/health-summary.md:786,817` | For `GOOD`, the summary said "Your recent results are within their provided reference ranges." A lipid or glucose result can be `NORMAL` because of RepoCare's built-in bands (`referenceSource = NONE`, MR-2) or a trusted fallback range; the report then printed no range, so "provided" was wrong. Same issue as RI-1. | `shared/` first (domain wording table, `GOOD` examples, DTO examples, Decision Log D12), then `LatestSummaryWriter`: "Your recent results are within their reference ranges." AI Chat has no golden test on this sentence. Tests: `HealthSummaryGenerationServiceTests.goodWordingDoesNotSayProvidedWhenFlagsComeFromBuiltInBandsOrTrustedFallback`, `LatestSummaryWriterTests` (reference wording), `HealthSummaryDomainExamplesTests`. | S | Fixed |
+| HS-2 | Low | Concurrency | `healthsummary/HealthSummaryGenerationService.java:121,154`; `healthsummary/history/ScoreHistory.java:34-47` | `scoreHistory` was read when the rebuild started and the whole document replaced at the end, so two rebuilds across Riyadh midnight could lose day D's item. | The snapshot is written by `HealthSummaryWriteRepository.replaceMergingScoreHistory`: one Firestore transaction reads the stored `scoreHistory`, applies `ScoreHistory.update(stored, today, score)` and writes the document. The generation service no longer reads the summary first. Tests: `HealthSummaryGenerationServiceTests.rebuildsOnEitherSideOfRiyadhMidnightKeepBothDaysWhateverOrderTheyWriteIn`, `historyDayUsesRiyadhCalendar`; `FirestoreHealthSummaryWriteRepositoryTests.mergingReplaceReadsStoredHistoryInsideTheTransactionAndWritesTheMergedDocument`, `mergingReplaceStartsFromEmptyHistoryWhenNoDocumentIsStored`, `mergingReplaceFailureMapsToPersistenceException`. | S | Fixed |
+| HS-3 | Low | Performance | `healthsummary/HealthSummaryGenerationService.java:104-123` | Every dashboard read and AI context build reads all of the user's reports, alerts and devices, then writes the summary. Documented as "writes on read". | Effort M and needs a decision on what `lastUpdated` means before the write can be skipped. After the freeze: read only the window plus the latest report; skip unchanged writes. | M | Accepted |
 
 ### Tests
 
 | Area | Test methods |
 |------|-------|
-| `com.repocare.backend.healthsummary`: generation 17, service 13, score 18, status 18, summary writer 14, latest report 6, domain examples 6, history 8, HTTP boundary 4, evidence (reports, glucose, lipids, bands, diabetes) 37 | 141 |
-| `FirestoreHealthSummaryReadRepositoryTests` 4, `FirestoreHealthSummaryWriteRepositoryTests` 4 | 8 |
+| `com.repocare.backend.healthsummary`: generation 19, service 13, score 18, status 18, summary writer 14, latest report 6, domain examples 6, history 8, HTTP boundary 4, evidence (reports, glucose, lipids, bands, diabetes) 37 | 143 |
+| `FirestoreHealthSummaryReadRepositoryTests` 4, `FirestoreHealthSummaryWriteRepositoryTests` 7 | 11 |
 
 These are counts of test methods; each parameterized method counts once. Riyadh-date handling is covered
-(`historyDayUsesRiyadhCalendar`, `EvidenceReportsTests`).
+(`historyDayUsesRiyadhCalendar`, `EvidenceReportsTests`). The test helper `TransactionalSummaryWriter` simulates the
+history-merging transaction on the mock writer.
 
 Top missing tests:
 
-1. `GOOD` wording when the only flags come from built-in bands or a trusted fallback (needed for HS-1).
-2. `401` without a token at the HTTP boundary. `HealthSummaryHttpBoundaryTests` covers the success, fallback and
+1. `401` without a token at the HTTP boundary. `HealthSummaryHttpBoundaryTests` covers the success, fallback and
    ownership cases only.
-3. Two rebuilds on either side of Riyadh midnight (HS-2).
+2. Two real concurrent rebuilds against the Firestore emulator (the transaction is unit-tested with mocks).
 
 ### Known limitations
 
 - These are documented in the domain and kept as they are: age is a static profile value, diabetes is detected from
-  free text, the latest report is not windowed, and the summary is written on every read.
+  free text, the latest report is not windowed, and the summary is written on every read (HS-3).
 - After a failed rebuild, the returned snapshot can still show a report deleted since the last successful rebuild. The
   next successful read corrects it.
+- Two rebuilds still follow "last write wins" for every field except `scoreHistory`, which is merged.
 - Sensor data never affects the score or status in V1. Devices fill only `connectedDevices` and `lastSensorSync`.
+- Out of this session's scope, noticed: the Medical Reports `ABNORMAL_BIOMARKER` alert message (`shared/api-contracts/alerts.md:180`)
+  says "outside their provided reference ranges"; the same RI-1/HS-1 reasoning may apply. Not changed.
 
 ---
 
@@ -365,7 +383,7 @@ Top missing tests:
 - **Processing order.** Points are date-filtered first, then limited to the latest N, returned oldest first, and the
   direction is computed from those points.
 - **Biomarker points.** Only `EQ` values are used, and the Medical Reports flag is kept as stored. The source date is
-  `reportDate`.
+  the report's effective date: `reportDate`, else the Riyadh date of `uploadedAt` (TR-1).
 - **Same-day and direction rules.** Identical same-day values count once. Conflicting same-day values are left out of
   the direction only. Two points always give `UNKNOWN`. Biomarker tolerances use EFLM noise floors, never lower than 5%.
 - **Sensor trends.** Sensor trends come from Sensor Readings' daily means of `VALID` readings only, so `SUSPECT`,
@@ -376,22 +394,21 @@ Top missing tests:
 
 ### Findings
 
-| ID | Severity | Area | File:line | Finding | Proposed fix | Effort | Status |
+| ID | Severity | Area | File:line | Finding | Fix / reason | Effort | Status |
 |----|----------|------|-----------|---------|--------------|--------|--------|
-| TR-1 | Low | Consistency | `trend/TrendService.java:194,317-321` | A biomarker point needs `reportDate`, so a legacy `COMPLETED` report with `reportDate = null` never appears in Trends. Health Summary uses the Riyadh date of `uploadedAt` for the same report. A legacy report can therefore raise an attention item on the dashboard but never appear in a trend. This matches `trends.md` ("Use `reportDate`"), so the inconsistency is between the two domains. | Decision: use the Health Summary effective date in Trends and update `shared/domain/trends.md` first. Otherwise, document the difference. | S | Proposed |
-| TR-2 | Low | Performance | `trend/TrendService.java:191-196` | Biomarker trends read all of the user's reports on every call. `from` and `to` are applied in memory. | After the freeze: query by an `effectiveDate` range once the backfill described in `docs/FIREBASE_STRUCTURE.md` exists. | M | Proposed |
+| TR-1 | Low | Consistency | `trend/TrendService.java:194,317-321` | A biomarker point needed `reportDate`, so a legacy `COMPLETED` report with `reportDate = null` never appeared in Trends, while Health Summary used it (Riyadh date of `uploadedAt`) and could raise an attention item from it. | `shared/domain/trends.md` and `TrendPointResponse.md` first, then `TrendService` uses `RepoCareTime.reportEffectiveDate(reportDate, uploadedAt)` (now also used by Health Summary's `EvidenceReports.effectiveDate`) for the point date and the `from`/`to` filter. A report with neither date is still left out. Tests: `TrendServiceTests.reportWithoutReportDateUsesTheRiyadhDateOfUploadedAtLikeHealthSummary`, `dateFiltersApplyToTheEffectiveDateOfAReportWithoutReportDate`, `eligibilityUsesCompletedExactValuesAndPreservesMedicalTruth`. | S | Fixed |
+| TR-2 | Low | Performance | `trend/TrendService.java:191-196` | Biomarker trends read all of the user's reports on every call; `from` and `to` are applied in memory. | Effort M: needs the `effectiveDate` backfill described in `docs/FIREBASE_STRUCTURE.md` before a range query is possible. After the freeze. | M | Accepted |
 
 ### Tests
 
 | Area | Test methods |
 |------|-------|
-| `com.repocare.backend.trend`: service 18, sensor service 10, direction calculator 7, HTTP boundary 7 + sensor HTTP boundary 2, controller 3 | 47 |
+| `com.repocare.backend.trend`: service 20, sensor service 10, direction calculator 7, HTTP boundary 7 + sensor HTTP boundary 2, controller 3 | 49 |
 
 Top missing tests:
 
-1. A legacy report without `reportDate` is left out of biomarker trends (pins TR-1 either way).
-2. `limit` that cuts through a same-day pair with conflicting values (the direction and the summary text together).
-3. A sensor trend when the daily-average read reaches its cap (SD-3), at the HTTP level.
+1. `limit` that cuts through a same-day pair with conflicting values (the direction and the summary text together).
+2. A sensor trend when the daily-average read reaches its cap (SD-3), at the HTTP level.
 
 ### Known limitations
 
@@ -413,54 +430,60 @@ storage rules of `shared/`:
 
 - **Submission checks.** A submission must use source `FLUTTER_BLE` or `MANUAL_TEST`, a supported reading type, the
   exact normalized unit, and a finite value above zero. `recordedAt` must be at most 5 minutes in the future and at
-  most 7 days old. The device is looked up by `uid` and `deviceId` together, so another user's device gives `404`.
+  most 7 days old (now in the contract). The device is looked up by `uid` and `deviceId` together, so another user's
+  device gives `404`.
+- **Duplicates.** An optional `clientReadingId` makes a resend safe (SD-1).
 - **Quality.** Quality comes from inclusive backend thresholds. `SUSPECT` readings are stored and returned with their
   quality, but are left out of daily means.
-- **Atomic save.** The reading and the device's sync state are saved in one atomic batch.
-- **Reads.** Reads use UID-scoped Firestore queries with index-backed ordering and limits: default 50, maximum 200,
-  and any other value returns `422`.
-- **Device registration.** Registration trims the name and limits it to 60 characters. A second device with the same
-  type and source returns `409`. Device reads by id check the owner before mapping.
+- **Atomic save.** The reading and the device's sync state are saved in one atomic batch (or, with
+  `clientReadingId`, one transaction).
+- **Reads.** Reads use UID-scoped Firestore queries with index-backed ordering and limits: default 50, maximum 200.
+  Any invalid filter value, including `from > to` and a malformed `from`/`to`/`limit`, returns `422` with the field.
+- **Device registration.** Registration trims the name, limits it to 60 characters and rejects control characters. A
+  second device with the same type and source returns `409`. Device reads by id check the owner before mapping.
 - **Logging.** Nothing in these paths logs values or names.
 
 ### Findings
 
-| ID | Severity | Area | File:line | Finding | Proposed fix | Effort | Status |
+| ID | Severity | Area | File:line | Finding | Fix / reason | Effort | Status |
 |----|----------|------|-----------|---------|--------------|--------|--------|
-| SD-1 | Medium | Data correctness / contract | `sensor/SensorReadingService.java:145-179` (random id at `:161`); `shared/dto-specs/Sensor-Readings/SubmitSensorReadingRequest.md:125` | Duplicate readings are not detected. Every `POST` stores a new reading with a random id. The DTO spec says the backend validates "whether the reading is duplicated". The BLE protocol draft (`hardware/protocols/REPOCARE_BAND_BLE_PROTOCOL.md` §8–9) resends buffered results until the backend reply is ACKed, keyed by `serial + bootId + sequence`. So one lost response stores the same measurement twice. History shows it twice, and the Trends daily mean counts it twice. This is not live yet because Flutter has no BLE submission code. | Add an optional idempotency field to the request (a `shared/` change). Make the document id a hash of `uid`, `deviceId`, and the idempotency field, or of `readingType + recordedAt` when the field is missing. Create the reading only if it does not exist, inside the existing batch. A repeat returns the stored reading. | M | Proposed |
-| SD-2 | Medium | Contract mismatch | `device/DeviceService.java:31,68-71`; `shared/api-contracts/devices.md` (register examples); `shared/dto-specs/Devices/RegisterDeviceRequest.md` (gateway and glucose API examples) | The contract shows `RASPBERRY_PI_GATEWAY` (with `gatewayId`) and `EXTERNAL_API` registrations returning `201`. The code returns `422` for every source except `FLUTTER_BLE` and `MANUAL_TEST`, and rejects any `gatewayId`. `DeviceRegisterHttpBoundaryTests.gatewayAndExternalSourcesReturnUnprocessableEntity` pins the `422`. By the rules `shared/` wins, but the code looks deliberate: gateway ingestion is `FUTURE` in `hardware-ingestion.md`. | Decision. Recommended: update both `shared/` files to say that v1 registration accepts only `FLUTTER_BLE` and `MANUAL_TEST`, returns `422` otherwise, and requires `gatewayId = null`; mark the other examples `FUTURE`. No code change. | S | Proposed |
-| SD-3 | Low | Bounded results | `sensor/SensorReadingService.java:57,126-143`; `sensor/SensorDailyAggregator.java:43-45` | Daily means read at most 2,000 readings per type. At the band's default 10-minute interval (144 per day), the 30-day Trends window covers only about 13 days. At a 1-minute interval it covers about 1 day, and a longer `from` returns the same days. The cap is documented, but the window gets shorter without any signal to the user. This becomes Medium once BLE submission ships. | Run one small query per Riyadh day, or store daily aggregates when readings are submitted (the domain lists this as an open question). | M | Proposed |
-| SD-4 | Low | Validation / contract | `sensor/SensorReadingController.java:32-44`; `sensor/SensorReadingService.java:85-101` | `GET /sensor-readings` does not reject `from > to`; it returns an empty list. A malformed `from`, `to` or `limit` gets Spring's default `400 Bad request.` with no `errors`. The contract lists `422` "Invalid filter value". | Reject `from > to` with `422` (field `from`). For this controller, map `MethodArgumentTypeMismatchException` to `422` with the field name, the same way `TrendExceptionHandler` returns the field for Trends. | S | Proposed |
-| SD-5 | Low | Docs | `sensor/SensorReadingService.java:43-44,206-214` | The `recordedAt` window (at most 5 minutes ahead, at most 7 days old) is enforced and tested. It is not stated in `shared/api-contracts/sensor-readings.md`, the DTO spec or the domain. | Add the rule and its two messages to the contract and the DTO spec. | S | Proposed |
-| SD-6 | Low | Validation | `device/DeviceService.java:98-108` | `deviceName` accepts control characters and line breaks. The name is shown on the dashboard and copied into every reading. | Reject ISO control characters with `422` (field `deviceName`), in the code and in the DTO spec. | S | Proposed |
+| SD-1 | Medium | Data correctness / contract | `sensor/SensorReadingService.java:145-179` (random id at `:161`); `shared/dto-specs/Sensor-Readings/SubmitSensorReadingRequest.md:125` | Duplicate readings were not detected: every `POST` stored a new reading with a random id, while the Band resends a buffered result until the backend reply is ACKed. One lost response stored a measurement twice (history and daily means counted it twice). | `shared/` first (DTO spec, contract, domain). Optional `clientReadingId` (1–64 of `A-Z a-z 0-9 . _ : -`, Band format `{serial}-{bootId}-{sequence}`). The document id is `reading_` + SHA-256 of `uid`, `readingType`, `clientReadingId`; one transaction reads that one document and either creates the reading and marks the device synced, or returns the stored reading and writes nothing. First submit `201`; repeat `200` "Sensor reading already submitted." with the stored reading unchanged; another user (or another reading type) gets its own reading. Without `clientReadingId`, unchanged. No query, no new index. `readingType` is part of the key because one Band result carries heart rate, SpO2 and temperature under one `serial + bootId + sequence` (protocol draft §12); keyed on `uid + clientReadingId` alone, the second reading type of a result would have been dropped as a repeat. Tests: `SensorReadingServiceTests.firstSubmitWithClientReadingIdIsCreatedUnderADeterministicIdInOneTransaction`, `repeatWithTheSameClientReadingIdReturnsTheStoredReadingUnchangedAndNotCreated`, `sameClientReadingIdForAnotherUserOrAnotherReadingTypeIsASeparateReading`, `anotherUsersSubmissionWithTheSameClientReadingIdUsesItsOwnDocumentAndIsCreated`, `aStoredReadingOfAnotherUserIsNeverReturned`, `withoutClientReadingIdEverySubmitIsANewRandomReading`, `malformedClientReadingIdIsRejectedWithItsFieldBeforeAnyRead`, `wellFormedClientReadingIdsAreAccepted`; `SensorReadingHttpBoundaryTests.keyedSubmitIsCreatedThenARepeatReturnsOkWithTheSameStoredReading`, `sameClientReadingIdFromAnotherUserIsASeparateCreatedReading`, `malformedClientReadingIdReturnsUnprocessableEntityWithItsField`; `FirestoreSensorReadingSubmissionRepositoryTests.createIfAbsentCreatesTheReadingAndMarksTheDeviceSyncedInOneTransaction`, `createIfAbsentReturnsTheStoredReadingAndWritesNothingWhenTheIdExists`, `createIfAbsentFailureMapsToPersistenceException`. | M | Fixed |
+| SD-2 | Medium | Contract mismatch | `device/DeviceService.java:31,68-71`; `shared/api-contracts/devices.md`; `shared/dto-specs/Devices/RegisterDeviceRequest.md` | The contract showed gateway and external-API registrations returning `201`; the code returns `422` for every source except `FLUTTER_BLE` and `MANUAL_TEST` and rejects any `gatewayId`. | `shared/` changed to match the code: v1 accepts `FLUTTER_BLE` and `MANUAL_TEST` only, `gatewayId` must be `null`, `422` otherwise (with field and message); gateway and external-API examples marked `FUTURE`; the success example is a Band. No code change; pinned by `DeviceRegisterHttpBoundaryTests.gatewayAndExternalSourcesReturnUnprocessableEntity` and `DeviceServiceTests.registerRejectsSourcesOutsideFlutterAndManualTest`. | S | Fixed (documented) |
+| SD-3 | Low | Bounded results | `sensor/SensorReadingService.java:57,126-143`; `sensor/SensorDailyAggregator.java:43-45` | Daily means read at most 2,000 readings per type, so at a 10-minute interval the 30-day window covers about 13 days, with no signal to the user. | Effort M: needs one query per Riyadh day or stored daily aggregates (an open domain question). No live Band readings exist yet (Flutter BLE submission is not built); revisit before BLE ships, when it becomes Medium. | M | Accepted |
+| SD-4 | Low | Validation / contract | `sensor/SensorReadingController.java:32-44`; `sensor/SensorReadingService.java:85-101` | `GET /sensor-readings` returned an empty list for `from > to`, and Spring's default `400` without `errors` for a malformed `from`, `to` or `limit`; the contract lists `422`. | `from > to` → `422`, field `from`, "From must be on or before to."; a new `SensorReadingExceptionHandler` (scoped to `SensorReadingController`) maps a malformed `from`/`to`/`limit` to `422` with the parameter name, never echoing the value. Contract updated. Tests: `SensorReadingServiceTests.getReadingsRejectsFromAfterToWithTheFromField`, `getReadingsAcceptsEqualFromAndTo`; `SensorReadingHttpBoundaryTests.getReadingsWithFromAfterToReturnsUnprocessableEntityWithFromField`, `malformedFromToAndLimitReturnUnprocessableEntityWithTheParameterName`. | S | Fixed |
+| SD-5 | Low | Docs | `sensor/SensorReadingService.java:43-44,206-214` | The `recordedAt` window (at most 5 minutes ahead, 7 days old) was enforced and tested but not documented. | Rule and both messages added to the contract, the DTO spec and the domain. Code unchanged (already pinned by `SensorReadingHttpBoundaryTests.recordedAtOutsideAllowedWindowReturnsUnprocessableEntity`). | S | Fixed (documented) |
+| SD-6 | Low | Validation | `device/DeviceService.java:98-108` | `deviceName` accepted control characters and line breaks; the name is shown on the dashboard and copied into every reading. | After trimming, any ISO control character → `422`, field `deviceName`, "Device name must not contain control characters."; contract and DTO spec updated. Surrounding line breaks are still trimmed away; Arabic names are unaffected. Tests: `DeviceServiceTests.registerRejectsControlCharactersInsideTheName`, `registerKeepsNonLatinNamesAndTrimsSurroundingLineBreaks`. | S | Fixed |
 
 ### Tests
 
 | Area | Test methods |
 |------|-------|
-| `com.repocare.backend.sensor` (Band path): service 23, HTTP boundary 9, daily aggregator 8 | 40 |
-| `com.repocare.backend.device`: service 11, register HTTP boundary 5 | 16 |
-| `FirestoreSensorReadingReadRepositoryTests` 14, `FirestoreSensorReadingSubmissionRepositoryTests` 2 | 16, plus the device and sensor cases in `FirestoreBoundedReadTests` |
+| `com.repocare.backend.sensor` (Band path): service 33, HTTP boundary 14, daily aggregator 8 | 55 |
+| `com.repocare.backend.device`: service 13, register HTTP boundary 5 | 18 |
+| `FirestoreSensorReadingReadRepositoryTests` 14, `FirestoreSensorReadingSubmissionRepositoryTests` 5 | 19, plus the device and sensor cases in `FirestoreBoundedReadTests` |
 
 Top missing tests:
 
-1. Submitting the same reading twice (after SD-1 is decided).
-2. HTTP-level `GET /sensor-readings` with `from > to` and with malformed parameters (SD-4).
-3. HTTP-level `GET /devices/{id}` for another user's device returns `404`. This is covered at service level only.
-4. `/latest` with two devices of the same type, where one device's readings are older than the 20 newest of the other.
+1. Two truly concurrent first submissions of the same `clientReadingId` against the Firestore emulator (the
+   transaction is unit-tested with mocks and an in-memory store).
+2. HTTP-level `GET /devices/{id}` for another user's device returns `404`. This is covered at service level only.
+3. `/latest` with two devices of the same type, where one device's readings are older than the 20 newest of the other.
 
 ### Known limitations
 
 - **One device per type and source, and no unlink.** A user can have one device per `deviceType` + `connectionSource`,
   and `DELETE /devices/{id}` is contracted but not implemented. A replaced band therefore cannot be registered. The
   duplicate check is read-then-write (accepted in the contract).
-- **Band serial not stored.** The BLE protocol draft uses the band serial as the band's identity, but
-  `RegisterDeviceRequest` has no serial field.
+- **Band serial not stored.** `RegisterDeviceRequest` has no serial field; the serial reaches the backend only inside
+  `clientReadingId`, which is hashed into the reading id and not stored on its own.
+- **Duplicate detection is client-keyed.** Readings sent without `clientReadingId` are never de-duplicated. A repeat
+  returns the stored reading even if the resent body differs. The Band's `sequence` is `uint16`, so a key repeats only
+  after 65,536 results within one boot.
 - **`/latest` can miss a device.** For each reading type it looks at the newest 20 readings. A second device whose
   readings are all older than those 20 is left out.
 - **Device status.** Every reading sets the device to `SYNCED`. Nothing produces `LOW_BATTERY` yet.
-- **Retention and gateway.** Raw readings are kept with no time limit (open in the domain). Gateway ingestion is
-  `FUTURE`.
+- **Retention and gateway.** Raw readings are kept with no time limit (open in the domain). Gateway ingestion and
+  gateway registration are `FUTURE`.
 - **No live readings yet.** Flutter BLE submission is not implemented, so production has no Band readings.
 
 ---
@@ -473,56 +496,63 @@ The integration exists only when `REPOCARE_GOOGLE_HEALTH_ENABLED=true`, and it m
 `shared/api-contracts/google-health.md` and `docs/GOOGLE_HEALTH_INTEGRATION_DESIGN.md`:
 
 - **OAuth.** The OAuth `state` is 32 random bytes. Only its SHA-256 hash is stored, and it is consumed once inside a
-  transaction (10-minute TTL; abandoned states are removed by the TTL policy in the deployment checklist). PKCE uses
-  S256, and the verifier is stored encrypted, bound to the user. The scopes are read-only and request offline access.
+  transaction (deleted even when expired; at most 10 minutes, now a hard cap). PKCE uses S256, and the verifier is
+  stored encrypted, bound to the user. The scopes are read-only and request offline access.
 - **Callback.** The callback never throws. It always redirects with one of the fixed result codes and never puts a
   token or code in the URL. The response has `Cache-Control: no-store` and `Referrer-Policy: no-referrer`.
 - **Token storage.** Refresh tokens use AES-256-GCM with a random IV, are bound to `uid:GOOGLE_HEALTH:refresh-token`,
   and are stored with their key id. Old keys stay readable, and a token is re-encrypted with the active key on its next
-  refresh. Startup fails if the active key id is unknown or a key is not 32 bytes. Access tokens are never stored.
+  refresh. Startup fails if the active key id is unknown or a key is not 32 bytes; a duplicated key id logs an `ERROR`.
+  Access tokens are never stored. An undecryptable token is `503`, never a reconnect.
 - **Account link.** One Google account can be linked to only one RepoCare user, enforced by a transaction.
   `already_linked` never revokes the grant that the other user shares.
 - **Disconnect.** Disconnect revokes the grant (best effort), deletes the token, releases the link, and keeps the
-  stored data.
+  stored data. A sync running at the same time can no longer write a token back.
 - **Sync.** Sync has throttles (an app-open sync is skipped within 15 minutes; a manual sync within 60 seconds gets
-  `429` with `Retry-After`), a lease, a 200-call budget and a 20-second time budget. Metrics are worked through one
-  chunk each in turn, with a checkpoint after every chunk. Bucket and session replacement is idempotent. A failure in
-  one metric gives `PARTIAL` and does not stop the others, and `invalid_grant` moves the connection to `NEEDS_REAUTH`.
+  `429` with `Retry-After`), a lease renewed before every chunk, a 200-call budget, a 20-second budget for starting
+  work and a 60-second limit inside each chunk. Metrics are worked through one chunk each in turn, with a checkpoint
+  after every chunk. Bucket and session replacement is idempotent. A failure in one metric gives `PARTIAL` and does not
+  stop the others. Only `invalid_grant` moves the connection to `NEEDS_REAUTH`.
 - **Data deletion.** Deletion is separate from disconnect, needs `confirm: true`, runs in batches, can resume, and
-  holds the lease.
-- **Logging.** Logs contain only the `uid`, reason codes, HTTP status, class names and counts. They never contain
-  tokens, codes, state, health values or the Google user id.
+  holds the lease; an older sync can no longer write after it.
+- **Logging.** Logs contain only the `uid`, reason codes, HTTP status, class names, key ids and counts. They never
+  contain tokens, codes, state, keys, health values or the Google user id.
 
 ### Findings
 
-| ID | Severity | Area | File:line | Finding | Proposed fix | Effort | Status |
+| ID | Severity | Area | File:line | Finding | Fix / reason | Effort | Status |
 |----|----------|------|-----------|---------|--------------|--------|--------|
-| GH-1 | Medium | Reliability / token safety | `sensor/googlehealth/GoogleHealthConnectionService.java:87-95`; `firebase/repository/FirestoreProviderConnectionRepository.java:216-232` | `accessGrant` treats any HTTP `401` from the token endpoint like a revoked grant. It marks the connection `NEEDS_REAUTH`, and `markNotConnected` deletes `encryptedRefreshToken`. Google answers `401 invalid_client` when the client ID or secret is wrong, for example after a mistyped or rotated `REPOCARE_GOOGLE_HEALTH_CLIENT_SECRET`. One configuration mistake therefore deletes every user's refresh token on their next sync, and every user has to reconnect. A revoked or expired grant is `400 invalid_grant`, which is already handled separately. | Only `invalid_grant` leads to `NEEDS_REAUTH`. Any other `401` from the token endpoint is thrown as `GoogleHealthApiException`: the user gets `502` and the token is kept. Log it at WARN with the reason code. Add a test for `invalid_client`. | S | Proposed |
-| GH-2 | Medium | Security (OAuth account injection) | `sensor/googlehealth/GoogleHealthOAuthService.java:95-180`; `sensor/googlehealth/GoogleHealthController.java:71-82` | The callback links the Google grant to the `uid` that started the flow. Nothing checks that the same app session finishes it. An attacker can call `/connect` with their own account and send the `authorizationUrl` to a victim. If the victim consents within 10 minutes, the victim's Google Health data syncs into the attacker's RepoCare account and is readable through `/sensor-readings/daily|samples|sessions`. State and PKCE do not stop this, because both belong to the attacker. It needs social engineering and the victim's explicit consent on Google's screen. | Two-step completion. The callback stores the result, keyed by a one-time completion code, and puts only that code in the app redirect. Flutter then calls an authenticated `POST /devices/google-health/connect/complete`, and the backend saves the connection only if the caller's `uid` matches the state's `uid`. `consumeOwned` already does this check for Medtronic. This changes the contract and Flutter. | M | Proposed |
-| GH-3 | Medium | Reliability / concurrency | `sensor/googlehealth/GoogleHealthSyncService.java:46,122-129,281-290`; `sensor/googlehealth/GoogleHealthHttp.java:19,30-52`; `sensor/googlehealth/GoogleHealthConfiguration.java:29`; `sensor/googlehealth/GoogleHealthApiClient.java:21`; `sensor/googlehealth/GoogleHealthDataDeletionService.java:60-61` | The 20-second budget is checked only between chunks. One chunk can make up to 50 pages, each with 3 attempts of up to 20 seconds plus `Retry-After` waits of up to 10 seconds. So `POST /sync` can block for minutes when Google is slow and outlive the 2-minute lease, which has no fencing. A second sync, or a data deletion, can then take the lease while the first sync is still writing. A deletion can report `DONE` and then see the data written again by the earlier sync. | Pass the deadline into `GoogleHealthHttp`: start no new attempt or page after it, and cap each call's timeout at the time left. Fence the lease with a token, as `ProviderSyncLease` does for Medtronic, and check the token before each write. | M | Proposed |
-| GH-4 | Low | Token key handling | `sensor/googlehealth/GoogleHealthTokenCipher.java:56-59,77-101`; `sensor/googlehealth/GoogleHealthConnectionService.java:84-85` | A key id that appears twice in `REPOCARE_GOOGLE_HEALTH_TOKEN_KEYS` silently keeps the last entry. Tokens encrypted with the earlier key can no longer be decrypted, and startup gives no error. A token that cannot be decrypted (removed key, or a stored record with no `keyId`, which causes an NPE in `Map.copyOf(...).get(null)`) gives `500` on every sync while the status still shows `CONNECTED`. | Fail at startup when a key id is duplicated or empty. Map a decryption failure to a fixed `503` "temporarily unavailable" and a WARN with category `TOKEN_KEY_UNAVAILABLE` and the key id. Never map it to `NEEDS_REAUTH`, which would delete the token: restoring the key must recover every user. | S | Proposed |
-| GH-5 | Low | Concurrency | `sensor/googlehealth/GoogleHealthConnectionService.java:53-74,96-100`; `firebase/repository/FirestoreProviderConnectionRepository.java:163-168` | Disconnect does not take the sync lease. A sync already running keeps calling Google until its budget ends. If it reaches `updateRefreshToken` after the disconnect (key rotation or a new refresh token), the revoked token is written back onto the `DISCONNECTED` record. This contradicts "deletes the stored token". | Make `updateRefreshToken` a transaction that writes only while the status is `CONNECTED`. Optionally, have disconnect wait for or take the lease. | S | Proposed |
-| GH-6 | Low | Reliability | `sensor/googlehealth/GoogleHealthSyncService.java:520-533`; `sensor/googlehealth/GoogleHealthApiClient.java:46-59` | Paired-device metadata is optional, but a `lastSyncTime` that `Instant.parse` cannot read throws `DateTimeParseException`. `pairedWearables` catches only `GoogleHealthApiException`, so the whole sync fails with `500`. | Catch `RuntimeException` in `pairedWearables` (keep the previous list), or parse the time leniently and use `null` when it cannot be read. | S | Proposed |
-| GH-7 | Low | Docs | `docs/GOOGLE_HEALTH_INTEGRATION_DESIGN.md:286-287`; `sensor/googlehealth/GoogleHealthSyncService.java:361-381` | The design says "A Health API `401` → refresh once, retry once". The code does not retry: a `401` marks the metric `ERROR` until the next sync. The access token is refreshed at the start of each sync, so a `401` during the 20-second budget is unlikely. Correction to session 1: the MR-13 note said `GoogleHealthRepository` has no class. It is the Flutter repository (`mobile-app/lib/features/devices/data/repositories/google_health_repository.dart`), so the design doc is correct there. | Update the design doc to describe what the code does. | S | Proposed |
+| GH-1 | Medium | Reliability / token safety | `sensor/googlehealth/GoogleHealthConnectionService.java:87-95`; `firebase/repository/FirestoreProviderConnectionRepository.java:216-232` | `accessGrant` treated any token-endpoint `401` like a revoked grant: `NEEDS_REAUTH` and the refresh token deleted. Google answers `401 invalid_client` for a wrong or rotated client secret, so one configuration mistake would have deleted every user's token. | Only `invalid_grant` leads to `NEEDS_REAUTH`. Any other token-endpoint error is rethrown as `GoogleHealthApiException`: `502` with the standard body, token and `CONNECTED` kept, logged at WARN with status and error code only (`GoogleHealthHttp` and the controller). Tests: `GoogleHealthConnectionServiceTests.invalidClientFromTheTokenEndpointKeepsTheTokenAndTheConnection`, `anyOtherTokenEndpointClientErrorAlsoKeepsTheToken`, `invalidGrantMovesConnectionToNeedsReauth`; `GoogleHealthClientsTests.invalidClientIsReportedWithItsCodeAndNotRetried`; `GoogleHealthHttpBoundaryTests.tokenEndpointInvalidClientDuringSyncReturns502WithTheStandardBody`; `GoogleHealthSyncServiceTests.revokedGrantStopsSyncAndRequiresReconnect`. | S | Fixed |
+| GH-2 | Medium | Security (OAuth account injection) | `sensor/googlehealth/GoogleHealthOAuthService.java:95-180`; `sensor/googlehealth/GoogleHealthController.java:71-82` | The callback links the grant to the `uid` that started the flow; nothing checks that the same app session finishes it. An attacker can send their own `authorizationUrl` to a victim, and if the victim consents, the victim's data syncs into the attacker's account. Needs social engineering and the victim's explicit consent. | Accepted (mitigated) by the team lead: the fix needs a Flutter deep-link change at code freeze, and the attack needs social engineering and victim consent. Verified and pinned: the state lives at most 10 minutes (new hard cap in `GoogleHealthProperties`, configuration can only shorten it), is single use (deleted in the reading transaction, also when expired), and is bound to the starting `uid` (the connection is saved only under that `uid`; the PKCE verifier is encrypted with it). The full two-step design (callback → app deep link with a one-time completion code → authenticated `POST .../connect/complete` with a `uid` check, as `consumeOwned` does for Medtronic) is written in `docs/GOOGLE_HEALTH_INTEGRATION_DESIGN.md` §17 and referenced from the contract. Tests: `GoogleHealthOAuthServiceTests.stateLifetimeIsCappedAtTenMinutesEvenWhenConfiguredLonger`, `stateIsBoundToTheUidThatStartedTheFlowAndOnlyThatUidIsConnected`, `anExpiredStateIsAlsoConsumedSoItCanNeverBeRetried`, `stateIsSingleUse`. | M | Accepted (mitigated) |
+| GH-3 | Medium | Reliability / concurrency | `sensor/googlehealth/GoogleHealthSyncService.java:46,122-129,281-290`; `sensor/googlehealth/GoogleHealthHttp.java:19,30-52`; `sensor/googlehealth/GoogleHealthApiClient.java:21`; `sensor/googlehealth/GoogleHealthDataDeletionService.java:60-61` | The 20-second budget was checked only between chunks; one chunk could take minutes (50 pages × 3 attempts, `Retry-After` waits) and outlive the unfenced 2-minute lease, so a deletion could report `DONE` and then see an older sync write the data again. | (1) Time limit inside chunks: `CallCounter` carries a 60-second limit per chunk (`CHUNK_TIME_LIMIT`); no page is requested after it (`TIME_BUDGET_EXHAUSTED`, reported as pending, not failed), and `GoogleHealthHttp` starts no retry or wait that would end after it. (2) Lease renewal: before the first write and before every chunk the sync renews its lease with `ProviderConnectionRepository.renewLease` (a transaction that succeeds only while this owner still holds it) and stops for good otherwise. (3) Write guard: no data, checkpoint, latest-reading or summary write starts with less than 30 s of lease left. 60 + 25 (one call in flight) + 30 = 115 s < 120 s lease. A deletion can take the lease only after it expired or was released, so the older sync's next renewal or write fails and it returns `PARTIAL` without writing. Tests (deletion race): `GoogleHealthSyncServiceTests.deletionThatTookAnExpiredLeaseWinsOverTheOlderSyncStillWaitingOnGoogle`, `syncStopsAtTheNextChunkWhenADeletionTookAndReleasedTheLeaseInBetween`, `healthySyncRenewsItsLeaseBeforeEveryChunkSoADeletionMustWait`; also `chunkTimeLimitIsReportedAsPendingNotFailed`, `everyChunkGetsATimeLimitWellInsideItsRenewedLease`; `GoogleHealthClientsTests.noRetryWaitIsTakenThatWouldEndAfterTheDeadline`, `noNewPageIsRequestedAfterTheChunkTimeLimit`; `FirestoreProviderRepositoriesTests.leaseIsRenewedOnlyByItsCurrentOwnerAndNeverRetakenAfterATakeover`. | M | Fixed |
+| GH-4 | Low | Token key handling | `sensor/googlehealth/GoogleHealthTokenCipher.java:56-59,77-101`; `sensor/googlehealth/GoogleHealthConnectionService.java:84-85` | A duplicated key id silently kept the last entry. A token that could not be decrypted (removed key, wrong key under the same id, or no `keyId`, which caused an NPE) gave `500` on every sync. | Every decryption failure is `GoogleHealthTokenKeyUnavailableException` (key id only, never key material): `503` "temporarily unavailable", WARN `category=TOKEN_KEY_UNAVAILABLE keyId=…`, token and `CONNECTED` kept, never `NEEDS_REAUTH`, so restoring the key recovers every user. A key id listed twice logs one `ERROR` naming the id; startup does not fail and the last entry is still used, so the encryption format and the active key are unchanged. Tests: `GoogleHealthTokenCipherTests.unknownMissingOrWrongKeyIsKeyUnavailableCarryingOnlyTheKeyId`, `duplicateKeyIdLogsAnErrorWithTheIdOnlyAndStartsWithTheSameKeysAsBefore`; `GoogleHealthConnectionServiceTests.tokenEncryptedWithARemovedKeyIsUnavailableNotNeedsReauthAndIsKept`, `storedTokenWithoutKeyIdIsUnavailableInsteadOfANullPointer`; `GoogleHealthHttpBoundaryTests.undecryptableTokenDuringSyncReturns503AndLogsOnlyTheKeyId`. | S | Fixed |
+| GH-5 | Low | Concurrency | `sensor/googlehealth/GoogleHealthConnectionService.java:53-74,96-100`; `firebase/repository/FirestoreProviderConnectionRepository.java:163-168` | Disconnect does not take the sync lease; a running sync could write a rotated (revoked) refresh token back onto the `DISCONNECTED` record. | `updateRefreshToken` is a transaction that writes only while the stored status is `CONNECTED` (and the `uid` matches). Disconnect still does not wait for the lease (not needed for this fix). Tests: `GoogleHealthConnectionServiceTests.rotatedRefreshTokenIsNotWrittenBackAfterADisconnectDuringTheRefresh`, `rotatedRefreshTokenIsStoredWhileStillConnected`; `FirestoreProviderRepositoriesTests.refreshTokenIsWrittenOnlyWhileTheConnectionIsStillConnected`. | S | Fixed |
+| GH-6 | Low | Reliability | `sensor/googlehealth/GoogleHealthSyncService.java:520-533`; `sensor/googlehealth/GoogleHealthApiClient.java:46-59` | A paired device's unreadable `lastSyncTime` threw `DateTimeParseException`, which failed the whole sync with `500`. | `lastSyncTime` is parsed leniently (`null` when unreadable, the device is kept), and `pairedWearables` keeps the previous list on any runtime failure. Tests: `GoogleHealthClientsTests.pairedDeviceWithAnUnreadableLastSyncTimeIsKeptWithoutIt`; `GoogleHealthSyncServiceTests.unreadablePairedDeviceMetadataNeverFailsTheSync`. | S | Fixed |
+| GH-7 | Low | Docs | `docs/GOOGLE_HEALTH_INTEGRATION_DESIGN.md:286-287`; `sensor/googlehealth/GoogleHealthSyncService.java:361-381` | The design said "A Health API `401` → refresh once, retry once"; the code marks the metric `ERROR` until the next sync. Also, the session 1 MR-13 note said `GoogleHealthRepository` has no class; it is the Flutter repository (`mobile-app/lib/features/devices/data/repositories/google_health_repository.dart`). | Design doc §7.4 and §9.4 describe what the code does (no retry; metric `ERROR`; retried from its checkpoint next sync). The MR-13 note in session 1 is corrected. | S | Fixed (documented) |
 
 ### Tests
 
 | Area | Test methods |
 |------|-------|
-| `com.repocare.backend.sensor.googlehealth`: sync 21, clients 12, OAuth 11, data point mapper 10, HTTP boundary 10, connection 9, token cipher 6, data deletion 4 | 83 |
+| `com.repocare.backend.sensor.googlehealth`: sync 27, clients 16, connection 15, OAuth 14, HTTP boundary 12, data point mapper 10, token cipher 8, data deletion 4 | 106 |
 | `HealthDataReadServiceTests` (daily, samples and sessions reads) | 6 |
-| Firestore: `FirestoreProviderRepositoriesTests` 6, `FirestoreHealthDataRepositoriesTests` 3, `FirestoreHealthSampleMergeTests` 4, `HealthSampleMergerTests` 20 | 33 |
+| Firestore: `FirestoreProviderRepositoriesTests` 8, `FirestoreHealthDataRepositoriesTests` 3, `FirestoreHealthSampleMergeTests` 4, `HealthSampleMergerTests` 20 | 35 |
 
 Top missing tests:
 
-1. A `401 invalid_client` from the token endpoint keeps the token and the `CONNECTED` status (GH-1).
-2. Key rotation through `accessGrant`. A token encrypted with an old key is re-encrypted with the active key and saved.
-   `needsRotation` is tested only in `GoogleHealthTokenCipherTests`.
-3. A key that is removed or duplicated (GH-4), and a stored record without `keyId`.
-4. A disconnect while a sync is running (GH-5), and a deletion racing a sync after the lease expired (GH-3).
+1. Key rotation end to end through `accessGrant`: a token encrypted with an old key is re-encrypted with the active
+   key and saved (`needsRotation` is unit-tested; the restore path is covered by
+   `tokenEncryptedWithARemovedKeyIsUnavailableNotNeedsReauthAndIsKept`).
+2. The deletion race against the Firestore emulator with two real instances (unit-tested with the in-memory
+   repository and a controlled clock).
 
 ### Known limitations
 
+- **OAuth completion not bound to the app session (GH-2).** Accepted with mitigations; the two-step fix is designed in
+  `docs/GOOGLE_HEALTH_INTEGRATION_DESIGN.md` §17.
+- **Lease fencing relies on bounded calls and instance clocks.** The write guard assumes one Google call ends within
+  the client's 5 s connect + 20 s read timeouts, a Firestore write within the 30 s margin, and instance clocks within
+  seconds of each other. Data writes are not themselves conditional on the lease.
 - **Testing mode.** While the consent screen is in Testing mode, refresh tokens expire after 7 days, so users see
   `NEEDS_REAUTH` every week until Google verifies the app.
 - **On-demand sync.** Sync runs only on demand (app open or manual); there is no background sync.
@@ -533,6 +563,27 @@ Top missing tests:
 - **Revocation failure.** If revocation fails during disconnect, the grant stays active at Google until the user
   removes it in their Google account. The local token is deleted either way.
 - **Abandoned states.** Abandoned OAuth states are removed only by the console TTL policy on `oauthStates.expiresAt`.
+
+---
+
+## RI-1 follow-up: AI Chat knowledge-base explanations
+
+`ai/chat/KnowledgeBaseExplanations.java` reads only the knowledge base's `about`, `high` and `low` texts (none of them
+mentions the report or a printed range); it never uses the knowledge base's `normal` ("…reference range printed on
+your report") or `noDirectionText` sentences. Its own three fixed sentences did: "This result is above / below / within
+the reference range **in this report**." (and the Arabic "…المرجع في هذا التقرير"). The chat context
+(`ResponseContext.Measurement`) carries no `referenceSource`, and a stored `NONE` rule is turned into `null` exactly
+like a legacy record without a rule, so the chat cannot tell a report flag from a built-in band or trusted-fallback
+flag. The standard-range sentence would therefore be wrong for report flags, and the change uses the source-neutral
+HS-1 style instead: "This result is above / below / within its reference range." (Arabic: "هذه النتيجة أعلى من / أقل
+من / ضمن المرجع."). `shared/domain/ai-chat.md` was updated first. Tests:
+`KnowledgeBaseAnswerTests.directionSentencesNeverSayTheRangeIsTheReportsBecauseTheFlagMayComeFromAStandardRange`,
+`aDirectionWithoutKnowledgeBaseTextGetsTheGenericLocalizedSentence`; the AI Chat suites pass (4,053 tests).
+
+Not changed (outside "only that wording"): `ai/chat/AiChatPromptBuilder.java:131` gives the model the allowed example
+"Your sodium is below the reference range in this report.", and the claim-policy tests accept that phrasing. A
+generated answer can therefore still say "in this report" for a band or fallback flag. Fixing it means passing
+`referenceSource` into the chat context; recommended for the AI Chat follow-up.
 
 ---
 

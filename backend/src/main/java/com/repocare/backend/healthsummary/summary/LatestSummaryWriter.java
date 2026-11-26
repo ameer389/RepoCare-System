@@ -40,7 +40,7 @@ public final class LatestSummaryWriter {
 
     private static List<String> statusSentences(HealthStatus status) {
         return switch (status.overallStatus()) {
-            case GOOD -> List.of("Your recent results are within their provided reference ranges.");
+            case GOOD -> List.of("Your recent results are within their reference ranges.");
             case INCOMPLETE ->
                     List.of("Not enough recent health data is available yet to generate a complete health summary.");
             case ATTENTION -> attentionSentences(status.attentionItems());
