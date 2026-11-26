@@ -48,7 +48,6 @@ import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -243,6 +242,8 @@ class HealthSummaryHttpBoundaryTests {
     @MockitoBean
     private HealthSummaryWriteRepository healthSummaryWriteRepository;
 
+    private TransactionalSummaryWriter summaryWrites;
+
     @BeforeEach
     void authenticate() {
         when(tokenVerifier.verify("valid-token")).thenReturn(PRINCIPAL);
@@ -250,6 +251,7 @@ class HealthSummaryHttpBoundaryTests {
         when(medicalReportReadRepository.findByUidOrderByUploadedAtDesc("uid-123")).thenReturn(List.of());
         when(healthAlertReadRepository.findByUid("uid-123")).thenReturn(List.of());
         when(healthSummaryReadRepository.findByUid("uid-123")).thenReturn(Optional.empty());
+        summaryWrites = TransactionalSummaryWriter.stub(healthSummaryWriteRepository);
     }
 
     @Test
@@ -306,7 +308,7 @@ class HealthSummaryHttpBoundaryTests {
     @Test
     void persistFailureReturnsStoredSnapshotExactlyAndLogsWarnWithUid(CapturedOutput output) throws Exception {
         doThrow(new FirestorePersistenceException("Failed to write health summary."))
-                .when(healthSummaryWriteRepository).replace(any());
+                .when(healthSummaryWriteRepository).replaceMergingScoreHistory(any(), any());
         when(healthSummaryReadRepository.findByUid("uid-123")).thenReturn(Optional.of(contractSnapshot()));
 
         JsonNode body = getHealthSummary();
@@ -347,9 +349,8 @@ class HealthSummaryHttpBoundaryTests {
     }
 
     private HealthSummaryDocument persisted() {
-        ArgumentCaptor<HealthSummaryDocument> captor = ArgumentCaptor.forClass(HealthSummaryDocument.class);
-        verify(healthSummaryWriteRepository).replace(captor.capture());
-        return captor.getValue();
+        verify(healthSummaryWriteRepository).replaceMergingScoreHistory(any(), any());
+        return summaryWrites.written.get(0);
     }
 
     private static String withoutLastUpdated(JsonNode data) {

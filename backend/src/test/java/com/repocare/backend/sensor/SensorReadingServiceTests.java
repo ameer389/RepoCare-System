@@ -92,7 +92,7 @@ class SensorReadingServiceTests {
         when(deviceReadRepository.findByUidAndDeviceId("uid-123", "dev-2"))
                 .thenReturn(Optional.of(device("dev-2", "Heart Rate Sensor")));
 
-        var response = service.submitReading(PRINCIPAL, submit("dev-2", "heartRate", 78.0, "bpm", NOW, "FLUTTER_BLE"));
+        var response = submitted(PRINCIPAL, submit("dev-2", "heartRate", 78.0, "bpm", NOW, "FLUTTER_BLE"));
 
         ArgumentCaptor<SensorReadingDocument> captor = ArgumentCaptor.forClass(SensorReadingDocument.class);
         // One call carries both the reading and the device sync, so they are committed atomically.
@@ -123,7 +123,7 @@ class SensorReadingServiceTests {
                 null, "CONNECTED", null, null, NOW, NOW);
         when(deviceReadRepository.findByUidAndDeviceId("uid-123", "dev-2")).thenReturn(Optional.of(legacyDevice));
 
-        var response = service.submitReading(PRINCIPAL, submit("dev-2", "heartRate", 78.0, "bpm", NOW, "FLUTTER_BLE"));
+        var response = submitted(PRINCIPAL, submit("dev-2", "heartRate", 78.0, "bpm", NOW, "FLUTTER_BLE"));
 
         verify(submissionRepository).saveReadingAndMarkDeviceSynced(any(SensorReadingDocument.class),
                 eq("firestore-doc-7"), eq(NOW));
@@ -160,7 +160,7 @@ class SensorReadingServiceTests {
         when(deviceReadRepository.findByUidAndDeviceId("uid-123", "dev-1"))
                 .thenReturn(Optional.of(device("dev-1", "RepoCare Band")));
 
-        var response = service.submitReading(PRINCIPAL,
+        var response = submitted(PRINCIPAL,
                 submit("dev-1", "bodyTemperature", 36.5, "celsius", NOW, "MANUAL_TEST"));
 
         assertThat(response.readingType()).isEqualTo("bodyTemperature");
@@ -190,7 +190,7 @@ class SensorReadingServiceTests {
         when(deviceReadRepository.findByUidAndDeviceId("uid-123", "dev-1"))
                 .thenReturn(Optional.of(device("dev-1", "RepoCare Band")));
 
-        var response = service.submitReading(PRINCIPAL,
+        var response = submitted(PRINCIPAL,
                 submit("dev-1", readingType, value, unit, NOW, "FLUTTER_BLE"));
 
         assertThat(response.quality()).isEqualTo(quality);
@@ -310,6 +310,152 @@ class SensorReadingServiceTests {
     }
 
     @Test
+    void getReadingsRejectsFromAfterToWithTheFromField() {
+        Instant from = Instant.parse("2026-07-05T00:00:00Z");
+        Instant to = Instant.parse("2026-07-04T00:00:00Z");
+
+        assertThatThrownBy(() -> service.getReadings(PRINCIPAL, null, null, from, to, null))
+                .isInstanceOf(InvalidFilterException.class)
+                .hasMessage("From must be on or before to.")
+                .satisfies(error -> assertThat(((InvalidFilterException) error).getErrors().get(0).field())
+                        .isEqualTo("from"));
+        verifyNoInteractions(repository);
+    }
+
+    @Test
+    void getReadingsAcceptsEqualFromAndTo() {
+        Instant at = Instant.parse("2026-07-05T00:00:00Z");
+
+        service.getReadings(PRINCIPAL, null, null, at, at, null);
+
+        verify(repository).findByUid("uid-123", null, null, at, at, 50);
+    }
+
+    // ---- SD-1: clientReadingId -------------------------------------------------------------------------------------
+
+    @Test
+    void firstSubmitWithClientReadingIdIsCreatedUnderADeterministicIdInOneTransaction() {
+        when(deviceReadRepository.findByUidAndDeviceId("uid-123", "dev-2"))
+                .thenReturn(Optional.of(device("dev-2", "RepoCare Band")));
+        when(submissionRepository.createReadingIfAbsentAndMarkDeviceSynced(any(), any(), any()))
+                .thenReturn(Optional.empty());
+
+        SensorReadingSubmission submission = service.submitReading(PRINCIPAL, keyed("heartRate", "bpm", 78.0, KEY));
+
+        assertThat(submission.created()).isTrue();
+        String expectedId = SensorReadingService.clientKeyedReadingId("uid-123", "heartRate", KEY);
+        assertThat(expectedId).matches("reading_[0-9a-f]{64}").doesNotContain(KEY).doesNotContain("uid-123");
+        assertThat(submission.reading().readingId()).isEqualTo(expectedId);
+        ArgumentCaptor<SensorReadingDocument> captor = ArgumentCaptor.forClass(SensorReadingDocument.class);
+        verify(submissionRepository).createReadingIfAbsentAndMarkDeviceSynced(captor.capture(), eq("dev-2"), eq(NOW));
+        assertThat(captor.getValue().firestoreDocumentId()).isEqualTo(expectedId);
+        assertThat(captor.getValue().readingId()).isEqualTo(expectedId);
+        verify(submissionRepository, never()).saveReadingAndMarkDeviceSynced(any(), any(), any());
+    }
+
+    @Test
+    void repeatWithTheSameClientReadingIdReturnsTheStoredReadingUnchangedAndNotCreated() {
+        when(deviceReadRepository.findByUidAndDeviceId("uid-123", "dev-2"))
+                .thenReturn(Optional.of(device("dev-2", "RepoCare Band")));
+        String id = SensorReadingService.clientKeyedReadingId("uid-123", "heartRate", KEY);
+        Instant firstReceived = NOW.minusSeconds(40);
+        SensorReadingDocument stored = new SensorReadingDocument(id, "uid-123", id, "dev-2", "RepoCare Band",
+                "heartRate", 78.0, "bpm", "VALID", "FLUTTER_BLE", NOW.minusSeconds(60), firstReceived, null);
+        when(submissionRepository.createReadingIfAbsentAndMarkDeviceSynced(any(), any(), any()))
+                .thenReturn(Optional.of(stored));
+
+        // The resend carries a different value: the stored reading wins.
+        SensorReadingSubmission repeat = service.submitReading(PRINCIPAL, keyed("heartRate", "bpm", 79.0, KEY));
+
+        assertThat(repeat.created()).isFalse();
+        assertThat(repeat.reading().readingId()).isEqualTo(id);
+        assertThat(repeat.reading().value()).isEqualTo(78.0);
+        assertThat(repeat.reading().receivedAt()).isEqualTo(firstReceived);
+    }
+
+    @Test
+    void sameClientReadingIdForAnotherUserOrAnotherReadingTypeIsASeparateReading() {
+        String mine = SensorReadingService.clientKeyedReadingId("uid-123", "heartRate", KEY);
+
+        assertThat(SensorReadingService.clientKeyedReadingId("uid-456", "heartRate", KEY)).isNotEqualTo(mine);
+        assertThat(SensorReadingService.clientKeyedReadingId("uid-123", "spo2", KEY)).isNotEqualTo(mine);
+        assertThat(SensorReadingService.clientKeyedReadingId("uid-123", "heartRate", KEY)).isEqualTo(mine);
+    }
+
+    @Test
+    void anotherUsersSubmissionWithTheSameClientReadingIdUsesItsOwnDocumentAndIsCreated() {
+        AuthenticatedFirebasePrincipal other =
+                new AuthenticatedFirebasePrincipal("uid-456", "other@example.com", "Other", true);
+        when(deviceReadRepository.findByUidAndDeviceId("uid-456", "dev-2"))
+                .thenReturn(Optional.of(device("dev-2", "RepoCare Band")));
+        when(submissionRepository.createReadingIfAbsentAndMarkDeviceSynced(any(), any(), any()))
+                .thenReturn(Optional.empty());
+
+        SensorReadingSubmission submission = service.submitReading(other, keyed("heartRate", "bpm", 78.0, KEY));
+
+        assertThat(submission.created()).isTrue();
+        assertThat(submission.reading().readingId())
+                .isEqualTo(SensorReadingService.clientKeyedReadingId("uid-456", "heartRate", KEY))
+                .isNotEqualTo(SensorReadingService.clientKeyedReadingId("uid-123", "heartRate", KEY));
+    }
+
+    @Test
+    void aStoredReadingOfAnotherUserIsNeverReturned() {
+        when(deviceReadRepository.findByUidAndDeviceId("uid-123", "dev-2"))
+                .thenReturn(Optional.of(device("dev-2", "RepoCare Band")));
+        String id = SensorReadingService.clientKeyedReadingId("uid-123", "heartRate", KEY);
+        when(submissionRepository.createReadingIfAbsentAndMarkDeviceSynced(any(), any(), any()))
+                .thenReturn(Optional.of(new SensorReadingDocument(id, "uid-456", id, "dev-9", "Other Band",
+                        "heartRate", 99.0, "bpm", "VALID", "FLUTTER_BLE", NOW, NOW, null)));
+
+        assertThatThrownBy(() -> service.submitReading(PRINCIPAL, keyed("heartRate", "bpm", 78.0, KEY)))
+                .isInstanceOf(FirestorePersistenceException.class);
+    }
+
+    @Test
+    void withoutClientReadingIdEverySubmitIsANewRandomReading() {
+        when(deviceReadRepository.findByUidAndDeviceId("uid-123", "dev-2"))
+                .thenReturn(Optional.of(device("dev-2", "RepoCare Band")));
+
+        SensorReadingSubmission first = service.submitReading(PRINCIPAL,
+                submit("dev-2", "heartRate", 78.0, "bpm", NOW, "FLUTTER_BLE"));
+        SensorReadingSubmission second = service.submitReading(PRINCIPAL,
+                submit("dev-2", "heartRate", 78.0, "bpm", NOW, "FLUTTER_BLE"));
+
+        assertThat(first.created()).isTrue();
+        assertThat(second.created()).isTrue();
+        assertThat(first.reading().readingId()).isNotEqualTo(second.reading().readingId());
+        verify(submissionRepository, never()).createReadingIfAbsentAndMarkDeviceSynced(any(), any(), any());
+    }
+
+    @ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"", " ", "-starts-with-dash", "has space",
+            "slash/inside", "emoji\u2764", "line\nbreak",
+            "a1234567890123456789012345678901234567890123456789012345678901234"})
+    void malformedClientReadingIdIsRejectedWithItsFieldBeforeAnyRead(String clientReadingId) {
+        assertThatThrownBy(() -> service.submitReading(PRINCIPAL,
+                keyed("heartRate", "bpm", 78.0, clientReadingId)))
+                .isInstanceOf(InvalidFilterException.class)
+                .satisfies(error -> assertThat(((InvalidFilterException) error).getErrors().get(0).field())
+                        .isEqualTo("clientReadingId"));
+        verifyNoInteractions(deviceReadRepository, submissionRepository);
+    }
+
+    @ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"A1B2C3D4E5F60718-1A2B3C4D-5",
+            "A1B2C3D4E5F60718-00000000-65535", "manual.test_1:2",
+            "a123456789012345678901234567890123456789012345678901234567890123"})
+    void wellFormedClientReadingIdsAreAccepted(String clientReadingId) {
+        when(deviceReadRepository.findByUidAndDeviceId("uid-123", "dev-2"))
+                .thenReturn(Optional.of(device("dev-2", "RepoCare Band")));
+        when(submissionRepository.createReadingIfAbsentAndMarkDeviceSynced(any(), any(), any()))
+                .thenReturn(Optional.empty());
+
+        assertThat(service.submitReading(PRINCIPAL, keyed("heartRate", "bpm", 78.0, clientReadingId)).created())
+                .isTrue();
+    }
+
+    @Test
     void dailyAveragesDefaultToTheLast30RiyadhDaysAndReadOnlyTheThreeTrendTypes() {
         // NOW is 13:00 on 2026-11-22 in Riyadh, so the window is 2026-10-24..2026-11-22 Riyadh time.
         Instant windowStart = Instant.parse("2026-10-23T21:00:00Z");
@@ -380,6 +526,20 @@ class SensorReadingServiceTests {
         Instant at = Instant.parse(recordedAt);
         return new SensorReadingDocument("r", "uid-123", "r", "dev-1", "RepoCare Band", readingType, value, unit,
                 "VALID", "FLUTTER_BLE", at, at, null);
+    }
+
+    private static final String KEY = "A1B2C3D4E5F60718-1A2B3C4D-5";
+
+    private SubmitSensorReadingRequest keyed(String readingType, String unit, double value, String clientReadingId) {
+        return new SubmitSensorReadingRequest("dev-2", readingType, value, unit, NOW.minusSeconds(60), "FLUTTER_BLE",
+                clientReadingId);
+    }
+
+    private com.repocare.backend.sensor.dto.SensorReadingResponse submitted(AuthenticatedFirebasePrincipal principal,
+            SubmitSensorReadingRequest request) {
+        SensorReadingSubmission submission = service.submitReading(principal, request);
+        assertThat(submission.created()).isTrue();
+        return submission.reading();
     }
 
     private SubmitSensorReadingRequest submit(

@@ -31,6 +31,10 @@ public interface ProviderConnectionRepository {
     /** Removes the link only if it belongs to {@code uid}. */
     void releaseAccountLink(String provider, String providerUserId, String uid);
 
+    /**
+     * Stores a new refresh token, only while the connection is still {@code CONNECTED}; otherwise writes nothing, so a
+     * disconnect that happened during a sync is never undone (GH-5).
+     */
     void updateRefreshToken(String uid, String provider, EncryptedValue refreshToken, Instant now);
 
     /**
@@ -107,6 +111,12 @@ public interface ProviderConnectionRepository {
 
     /** Acquires the per-user sync lease unless another owner holds an unexpired lease. */
     boolean acquireLease(String uid, String provider, String owner, Instant now, Instant expiresAt);
+
+    /**
+     * Extends the lease to {@code expiresAt} only if {@code owner} still holds it. Returns {@code false} (writing
+     * nothing) when another owner, such as a data deletion, took it over or it was released (GH-3).
+     */
+    boolean renewLease(String uid, String provider, String owner, Instant expiresAt);
 
     void releaseLease(String uid, String provider, String owner);
 }

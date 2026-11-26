@@ -37,6 +37,11 @@ import org.slf4j.LoggerFactory;
  * <p>Per metric: window = [checkpoint − lookback, now] (bounded by the backfill window), fetched in chunks; each chunk
  * is written idempotently (deterministic IDs, bucket/session replacement) and then checkpointed, so a run stopped by
  * the time or request budget resumes where it left off.
+ *
+ * <p>Lease (GH-3): the sync renews its lease before every chunk and stops for good, without writing, once another
+ * owner (a data deletion, or a later sync after this lease expired) holds it. Every write needs at least
+ * {@link #LEASE_WRITE_MARGIN} of lease left, and a chunk's Google calls stop at {@link #CHUNK_TIME_LIMIT}, so a sync
+ * never writes after its lease could have been taken over: a deletion always wins over an older sync.
  */
 public class GoogleHealthSyncService {
 
@@ -44,6 +49,14 @@ public class GoogleHealthSyncService {
     static final String PROVIDER = GoogleHealthScopes.PROVIDER;
     static final String SOURCE = GoogleHealthDataPointMapper.SOURCE;
     static final Duration LEASE_DURATION = Duration.ofMinutes(2);
+    /**
+     * No page or retry of a chunk starts after this time from the chunk's start. With one call in flight (at most 5 s
+     * connect + 20 s read) and {@link #LEASE_WRITE_MARGIN}, a chunk ends well inside the lease renewed before it:
+     * 60 + 25 + 30 = 115 s, under {@link #LEASE_DURATION}.
+     */
+    static final Duration CHUNK_TIME_LIMIT = Duration.ofSeconds(60);
+    /** A write starts only while at least this much of the lease is left. */
+    static final Duration LEASE_WRITE_MARGIN = Duration.ofSeconds(30);
     static final int MAX_CALLS_PER_SYNC = 200;
     /** Daily values and sessions are cheap (one call): this trailing window is read again on every sync. */
     static final Duration DAILY_LOOKBACK = Duration.ofDays(3);
@@ -123,20 +136,38 @@ public class GoogleHealthSyncService {
             throw new GoogleHealthConflictException("A Google Health sync is already running.", "SYNC_IN_PROGRESS");
         }
         try {
-            return runSync(uid, connectionService.accessGrant(uid), start);
+            return runSync(uid, connectionService.accessGrant(uid), start, leaseOwner);
         } finally {
             connectionRepository.releaseLease(uid, PROVIDER, leaseOwner);
         }
     }
 
     private GoogleHealthSyncResponse runSync(String uid, GoogleHealthConnectionService.AccessGrant grant,
-            Instant start) {
+            Instant start, String leaseOwner) {
         ProviderConnectionDocument connection = grant.connection();
         Instant deadline = start.plus(properties.syncTimeBudget());
-        CallCounter calls = new CallCounter(MAX_CALLS_PER_SYNC);
-        RunContext context = new RunContext(uid, grant.accessToken(), calls, deadline);
+        CallCounter calls = new CallCounter(MAX_CALLS_PER_SYNC, clock);
+        RunContext context = new RunContext(uid, grant.accessToken(), calls, deadline, leaseOwner);
+        try {
+            // The token refresh may have taken a while: renew before the first write.
+            renewLease(context);
+            return runSyncHoldingLease(context, connection);
+        } catch (LeaseLostException exception) {
+            // Another operation holds the lease now (for example a data deletion): write nothing more.
+            LOGGER.warn("Google Health sync uid={} stopped: lease taken over, nothing more written", uid);
+            List<String> pending = GoogleHealthMetricCatalog.all().stream()
+                    .map(Metric::key)
+                    .filter(key -> !context.synced.contains(key) && !context.failed.contains(key))
+                    .toList();
+            return new GoogleHealthSyncResponse("PARTIAL", connection.lastSyncAt(), List.copyOf(context.synced),
+                    pending, List.copyOf(context.failed), context.records);
+        }
+    }
 
-        List<PairedWearable> wearables = pairedWearables(grant.accessToken(), calls);
+    private GoogleHealthSyncResponse runSyncHoldingLease(RunContext context, ProviderConnectionDocument connection) {
+        String uid = context.uid;
+        CallCounter calls = context.calls;
+        List<PairedWearable> wearables = pairedWearables(context.accessToken, calls);
         List<MetricRun> active = new ArrayList<>();
         for (Metric metric : scheduleOrder(connection)) {
             MetricRun run = prepare(context, metric, connection);
@@ -164,8 +195,10 @@ public class GoogleHealthSyncService {
             context.pending.add(run.metric.key());
         }
         if (properties.latestReadingsEnabled()) {
+            ensureWritable(context);
             latestReadingsWriter.write(uid, context.latestHeartRate, context.latestSpo2, clock.instant());
         }
+        ensureWritable(context);
         Instant finished = clock.instant();
         String result = context.pending.isEmpty() && context.failed.isEmpty() ? "SUCCESS" : "PARTIAL";
         connectionRepository.updateSyncSummary(uid, PROVIDER, finished, result, wearables, finished);
@@ -199,7 +232,7 @@ public class GoogleHealthSyncService {
         MetricSyncState previous = connection.metrics().get(metric.key());
         Instant now = clock.instant();
         if (!connection.grantedScopes().contains(metric.scope())) {
-            saveState(context.uid, new MetricRun(metric, previous, null, List.of()), AVAILABILITY_NOT_GRANTED, null,
+            saveState(context, new MetricRun(metric, previous, null, List.of()), AVAILABILITY_NOT_GRANTED, null,
                     now, false);
             return null;
         }
@@ -296,7 +329,9 @@ public class GoogleHealthSyncService {
             return true;
         }
         Chunk chunk = run.chunks.peekFirst();
+        renewLease(context);
         Instant fetchedAt = clock.instant();
+        context.calls.limitUntil(fetchedAt.plus(CHUNK_TIME_LIMIT));
         try {
             long stored;
             try {
@@ -319,15 +354,17 @@ public class GoogleHealthSyncService {
                 finish(context, run);
                 return true;
             }
-            saveState(context.uid, run, availability(run, false), null, clock.instant(), true);
+            saveState(context, run, availability(run, false), null, clock.instant(), true);
             return false;
+        } catch (LeaseLostException exception) {
+            throw exception;
         } catch (GoogleHealthApiException exception) {
             return handleFailure(context, run, exception);
         } catch (RuntimeException exception) {
             context.failed.add(run.metric.key());
             LOGGER.warn("Google Health sync of {} failed for uid={}: {}", run.metric.key(), context.uid,
                     exception.getClass().getSimpleName());
-            saveState(context.uid, run, AVAILABILITY_ERROR, exception.getClass().getSimpleName(), clock.instant(),
+            saveState(context, run, AVAILABILITY_ERROR, exception.getClass().getSimpleName(), clock.instant(),
                     false);
             return true;
         }
@@ -354,16 +391,17 @@ public class GoogleHealthSyncService {
 
     private void finish(RunContext context, MetricRun run) {
         context.synced.add(run.metric.key());
-        saveState(context.uid, run, availability(run, true), null, clock.instant(), true);
+        saveState(context, run, availability(run, true), null, clock.instant(), true);
     }
 
     /** Returns {@code true} when the metric stops for this run; the call budget stops the whole run instead. */
     private boolean handleFailure(RunContext context, MetricRun run, GoogleHealthApiException exception) {
         Instant now = clock.instant();
-        if (GoogleHealthApiClient.CALL_BUDGET_EXHAUSTED.equals(exception.reason())) {
-            // Not a failure: this run is out of calls. The metric is reported as pending.
+        if (GoogleHealthApiClient.CALL_BUDGET_EXHAUSTED.equals(exception.reason())
+                || GoogleHealthApiClient.TIME_BUDGET_EXHAUSTED.equals(exception.reason())) {
+            // Not a failure: this run is out of calls or time. The metric is reported as pending.
             context.budgetExhausted = true;
-            saveState(context.uid, run, availability(run, false), null, now, false);
+            saveState(context, run, availability(run, false), null, now, false);
             return false;
         }
         String availability;
@@ -376,7 +414,7 @@ public class GoogleHealthSyncService {
             availability = AVAILABILITY_ERROR;
             context.failed.add(run.metric.key());
         }
-        saveState(context.uid, run, availability, exception.reason(), now, false);
+        saveState(context, run, availability, exception.reason(), now, false);
         return true;
     }
 
@@ -393,6 +431,7 @@ public class GoogleHealthSyncService {
                 List<SamplePoint> samples = GoogleHealthDataPointMapper.samples(metric, points, wearables);
                 List<HealthSampleBucketDocument> buckets =
                         GoogleHealthDataPointMapper.buckets(context.uid, metric, samples, syncedAt);
+                ensureWritable(context);
                 sampleRepository.replaceBuckets(context.uid, SOURCE, metric.dataType(), chunk.start(), chunk.end(),
                         buckets);
                 trackLatestHeartRate(context, metric, samples);
@@ -423,6 +462,7 @@ public class GoogleHealthSyncService {
                         timeFilter("sleep.interval.end_time", chunk), null, true, SESSION_PAGE_SIZE, context.calls);
                 List<HealthSessionDocument> sessions =
                         GoogleHealthDataPointMapper.sleepSessions(context.uid, points, syncedAt);
+                ensureWritable(context);
                 sessionRepository.replaceSessions(context.uid, SOURCE, HealthSessionDocument.TYPE_SLEEP, chunk.start(),
                         chunk.end(), sessions);
                 return sessions.size();
@@ -439,6 +479,7 @@ public class GoogleHealthSyncService {
                                         && !session.startTime().isBefore(chunk.start())
                                         && session.startTime().isBefore(chunk.end()))
                                 .toList();
+                ensureWritable(context);
                 sessionRepository.replaceSessions(context.uid, SOURCE, HealthSessionDocument.TYPE_EXERCISE,
                         chunk.start(), chunk.end(), sessions);
                 return sessions.size();
@@ -449,6 +490,7 @@ public class GoogleHealthSyncService {
 
     private long upsertDaily(RunContext context, Metric metric, List<DailyMetricDocument> documents) {
         if (!documents.isEmpty()) {
+            ensureWritable(context);
             dailyRepository.upsertAll(documents);
         }
         if ("spo2".equals(metric.key())) {
@@ -529,6 +571,34 @@ public class GoogleHealthSyncService {
             LOGGER.info("Google Health paired devices unavailable: status={} reason={}", exception.httpStatus(),
                     exception.reason());
             return null;
+        } catch (RuntimeException exception) {
+            // GH-6: an unreadable response never fails the sync; keep the previous list.
+            LOGGER.info("Google Health paired devices unreadable: {}", exception.getClass().getSimpleName());
+            return null;
+        }
+    }
+
+    /**
+     * Extends this sync's lease, or stops the sync when another owner holds it (GH-3). Called before the first write
+     * and before every chunk.
+     */
+    private void renewLease(RunContext context) {
+        Instant now = clock.instant();
+        Instant expiresAt = now.plus(LEASE_DURATION);
+        if (context.leaseLost
+                || !connectionRepository.renewLease(context.uid, PROVIDER, context.leaseOwner, expiresAt)) {
+            context.leaseLost = true;
+            throw new LeaseLostException();
+        }
+        context.leaseExpiresAt = expiresAt;
+    }
+
+    /** No write starts unless the lease is held with at least {@link #LEASE_WRITE_MARGIN} left (GH-3). */
+    private void ensureWritable(RunContext context) {
+        if (context.leaseLost || context.leaseExpiresAt == null
+                || !clock.instant().plus(LEASE_WRITE_MARGIN).isBefore(context.leaseExpiresAt)) {
+            context.leaseLost = true;
+            throw new LeaseLostException();
         }
     }
 
@@ -547,8 +617,10 @@ public class GoogleHealthSyncService {
         return AVAILABILITY_UNKNOWN;
     }
 
-    private void saveState(String uid, MetricRun run, String availability, String error, Instant now,
+    private void saveState(RunContext context, MetricRun run, String availability, String error, Instant now,
             boolean success) {
+        ensureWritable(context);
+        String uid = context.uid;
         MetricSyncState previous = run.previous;
         String family = run.wearables == null
                 ? (previous == null ? null : previous.sourceFamily())
@@ -606,11 +678,21 @@ public class GoogleHealthSyncService {
         }
     }
 
+    /** This sync no longer holds its lease (GH-3); nothing more may be written. */
+    static final class LeaseLostException extends RuntimeException {
+        LeaseLostException() {
+            super("Google Health sync lease is no longer held.", null, false, false);
+        }
+    }
+
     private static final class RunContext {
         private final String uid;
         private final String accessToken;
         private final CallCounter calls;
         private final Instant deadline;
+        private final String leaseOwner;
+        private Instant leaseExpiresAt;
+        private boolean leaseLost;
         private final List<String> synced = new ArrayList<>();
         private final List<String> pending = new ArrayList<>();
         private final List<String> failed = new ArrayList<>();
@@ -619,11 +701,12 @@ public class GoogleHealthSyncService {
         private SamplePoint latestHeartRate;
         private DailyMetricDocument latestSpo2;
 
-        private RunContext(String uid, String accessToken, CallCounter calls, Instant deadline) {
+        private RunContext(String uid, String accessToken, CallCounter calls, Instant deadline, String leaseOwner) {
             this.uid = uid;
             this.accessToken = accessToken;
             this.calls = calls;
             this.deadline = deadline;
+            this.leaseOwner = leaseOwner;
         }
     }
 }

@@ -104,6 +104,61 @@ class FirestoreProviderRepositoriesTests {
 
     @Test
     @SuppressWarnings("unchecked")
+    void leaseIsRenewedOnlyByItsCurrentOwnerAndNeverRetakenAfterATakeover() {
+        when(firestore.collection("providerConnections")).thenReturn(collection);
+        when(collection.document("uid-1_GOOGLE_HEALTH")).thenReturn(document);
+        when(snapshot.exists()).thenReturn(true);
+        when(snapshot.get("syncLease")).thenReturn(Map.of(
+                "owner", "delete-1",
+                "expiresAt", Timestamp.ofTimeSecondsAndNanos(NOW.plusSeconds(60).getEpochSecond(), 0)));
+        FirestoreProviderConnectionRepository repository = new FirestoreProviderConnectionRepository(firestore);
+
+        // GH-3: the deletion holds the lease, so the older sync cannot renew it.
+        assertThat(repository.renewLease("uid-1", "GOOGLE_HEALTH", "sync-a", NOW.plusSeconds(120))).isFalse();
+        verify(transaction, never()).set(eq(document), any(Map.class), any(SetOptions.class));
+
+        when(snapshot.get("syncLease")).thenReturn(null);
+        assertThat(repository.renewLease("uid-1", "GOOGLE_HEALTH", "sync-a", NOW.plusSeconds(120))).isFalse();
+        verify(transaction, never()).set(eq(document), any(Map.class), any(SetOptions.class));
+
+        when(snapshot.get("syncLease")).thenReturn(Map.of(
+                "owner", "sync-a",
+                "expiresAt", Timestamp.ofTimeSecondsAndNanos(NOW.plusSeconds(10).getEpochSecond(), 0)));
+        assertThat(repository.renewLease("uid-1", "GOOGLE_HEALTH", "sync-a", NOW.plusSeconds(120))).isTrue();
+        ArgumentCaptor<Map<String, Object>> data = ArgumentCaptor.forClass(Map.class);
+        verify(transaction).set(eq(document), data.capture(), any(SetOptions.class));
+        assertThat((Map<String, Object>) data.getValue().get("syncLease"))
+                .containsEntry("owner", "sync-a")
+                .containsEntry("expiresAt", Timestamp.ofTimeSecondsAndNanos(NOW.plusSeconds(120).getEpochSecond(), 0));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void refreshTokenIsWrittenOnlyWhileTheConnectionIsStillConnected() {
+        when(firestore.collection("providerConnections")).thenReturn(collection);
+        when(collection.document("uid-1_GOOGLE_HEALTH")).thenReturn(document);
+        when(snapshot.exists()).thenReturn(true);
+        when(snapshot.getString("uid")).thenReturn("uid-1");
+        FirestoreProviderConnectionRepository repository = new FirestoreProviderConnectionRepository(firestore);
+        var token = new com.repocare.backend.firebase.document.EncryptedValue("k1", "iv", "ct");
+
+        // GH-5: disconnected (or needs reauth) during the sync: the revoked token is not written back.
+        for (String status : new String[] {"DISCONNECTED", "NEEDS_REAUTH"}) {
+            when(snapshot.getString("status")).thenReturn(status);
+            repository.updateRefreshToken("uid-1", "GOOGLE_HEALTH", token, NOW);
+        }
+        verify(transaction, never()).set(eq(document), any(Map.class), any(SetOptions.class));
+        verify(document, never()).set(any(Map.class), any(SetOptions.class));
+
+        when(snapshot.getString("status")).thenReturn("CONNECTED");
+        repository.updateRefreshToken("uid-1", "GOOGLE_HEALTH", token, NOW);
+        ArgumentCaptor<Map<String, Object>> data = ArgumentCaptor.forClass(Map.class);
+        verify(transaction).set(eq(document), data.capture(), any(SetOptions.class));
+        assertThat(data.getValue()).containsKey("encryptedRefreshToken").containsKey("updatedAt");
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
     void metricCheckpointsRoundTripIncludingReconciledThroughAndLegacyStates() {
         when(firestore.collection("providerConnections")).thenReturn(collection);
         when(collection.document("uid-1_GOOGLE_HEALTH")).thenReturn(document);

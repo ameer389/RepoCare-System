@@ -42,8 +42,15 @@ public record GoogleHealthProperties(
         tokenUri = defaultIfBlank(tokenUri, "https://oauth2.googleapis.com/token");
         revokeUri = defaultIfBlank(revokeUri, "https://oauth2.googleapis.com/revoke");
         apiBaseUri = defaultIfBlank(apiBaseUri, "https://health.googleapis.com/v4");
-        stateTtl = durationOrDefault(stateTtl, Duration.ofMinutes(10));
+        // GH-2: the OAuth state lives at most 10 minutes; configuration can shorten it but never lengthen it.
+        stateTtl = durationOrDefault(stateTtl, MAX_STATE_TTL);
+        if (stateTtl.compareTo(MAX_STATE_TTL) > 0) {
+            stateTtl = MAX_STATE_TTL;
+        }
     }
+
+    /** Longest OAuth {@code state} lifetime (single use, bound to the uid that started the flow). */
+    public static final Duration MAX_STATE_TTL = Duration.ofMinutes(10);
 
     /** Fails fast with the names of missing settings when the integration is enabled. */
     public void validateForUse() {

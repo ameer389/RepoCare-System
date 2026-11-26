@@ -2,8 +2,11 @@ package com.repocare.backend.firebase.repository;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -12,7 +15,9 @@ import com.google.api.core.ApiFutures;
 import com.google.cloud.Timestamp;
 import com.google.cloud.firestore.CollectionReference;
 import com.google.cloud.firestore.DocumentReference;
+import com.google.cloud.firestore.DocumentSnapshot;
 import com.google.cloud.firestore.Firestore;
+import com.google.cloud.firestore.Transaction;
 import com.google.cloud.firestore.WriteBatch;
 import com.google.cloud.firestore.WriteResult;
 import com.repocare.backend.firebase.FirestorePersistenceException;
@@ -52,6 +57,67 @@ class FirestoreSensorReadingSubmissionRepositoryTests {
         when(firestore.batch()).thenReturn(writeBatch);
 
         repository = new FirestoreSensorReadingSubmissionRepository(firestore);
+    }
+
+    // ---- SD-1: create-if-absent transaction -----------------------------------------------------------------------
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void createIfAbsentCreatesTheReadingAndMarksTheDeviceSyncedInOneTransaction() throws Exception {
+        Transaction transaction = transactionReading(false);
+
+        assertThat(repository.createReadingIfAbsentAndMarkDeviceSynced(reading(), "firestore-doc-7", NOW)).isEmpty();
+
+        ArgumentCaptor<Map<String, Object>> readingData = ArgumentCaptor.forClass(Map.class);
+        verify(transaction).create(eq(readingReference), readingData.capture());
+        assertThat(readingData.getValue()).containsEntry("uid", "uid-123").containsEntry("readingId", "reading_1");
+        ArgumentCaptor<Map<String, Object>> deviceData = ArgumentCaptor.forClass(Map.class);
+        verify(transaction).update(eq(deviceReference), deviceData.capture());
+        assertThat(deviceData.getValue()).containsEntry("status", "SYNCED").containsEntry("lastSyncAt", NOW_TIMESTAMP);
+        verify(firestore, never()).batch();
+    }
+
+    @Test
+    void createIfAbsentReturnsTheStoredReadingAndWritesNothingWhenTheIdExists() throws Exception {
+        Transaction transaction = transactionReading(true);
+
+        var stored = repository.createReadingIfAbsentAndMarkDeviceSynced(reading(), "firestore-doc-7", NOW);
+
+        assertThat(stored).hasValueSatisfying(document -> {
+            assertThat(document.readingId()).isEqualTo("reading_1");
+            assertThat(document.uid()).isEqualTo("uid-123");
+            assertThat(document.value()).isEqualTo(78.0);
+        });
+        verify(transaction, never()).create(any(DocumentReference.class), anyMap());
+        verify(transaction, never()).update(any(DocumentReference.class), anyMap());
+    }
+
+    @Test
+    void createIfAbsentFailureMapsToPersistenceException() {
+        when(firestore.runTransaction(any())).thenReturn(ApiFutures.immediateFailedFuture(
+                new IllegalStateException("device missing")));
+
+        assertThatThrownBy(() -> repository.createReadingIfAbsentAndMarkDeviceSynced(reading(), "firestore-doc-7",
+                NOW))
+                .isInstanceOf(FirestorePersistenceException.class)
+                .hasMessage("Failed to save sensor reading.");
+    }
+
+    private Transaction transactionReading(boolean exists) throws Exception {
+        Transaction transaction = mock(Transaction.class);
+        DocumentSnapshot snapshot = mock(DocumentSnapshot.class);
+        when(snapshot.exists()).thenReturn(exists);
+        when(snapshot.getId()).thenReturn("reading_1");
+        when(snapshot.getData()).thenReturn(Map.of("uid", "uid-123", "readingId", "reading_1", "deviceId", "dev-2",
+                "readingType", "heartRate", "value", 78.0, "unit", "bpm", "quality", "VALID",
+                "source", "FLUTTER_BLE"));
+        when(transaction.get(readingReference)).thenReturn(ApiFutures.immediateFuture(snapshot));
+        when(firestore.runTransaction(any())).thenAnswer(invocation -> {
+            @SuppressWarnings("unchecked")
+            Transaction.Function<Object> function = invocation.getArgument(0);
+            return ApiFutures.immediateFuture(function.updateCallback(transaction));
+        });
+        return transaction;
     }
 
     @Test

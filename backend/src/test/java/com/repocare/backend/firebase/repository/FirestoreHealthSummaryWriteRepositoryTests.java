@@ -15,8 +15,10 @@ import com.google.api.core.ApiFutures;
 import com.google.cloud.Timestamp;
 import com.google.cloud.firestore.CollectionReference;
 import com.google.cloud.firestore.DocumentReference;
+import com.google.cloud.firestore.DocumentSnapshot;
 import com.google.cloud.firestore.Firestore;
 import com.google.cloud.firestore.SetOptions;
+import com.google.cloud.firestore.Transaction;
 import com.google.cloud.firestore.WriteResult;
 import com.repocare.backend.firebase.FirestorePersistenceException;
 import com.repocare.backend.firebase.document.AttentionItemDocument;
@@ -133,6 +135,69 @@ class FirestoreHealthSummaryWriteRepositoryTests {
                 .thenReturn(ApiFutures.immediateFailedFuture(new IllegalStateException("down")));
 
         assertThatThrownBy(() -> repository.replace(fullDocument()))
+                .isInstanceOf(FirestorePersistenceException.class)
+                .hasMessage("Failed to write health summary.");
+    }
+
+    @Test
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    void mergingReplaceReadsStoredHistoryInsideTheTransactionAndWritesTheMergedDocument() throws Exception {
+        Transaction transaction = mock(Transaction.class);
+        DocumentSnapshot stored = mock(DocumentSnapshot.class);
+        when(stored.exists()).thenReturn(true);
+        when(stored.get("scoreHistory")).thenReturn(List.of(
+                Map.of("date", "2026-07-04", "score", 90, "scoreVersion", "REPOCARE_HS_V1")));
+        when(transaction.get(documentReference)).thenReturn(ApiFutures.immediateFuture(stored));
+        when(firestore.runTransaction(any())).thenAnswer(invocation -> {
+            Transaction.Function<HealthSummaryDocument> function = invocation.getArgument(0);
+            return ApiFutures.immediateFuture(function.updateCallback(transaction));
+        });
+        List<List<ScoreHistoryItemDocument>> seen = new java.util.ArrayList<>();
+
+        HealthSummaryDocument written = repository.replaceMergingScoreHistory(fullDocument(), history -> {
+            seen.add(history);
+            return List.of(history.get(0),
+                    new ScoreHistoryItemDocument(LocalDate.parse("2026-07-03"), 87, "REPOCARE_HS_V1"));
+        });
+
+        assertThat(seen).containsExactly(List.of(
+                new ScoreHistoryItemDocument(LocalDate.parse("2026-07-04"), 90, "REPOCARE_HS_V1")));
+        assertThat(written.scoreHistory()).hasSize(2);
+        assertThat(written.healthScore()).isEqualTo(87);
+        ArgumentCaptor<Map> captor = ArgumentCaptor.forClass(Map.class);
+        verify(transaction).set(org.mockito.ArgumentMatchers.eq(documentReference), captor.capture());
+        verify(documentReference, never()).set(anyMap());
+        assertThat((List<Map<String, Object>>) captor.getValue().get("scoreHistory")).containsExactly(
+                item("date", "2026-07-04", "score", 90, "scoreVersion", "REPOCARE_HS_V1"),
+                item("date", "2026-07-03", "score", 87, "scoreVersion", "REPOCARE_HS_V1"));
+    }
+
+    @Test
+    void mergingReplaceStartsFromEmptyHistoryWhenNoDocumentIsStored() throws Exception {
+        Transaction transaction = mock(Transaction.class);
+        DocumentSnapshot stored = mock(DocumentSnapshot.class);
+        when(stored.exists()).thenReturn(false);
+        when(transaction.get(documentReference)).thenReturn(ApiFutures.immediateFuture(stored));
+        when(firestore.runTransaction(any())).thenAnswer(invocation -> {
+            @SuppressWarnings("unchecked")
+            Transaction.Function<HealthSummaryDocument> function = invocation.getArgument(0);
+            return ApiFutures.immediateFuture(function.updateCallback(transaction));
+        });
+
+        HealthSummaryDocument written = repository.replaceMergingScoreHistory(fullDocument(), history -> {
+            assertThat(history).isEmpty();
+            return history;
+        });
+
+        assertThat(written.scoreHistory()).isEmpty();
+    }
+
+    @Test
+    void mergingReplaceFailureMapsToPersistenceException() {
+        when(firestore.runTransaction(any()))
+                .thenReturn(ApiFutures.immediateFailedFuture(new IllegalStateException("contention")));
+
+        assertThatThrownBy(() -> repository.replaceMergingScoreHistory(fullDocument(), history -> history))
                 .isInstanceOf(FirestorePersistenceException.class)
                 .hasMessage("Failed to write health summary.");
     }

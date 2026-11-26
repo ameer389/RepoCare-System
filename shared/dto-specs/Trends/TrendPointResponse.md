@@ -8,7 +8,7 @@ Represents one calendar-day point inside a returned Trend.
 | --- | --- | --- | --- |
 | value | Number | No | Numeric point value. |
 | unit | String | Yes | Normalized display unit. |
-| recordedDate | LocalDate | No | Source calendar date in `YYYY-MM-DD`; v1 uses Asia/Riyadh day boundaries. |
+| recordedDate | LocalDate | No | Source calendar date in `YYYY-MM-DD`; v1 uses Asia/Riyadh day boundaries. For a biomarker point it is the report's effective date: `reportDate`, else the Asia/Riyadh date of `uploadedAt` (`shared/domain/trends.md`). |
 | sourceType | String | No | `MEDICAL_REPORT`, `SENSOR_READING`, or `HEALTH_SUMMARY`. |
 | sourceId | String | Yes | Source identifier when available. |
 | flag | String | Yes | Preserved Medical Report flag for biomarker points. |

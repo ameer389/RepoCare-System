@@ -148,6 +148,30 @@ class DeviceServiceTests {
         verifyNoInteractions(writeRepository);
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"Repo\nCare", "Repo\rCare", "Repo\tBand", "Ba\u0000nd", "Band\u007F1", "Band\u0085x"})
+    void registerRejectsControlCharactersInsideTheName(String name) {
+        assertThatThrownBy(() -> service.registerDevice(PRINCIPAL,
+                new RegisterDeviceRequest(name, "REPOCARE_BAND", "FLUTTER_BLE", null)))
+                .isInstanceOf(InvalidFilterException.class)
+                .satisfies(error -> {
+                    var apiError = ((InvalidFilterException) error).getErrors().get(0);
+                    assertThat(apiError.field()).isEqualTo("deviceName");
+                    assertThat(apiError.message()).isEqualTo("Device name must not contain control characters.");
+                });
+
+        verifyNoInteractions(writeRepository);
+    }
+
+    @Test
+    void registerKeepsNonLatinNamesAndTrimsSurroundingLineBreaks() {
+        when(repository.existsByUidAndDeviceTypeAndConnectionSource(any(), any(), any())).thenReturn(false);
+
+        assertThat(service.registerDevice(PRINCIPAL,
+                new RegisterDeviceRequest("\n سوار ريبوكير \n", "REPOCARE_BAND", "FLUTTER_BLE", null)).deviceName())
+                .isEqualTo("سوار ريبوكير");
+    }
+
     @Test
     void registerRejectsGatewayIdForFlutterBleSource() {
         assertThatThrownBy(() -> service.registerDevice(PRINCIPAL,

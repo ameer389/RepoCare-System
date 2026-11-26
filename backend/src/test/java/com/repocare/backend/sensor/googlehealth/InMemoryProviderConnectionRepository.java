@@ -64,6 +64,10 @@ class InMemoryProviderConnectionRepository implements ProviderConnectionReposito
 
     @Override
     public void updateRefreshToken(String uid, String provider, EncryptedValue refreshToken, Instant now) {
+        ProviderConnectionDocument current = connections.get(key(uid, provider));
+        if (current == null || !ProviderConnectionDocument.STATUS_CONNECTED.equals(current.status())) {
+            return; // GH-5: never written back onto a disconnected record.
+        }
         update(uid, provider, c -> copy(c, c.status(), c.statusReason(), refreshToken, c.metrics(), c.lastSyncAt(),
                 c.lastSyncResult(), c.pairedWearables(), c.dataDeletion(), c.disconnectedAt()));
     }
@@ -185,6 +189,22 @@ class InMemoryProviderConnectionRepository implements ProviderConnectionReposito
             return false;
         }
         leaseOwners.put(key, owner);
+        leaseExpiries.put(key, expiresAt);
+        return true;
+    }
+
+    /** Hook to simulate another operation taking the lease at the moment {@code renewLease} is called. */
+    Runnable beforeRenew = () -> { };
+    int renewals;
+
+    @Override
+    public boolean renewLease(String uid, String provider, String owner, Instant expiresAt) {
+        beforeRenew.run();
+        String key = key(uid, provider);
+        if (!owner.equals(leaseOwners.get(key))) {
+            return false;
+        }
+        renewals++;
         leaseExpiries.put(key, expiresAt);
         return true;
     }

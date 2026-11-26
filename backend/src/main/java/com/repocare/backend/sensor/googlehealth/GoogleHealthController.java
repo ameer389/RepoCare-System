@@ -146,6 +146,15 @@ public class GoogleHealthController {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(ApiResponse.failure(exception.getMessage(), errors));
     }
 
+    /** GH-4: a stored token cannot be decrypted (key configuration). Token kept; only the key id is logged. */
+    @ExceptionHandler(GoogleHealthTokenKeyUnavailableException.class)
+    ResponseEntity<ApiResponse<Void>> handleTokenKeyUnavailable(GoogleHealthTokenKeyUnavailableException exception) {
+        LOGGER.warn("Google Health token could not be decrypted: category={} keyId={}",
+                GoogleHealthTokenKeyUnavailableException.CATEGORY, exception.keyId());
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .body(ApiResponse.failure("Google Health is temporarily unavailable. Please try again later.", null));
+    }
+
     @ExceptionHandler(GoogleHealthApiException.class)
     ResponseEntity<ApiResponse<Void>> handleUpstream(GoogleHealthApiException exception) {
         LOGGER.warn("Google Health upstream failure: status={} reason={}", exception.httpStatus(), exception.reason());

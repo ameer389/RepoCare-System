@@ -38,7 +38,7 @@ class HealthSummaryDomainExamplesTests {
 
         assertThat(result.score().healthScore()).isNull();
         assertThat(result.status()).isEqualTo(new HealthStatus(OverallStatus.GOOD, List.of()));
-        assertThat(result.summary()).isEqualTo("Your recent results are within their provided reference ranges. "
+        assertThat(result.summary()).isEqualTo("Your recent results are within their reference ranges. "
                 + "Add a recent lipid profile and a recent HbA1c or fasting glucose result to calculate your "
                 + "Heart Health Score.");
     }

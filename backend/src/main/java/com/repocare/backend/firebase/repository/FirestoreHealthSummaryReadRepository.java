@@ -137,7 +137,8 @@ public class FirestoreHealthSummaryReadRepository implements HealthSummaryReadRe
                 .toList();
     }
 
-    private List<ScoreHistoryItemDocument> toScoreHistory(Object value) {
+    /** Also used by the write repository to read the stored history inside its transaction (HS-2). */
+    static List<ScoreHistoryItemDocument> toScoreHistory(Object value) {
         return toMapList(value).stream()
                 .map(data -> new ScoreHistoryItemDocument(
                         toLocalDate(data.get("date")),

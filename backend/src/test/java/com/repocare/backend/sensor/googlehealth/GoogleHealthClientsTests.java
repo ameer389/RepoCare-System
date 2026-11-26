@@ -62,6 +62,99 @@ class GoogleHealthClientsTests {
         server.verify();
     }
 
+    // ---- GH-3: time limit inside a chunk ------------------------------------------------------------------------------
+
+    @Test
+    void noRetryWaitIsTakenThatWouldEndAfterTheDeadline() {
+        Instant now = Instant.parse("2026-11-12T10:00:00Z");
+        GoogleHealthHttp bounded = new GoogleHealthHttp(new ObjectMapper(), sleeps::add,
+                java.time.Clock.fixed(now, java.time.ZoneOffset.UTC));
+        GoogleHealthApiClient client = new GoogleHealthApiClient(restClient, bounded, properties.apiBaseUri());
+        HttpHeaders headers = new HttpHeaders();
+        headers.add("Retry-After", "10");
+        server.expect(ExpectedCount.once(), requestTo(org.hamcrest.Matchers.startsWith(
+                        "https://health.example.com/v4/users/me/dataTypes/steps/dataPoints")))
+                .andRespond(withStatus(HttpStatus.SERVICE_UNAVAILABLE).headers(headers));
+        GoogleHealthApiClient.CallCounter calls = new GoogleHealthApiClient.CallCounter(200,
+                java.time.Clock.fixed(now, java.time.ZoneOffset.UTC));
+        calls.limitUntil(now.plusSeconds(5));
+
+        assertThatThrownBy(() -> client.listDataPoints("token", "steps", "filter", null, false, 10, calls))
+                .isInstanceOfSatisfying(GoogleHealthApiException.class,
+                        exception -> assertThat(exception.httpStatus()).isEqualTo(503));
+        assertThat(sleeps).isEmpty();
+        server.verify();
+    }
+
+    @Test
+    void noNewPageIsRequestedAfterTheChunkTimeLimit() {
+        Instant start = Instant.parse("2026-11-12T10:00:00Z");
+        java.util.Deque<Instant> instants = new java.util.ArrayDeque<>(List.of(start, start.plusSeconds(61)));
+        java.time.Clock advancing = new java.time.Clock() {
+            @Override
+            public java.time.ZoneId getZone() {
+                return java.time.ZoneOffset.UTC;
+            }
+
+            @Override
+            public java.time.Clock withZone(java.time.ZoneId zone) {
+                return this;
+            }
+
+            @Override
+            public Instant instant() {
+                return instants.size() > 1 ? instants.poll() : instants.peek();
+            }
+        };
+        server.expect(ExpectedCount.once(), requestTo(org.hamcrest.Matchers.startsWith(
+                        "https://health.example.com/v4/users/me/dataTypes/steps/dataPoints")))
+                .andRespond(withSuccess("{\"dataPoints\":[{}],\"nextPageToken\":\"p2\"}", MediaType.APPLICATION_JSON));
+        GoogleHealthApiClient.CallCounter calls = new GoogleHealthApiClient.CallCounter(200, advancing);
+        calls.limitUntil(start.plusSeconds(60));
+
+        assertThatThrownBy(() -> apiClient.listDataPoints("token", "steps", "filter", null, false, 10, calls))
+                .isInstanceOfSatisfying(GoogleHealthApiException.class, exception -> assertThat(exception.reason())
+                        .isEqualTo(GoogleHealthApiClient.TIME_BUDGET_EXHAUSTED));
+        assertThat(calls.count()).isEqualTo(1);
+        server.verify();
+    }
+
+    // ---- GH-6 ----------------------------------------------------------------------------------------------------------
+
+    @Test
+    void pairedDeviceWithAnUnreadableLastSyncTimeIsKeptWithoutIt() {
+        server.expect(requestTo("https://health.example.com/v4/users/me/pairedDevices"))
+                .andRespond(withSuccess("{\"pairedDevices\":[{\"name\":\"Watch\",\"deviceType\":\"WATCH\","
+                        + "\"batteryLevel\":80,\"lastSyncTime\":\"yesterday\"},{\"name\":\"Ring\","
+                        + "\"lastSyncTime\":\"2026-11-12T09:00:00Z\"}]}", MediaType.APPLICATION_JSON));
+
+        List<GoogleHealthApiClient.PairedDevice> devices = apiClient.pairedDevices("token");
+
+        assertThat(devices).extracting(GoogleHealthApiClient.PairedDevice::displayName).containsExactly("Watch", "Ring");
+        assertThat(devices.get(0).lastSyncTime()).isNull();
+        assertThat(devices.get(0).batteryLevel()).isEqualTo(80);
+        assertThat(devices.get(1).lastSyncTime()).isEqualTo(Instant.parse("2026-11-12T09:00:00Z"));
+    }
+
+    // ---- GH-1: the token endpoint's error code is kept ---------------------------------------------------------------
+
+    @Test
+    void invalidClientIsReportedWithItsCodeAndNotRetried() {
+        server.expect(ExpectedCount.once(), requestTo("https://oauth2.example.com/token"))
+                .andRespond(withStatus(HttpStatus.UNAUTHORIZED).contentType(MediaType.APPLICATION_JSON)
+                        .body("{\"error\":\"invalid_client\",\"error_description\":\"The OAuth client was not found.\"}"));
+
+        assertThatThrownBy(() -> oauthClient.refresh("rt"))
+                .isInstanceOfSatisfying(GoogleHealthApiException.class, exception -> {
+                    assertThat(exception.httpStatus()).isEqualTo(401);
+                    assertThat(exception.reason()).isEqualTo("invalid_client");
+                    assertThat(exception.isInvalidGrant()).isFalse();
+                    assertThat(exception.getMessage()).doesNotContain("not found");
+                });
+        assertThat(sleeps).isEmpty();
+        server.verify();
+    }
+
     @Test
     void invalidGrantIsReportedAndNotRetried() {
         server.expect(ExpectedCount.once(), requestTo("https://oauth2.example.com/token"))

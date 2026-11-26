@@ -16,6 +16,7 @@ import com.repocare.backend.firebase.document.ProviderConnectionDocument;
 import java.net.URI;
 import java.security.SecureRandom;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.Map;
@@ -118,6 +119,60 @@ class GoogleHealthOAuthServiceTests {
                 .hasToString("repocare://devices/google-health?result=invalid_state");
         assertThat(service().completeAuthorization("code", "forged", null))
                 .hasToString("repocare://devices/google-health?result=invalid_state");
+        verifyNoInteractions(oauthClient, apiClient);
+    }
+
+    // ---- GH-2 (mitigation): short, single-use, uid-bound state -------------------------------------------------------
+
+    @Test
+    void stateLifetimeIsCappedAtTenMinutesEvenWhenConfiguredLonger() {
+        GoogleHealthProperties base = GoogleHealthTestSupport.properties();
+        GoogleHealthProperties configuredLonger = new GoogleHealthProperties(true, base.clientId(), base.clientSecret(),
+                base.redirectUri(), base.appRedirectUri(), base.tokenKeys(), base.tokenActiveKeyId(), true, 30, 7,
+                base.syncMinInterval(), base.manualSyncMinInterval(), base.syncTimeBudget(), false,
+                base.authorizationUri(), base.tokenUri(), base.revokeUri(), base.apiBaseUri(), Duration.ofHours(1));
+        GoogleHealthProperties configuredShorter = new GoogleHealthProperties(true, base.clientId(),
+                base.clientSecret(), base.redirectUri(), base.appRedirectUri(), base.tokenKeys(),
+                base.tokenActiveKeyId(), true, 30, 7, base.syncMinInterval(), base.manualSyncMinInterval(),
+                base.syncTimeBudget(), false, base.authorizationUri(), base.tokenUri(), base.revokeUri(),
+                base.apiBaseUri(), Duration.ofMinutes(5));
+
+        assertThat(configuredLonger.stateTtl()).isEqualTo(Duration.ofMinutes(10));
+        assertThat(configuredShorter.stateTtl()).isEqualTo(Duration.ofMinutes(5));
+        var response = new GoogleHealthOAuthService(configuredLonger, oauthClient, apiClient, cipher, states,
+                connections, new SecureRandom(), clock).startAuthorization("uid-1");
+        assertThat(response.expiresAt()).isEqualTo(NOW.plus(Duration.ofMinutes(10)));
+        assertThat(states.states.values()).singleElement()
+                .satisfies(stored -> assertThat(stored.expiresAt()).isEqualTo(NOW.plus(Duration.ofMinutes(10))));
+    }
+
+    @Test
+    void stateIsBoundToTheUidThatStartedTheFlowAndOnlyThatUidIsConnected() {
+        String stateOfA = state(service().startAuthorization("uid-a").authorizationUrl());
+        service().startAuthorization("uid-b");
+        when(oauthClient.exchangeCode(eq("code"), anyString()))
+                .thenReturn(new GoogleHealthOAuthClient.Tokens("access", "refresh", 3599, ALL_SCOPES));
+        when(apiClient.identity("access")).thenReturn(new GoogleHealthApiClient.Identity("health-1", null));
+
+        service().completeAuthorization("code", stateOfA, null);
+
+        assertThat(connections.find("uid-a", "GOOGLE_HEALTH")).hasValueSatisfying(
+                connection -> assertThat(connection.status()).isEqualTo("CONNECTED"));
+        assertThat(connections.find("uid-b", "GOOGLE_HEALTH")).isEmpty();
+        // B's own state is untouched and still pending.
+        assertThat(states.states).hasSize(1);
+        assertThat(states.states.values()).singleElement()
+                .satisfies(remaining -> assertThat(remaining.uid()).isEqualTo("uid-b"));
+    }
+
+    @Test
+    void anExpiredStateIsAlsoConsumedSoItCanNeverBeRetried() {
+        String state = state(service().startAuthorization("uid-1").authorizationUrl());
+        clock = Clock.fixed(NOW.plus(Duration.ofMinutes(10)), ZoneOffset.UTC);
+
+        assertThat(service().completeAuthorization("code", state, null))
+                .hasToString("repocare://devices/google-health?result=invalid_state");
+        assertThat(states.states).isEmpty();
         verifyNoInteractions(oauthClient, apiClient);
     }
 

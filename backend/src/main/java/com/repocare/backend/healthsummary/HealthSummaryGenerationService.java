@@ -12,11 +12,9 @@ import com.repocare.backend.firebase.document.HealthProfileDocument;
 import com.repocare.backend.firebase.document.HealthSummaryDocument;
 import com.repocare.backend.firebase.document.MedicalReportDocument;
 import com.repocare.backend.firebase.document.ScoreBasisItemDocument;
-import com.repocare.backend.firebase.document.ScoreHistoryItemDocument;
 import com.repocare.backend.firebase.repository.DeviceReadRepository;
 import com.repocare.backend.firebase.repository.HealthAlertReadRepository;
 import com.repocare.backend.firebase.repository.HealthProfileRepository;
-import com.repocare.backend.firebase.repository.HealthSummaryReadRepository;
 import com.repocare.backend.firebase.repository.HealthSummaryWriteRepository;
 import com.repocare.backend.firebase.repository.MedicalReportReadRepository;
 import com.repocare.backend.healthsummary.dto.GetHealthSummaryResponse;
@@ -49,8 +47,10 @@ import org.springframework.stereotype.Service;
 
 /**
  * Compute on read (shared/domain/health-summary.md): reads current source truth for one uid, computes one coherent
- * snapshot with today's history item, and persists it with a single whole-document write. Any exception before the
- * write leaves the stored snapshot unchanged; failure isolation is handled by {@link HealthSummaryService}.
+ * snapshot, and persists it with a single whole-document write. Today's history item is merged into the stored
+ * history inside the write transaction, so a concurrent rebuild on the previous or next Riyadh day never loses its
+ * item (HS-2). Any exception before the write leaves the stored snapshot unchanged; failure isolation is handled by
+ * {@link HealthSummaryService}.
  */
 @Service
 public class HealthSummaryGenerationService {
@@ -65,7 +65,6 @@ public class HealthSummaryGenerationService {
     private final MedicalReportReadRepository medicalReportReadRepository;
     private final HealthAlertReadRepository healthAlertReadRepository;
     private final DeviceReadRepository deviceReadRepository;
-    private final HealthSummaryReadRepository healthSummaryReadRepository;
     private final HealthSummaryWriteRepository healthSummaryWriteRepository;
     private final Clock clock;
 
@@ -75,11 +74,10 @@ public class HealthSummaryGenerationService {
             MedicalReportReadRepository medicalReportReadRepository,
             HealthAlertReadRepository healthAlertReadRepository,
             DeviceReadRepository deviceReadRepository,
-            HealthSummaryReadRepository healthSummaryReadRepository,
             HealthSummaryWriteRepository healthSummaryWriteRepository
     ) {
         this(healthProfileRepository, medicalReportReadRepository, healthAlertReadRepository, deviceReadRepository,
-                healthSummaryReadRepository, healthSummaryWriteRepository, Clock.systemUTC());
+                healthSummaryWriteRepository, Clock.systemUTC());
     }
 
     HealthSummaryGenerationService(
@@ -87,7 +85,6 @@ public class HealthSummaryGenerationService {
             MedicalReportReadRepository medicalReportReadRepository,
             HealthAlertReadRepository healthAlertReadRepository,
             DeviceReadRepository deviceReadRepository,
-            HealthSummaryReadRepository healthSummaryReadRepository,
             HealthSummaryWriteRepository healthSummaryWriteRepository,
             Clock clock
     ) {
@@ -95,7 +92,6 @@ public class HealthSummaryGenerationService {
         this.medicalReportReadRepository = medicalReportReadRepository;
         this.healthAlertReadRepository = healthAlertReadRepository;
         this.deviceReadRepository = deviceReadRepository;
-        this.healthSummaryReadRepository = healthSummaryReadRepository;
         this.healthSummaryWriteRepository = healthSummaryWriteRepository;
         this.clock = clock;
     }
@@ -118,9 +114,6 @@ public class HealthSummaryGenerationService {
                 .filter(Objects::nonNull)
                 .max(Comparator.naturalOrder())
                 .orElse(null);
-        List<ScoreHistoryItemDocument> previousHistory = healthSummaryReadRepository.findByUid(uid)
-                .map(HealthSummaryDocument::scoreHistory)
-                .orElse(List.of());
 
         Instant now = clock.instant();
         LocalDate today = RepoCareTime.today(clock);
@@ -149,10 +142,12 @@ public class HealthSummaryGenerationService {
                 activeAlerts,
                 connectedDevices,
                 lastSensorSync,
-                ScoreHistory.update(previousHistory, today, score.healthScore()),
+                // Filled inside the write transaction from the stored history (HS-2).
+                List.of(),
                 now);
-        healthSummaryWriteRepository.replace(document);
-        return HealthSummaryResponseMapper.toResponse(document);
+        HealthSummaryDocument written = healthSummaryWriteRepository.replaceMergingScoreHistory(document,
+                storedHistory -> ScoreHistory.update(storedHistory, today, score.healthScore()));
+        return HealthSummaryResponseMapper.toResponse(written);
     }
 
     /**

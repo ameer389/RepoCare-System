@@ -74,8 +74,13 @@ public class GoogleHealthConnectionService {
     }
 
     /**
-     * Refreshes and returns an access token for {@code uid}. The access token is never persisted. If Google reports
-     * the grant as invalid (revoked, expired, Testing-mode expiry), the connection moves to {@code NEEDS_REAUTH}.
+     * Refreshes and returns an access token for {@code uid}. The access token is never persisted.
+     *
+     * <p>Only {@code invalid_grant} (revoked, expired, Testing-mode expiry) moves the connection to
+     * {@code NEEDS_REAUTH}, which deletes the stored token. Any other token-endpoint failure, for example
+     * {@code 401 invalid_client} after a wrong or rotated client secret, is a server-side problem: the token is kept
+     * and the {@link GoogleHealthApiException} becomes {@code 502} (GH-1). A token that cannot be decrypted is a key
+     * configuration problem: {@link GoogleHealthTokenKeyUnavailableException}, {@code 503}, token kept (GH-4).
      */
     public AccessGrant accessGrant(String uid) {
         ProviderConnectionDocument connection = connectionRepository.find(uid, PROVIDER)
@@ -87,10 +92,11 @@ public class GoogleHealthConnectionService {
         try {
             tokens = oauthClient.refresh(refreshToken);
         } catch (GoogleHealthApiException exception) {
-            if (exception.isInvalidGrant() || exception.isUnauthorized()) {
+            if (exception.isInvalidGrant()) {
                 markNeedsReauth(uid, "TOKEN_REVOKED_OR_EXPIRED");
                 throw new GoogleHealthConflictException("Google Health needs to be reconnected.", "NEEDS_REAUTH");
             }
+            // Status and error code are logged by GoogleHealthHttp and the controller; the token stays stored.
             throw exception;
         }
         String newRefreshToken = tokens.refreshToken() != null ? tokens.refreshToken() : refreshToken;

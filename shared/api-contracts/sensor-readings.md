@@ -283,6 +283,10 @@ Authorization: Bearer <Firebase ID Token>
 | to | No | End timestamp filter. |
 | limit | No | Maximum number of readings to return. |
 
+`from` and `to` are ISO-8601 date-times (for example `2026-07-04T12:00:00Z`) and are inclusive. `from` later than `to`
+returns `422` with `errors[0].field = "from"`. A `from`, `to` or `limit` that cannot be read returns `422` with that
+parameter as `errors[0].field` (the same rule Trends uses for its own query parameters).
+
 Default sorting:
 
 ```text
@@ -347,7 +351,7 @@ shared/dto-specs/Sensor-Readings/GetSensorReadingsResponse.md
 |----------|-------------|
 | 401 | Authentication required. |
 | 403 | Unauthorized access. |
-| 422 | Invalid filter value. |
+| 422 | Invalid filter value: unsupported `readingType`, `limit` outside 1–200, `from` later than `to`, or a `from`, `to` or `limit` that cannot be read. `errors[0].field` names the parameter. |
 | 500 | Unexpected server error. |
 
 ---
@@ -405,9 +409,12 @@ Request Example:
   "value": 78,
   "unit": "bpm",
   "recordedAt": "2026-07-04T12:00:00Z",
-  "source": "FLUTTER_BLE"
+  "source": "FLUTTER_BLE",
+  "clientReadingId": "A1B2C3D4E5F60718-1A2B3C4D-5"
 }
 ```
+
+`clientReadingId` is optional. See Duplicate submissions below.
 
 ---
 
@@ -451,6 +458,51 @@ shared/dto-specs/Sensor-Readings/SensorReadingResponse.md
 
 ---
 
+### Duplicate submissions (`clientReadingId`)
+
+The Band resends a buffered result until the phone confirms the backend saved it, so the same measurement can be
+submitted twice after a lost response. `clientReadingId` makes a resend safe:
+
+- Without `clientReadingId`, behaviour is unchanged: every valid submission stores a new reading and returns `201`.
+- With `clientReadingId`, the backend derives the reading's id from the authenticated `uid`, `readingType` and
+  `clientReadingId`. The first submission stores the reading and returns `201 Created`. A later submission with the
+  same three values stores nothing, does not change the device's sync state, and returns `200 OK` with the message
+  `Sensor reading already submitted.` and the stored reading, unchanged (even if other fields of the resent body
+  differ).
+- The same `clientReadingId` from another user, or for another `readingType`, is a different reading.
+- Format and the Band key are defined in `shared/dto-specs/Sensor-Readings/SubmitSensorReadingRequest.md`. A value
+  that does not match returns `422` with `errors[0].field = "clientReadingId"`.
+
+Repeat response:
+
+```text
+200 OK
+```
+
+```json
+{
+  "success": true,
+  "message": "Sensor reading already submitted.",
+  "data": {
+    "readingId": "reading_6f1c0e2b9d4a7c3e5b8a1f0d2c4e6a8b9d1f3e5a7c9b0d2e4f6a8c0e2b4d6f8a",
+    "deviceId": "dev_002",
+    "deviceName": "Heart Rate Sensor",
+    "readingType": "heartRate",
+    "value": 78,
+    "unit": "bpm",
+    "quality": "VALID",
+    "source": "FLUTTER_BLE",
+    "recordedAt": "2026-07-04T12:00:00Z",
+    "receivedAt": "2026-07-04T12:00:05Z",
+    "syncBatchId": null
+  },
+  "errors": null,
+  "timestamp": "2026-07-04T12:00:09Z"
+}
+```
+
+---
+
 ### Validation Rules
 
 The backend validates:
@@ -464,6 +516,10 @@ The backend validates:
 - Recorded timestamp.
 - Source.
 - Whether the reading can be accepted from Flutter.
+- `recordedAt` window: at most 5 minutes after the server time (`422`, field `recordedAt`, "Recorded timestamp must
+  not be more than 5 minutes in the future.") and at most 7 days before it (`422`, field `recordedAt`, "Recorded
+  timestamp must be within the last 7 days.").
+- `clientReadingId`, when present (see Duplicate submissions).
 
 Allowed source values for this endpoint:
 

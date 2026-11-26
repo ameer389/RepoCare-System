@@ -127,7 +127,7 @@ public class FirestoreSensorReadingReadRepository implements SensorReadingReadRe
                     .get()
                     .getDocuments()
                     .stream()
-                    .map(this::toDocument)
+                    .map(FirestoreSensorReadingReadRepository::toDocument)
                     .toList();
         } catch (InterruptedException exception) {
             Thread.currentThread().interrupt();
@@ -137,7 +137,8 @@ public class FirestoreSensorReadingReadRepository implements SensorReadingReadRe
         }
     }
 
-    private SensorReadingDocument toDocument(DocumentSnapshot snapshot) {
+    /** Also used by the submission repository to return a reading stored earlier with the same id (SD-1). */
+    static SensorReadingDocument toDocument(DocumentSnapshot snapshot) {
         Map<String, Object> data = snapshot.getData();
         if (data == null) {
             throw new FirestorePersistenceException("Sensor reading document data is empty.");
@@ -173,7 +174,7 @@ public class FirestoreSensorReadingReadRepository implements SensorReadingReadRe
                 Comparator.nullsLast(Comparator.reverseOrder()));
     }
 
-    private String firstPresent(String value, String fallback) {
+    private static String firstPresent(String value, String fallback) {
         return value == null || value.isBlank() ? fallback : value;
     }
 }

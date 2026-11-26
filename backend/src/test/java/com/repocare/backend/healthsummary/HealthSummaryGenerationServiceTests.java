@@ -9,22 +9,26 @@ import static com.repocare.backend.healthsummary.HealthSummaryDocumentFixtures.p
 import static com.repocare.backend.healthsummary.HealthSummaryDocumentFixtures.report;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
+import com.repocare.backend.firebase.document.BiomarkerDocument;
 import com.repocare.backend.firebase.document.DetectedReportType;
 import com.repocare.backend.firebase.document.HealthAlertDocument;
 import com.repocare.backend.firebase.document.HealthSummaryDocument;
 import com.repocare.backend.firebase.document.MedicalReportDocument;
+import com.repocare.backend.firebase.document.ReferenceRule;
+import com.repocare.backend.firebase.document.ReferenceSource;
+import com.repocare.backend.firebase.document.ValueComparator;
 import com.repocare.backend.firebase.document.ScoreHistoryItemDocument;
 import com.repocare.backend.firebase.document.DeviceDocument;
 import com.repocare.backend.firebase.repository.DeviceReadRepository;
 import com.repocare.backend.firebase.repository.HealthAlertReadRepository;
 import com.repocare.backend.firebase.repository.HealthProfileRepository;
-import com.repocare.backend.firebase.repository.HealthSummaryReadRepository;
 import com.repocare.backend.firebase.repository.HealthSummaryWriteRepository;
 import com.repocare.backend.firebase.repository.MedicalReportReadRepository;
 import com.repocare.backend.healthsummary.dto.AttentionItemResponse;
@@ -41,7 +45,6 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
 
 class HealthSummaryGenerationServiceTests {
 
@@ -54,8 +57,9 @@ class HealthSummaryGenerationServiceTests {
     private final HealthAlertReadRepository alerts = mock(HealthAlertReadRepository.class);
     // Unstubbed, this mock returns an empty device list, so existing scenarios keep connectedDevices = [].
     private final DeviceReadRepository devices = mock(DeviceReadRepository.class);
-    private final HealthSummaryReadRepository summaries = mock(HealthSummaryReadRepository.class);
     private final HealthSummaryWriteRepository writer = mock(HealthSummaryWriteRepository.class);
+    /** The stored scoreHistory as the write transaction sees it (HS-2). */
+    private final TransactionalSummaryWriter transaction = TransactionalSummaryWriter.stub(writer);
 
     @Test
     void s4ComputesScoreHundredAttentionCbcThreeEndToEndFromDocuments() {
@@ -106,9 +110,8 @@ class HealthSummaryGenerationServiceTests {
         verify(profiles).findByUid(UID);
         verify(reports).findByUidOrderByUploadedAtDesc(UID);
         verify(alerts).findByUid(UID);
-        verify(summaries).findByUid(UID);
         assertThat(persisted().uid()).isEqualTo(UID);
-        verifyNoMoreInteractions(profiles, reports, alerts, summaries, writer);
+        verifyNoMoreInteractions(profiles, reports, alerts, writer);
     }
 
     @Test
@@ -136,7 +139,6 @@ class HealthSummaryGenerationServiceTests {
         when(profiles.findByUid(UID)).thenReturn(Optional.empty());
         when(reports.findByUidOrderByUploadedAtDesc(UID)).thenReturn(List.of());
         when(alerts.findByUid(UID)).thenReturn(List.of());
-        when(summaries.findByUid(UID)).thenReturn(Optional.empty());
 
         GetHealthSummaryResponse response = service(NOW).rebuild(UID);
 
@@ -222,14 +224,58 @@ class HealthSummaryGenerationServiceTests {
         givenPreviousHistory();
 
         service(Instant.parse("2026-10-11T21:00:00Z")).rebuild(UID);
+        givenPreviousHistory();
         service(Instant.parse("2026-10-11T20:59:59Z")).rebuild(UID);
 
-        ArgumentCaptor<HealthSummaryDocument> captor = ArgumentCaptor.forClass(HealthSummaryDocument.class);
-        verify(writer, times(2)).replace(captor.capture());
-        assertThat(captor.getAllValues().get(0).scoreHistory()).extracting(ScoreHistoryItemDocument::date)
+        verify(writer, times(2)).replaceMergingScoreHistory(any(), any());
+        assertThat(transaction.written.get(0).scoreHistory()).extracting(ScoreHistoryItemDocument::date)
                 .containsExactly(LocalDate.parse("2026-10-12"));
-        assertThat(captor.getAllValues().get(1).scoreHistory()).extracting(ScoreHistoryItemDocument::date)
+        assertThat(transaction.written.get(1).scoreHistory()).extracting(ScoreHistoryItemDocument::date)
                 .containsExactly(LocalDate.parse("2026-10-11"));
+    }
+
+    @Test
+    void rebuildsOnEitherSideOfRiyadhMidnightKeepBothDaysWhateverOrderTheyWriteIn() {
+        // HS-2: the day D run (23:59:59 Riyadh) commits after the day D+1 run (00:00:01 Riyadh). The history is
+        // merged inside the write transaction, so neither day's item is lost.
+        givenS4();
+        givenPreviousHistory(new ScoreHistoryItemDocument(LocalDate.parse("2026-10-10"), 90,
+                ScoreHistory.SCORE_VERSION));
+
+        service(Instant.parse("2026-10-11T21:00:01Z")).rebuild(UID);
+        GetHealthSummaryResponse lateDayD = service(Instant.parse("2026-10-11T20:59:59Z")).rebuild(UID);
+
+        assertThat(transaction.stored).extracting(ScoreHistoryItemDocument::date).containsExactly(
+                LocalDate.parse("2026-10-10"), LocalDate.parse("2026-10-11"), LocalDate.parse("2026-10-12"));
+        assertThat(lateDayD.lastUpdated()).isEqualTo(Instant.parse("2026-10-11T20:59:59Z"));
+    }
+
+    @Test
+    void goodWordingDoesNotSayProvidedWhenFlagsComeFromBuiltInBandsOrTrustedFallback() {
+        // HS-1: built-in lipid bands (referenceSource NONE, no range) and a trusted fallback glucose range.
+        DetectedReportType lipid = DetectedReportType.LIPID_PROFILE;
+        when(profiles.findByUid(UID)).thenReturn(Optional.of(profile(UID)));
+        when(reports.findByUidOrderByUploadedAtDesc(UID)).thenReturn(List.of(
+                report(UID, "rep-glucose", "COMPLETED", TODAY, NOW.minusSeconds(3600),
+                        new BiomarkerDocument("HBA1C", "HbA1c", DetectedReportType.BLOOD_GLUCOSE, 5.4,
+                                ValueComparator.EQ, "%", 4.0, 5.6, ReferenceRule.RANGE,
+                                ReferenceSource.TRUSTED_FALLBACK, null, "NORMAL", 1)),
+                report(UID, "rep-lipid", "COMPLETED", TODAY, NOW.minusSeconds(5400),
+                        band("TOTAL_CHOLESTEROL", lipid, 1, 180), band("HDL_C", lipid, 2, 55),
+                        band("LDL_C", lipid, 3, 100), band("TRIGLYCERIDES", lipid, 4, 120))));
+        when(alerts.findByUid(UID)).thenReturn(List.of());
+
+        GetHealthSummaryResponse response = service(NOW).rebuild(UID);
+
+        assertThat(response.overallStatus()).isEqualTo("GOOD");
+        assertThat(response.latestSummary()).isEqualTo(
+                "Your estimated Heart Health Score is 100/100. Your recent results are within their reference ranges.");
+        assertThat(response.latestSummary()).doesNotContain("provided");
+    }
+
+    private static BiomarkerDocument band(String code, DetectedReportType panel, int order, double value) {
+        return new BiomarkerDocument(code, code + " name", panel, value, ValueComparator.EQ, "mg/dL", null, null,
+                ReferenceRule.NONE, ReferenceSource.NONE, null, "NORMAL", order);
     }
 
     @Test
@@ -344,7 +390,6 @@ class HealthSummaryGenerationServiceTests {
         when(profiles.findByUid(UID)).thenReturn(Optional.empty());
         when(reports.findByUidOrderByUploadedAtDesc(UID)).thenReturn(List.of());
         when(alerts.findByUid(UID)).thenReturn(List.of());
-        when(summaries.findByUid(UID)).thenReturn(Optional.empty());
         when(devices.findByUidOrderByUpdatedAtDesc(UID)).thenReturn(List.of(
                 device("dev-low", "LOW_BATTERY", NOW.minusSeconds(60))));
 
@@ -370,23 +415,20 @@ class HealthSummaryGenerationServiceTests {
                 glucoseNormal(UID, "rep-glucose", TODAY, NOW.minusSeconds(3600)),
                 lipidNormal(UID, "rep-lipid", TODAY, NOW.minusSeconds(5400))));
         when(alerts.findByUid(UID)).thenReturn(List.of(activeAlerts));
-        when(summaries.findByUid(UID)).thenReturn(Optional.empty());
     }
 
+    /** The history stored when the write transaction reads it. */
     private void givenPreviousHistory(ScoreHistoryItemDocument... items) {
-        when(summaries.findByUid(UID)).thenReturn(Optional.of(new HealthSummaryDocument(UID, UID, null, List.of(),
-                "INCOMPLETE", List.of(), "Previous.", null, null, List.of(), List.of(), List.of(), null,
-                List.of(items), NOW.minusSeconds(86_400))));
+        transaction.stored = List.of(items);
     }
 
     private HealthSummaryDocument persisted() {
-        ArgumentCaptor<HealthSummaryDocument> captor = ArgumentCaptor.forClass(HealthSummaryDocument.class);
-        verify(writer).replace(captor.capture());
-        return captor.getValue();
+        verify(writer).replaceMergingScoreHistory(any(), any());
+        return transaction.written.get(0);
     }
 
     private HealthSummaryGenerationService service(Instant now) {
-        return new HealthSummaryGenerationService(profiles, reports, alerts, devices, summaries, writer,
+        return new HealthSummaryGenerationService(profiles, reports, alerts, devices, writer,
                 Clock.fixed(now, ZoneOffset.UTC));
     }
 }

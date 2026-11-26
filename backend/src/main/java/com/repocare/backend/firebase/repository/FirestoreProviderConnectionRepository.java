@@ -161,10 +161,21 @@ public class FirestoreProviderConnectionRepository implements ProviderConnection
 
     @Override
     public void updateRefreshToken(String uid, String provider, EncryptedValue refreshToken, Instant now) {
-        Map<String, Object> data = new LinkedHashMap<>();
-        data.put("encryptedRefreshToken", encrypted(refreshToken));
-        data.put("updatedAt", timestamp(now));
-        merge(uid, provider, data, "Failed to update provider token.");
+        // GH-5: a sync that refreshed its token while the user disconnected must not write the token back onto the
+        // DISCONNECTED (or NEEDS_REAUTH) record. Written only while the stored connection is still CONNECTED.
+        DocumentReference reference = reference(uid, provider);
+        await(firestore.runTransaction(transaction -> {
+            DocumentSnapshot snapshot = transaction.get(reference).get();
+            if (!snapshot.exists() || !uid.equals(snapshot.getString("uid"))
+                    || !ProviderConnectionDocument.STATUS_CONNECTED.equals(snapshot.getString("status"))) {
+                return false;
+            }
+            Map<String, Object> data = new LinkedHashMap<>();
+            data.put("encryptedRefreshToken", encrypted(refreshToken));
+            data.put("updatedAt", timestamp(now));
+            transaction.set(reference, data, SetOptions.merge());
+            return true;
+        }), "Failed to update provider token.");
     }
 
     @Override
@@ -476,6 +487,26 @@ public class FirestoreProviderConnectionRepository implements ProviderConnection
             transaction.set(reference, data, SetOptions.merge());
             return true;
         }), "Failed to acquire sync lease.");
+    }
+
+    @Override
+    public boolean renewLease(String uid, String provider, String owner, Instant expiresAt) {
+        DocumentReference reference = reference(uid, provider);
+        return await(firestore.runTransaction(transaction -> {
+            DocumentSnapshot snapshot = transaction.get(reference).get();
+            if (!snapshot.exists()) {
+                return false;
+            }
+            Map<String, Object> lease = toMap(snapshot.get("syncLease"));
+            if (!Objects.equals(owner, toStringValue(lease.get("owner")))) {
+                // Taken over (for example by a data deletion after this lease expired) or released: never re-take it.
+                return false;
+            }
+            transaction.set(reference,
+                    Map.of("syncLease", Map.of("owner", owner, "expiresAt", timestamp(expiresAt))),
+                    SetOptions.merge());
+            return true;
+        }), "Failed to renew sync lease.");
     }
 
     @Override

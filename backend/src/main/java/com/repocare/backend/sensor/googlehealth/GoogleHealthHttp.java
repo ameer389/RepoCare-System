@@ -2,7 +2,9 @@ package com.repocare.backend.sensor.googlehealth;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.function.Supplier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -21,15 +23,33 @@ class GoogleHealthHttp {
 
     private final ObjectMapper objectMapper;
     private final Sleeper sleeper;
+    private final Clock clock;
 
     GoogleHealthHttp(ObjectMapper objectMapper, Sleeper sleeper) {
+        this(objectMapper, sleeper, Clock.systemUTC());
+    }
+
+    GoogleHealthHttp(ObjectMapper objectMapper, Sleeper sleeper, Clock clock) {
         this.objectMapper = objectMapper;
         this.sleeper = sleeper;
+        this.clock = clock;
     }
 
     <T> T execute(String operation, Supplier<T> call) {
+        return execute(operation, call, null);
+    }
+
+    /**
+     * Like {@link #execute(String, Supplier)}, but no retry is started, and no retry wait taken, that would end at
+     * or after {@code deadline} (GH-3): a slow Google can no longer keep one sync chunk busy for minutes. A call
+     * already in flight is bounded by the client's connect and read timeouts. {@code null} means no deadline.
+     */
+    <T> T execute(String operation, Supplier<T> call, Instant deadline) {
         GoogleHealthApiException lastFailure = null;
         for (int attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+            if (attempt > 1 && deadline != null && !clock.instant().isBefore(deadline)) {
+                break;
+            }
             try {
                 return call.get();
             } catch (RestClientResponseException exception) {
@@ -37,18 +57,30 @@ class GoogleHealthHttp {
                 if (!lastFailure.isRetryable() || attempt == MAX_ATTEMPTS) {
                     break;
                 }
-                sleep(retryDelay(exception, attempt));
+                Duration delay = retryDelay(exception, attempt);
+                if (crossesDeadline(delay, deadline)) {
+                    break;
+                }
+                sleep(delay);
             } catch (ResourceAccessException exception) {
                 lastFailure = new GoogleHealthApiException(0, GoogleHealthApiException.REASON_NETWORK);
                 if (attempt == MAX_ATTEMPTS) {
                     break;
                 }
-                sleep(backoff(attempt));
+                Duration delay = backoff(attempt);
+                if (crossesDeadline(delay, deadline)) {
+                    break;
+                }
+                sleep(delay);
             }
         }
         LOGGER.warn("Google Health {} failed: status={} reason={}", operation, lastFailure.httpStatus(),
                 lastFailure.reason());
         throw lastFailure;
+    }
+
+    private boolean crossesDeadline(Duration delay, Instant deadline) {
+        return deadline != null && !clock.instant().plus(delay).isBefore(deadline);
     }
 
     JsonNode readTree(String body) {

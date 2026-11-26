@@ -51,9 +51,12 @@ The source is usable structured data from `COMPLETED` Medical Reports.
 - Only `EQ` Medical Report values are usable as numeric plotted points in v1.
 - `LT`, `LTE`, `GT`, and `GTE` values must not be flattened or plotted as exact values.
 - Preserve the Medical Report flag; Trends does not reclassify it.
-- Use `reportDate`, not `uploadedAt`, as the source date.
+- The source date is the report's effective date, the same one Health Summary uses
+  (`shared/domain/health-summary.md`, Effective date): `reportDate`, else the Asia/Riyadh calendar date of
+  `uploadedAt`. `reportDate` is required on upload, so the fallback only covers older stored reports with a `null`
+  `reportDate`; it keeps them in Trends instead of leaving them out while the dashboard still uses them.
 
-When the same biomarker occurs more than once on the same `reportDate`:
+When the same biomarker occurs more than once on the same source date:
 
 - preserve the original source results in returned points;
 - identical same-day values count as one date/value for direction calculation;
@@ -175,3 +178,9 @@ shared/domain/medical-reports.md
 shared/domain/sensor-readings.md
 shared/domain/health-summary.md
 ```
+
+## Decision log
+
+| Date | Decision | Reason |
+|------|----------|--------|
+| 2026-11-26 | The biomarker source date is the Health Summary effective date (`reportDate`, else the Asia/Riyadh date of `uploadedAt`) instead of `reportDate` only. | Review finding TR-1 (`docs/FEATURE_REVIEW_2026-11.md`): a legacy `COMPLETED` report with `reportDate = null` could raise a dashboard attention item but never appeared in a trend. |

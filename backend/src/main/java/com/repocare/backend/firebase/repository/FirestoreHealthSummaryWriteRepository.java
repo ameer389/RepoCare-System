@@ -1,6 +1,8 @@
 package com.repocare.backend.firebase.repository;
 
 import com.google.cloud.Timestamp;
+import com.google.cloud.firestore.DocumentReference;
+import com.google.cloud.firestore.DocumentSnapshot;
 import com.google.cloud.firestore.Firestore;
 import com.repocare.backend.firebase.FirestorePersistenceException;
 import com.repocare.backend.firebase.document.AttentionItemDocument;
@@ -17,6 +19,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ExecutionException;
 import java.util.function.Function;
+import java.util.function.UnaryOperator;
 import org.springframework.stereotype.Repository;
 import org.springframework.util.StringUtils;
 
@@ -47,6 +50,40 @@ public class FirestoreHealthSummaryWriteRepository implements HealthSummaryWrite
         } catch (ExecutionException exception) {
             throw new FirestorePersistenceException("Failed to write health summary.", exception);
         }
+    }
+
+    @Override
+    public HealthSummaryDocument replaceMergingScoreHistory(HealthSummaryDocument snapshot,
+            UnaryOperator<List<ScoreHistoryItemDocument>> scoreHistoryUpdate) {
+        if (snapshot == null || !StringUtils.hasText(snapshot.uid())) {
+            throw new IllegalArgumentException("Health summary document requires a uid.");
+        }
+        try {
+            return firestore.runTransaction(transaction -> {
+                DocumentReference reference = firestore.collection(COLLECTION_NAME).document(snapshot.uid());
+                DocumentSnapshot stored = transaction.get(reference).get();
+                List<ScoreHistoryItemDocument> storedHistory = stored != null && stored.exists()
+                        ? FirestoreHealthSummaryReadRepository.toScoreHistory(stored.get("scoreHistory"))
+                        : List.of();
+                HealthSummaryDocument written = withScoreHistory(snapshot, scoreHistoryUpdate.apply(storedHistory));
+                transaction.set(reference, toFirestoreData(written));
+                return written;
+            }).get();
+        } catch (InterruptedException exception) {
+            Thread.currentThread().interrupt();
+            throw new FirestorePersistenceException("Interrupted while writing health summary.", exception);
+        } catch (ExecutionException exception) {
+            throw new FirestorePersistenceException("Failed to write health summary.", exception);
+        }
+    }
+
+    private static HealthSummaryDocument withScoreHistory(HealthSummaryDocument document,
+            List<ScoreHistoryItemDocument> scoreHistory) {
+        return new HealthSummaryDocument(document.firestoreDocumentId(), document.uid(), document.healthScore(),
+                document.scoreBasis(), document.overallStatus(), document.attentionItems(), document.latestSummary(),
+                document.latestReportId(), document.latestReportDate(), document.latestBiomarkers(),
+                document.activeAlerts(), document.connectedDevices(), document.lastSensorSync(), scoreHistory,
+                document.lastUpdated());
     }
 
     private Map<String, Object> toFirestoreData(HealthSummaryDocument document) {
