@@ -21,6 +21,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -134,11 +135,29 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler({MedicalReportPayloadTooLargeException.class, MaxUploadSizeExceededException.class})
-    ResponseEntity<ApiResponse<Void>> handlePayloadTooLarge(Exception exception) {
+    ResponseEntity<ApiResponse<Void>> handlePayloadTooLarge(Exception exception, HttpServletRequest request) {
         logClientError(HttpStatus.PAYLOAD_TOO_LARGE, exception);
+        if (exception instanceof MaxUploadSizeExceededException && isMealAnalyze(request)) {
+            // Same body as the service's own 5 MiB check, so the meal client sees one 413 shape (MA-8).
+            return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE).body(ApiResponse.failure("Validation failed.",
+                    List.of(new ApiError("image", "Meal image exceeds 5 MiB."))));
+        }
         return ResponseEntity
                 .status(HttpStatus.PAYLOAD_TOO_LARGE)
                 .body(ApiResponse.failure("Uploaded file exceeds the maximum allowed size.", null));
+    }
+
+    /**
+     * Unreadable JSON (syntax error or a wrong-type value). Jackson's message quotes the rejected value, e.g. a weight
+     * or a sensor reading, so only the class name and the request path are logged (CC-1). Same 400 body as the error
+     * dispatch gave before this handler existed.
+     */
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    ResponseEntity<ApiResponse<Void>> handleUnreadableBody(
+            HttpMessageNotReadableException exception, HttpServletRequest request
+    ) {
+        LOGGER.warn("Request rejected with 400: {} path={}", exception.getClass().getName(), request.getRequestURI());
+        return ResponseEntity.badRequest().body(ApiResponse.failure("Bad request.", null));
     }
 
     @ExceptionHandler(MedicalReportUnprocessableException.class)
@@ -158,7 +177,7 @@ public class GlobalExceptionHandler {
         }
         String path = request.getRequestURI();
         String contextPath = request.getContextPath();
-        if (path.equals(contextPath + "/api/v1/meals/analyze")) {
+        if (isMealAnalyze(request)) {
             logClientError(HttpStatus.BAD_REQUEST, exception);
             return ResponseEntity.badRequest().body(ApiResponse.failure("Validation failed.",
                     List.of(new ApiError("image", "Meal upload could not be read."))));
@@ -177,6 +196,11 @@ public class GlobalExceptionHandler {
         return ResponseEntity
                 .status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body(ApiResponse.failure("Unexpected server error.", null));
+    }
+
+    private boolean isMealAnalyze(HttpServletRequest request) {
+        return "POST".equals(request.getMethod())
+                && request.getRequestURI().equals(request.getContextPath() + "/api/v1/meals/analyze");
     }
 
     // Class name only: messages of validation exceptions can carry rejected user input.

@@ -1,19 +1,25 @@
 package com.repocare.backend.profile.dto;
 
 import com.repocare.backend.common.validation.NoDuplicateValues;
+import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
-import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
 import java.util.List;
 
+/** Bounds are shared with CompleteRegistrationRequest (shared/dto-specs/profile/UpdateProfileRequest.md). */
 public record UpdateProfileRequest(
         @NotBlank
+        @Size(max = 100)
         String fullName,
 
         @NotNull
-        @Positive
+        @Min(1)
+        @Max(120)
         Integer age,
 
         @NotBlank
@@ -21,23 +27,29 @@ public record UpdateProfileRequest(
         String gender,
 
         @NotNull
-        @DecimalMin(value = "0.0", inclusive = false)
+        @DecimalMin("50.0")
+        @DecimalMax("250.0")
         Double heightCm,
 
         @NotNull
-        @DecimalMin(value = "0.0", inclusive = false)
+        @DecimalMin("2.0")
+        @DecimalMax("400.0")
         Double weightKg,
 
+        @Size(max = 20)
         @NoDuplicateValues
-        List<String> chronicConditions,
+        List<@NotBlank @Size(max = 100) String> chronicConditions,
 
+        @Size(max = 20)
         @NoDuplicateValues
-        List<String> healthGoals,
+        List<@NotBlank @Size(max = 100) String> healthGoals,
 
+        @Size(max = 20)
         @NoDuplicateValues
-        List<String> allergies,
+        List<@NotBlank @Size(max = 100) String> allergies,
 
+        @Size(max = 20)
         @NoDuplicateValues
-        List<String> medications
+        List<@NotBlank @Size(max = 100) String> medications
 ) {
 }

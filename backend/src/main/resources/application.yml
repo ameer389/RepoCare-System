@@ -37,6 +37,12 @@ repocare:
       stale-processing-threshold: ${REPOCARE_MEDICAL_REPORT_STALE_PROCESSING_THRESHOLD:30m}
       shutdown-wait-timeout: ${REPOCARE_MEDICAL_REPORT_SHUTDOWN_WAIT_TIMEOUT:30s}
       stale-recovery-interval: ${REPOCARE_MEDICAL_REPORT_STALE_RECOVERY_INTERVAL:10m}
+  # Per-user limit on POST /api/v1/meals/analyze (each analysis is a paid vision call). Over the limit: 429 with
+  # Retry-After. Counted in memory: resets on restart and is only correct while the backend runs as ONE instance.
+  meal-analysis:
+    rate-limit:
+      per-hour: ${REPOCARE_MEAL_ANALYSIS_LIMIT_PER_HOUR:20}
+      per-day: ${REPOCARE_MEAL_ANALYSIS_LIMIT_PER_DAY:50}
   firebase:
     storage-bucket: ${FIREBASE_STORAGE_BUCKET:}
     # Optional local-development path to a Firebase Admin service-account JSON outside the repository.
@@ -121,6 +127,10 @@ logging:
     # RequestLoggingFilter already logs unhandled exceptions once, with requestId. This Tomcat logger would
     # repeat the same stack trace without it.
     "[org.apache.catalina.core.ContainerBase.[Tomcat].[localhost].[/].[dispatcherServlet]]": OFF
+    # Spring logs "Resolved [<exception>]" at WARN for the framework exceptions it handles itself (type mismatches,
+    # missing parameters, ...). Those messages can quote the rejected request value (a weight, a sensor reading), so
+    # only ERROR is kept. Unreadable JSON bodies are handled and logged by class name in GlobalExceptionHandler (CC-1).
+    org.springframework.web.servlet.mvc.support.DefaultHandlerExceptionResolver: ERROR
 
 management:
   endpoints:

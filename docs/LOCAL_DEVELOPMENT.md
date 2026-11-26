@@ -72,19 +72,14 @@ Do not put real credential paths or secret values in documentation, commits, cha
 
 AI provider secrets are backend-only environment values.
 
-Current generation provider configuration uses:
+Both keys are required: outside the `test` profile the backend does not start when either one is missing or blank.
 
 ```text
-ANTHROPIC_API_KEY
+ANTHROPIC_API_KEY   # AI Chat and meal analysis
+GEMINI_API_KEY      # Mayo RAG embeddings only (Gemini never writes chat answers)
 ```
 
-Meal analysis uses one AI request by default. Set `MEAL_AI_REVIEW_ENABLED=true` in `backend/.env` to enable a second review request for completed analyses.
-
-Future Mayo RAG embedding support will require this variable when the RAG embedding implementation is enabled:
-
-```text
-GEMINI_API_KEY
-```
+Meal analysis uses one AI request by default. Set `MEAL_AI_REVIEW_ENABLED=true` in `backend/.env` to enable a second review request for completed analyses. Each user may start at most 20 analyses per rolling hour and 50 per rolling day (`REPOCARE_MEAL_ANALYSIS_LIMIT_PER_HOUR`, `REPOCARE_MEAL_ANALYSIS_LIMIT_PER_DAY`); the counts are kept in memory and reset when the backend restarts.
 
 Rules:
 

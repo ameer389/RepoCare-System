@@ -45,12 +45,24 @@ It contains the user's personal information, health profile, and personalization
 
 # Validation Rules
 
-- fullName must not be empty.
-- age must be between 1 and 120.
-- heightCm must be greater than 30.
-- weightKg must be greater than 1.
+The same bounds apply to registration and to `PUT /api/v1/profile` (`UpdateProfileRequest`).
+
+- fullName must not be blank and must be at most 100 characters.
+- age must be between 1 and 120 (inclusive).
+- heightCm must be between 50 and 250 (inclusive).
+- weightKg must be between 2 and 400 (inclusive).
 - gender must be one of:
   - MALE
   - FEMALE
-- chronicConditions may be empty.
-- healthGoals may be empty.
+- chronicConditions and healthGoals may be omitted or empty. When sent, each list:
+  - has at most 20 items;
+  - has no null or blank items, and each item is at most 100 characters;
+  - has no duplicate values.
+
+Any violation returns `422 Unprocessable Entity` with `message: "Validation failed."` and one entry per invalid field
+in `errors` (for example `heightCm`, or `chronicConditions[0]` for a list item).
+
+# Notes
+
+- Stored profiles written before these rules may hold null or blank list items. They are dropped when the profile is
+  read, so such a profile can still be read and repaired with `PUT /api/v1/profile`.

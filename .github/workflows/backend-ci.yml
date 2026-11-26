@@ -11,9 +11,14 @@ on:
       - "backend/**"
       - ".github/workflows/backend-ci.yml"
 
+# Read-only token: the job only checks out, builds and uploads test reports (CC-4).
+permissions:
+  contents: read
+
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: backend

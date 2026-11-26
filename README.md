@@ -617,7 +617,7 @@ Backend stores the report, runs OCR, extracts biomarkers, classifies biomarker f
 
 ## Report Insights
 
-Read endpoint implemented; generation workflow remains incomplete.
+`V1 IMPLEMENTED`: computed on read from the completed report (English and Arabic); nothing is stored. See `docs/API_STRUCTURE.md`.
 
 Provides backend-generated non-diagnostic explanations for processed medical reports.
 
@@ -639,7 +639,7 @@ Flutter only displays it.
 
 ## Health Alerts
 
-Read endpoint implemented; status mutation and generation are contracted/not yet implemented.
+`GET`, `PATCH` status, generation from Medical Reports and MEDIUM/HIGH push notifications are implemented; the Flutter Alerts screen is not built yet.
 
 Provides backend-generated health alerts and notification-like messages.
 
@@ -651,7 +651,7 @@ Flutter does not create alerts.
 
 ## Meal Analysis
 
-`PROVISIONAL / NOT YET IMPLEMENTED`
+Backend implemented (`POST /api/v1/meals/analyze`, history, details, delete); the Flutter meal screen is not built yet.
 
 Allows users to submit meal images for analysis.
 

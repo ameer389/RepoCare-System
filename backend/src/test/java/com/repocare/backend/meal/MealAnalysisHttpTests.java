@@ -2,6 +2,7 @@ package com.repocare.backend.meal;
 
 import static org.hamcrest.Matchers.nullValue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -9,11 +10,13 @@ import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.repocare.backend.ai.AiProviderException;
 import com.repocare.backend.ai.VisionProvider;
+import com.repocare.backend.ai.meal.ImageRejectedByProviderException;
 import com.repocare.backend.common.exception.GlobalExceptionHandler;
 import com.repocare.backend.security.AuthenticatedFirebasePrincipal;
 import com.repocare.backend.security.FirebaseAuthenticationFilter;
@@ -32,13 +35,13 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(MealAnalysisController.class)
-@Import({MealAnalysisService.class, SecurityConfig.class, FirebaseAuthenticationFilter.class,
+@Import({MealAnalysisService.class, MealImagePreparer.class, SecurityConfig.class, FirebaseAuthenticationFilter.class,
         RepoCareAuthenticationEntryPoint.class, RepoCareAccessDeniedHandler.class, GlobalExceptionHandler.class})
 class MealAnalysisHttpTests {
 
     private static final String ANALYZE = "/api/v1/meals/analyze";
     private static final String TOKEN = "Bearer owner-token";
-    private static final byte[] JPEG = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF};
+    private static final byte[] JPEG = MealTestImages.jpeg(64, 48);
 
     @Autowired
     private MockMvc mvc;
@@ -51,6 +54,9 @@ class MealAnalysisHttpTests {
 
     @MockitoBean
     private VisionProvider vision;
+
+    @MockitoBean
+    private MealAnalysisRateLimiter rateLimiter;
 
     @BeforeEach
     void authenticateOwner() {
@@ -125,5 +131,43 @@ class MealAnalysisHttpTests {
         }
         verify(store, never()).deleteImage(any());
         verify(store, never()).delete(any());
+    }
+
+    @Test
+    void overTheLimitReturns429WithRetryAfterAndNoAiCall() throws Exception {
+        doThrow(new MealRateLimitException(1800)).when(rateLimiter).acquire("owner");
+
+        mvc.perform(multipart(ANALYZE).file("image", JPEG).header("Authorization", TOKEN))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(header().string("Retry-After", "1800"))
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.message").value("Meal analysis limit reached. Please try again later."))
+                .andExpect(jsonPath("$.data", nullValue()))
+                .andExpect(jsonPath("$.errors", nullValue()))
+                .andExpect(jsonPath("$.timestamp").isString());
+        verifyNoInteractions(vision, store);
+    }
+
+    @Test
+    void corruptImageWithValidSignatureReturns400BeforeTheLimitAndAi() throws Exception {
+        byte[] corrupt = java.util.Arrays.copyOf(JPEG, 40);
+
+        mvc.perform(multipart(ANALYZE).file("image", corrupt).header("Authorization", TOKEN))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Validation failed."))
+                .andExpect(jsonPath("$.errors[0].field").value("image"))
+                .andExpect(jsonPath("$.errors[0].message").value("Meal image could not be read."));
+        verifyNoInteractions(vision, store, rateLimiter);
+    }
+
+    @Test
+    void providerRejectingTheImageReturns400NotTheAi500() throws Exception {
+        when(vision.generateFromImage(any(), any(), any(), any())).thenThrow(new ImageRejectedByProviderException());
+
+        mvc.perform(multipart(ANALYZE).file("image", JPEG).header("Authorization", TOKEN))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors[0].field").value("image"))
+                .andExpect(jsonPath("$.errors[0].message").value("Meal image could not be read."));
+        verifyNoInteractions(store);
     }
 }

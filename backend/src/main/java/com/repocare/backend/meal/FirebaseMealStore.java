@@ -9,20 +9,26 @@ import com.google.cloud.storage.BlobInfo;
 import com.google.cloud.storage.Bucket;
 import com.google.cloud.storage.StorageException;
 import com.repocare.backend.ai.meal.MealAiResult;
+import com.repocare.backend.firebase.repository.FirestoreDocumentIds;
 import com.repocare.backend.meal.dto.MealAnalysisResponse;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ExecutionException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Repository;
 
 @Repository
 @Profile("!test")
 class FirebaseMealStore implements MealStore {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(FirebaseMealStore.class);
 
     private final CollectionReference meals;
     private final Bucket bucket;
@@ -77,6 +83,7 @@ class FirebaseMealStore implements MealStore {
     public List<MealAnalysisResponse> list(String uid) {
         return await(meals.whereEqualTo("uid", uid).get()).getDocuments().stream()
                 .map(this::toResponse)
+                .flatMap(Optional::stream)
                 .sorted(Comparator.comparing(MealAnalysisResponse::createdAt).reversed()
                         .thenComparing(MealAnalysisResponse::mealId))
                 .toList();
@@ -84,14 +91,15 @@ class FirebaseMealStore implements MealStore {
 
     @Override
     public Optional<OwnedMeal> find(String uid, String mealId) {
-        if (mealId.contains("/")) {
+        // Reserved (__x__), dotted or overlong ids would make Firestore fail with 500; they cannot name a meal (MA-6).
+        if (!FirestoreDocumentIds.isDirectDocumentId(mealId)) {
             return Optional.empty();
         }
         DocumentSnapshot document = await(meals.document(mealId).get());
         if (!document.exists() || !uid.equals(document.getString("uid"))) {
             return Optional.empty();
         }
-        return Optional.of(new OwnedMeal(toResponse(document), document.getString("imagePath")));
+        return toResponse(document).map(response -> new OwnedMeal(response, document.getString("imagePath")));
     }
 
     @Override
@@ -99,20 +107,51 @@ class FirebaseMealStore implements MealStore {
         await(meals.document(mealId).delete());
     }
 
-    @SuppressWarnings("unchecked")
-    private MealAnalysisResponse toResponse(DocumentSnapshot document) {
-        List<Map<String, Object>> foods = (List<Map<String, Object>>) document.get("detectedFoods");
-        Long calories = document.getLong("estimatedCalories");
-        return new MealAnalysisResponse(
-                document.getId(),
-                document.getString("mealName"),
-                MealAiResult.Status.valueOf(document.getString("status")),
-                foods.stream().map(food -> new MealAiResult.DetectedFood((String) food.get("name"), null)).toList(),
-                calories == null ? null : Math.toIntExact(calories),
-                document.getString("nutritionSummary"),
-                MealAiResult.RiskLevel.UNKNOWN,
-                toInstant(document.getTimestamp("createdAt")),
-                toInstant(document.getTimestamp("updatedAt")));
+    /**
+     * Empty, with a WARN carrying only the meal id, when a stored document lacks a required field or has an unknown
+     * value, so one bad document never fails the whole history (MA-7). Missing {@code updatedAt} falls back to
+     * {@code createdAt}; a missing {@code detectedFoods} list or calorie value is treated as none.
+     */
+    private Optional<MealAnalysisResponse> toResponse(DocumentSnapshot document) {
+        try {
+            Timestamp createdAt = document.getTimestamp("createdAt");
+            Timestamp updatedAt = document.getTimestamp("updatedAt");
+            Long calories = document.getLong("estimatedCalories");
+            String status = document.getString("status");
+            if (createdAt == null || status == null) {
+                return skipped(document);
+            }
+            List<MealAiResult.DetectedFood> foods = new ArrayList<>();
+            Object storedFoods = document.get("detectedFoods");
+            if (storedFoods instanceof List<?> entries) {
+                for (Object entry : entries) {
+                    if (!(entry instanceof Map<?, ?> food) || !(food.get("name") instanceof String name)) {
+                        return skipped(document);
+                    }
+                    foods.add(new MealAiResult.DetectedFood(name, null));
+                }
+            } else if (storedFoods != null) {
+                return skipped(document);
+            }
+            return Optional.of(new MealAnalysisResponse(
+                    document.getId(),
+                    document.getString("mealName"),
+                    MealAiResult.Status.valueOf(status),
+                    List.copyOf(foods),
+                    calories == null ? null : Math.toIntExact(calories),
+                    document.getString("nutritionSummary"),
+                    MealAiResult.RiskLevel.UNKNOWN,
+                    toInstant(createdAt),
+                    toInstant(updatedAt == null ? createdAt : updatedAt)));
+        } catch (RuntimeException invalidField) {
+            // Wrong field types (getTimestamp/getLong/getString throw) or an unknown status name.
+            return skipped(document);
+        }
+    }
+
+    private Optional<MealAnalysisResponse> skipped(DocumentSnapshot document) {
+        LOGGER.warn("Skipped unreadable meal document mealId={}", document.getId());
+        return Optional.empty();
     }
 
     private Timestamp toTimestamp(Instant value) {

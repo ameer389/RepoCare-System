@@ -3,7 +3,7 @@ package com.repocare.backend.firebase.repository;
 import java.nio.charset.StandardCharsets;
 
 /** Checks whether a caller-supplied identifier can be used as a single Firestore document ID. */
-final class FirestoreDocumentIds {
+public final class FirestoreDocumentIds {
 
     private static final int MAX_DOCUMENT_ID_BYTES = 1500;
 
@@ -15,7 +15,7 @@ final class FirestoreDocumentIds {
      * not a reserved __name__ form, and within the byte limit. Anything else is never passed to document(...), because
      * a separator would address a different path.
      */
-    static boolean isDirectDocumentId(String value) {
+    public static boolean isDirectDocumentId(String value) {
         return value != null
                 && !value.isBlank()
                 && value.indexOf('/') < 0

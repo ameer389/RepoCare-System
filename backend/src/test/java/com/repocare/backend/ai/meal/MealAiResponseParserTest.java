@@ -75,4 +75,16 @@ class MealAiResponseParserTest {
         assertEquals(MealAiResult.Status.COMPLETED, result.status());
         assertEquals(Integer.valueOf(300), result.estimatedCalories());
     }
+
+    @Test
+    void implausibleCalorieEstimateIsStoredAsNull() {
+        MealAiResult atCeiling = parser.parse(VALID.replace("300", "10000"));
+        MealAiResult aboveCeiling = parser.parse(VALID.replace("300", "10001"));
+        MealAiResult maxInt = parser.parse(VALID.replace("300", "2147483647"));
+
+        assertEquals(10000, atCeiling.estimatedCalories());
+        assertNull(aboveCeiling.estimatedCalories());
+        assertNull(maxInt.estimatedCalories());
+        assertEquals(MealAiResult.Status.COMPLETED, aboveCeiling.status());
+    }
 }

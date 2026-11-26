@@ -1,6 +1,6 @@
 # RepoCare Backend
 
-Spring Boot backend foundation for RepoCare, the AI-Powered Health Insight Platform.
+Spring Boot backend for RepoCare, the AI-Powered Health Insight Platform.
 
 This module owns the server-side boundary for authorization, business workflows, persistence, report processing, OCR, AI orchestration, health summaries, alerts, and sensor normalization.
 
@@ -57,7 +57,7 @@ Spring Boot verifies the token and uses the Firebase UID as the canonical authen
 
 Revoked-token checking is intentionally deferred; this phase uses Firebase Admin `verifyIdToken(idToken)`.
 
-Auth/Profile Firestore persistence exists, and thin authenticated read APIs currently read health data from Firestore through backend repositories.
+Every feature reads and writes Firestore and Firebase Storage only through backend repositories; see `docs/API_STRUCTURE.md` for the implementation status of each endpoint group.
 
 Clients must not directly access Cloud Firestore or Firebase Storage.
 

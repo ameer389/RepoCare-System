@@ -12,6 +12,8 @@ import java.util.Set;
 
 public final class MealAiResponseParser {
 
+    static final int MAX_PLAUSIBLE_CALORIES = 10_000;
+
     private static final int MAX_RESPONSE_LENGTH = 16000;
 
     private final ObjectMapper mapper = new ObjectMapper()
@@ -63,7 +65,8 @@ public final class MealAiResponseParser {
                     || caloriesNode.intValue() < 0) {
                 throw invalidResponse("INVALID_CALORIES");
             }
-            calories = caloriesNode.intValue();
+            // MA-5: no single meal photo plausibly shows more than this; an estimate above it is dropped, not shown.
+            calories = caloriesNode.intValue() <= MAX_PLAUSIBLE_CALORIES ? caloriesNode.intValue() : null;
         }
 
         JsonNode foodsNode = root.get("detectedFoods");
