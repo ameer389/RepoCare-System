@@ -30,7 +30,7 @@ GET /api/v1/meals/{mealId}
 | estimatedCalories | Integer | Yes | Estimated total calories. |
 | nutritionSummary | String | No | User-facing nutrition summary (AI-written, informational, stored in the language of the analysis request). |
 | mealNotes | List<MealNoteResponse> | No | Meal notes from the approved table (`shared/domain/meal-notes.md`), stored at analysis time; text in the request language. Empty when there are none. |
-| riskLevel | String | No | `ATTENTION`, `NO_NOTES` or `UNKNOWN` (see below). |
+| riskLevel | String | No | `ATTENTION`, `NO_ATTENTION` or `UNKNOWN` (see below). |
 | createdAt | Instant | No | Timestamp when the meal analysis was created. |
 | updatedAt | Instant | No | Timestamp when the meal analysis was last updated. |
 
@@ -51,11 +51,11 @@ For the current prototype, meal analysis is handled as a direct request-response
 
 | Value | Meaning |
 |-------|---------|
-| `ATTENTION` | `COMPLETED` and at least one meal note. |
-| `NO_NOTES` | `COMPLETED` and no meal notes, including meals analyzed before meal notes existed. |
+| `ATTENTION` | `COMPLETED` and at least one `LIMIT` meal note. |
+| `NO_ATTENTION` | `COMPLETED` and no `LIMIT` meal note (`POSITIVE` notes may still be present and shown), including meals analyzed before meal notes existed. |
 | `UNKNOWN` | `FAILED`, or the notes could not be evaluated when the meal was analyzed. |
 
-`riskLevel` only says whether the meal has notes. It is not a health risk or a diagnosis.
+`riskLevel` only says whether the meal has a `LIMIT` note. It is not a health risk or a diagnosis.
 
 Display label: `ATTENTION` is shown as "انتباه" / "Attention". Never show "خطر" or "Risk".
 
@@ -85,6 +85,7 @@ Display label: `ATTENTION` is shown as "انتباه" / "Attention". Never show 
   "mealNotes": [
     {
       "key": "SUGARY_DRINK_SUGARS",
+      "kind": "LIMIT",
       "text": "Your report from 2026-06-20 shows HbA1c above the reference range. WHO advises limiting free sugars to less than 10% of daily energy; sugary drinks are a main source. You may want to discuss your diet with your doctor.",
       "biomarker": "HBA1C",
       "reportDate": "2026-06-20",

@@ -177,7 +177,7 @@ Success: `200 OK` with `GetAlertsResponse`.
         "alertId": "alert_001",
         "reasonCode": "ABNORMAL_BIOMARKER",
         "title": "Report results need attention",
-        "message": "Some results in your completed report are outside their provided reference ranges.",
+        "message": "Some results in your completed report are outside their reference ranges.",
         "severity": "MEDIUM",
         "sourceType": "MEDICAL_REPORT",
         "sourceId": "rep_123456",

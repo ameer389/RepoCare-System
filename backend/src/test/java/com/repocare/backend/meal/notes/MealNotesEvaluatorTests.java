@@ -91,13 +91,15 @@ class MealNotesEvaluatorTests {
                 List.of(FoodCategory.LEGUMES, FoodCategory.RED_MEAT, FoodCategory.DATES, FoodCategory.SUGARY_DRINK),
                 Map.of("HBA1C", result("HBA1C", "HIGH"), "LDL_C", result("LDL_C", "HIGH"), "HGB", result("HGB", "LOW")));
 
+        // Hemoglobin is no longer used by any row (v2), so a LOW hemoglobin gives no note.
         assertThat(notes).extracting(StoredMealNote::key).containsExactly("SUGARY_DRINK_SUGARS", "DATES_GLUCOSE",
-                "VEGETABLES_LEGUMES", "MEAT_SATURATED_FAT", "IRON_FOODS_HEMOGLOBIN");
+                "VEGETABLES_LEGUMES", "MEAT_SATURATED_FAT");
     }
 
     @Test
-    void tableHasTenToFifteenRowsWithUniqueKeysAndKnownBiomarkers() {
-        assertThat(MealNotesTable.ROWS).hasSizeBetween(10, 15);
+    void approvedTableHasNineRowsWithUniqueKeysKindsAndKnownBiomarkers() {
+        assertThat(MealNotesTable.VERSION).isEqualTo("v2");
+        assertThat(MealNotesTable.ROWS).hasSize(9).allSatisfy(row -> assertThat(row.kind()).isNotNull());
         assertThat(MealNotesTable.ROWS).extracting(MealNotesTable.Row::key).doesNotHaveDuplicates();
         MealNotesTable.ROWS.forEach(row -> row.conditions().forEach(condition -> {
             assertThat(MealNotesTable.BIOMARKERS).containsKey(condition.biomarker());

@@ -44,7 +44,7 @@ public final class MealNoteRenderer {
             text += " " + closing(language);
         }
         var source = row.get().source();
-        return Optional.of(new RenderedMealNote(note.key(), text, note.biomarker(), note.reportDate(),
+        return Optional.of(new RenderedMealNote(note.key(), row.get().kind(), text, note.biomarker(), note.reportDate(),
                 arabic ? source.ar() : source.en()));
     }
 

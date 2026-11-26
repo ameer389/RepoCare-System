@@ -142,7 +142,7 @@ class FirebaseMealStoreTests {
         assertThat(old.notesStatus()).isEqualTo(MealRecord.NotesStatus.NOT_EVALUATED);
         var response = MealResponses.toResponse(old, InsightLanguage.ENGLISH);
         assertThat(response.mealNotes()).isEmpty();
-        assertThat(response.riskLevel()).isEqualTo(MealRiskLevel.NO_NOTES);
+        assertThat(response.riskLevel()).isEqualTo(MealRiskLevel.NO_ATTENTION);
         assertThat(response.detectedFoods().get(0).category()).isNull();
         assertThat(MealResponses.toResponse(history.get(1), InsightLanguage.ENGLISH).riskLevel())
                 .isEqualTo(MealRiskLevel.UNKNOWN);
@@ -166,7 +166,7 @@ class FirebaseMealStoreTests {
         store.save("caller", "users/caller/meal-images/meal-1/original", meal);
 
         Map<String, Object> fields = written.getValue();
-        assertThat(fields).containsEntry("mealNotesVersion", "v1").containsEntry("mealNotesStatus", "EVALUATED")
+        assertThat(fields).containsEntry("mealNotesVersion", "v2").containsEntry("mealNotesStatus", "EVALUATED")
                 .containsEntry("riskLevel", "ATTENTION").doesNotContainKey("notes");
         assertThat(fields.get("detectedFoods").toString()).contains("category=SUGARY_DRINK");
         DocumentSnapshot document = snapshotOf("meal-1", fields);

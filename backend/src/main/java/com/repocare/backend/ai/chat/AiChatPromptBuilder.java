@@ -128,7 +128,7 @@ public class AiChatPromptBuilder {
             - Never give medicine names as advice, doses or amounts, or tell the user to start, take or stop a medicine or
               supplement; suggest discussing the result with their doctor.
             - With no user data, a condition may be explained in general ("what is diabetes?"), without doses or a plan.
-            Allowed: "Your sodium is below the reference range in this report." / "الصوديوم لديك أقل من المرجع في هذا التقرير."
+            Allowed: "Your sodium is below its reference range." / "الصوديوم لديك أقل من المرجع."
             / "Creatinine is a waste product the kidneys filter." / "ناقش النتيجة مع طبيبك."
             Not allowed: "Low sodium (hyponatremia)" / "This indicates good kidney function." / "وظائف الكبد تبدو سليمة."
             / "اطلب تحليل eGFR." / "خذ مكمل فيتامين د."

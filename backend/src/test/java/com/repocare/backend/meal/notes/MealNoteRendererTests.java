@@ -36,13 +36,34 @@ class MealNoteRendererTests {
 
     @Test
     void arabicNoteUsesTheArabicTableTextAndIsolatesTheDate() {
-        var note = MealNoteRenderer.render(new StoredMealNote("IRON_FOODS_HEMOGLOBIN", "HGB", "LOW", "rep-1", DATE,
+        var note = MealNoteRenderer.render(new StoredMealNote("DATES_GLUCOSE", "GLUCOSE_FASTING", "HIGH", "rep-1", DATE,
                 false), InsightLanguage.ARABIC).orElseThrow();
 
-        assertThat(note.text()).isEqualTo("يُظهر تقريرك بتاريخ ⁦2026-06-20⁩ أن الهيموغلوبين أقل من النطاق "
-                + "المرجعي. تحتوي هذه الوجبة على أطعمة تذكرها النخلة الغذائية الصحية مصادرَ للحديد، مثل اللحوم والدواجن "
-                + "والأسماك والبقوليات. قد ترغب في مناقشة نظامك الغذائي مع طبيبك.");
-        assertThat(note.source()).isEqualTo("النخلة الغذائية الصحية، وزارة الصحة السعودية");
+        assertThat(note.text()).isEqualTo("يُظهر تقريرك بتاريخ \u20662026-06-20\u2069 أن سكر الدم الصائم أعلى من "
+                + "النطاق المرجعي. التمر غني بالسكر الطبيعي، وتنصح الهيئة العامة للغذاء والدواء بتناوله بكميات معتدلة. "
+                + "قد ترغب في مناقشة نظامك الغذائي مع طبيبك.");
+        assertThat(note.source()).isEqualTo("الهيئة العامة للغذاء والدواء");
+        assertThat(note.kind()).isEqualTo(MealNotesTable.Kind.LIMIT);
+    }
+
+    @Test
+    void englishDatesNoteCitesTheSaudiFoodAndDrugAuthority() {
+        var note = MealNoteRenderer.render(new StoredMealNote("DATES_GLUCOSE", "HBA1C", "HIGH", "rep-1", DATE, false),
+                InsightLanguage.ENGLISH).orElseThrow();
+
+        assertThat(note.text()).isEqualTo("Your report from 2026-06-20 shows HbA1c above the reference range. Dates are "
+                + "naturally rich in sugar. The Saudi Food and Drug Authority advises eating them in moderate amounts. "
+                + "You may want to discuss your diet with your doctor.");
+        assertThat(note.source()).isEqualTo("Saudi Food and Drug Authority");
+    }
+
+    @Test
+    void positiveRowsArePositiveAndTheRestLimit() {
+        assertThat(MealNotesTable.ROWS).filteredOn(row -> row.kind() == MealNotesTable.Kind.POSITIVE)
+                .extracting(MealNotesTable.Row::key)
+                .containsExactly("WHOLE_GRAINS_GLUCOSE", "VEGETABLES_LEGUMES", "FISH_NUTS_UNSATURATED_FAT");
+        assertThat(MealNoteRenderer.render(new StoredMealNote("VEGETABLES_LEGUMES", "HBA1C", "HIGH", null, DATE, false),
+                InsightLanguage.ENGLISH).orElseThrow().kind()).isEqualTo(MealNotesTable.Kind.POSITIVE);
     }
 
     @Test
@@ -62,8 +83,10 @@ class MealNoteRendererTests {
     void outdatedStoredNotesAreNotRendered() {
         assertThat(MealNoteRenderer.render(new StoredMealNote("RETIRED", "HBA1C", "HIGH", null, DATE, false),
                 InsightLanguage.ENGLISH)).isEmpty();
-        // A condition the row does not have (HGB HIGH) and a biomarker the table does not name.
-        assertThat(MealNoteRenderer.render(new StoredMealNote("IRON_FOODS_HEMOGLOBIN", "HGB", "HIGH", null, DATE, false),
+        // The v1 iron row, removed in v2; a condition the row does not have; a biomarker the table does not name.
+        assertThat(MealNoteRenderer.render(new StoredMealNote("IRON_FOODS_HEMOGLOBIN", "HGB", "LOW", null, DATE, false),
+                InsightLanguage.ENGLISH)).isEmpty();
+        assertThat(MealNoteRenderer.render(new StoredMealNote("DATES_GLUCOSE", "HBA1C", "LOW", null, DATE, false),
                 InsightLanguage.ENGLISH)).isEmpty();
         assertThat(MealNoteRenderer.render(new StoredMealNote("SWEETS_SUGARS", "ALT", "HIGH", null, DATE, false),
                 InsightLanguage.ENGLISH)).isEmpty();
@@ -88,7 +111,9 @@ class MealNoteRendererTests {
     @MethodSource("everyNote")
     void everyNoteFollowsTheWordingRules(StoredMealNote stored, InsightLanguage language) {
         String text = MealNoteRenderer.render(stored, language).orElseThrow().text();
-        String lower = text.toLowerCase(Locale.ROOT);
+        // The authority's own name ("Food and Drug" / "الغذاء والدواء") is a name, not drug advice.
+        String lower = text.replace(MealNotesTable.Source.SFDA.ar(), "").replace(MealNotesTable.Source.SFDA.en(), "")
+                .toLowerCase(Locale.ROOT);
 
         // Informational only: no risk/danger words, no causation, no diagnosis or treatment.
         assertThat(lower).doesNotContain("risk", "danger", "caused", "raised your", "lowered your", "diagnos", "treat",

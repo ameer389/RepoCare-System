@@ -21,7 +21,9 @@ import org.junit.jupiter.api.Test;
 class MealNotesServiceTests {
 
     private final MedicalReportReadRepository reports = mock(MedicalReportReadRepository.class);
-    private final MealNotesService service = new MealNotesService(reports);
+    private static final java.time.Clock TODAY_2026_11_26 = java.time.Clock.fixed(
+            Instant.parse("2026-11-26T08:00:00Z"), ZoneOffset.UTC);
+    private final MealNotesService service = new MealNotesService(reports, TODAY_2026_11_26);
 
     @Test
     void newerNormalValueWinsOverAnOlderFlaggedOne() {
@@ -51,27 +53,50 @@ class MealNotesServiceTests {
 
     @Test
     void onlyOwnedCompletedReportsAndValuedBiomarkersCount() {
-        BiomarkerDocument noValue = new BiomarkerDocument("HGB", "Hemoglobin", null, null, null, "g/dL", null, null,
+        BiomarkerDocument noValue = new BiomarkerDocument("HDL_C", "HDL", null, null, null, "mg/dL", null, null,
                 null, ReferenceSource.REPORT, null, "LOW", 1);
         when(reports.findByUidOrderByUploadedAtDesc("uid")).thenReturn(List.of(
-                report("foreign", "COMPLETED", "someone-else", LocalDate.parse("2026-05-01"), marker("HEMOGLOBIN", "LOW")),
-                report("failed", "FAILED", "uid", LocalDate.parse("2026-05-01"), marker("HEMOGLOBIN", "LOW")),
+                report("foreign", "COMPLETED", "someone-else", LocalDate.parse("2026-05-01"), marker("HDL", "LOW")),
+                report("failed", "FAILED", "uid", LocalDate.parse("2026-05-01"), marker("HDL", "LOW")),
                 report("no-value", "COMPLETED", "uid", LocalDate.parse("2026-05-01"), noValue)));
 
-        assertThat(service.notesFor("uid", List.of(FoodCategory.POULTRY))).isEmpty();
+        assertThat(service.notesFor("uid", List.of(FoodCategory.FRIED_FOOD))).isEmpty();
     }
 
     @Test
     void reportAliasesAndStandardRangesAreRecognized() {
         when(reports.findByUidOrderByUploadedAtDesc("uid")).thenReturn(List.of(report("rep", "COMPLETED", "uid",
-                LocalDate.parse("2026-05-01"), new BiomarkerDocument("HEMOGLOBIN", "Hb", null, 10.0, null, "g/dL",
-                        null, null, null, ReferenceSource.TRUSTED_FALLBACK, null, "LOW", 1))));
+                LocalDate.parse("2026-05-01"), new BiomarkerDocument("HDL", "HDL", null, 30.0, null, "mg/dL",
+                        null, null, null, ReferenceSource.NONE, null, "LOW", 1))));
 
-        assertThat(service.notesFor("uid", List.of(FoodCategory.POULTRY))).singleElement().satisfies(note -> {
-            assertThat(note.key()).isEqualTo("IRON_FOODS_HEMOGLOBIN");
-            assertThat(note.biomarker()).isEqualTo("HGB");
+        assertThat(service.notesFor("uid", List.of(FoodCategory.FISH_SEAFOOD))).singleElement().satisfies(note -> {
+            assertThat(note.key()).isEqualTo("FISH_NUTS_UNSATURATED_FAT");
+            assertThat(note.biomarker()).isEqualTo("HDL_C");
             assertThat(note.standardRange()).isTrue();
         });
+    }
+
+    @Test
+    void reportsOutsideTheTwentyFourMonthEvidenceWindowAreNotUsed() {
+        // Window start for 2026-11-26 (Asia/Riyadh) is 2024-11-26, inclusive.
+        when(reports.findByUidOrderByUploadedAtDesc("uid")).thenReturn(List.of(
+                report("too-old", "COMPLETED", "uid", LocalDate.parse("2024-11-25"), marker("HBA1C", "HIGH"))));
+        assertThat(service.notesFor("uid", List.of(FoodCategory.SUGARY_DRINK))).isEmpty();
+
+        when(reports.findByUidOrderByUploadedAtDesc("uid")).thenReturn(List.of(
+                report("first-day", "COMPLETED", "uid", LocalDate.parse("2024-11-26"), marker("HBA1C", "HIGH"))));
+        assertThat(service.notesFor("uid", List.of(FoodCategory.SUGARY_DRINK)))
+                .extracting(StoredMealNote::reportId).containsExactly("first-day");
+    }
+
+    @Test
+    void anOutOfWindowFlagNeverStandsInForAMissingNewerValue() {
+        // The newest in-window report has no HbA1c; the only HbA1c is outside the window: no note.
+        when(reports.findByUidOrderByUploadedAtDesc("uid")).thenReturn(List.of(
+                report("recent", "COMPLETED", "uid", LocalDate.parse("2026-10-01"), marker("LDL_C", "NORMAL")),
+                report("old", "COMPLETED", "uid", LocalDate.parse("2023-01-01"), marker("HBA1C", "HIGH"))));
+
+        assertThat(service.notesFor("uid", List.of(FoodCategory.DATES))).isEmpty();
     }
 
     @Test

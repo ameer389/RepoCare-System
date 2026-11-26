@@ -119,14 +119,17 @@ A meal note links a food category in this meal to one of the user's own flagged 
 Inputs used when the meal is analyzed:
 
 - The categories of the detected foods.
-- For each biomarker the table uses, the value from the user's newest `COMPLETED` medical report that holds a value for it (among the user's 20 newest `COMPLETED` reports, in Health Summary evidence order). Only that newest value's `flag` is used; an older flagged value never replaces a newer normal one.
+- For each biomarker the table uses, the value from the user's newest `COMPLETED` medical report that holds a value for it (among the user's 20 newest `COMPLETED` reports inside the 24-month evidence window, in Health Summary evidence order). Only that newest value's `flag` is used; an older flagged value never replaces a newer normal one.
+- The evidence window is the Health Summary one: a report whose effective date (report date, else upload date in Asia/Riyadh) is more than 24 months before today, or unknown, is never used for a note.
 - Band and sensor readings are never used.
 
 A user with no `COMPLETED` report, or whose newest values are not flagged in the way a matching row needs, gets no notes. Notes are decided once, when the meal is analyzed, and stored with the meal (categories, note keys, the biomarker, its flag, the report date and the table version). `GET` returns what was stored; a newer report does not change an earlier meal's notes. The note text is rendered from the stored note key in the language of each request.
 
 Meal notes never create Health Alerts.
 
-`MealNoteResponse` fields: `key`, `text`, `biomarker` (canonical code, for example `HBA1C`), `reportDate` (`yyyy-MM-dd`, the report's date or, without one, its upload date in Asia/Riyadh), `source` (localized source name). See `shared/dto-specs/Meal-Analysis/MealNoteResponse.md`.
+Each table row has a `kind`: `LIMIT` (the meal has a food the source advises limiting) or `POSITIVE` (the meal has a food the source lists as part of a healthy diet). Both kinds are returned in `mealNotes`; only `LIMIT` notes affect `riskLevel`.
+
+`MealNoteResponse` fields: `key`, `kind`, `text`, `biomarker` (canonical code, for example `HBA1C`), `reportDate` (`yyyy-MM-dd`, the report's date or, without one, its upload date in Asia/Riyadh), `source` (localized source name). See `shared/dto-specs/Meal-Analysis/MealNoteResponse.md`.
 
 Wording rules (every note): informational only; no causation ("this meal raised your…"), no diagnosis, no treatment, and never the words "risk", "danger" or "خطر". Each note states the report finding, the approved source's general advice, and ends with "You may want to discuss your diet with your doctor." / "قد ترغب في مناقشة نظامك الغذائي مع طبيبك."
 
@@ -138,11 +141,11 @@ Wording rules (every note): informational only; no causation ("this meal raised 
 
 | Value | Meaning |
 |-------|---------|
-| `ATTENTION` | The analysis completed and the meal has at least one meal note. |
-| `NO_NOTES` | The analysis completed and the meal has no meal notes (including meals analyzed before meal notes existed). |
+| `ATTENTION` | The analysis completed and the meal has at least one `LIMIT` meal note. |
+| `NO_ATTENTION` | The analysis completed and the meal has no `LIMIT` meal note. It may still have `POSITIVE` notes, which are shown. Also used for meals analyzed before meal notes existed. |
 | `UNKNOWN` | The analysis failed, or the notes could not be evaluated when the meal was analyzed (for example the report read failed). |
 
-**Display label.** The UI label for `ATTENTION` is "انتباه" (Arabic) / "Attention" (English). Never show "خطر" or "Risk" for any value. `NO_NOTES` and `UNKNOWN` need no badge.
+**Display label.** The UI label for `ATTENTION` is "انتباه" (Arabic) / "Attention" (English). Never show "خطر" or "Risk" for any value. `NO_ATTENTION` and `UNKNOWN` need no badge.
 
 Detected food `confidence` is always `null`.
 
@@ -267,6 +270,7 @@ Response (`Accept-Language: en`; the user's newest report from 2026-06-20 shows 
     "mealNotes": [
       {
         "key": "SUGARY_DRINK_SUGARS",
+        "kind": "LIMIT",
         "text": "Your report from 2026-06-20 shows HbA1c above the reference range. WHO advises limiting free sugars to less than 10% of daily energy; sugary drinks are a main source. You may want to discuss your diet with your doctor.",
         "biomarker": "HBA1C",
         "reportDate": "2026-06-20",
@@ -274,6 +278,7 @@ Response (`Accept-Language: en`; the user's newest report from 2026-06-20 shows 
       },
       {
         "key": "REFINED_GRAINS_GLUCOSE",
+        "kind": "LIMIT",
         "text": "Your report from 2026-06-20 shows HbA1c above the reference range. WHO lists whole grains, such as oats, whole wheat and brown rice, as part of a healthy diet; white rice and white bread are refined grains. You may want to discuss your diet with your doctor.",
         "biomarker": "HBA1C",
         "reportDate": "2026-06-20",
@@ -309,6 +314,7 @@ The same meal with `Accept-Language: ar` (the analysis was also requested in Ara
     "mealNotes": [
       {
         "key": "SUGARY_DRINK_SUGARS",
+        "kind": "LIMIT",
         "text": "يُظهر تقريرك بتاريخ ⁦2026-06-20⁩ أن السكر التراكمي (HbA1c) أعلى من النطاق المرجعي. توصي منظمة الصحة العالمية بأن تكون السكريات الحرة أقل من 10% من الطاقة اليومية، والمشروبات المحلّاة من أبرز مصادرها. قد ترغب في مناقشة نظامك الغذائي مع طبيبك.",
         "biomarker": "HBA1C",
         "reportDate": "2026-06-20",
@@ -316,6 +322,7 @@ The same meal with `Accept-Language: ar` (the analysis was also requested in Ara
       },
       {
         "key": "REFINED_GRAINS_GLUCOSE",
+        "kind": "LIMIT",
         "text": "يُظهر تقريرك بتاريخ ⁦2026-06-20⁩ أن السكر التراكمي (HbA1c) أعلى من النطاق المرجعي. تُدرج منظمة الصحة العالمية الحبوب الكاملة، مثل الشوفان والقمح الكامل والأرز البني، ضمن النظام الغذائي الصحي، أما الأرز الأبيض والخبز الأبيض فهما من الحبوب المكررة. قد ترغب في مناقشة نظامك الغذائي مع طبيبك.",
         "biomarker": "HBA1C",
         "reportDate": "2026-06-20",
@@ -331,7 +338,39 @@ The same meal with `Accept-Language: ar` (the analysis was also requested in Ara
 }
 ```
 
-A completed meal with no matching flagged result has `"mealNotes": []` and `"riskLevel": "NO_NOTES"`.
+A completed meal with no matching flagged result has `"mealNotes": []` and `"riskLevel": "NO_ATTENTION"`.
+
+A meal with `POSITIVE` notes only (here lentil soup and salad; the same 2026-06-20 report shows HbA1c `HIGH`) is `NO_ATTENTION` and still returns its notes. English:
+
+```json
+"mealNotes": [
+  {
+    "key": "VEGETABLES_LEGUMES",
+    "kind": "POSITIVE",
+    "text": "Your report from 2026-06-20 shows HbA1c above the reference range. This meal includes vegetables or legumes. WHO advises eating at least 400 g of fruit and vegetables a day and lists legumes, such as lentils and beans, as part of a healthy diet. You may want to discuss your diet with your doctor.",
+    "biomarker": "HBA1C",
+    "reportDate": "2026-06-20",
+    "source": "WHO Healthy diet fact sheet"
+  }
+],
+"riskLevel": "NO_ATTENTION"
+```
+
+Arabic:
+
+```json
+"mealNotes": [
+  {
+    "key": "VEGETABLES_LEGUMES",
+    "kind": "POSITIVE",
+    "text": "يُظهر تقريرك بتاريخ ⁦2026-06-20⁩ أن السكر التراكمي (HbA1c) أعلى من النطاق المرجعي. تحتوي هذه الوجبة على خضروات أو بقوليات. توصي منظمة الصحة العالمية بتناول 400 غرام على الأقل من الفواكه والخضروات يوميًا، وتُدرج البقوليات، مثل العدس والفاصوليا، ضمن النظام الغذائي الصحي. قد ترغب في مناقشة نظامك الغذائي مع طبيبك.",
+    "biomarker": "HBA1C",
+    "reportDate": "2026-06-20",
+    "source": "صحيفة وقائع النظام الغذائي الصحي، منظمة الصحة العالمية"
+  }
+],
+"riskLevel": "NO_ATTENTION"
+```
 
 DTO Reference:
 
@@ -425,7 +464,7 @@ Response:
         "estimatedCalories": 620,
         "nutritionSummary": "This meal appears to contain protein and carbohydrates.",
         "mealNotes": [],
-        "riskLevel": "NO_NOTES",
+        "riskLevel": "NO_ATTENTION",
         "createdAt": "2026-07-04T12:15:00Z",
         "updatedAt": "2026-07-04T12:15:00Z"
       }
@@ -461,7 +500,7 @@ Returns one meal analysis owned by the authenticated user.
 
 This endpoint is used when Flutter opens a meal analysis details screen.
 
-It returns the categories and meal notes stored when the meal was analyzed; note `text` and `source` use this request's `Accept-Language`. A meal analyzed before categories existed has `category: null` for each food, `mealNotes: []` and `riskLevel: "NO_NOTES"` (or `"UNKNOWN"` when its status is `FAILED`).
+It returns the categories and meal notes stored when the meal was analyzed; note `text` and `source` use this request's `Accept-Language`. A meal analyzed before categories existed has `category: null` for each food, `mealNotes: []` and `riskLevel: "NO_ATTENTION"` (or `"UNKNOWN"` when its status is `FAILED`).
 
 ---
 
@@ -518,7 +557,7 @@ Response:
     "estimatedCalories": 620,
     "nutritionSummary": "This meal appears to contain protein and legumes. Portion size may affect the calorie estimate.",
     "mealNotes": [],
-    "riskLevel": "NO_NOTES",
+    "riskLevel": "NO_ATTENTION",
     "createdAt": "2026-07-04T12:15:00Z",
     "updatedAt": "2026-07-04T12:15:00Z"
   },
@@ -661,7 +700,7 @@ The backend enforces the following rules:
 
 The backend stores both completed and failed analysis results in `mealAnalyses`.
 
-A meal is written once, when it is analyzed, with its food categories, its meal note keys (with biomarker, flag, report date and report id) and the meal-notes table version. There is no edit endpoint: notes are never recomputed, so `updatedAt` equals `createdAt`. Meals stored before categories existed are returned with `category: null`, `mealNotes: []` and `riskLevel` `NO_NOTES` (`UNKNOWN` when `FAILED`). A stored note key that is no longer in the current table is left out of `mealNotes`.
+A meal is written once, when it is analyzed, with its food categories, its meal note keys (with biomarker, flag, report date and report id) and the meal-notes table version. There is no edit endpoint: notes are never recomputed, so `updatedAt` equals `createdAt`. Meals stored before categories existed are returned with `category: null`, `mealNotes: []` and `riskLevel` `NO_ATTENTION` (`UNKNOWN` when `FAILED`). A stored note key that is no longer in the current table is left out of `mealNotes` (for example `IRON_FOODS_HEMOGLOBIN`, removed in table v2); a note's `kind`, `text` and `source` come from the current table, and `riskLevel` is derived from the notes still shown.
 
 ---
 

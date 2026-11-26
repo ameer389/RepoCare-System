@@ -87,7 +87,7 @@ class HealthSummaryGenerationServiceTests {
                         tuple("RBC", "EQ", "NORMAL"), tuple("HCT", "EQ", "NORMAL"));
         assertThat(response.activeAlerts()).containsExactly(new HealthAlertSummaryResponse(
                 "alert-cbc", "Report results need attention",
-                "Some results in your completed report are outside their provided reference ranges.", "MEDIUM",
+                "Some results in your completed report are outside their reference ranges.", "MEDIUM",
                 "MEDICAL_REPORT", "rep-cbc"));
         assertThat(response.connectedDevices()).isEmpty();
         assertThat(response.lastSensorSync()).isNull();

@@ -31,22 +31,23 @@ class MealNotesTableParityTest {
 
     @Test
     void rowsMatch() throws IOException {
-        List<String[]> rows = table("# Table", 7);
+        List<String[]> rows = table("# Table", 8);
         assertThat(rows).hasSameSizeAs(MealNotesTable.ROWS);
         for (int i = 0; i < rows.size(); i++) {
             String[] cells = rows.get(i);
             MealNotesTable.Row row = MealNotesTable.ROWS.get(i);
             assertThat(cells[0]).as("row number").isEqualTo(Integer.toString(i + 1));
             assertThat(cells[1]).as("key").isEqualTo(row.key());
-            assertThat(Arrays.stream(cells[2].split(",")).map(String::strip).map(FoodCategory::valueOf).toList())
+            assertThat(cells[2]).as(row.key() + " kind").isEqualTo(row.kind().name());
+            assertThat(Arrays.stream(cells[3].split(",")).map(String::strip).map(FoodCategory::valueOf).toList())
                     .as(row.key() + " categories").isEqualTo(row.categories());
-            assertThat(Arrays.stream(cells[3].split(";")).map(String::strip)
+            assertThat(Arrays.stream(cells[4].split(";")).map(String::strip)
                     .map(condition -> condition.split(" "))
                     .map(parts -> new MealNotesTable.Condition(parts[0], parts[1])).toList())
                     .as(row.key() + " conditions").isEqualTo(row.conditions());
-            assertThat(cells[4]).as(row.key() + " English").isEqualTo(row.en());
-            assertThat(cells[5]).as(row.key() + " Arabic").isEqualTo(row.ar());
-            assertThat(cells[6]).as(row.key() + " source").isEqualTo(row.source().name());
+            assertThat(cells[5]).as(row.key() + " English").isEqualTo(row.en());
+            assertThat(cells[6]).as(row.key() + " Arabic").isEqualTo(row.ar());
+            assertThat(cells[7]).as(row.key() + " source").isEqualTo(row.source().name());
         }
     }
 
@@ -76,8 +77,8 @@ class MealNotesTableParityTest {
     }
 
     @Test
-    void sharedTableIsMarkedPendingReview() throws IOException {
-        assertThat(markdown()).contains("**Status: pending review by Ameer.**");
+    void sharedTableIsMarkedApproved() throws IOException {
+        assertThat(markdown()).contains("**Status: Approved by Ameer, 2026-11-26.**");
     }
 
     /** The data rows of the first Markdown table under the heading, each with exactly the expected cell count. */

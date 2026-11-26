@@ -443,7 +443,7 @@ nutritionSummary
 mealNotes              (key, biomarker, flag, reportId, reportDate "yyyy-MM-dd", standardRange)
 mealNotesVersion       (meal-notes table version, e.g. "v1"; null for FAILED)
 mealNotesStatus        (EVALUATED | UNAVAILABLE | NOT_EVALUATED)
-riskLevel              (ATTENTION | NO_NOTES | UNKNOWN, written at analysis time)
+riskLevel              (ATTENTION | NO_ATTENTION | UNKNOWN, written at analysis time)
 createdAt
 updatedAt
 ```
@@ -455,7 +455,9 @@ COMPLETED
 FAILED
 ```
 
-Each detected food has `confidence: null` and a `category` from the fixed list in `shared/api-contracts/meal-analysis.md`. Meal notes are decided once, at analysis time, from `shared/domain/meal-notes.md` and the user's newest flagged report values, and stored as keys with their report reference; no note text is stored. The API derives `riskLevel` from `status`, `mealNotesStatus` and the notes still in the current table. Documents written before meal notes have no `category`, `mealNotes`, `mealNotesVersion` or `mealNotesStatus`; they are read with `category: null`, no notes and `riskLevel` `NO_NOTES` (`UNKNOWN` when `FAILED`). The user's optional `notes` text is sent to the AI as untrusted context and is not stored.
+Each detected food has `confidence: null` and a `category` from the fixed list in `shared/api-contracts/meal-analysis.md`. Meal notes are decided once, at analysis time, from `shared/domain/meal-notes.md` and the user's newest flagged report values, and stored as keys with their report reference; no note text is stored. The API derives `riskLevel` from `status`, `mealNotesStatus` and the notes still in the current table. Documents written before meal notes have no `category`, `mealNotes`, `mealNotesVersion` or `mealNotesStatus`; they are read with `category: null`, no notes and `riskLevel` `NO_ATTENTION` (`UNKNOWN` when `FAILED`). A note's kind (`LIMIT` / `POSITIVE`) comes from the current table, not the document. Documents written during table v1 may store `riskLevel: "NO_NOTES"` or an `IRON_FOODS_HEMOGLOBIN` note; the API ignores the stored `riskLevel` and leaves that note out. The user's optional `notes` text is sent to the AI as untrusted context and is not stored.
+
+Known limitation (chat meal read): AI Chat reads recent meals with the existing meals list query, `whereEqualTo("uid", uid)` with no order or limit, then keeps the COMPLETED meals of the last 7 days (at most 10) in memory. It therefore reads every meal document of the user. The proper fix is a composite index on `mealAnalyses` (`uid` ASC, `createdAt` DESC) and a query with `orderBy("createdAt", DESC)` plus `limit`; it is not created yet (no new composite indexes before the freeze).
 
 Rules:
 

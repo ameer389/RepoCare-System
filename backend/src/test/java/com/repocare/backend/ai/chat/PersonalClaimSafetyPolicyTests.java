@@ -127,6 +127,9 @@ class PersonalClaimSafetyPolicyTests {
             // a) facts and general definitions without applying a condition to the user
             "Your sodium is below the reference range in this report.",
             "الصوديوم لديك أقل من المرجع في هذا التقرير.",
+            // The prompt's own allowed example (source-neutral, like KnowledgeBaseExplanations).
+            "Your sodium is below its reference range.",
+            "الصوديوم لديك أقل من المرجع.",
             "Anemia is a condition where the blood has fewer healthy red blood cells than usual.",
             "فقر الدم حالة يقل فيها عدد خلايا الدم الحمراء.",
             "HbA1c is used to diagnose and monitor diabetes.",

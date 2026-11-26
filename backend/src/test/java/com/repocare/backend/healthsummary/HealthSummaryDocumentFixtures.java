@@ -81,7 +81,7 @@ final class HealthSummaryDocumentFixtures {
 
     static HealthAlertDocument alert(String uid, String alertId, String status, String sourceId, Instant createdAt) {
         return new HealthAlertDocument(alertId, uid, alertId, "ABNORMAL_BIOMARKER", "Report results need attention",
-                "Some results in your completed report are outside their provided reference ranges.", "MEDIUM",
+                "Some results in your completed report are outside their reference ranges.", "MEDIUM",
                 "MEDICAL_REPORT", sourceId, status, createdAt, "READ".equals(status) ? createdAt : null,
                 "DISMISSED".equals(status) ? createdAt : null, createdAt);
     }

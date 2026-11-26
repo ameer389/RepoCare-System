@@ -240,6 +240,7 @@ class MealAnalysisServiceTests {
                 .containsExactly("SUGARY_DRINK", "WHITE_RICE_REFINED_GRAINS");
         assertThat(english.mealNotes()).extracting(note -> note.key())
                 .containsExactly("SUGARY_DRINK_SUGARS", "REFINED_GRAINS_GLUCOSE");
+        assertThat(english.mealNotes()).extracting(note -> note.kind()).containsExactly("LIMIT", "LIMIT");
         assertThat(english.mealNotes().get(0)).satisfies(note -> {
             assertThat(note.text()).isEqualTo("Your report from 2026-06-20 shows HbA1c above the reference range. "
                     + "WHO advises limiting free sugars to less than 10% of daily energy; sugary drinks are a main "
@@ -251,7 +252,7 @@ class MealAnalysisServiceTests {
         var saved = org.mockito.ArgumentCaptor.forClass(MealRecord.class);
         verify(store).save(eq("uid"), any(), saved.capture());
         assertThat(saved.getValue().notes()).extracting(StoredMealNote::reportId).containsOnly("rep-new");
-        assertThat(saved.getValue().notesVersion()).isEqualTo("v1");
+        assertThat(saved.getValue().notesVersion()).isEqualTo("v2");
 
         MealAnalysisResponse arabic = service((system, user, bytes, type) -> SODA_AND_RICE, false)
                 .analyze("uid", List.of(IMAGE), null, null, InsightLanguage.ARABIC);
@@ -262,12 +263,44 @@ class MealAnalysisServiceTests {
     }
 
     @Test
+    void positiveNotesAloneAreShownButDoNotMakeTheMealAttention() {
+        when(reports.findByUidOrderByUploadedAtDesc("uid")).thenReturn(List.of(
+                report("rep-1", LocalDate.parse("2026-06-20"), biomarker("HBA1C", "HIGH", ReferenceSource.REPORT))));
+        String lentilsAndSalad = """
+                {"status":"COMPLETED","detectedFoods":[{"name":"Lentil soup","category":"LEGUMES","confidence":null},
+                {"name":"Salad","category":"VEGETABLES","confidence":null}],
+                "estimatedCalories":300,"nutritionSummary":"Lentil soup and salad."}
+                """;
+
+        MealAnalysisResponse result = service((system, user, bytes, type) -> lentilsAndSalad, false)
+                .analyze("uid", List.of(IMAGE), null, null, InsightLanguage.ENGLISH);
+
+        assertThat(result.riskLevel()).isEqualTo(MealRiskLevel.NO_ATTENTION);
+        assertThat(result.mealNotes()).singleElement().satisfies(note -> {
+            assertThat(note.key()).isEqualTo("VEGETABLES_LEGUMES");
+            assertThat(note.kind()).isEqualTo("POSITIVE");
+        });
+    }
+
+    @Test
+    void reportOutsideTheEvidenceWindowGivesNoNotes() {
+        when(reports.findByUidOrderByUploadedAtDesc("uid")).thenReturn(List.of(
+                report("rep-old", LocalDate.parse("2024-06-20"), biomarker("HBA1C", "HIGH", ReferenceSource.REPORT))));
+
+        MealAnalysisResponse result = service((system, user, bytes, type) -> SODA_AND_RICE, false)
+                .analyze("uid", List.of(IMAGE), null, null, InsightLanguage.ENGLISH);
+
+        assertThat(result.mealNotes()).isEmpty();
+        assertThat(result.riskLevel()).isEqualTo(MealRiskLevel.NO_ATTENTION);
+    }
+
+    @Test
     void userWithoutReportsGetsNoNotes() {
         MealAnalysisResponse result = service((system, user, bytes, type) -> SODA_AND_RICE, false)
                 .analyze("uid", List.of(IMAGE), null, null, InsightLanguage.ENGLISH);
 
         assertThat(result.mealNotes()).isEmpty();
-        assertThat(result.riskLevel()).isEqualTo(MealRiskLevel.NO_NOTES);
+        assertThat(result.riskLevel()).isEqualTo(MealRiskLevel.NO_ATTENTION);
     }
 
     @Test
@@ -280,7 +313,7 @@ class MealAnalysisServiceTests {
                 .analyze("uid", List.of(IMAGE), null, null, InsightLanguage.ENGLISH);
 
         assertThat(result.mealNotes()).isEmpty();
-        assertThat(result.riskLevel()).isEqualTo(MealRiskLevel.NO_NOTES);
+        assertThat(result.riskLevel()).isEqualTo(MealRiskLevel.NO_ATTENTION);
     }
 
     @Test
@@ -288,7 +321,7 @@ class MealAnalysisServiceTests {
         MealAnalysisResponse result = service((system, user, bytes, type) -> WATER, false)
                 .analyze("uid", List.of(IMAGE), null, null, InsightLanguage.ENGLISH);
 
-        assertThat(result.riskLevel()).isEqualTo(MealRiskLevel.NO_NOTES);
+        assertThat(result.riskLevel()).isEqualTo(MealRiskLevel.NO_ATTENTION);
         verifyNoInteractions(reports);
     }
 
@@ -338,7 +371,7 @@ class MealAnalysisServiceTests {
                         "Dates", FoodCategory.DATES, null)), null, "Dates."));
         MealAnalysisService service = new MealAnalysisService(store, analyzer, mock(ReviewedMealAiAnalyzer.class),
                 new MealImagePreparer(), new MealAnalysisRateLimiter(1000, 1000, FIXED_CLOCK),
-                new MealNotesService(reports), false);
+                new MealNotesService(reports, FIXED_CLOCK), false);
 
         MealAnalysisResponse result = service.analyze("uid", List.of(IMAGE), null, null, InsightLanguage.ENGLISH);
 
@@ -373,6 +406,6 @@ class MealAnalysisServiceTests {
     private MealAnalysisService service(VisionProvider vision, MealAnalysisRateLimiter limiter, boolean review) {
         MealAiAnalyzer analyzer = new MealAiAnalyzer(vision);
         return new MealAnalysisService(store, analyzer, new ReviewedMealAiAnalyzer(vision, analyzer),
-                new MealImagePreparer(), limiter, new MealNotesService(reports), review);
+                new MealImagePreparer(), limiter, new MealNotesService(reports, FIXED_CLOCK), review);
     }
 }

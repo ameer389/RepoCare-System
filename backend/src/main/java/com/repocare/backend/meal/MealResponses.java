@@ -7,6 +7,7 @@ import com.repocare.backend.meal.dto.MealAnalysisStatus;
 import com.repocare.backend.meal.dto.MealNoteResponse;
 import com.repocare.backend.meal.dto.MealRiskLevel;
 import com.repocare.backend.meal.notes.MealNoteRenderer;
+import com.repocare.backend.meal.notes.MealNotesTable;
 import java.util.List;
 import java.util.Optional;
 
@@ -29,14 +30,14 @@ final class MealResponses {
                 meal.estimatedCalories(),
                 meal.nutritionSummary(),
                 notes,
-                riskLevel(meal, notes.size()),
+                riskLevel(meal, notes),
                 meal.createdAt(),
                 meal.updatedAt());
     }
 
     /** The language-independent level written to the document at analysis time. */
     static MealRiskLevel storedRiskLevel(MealRecord meal) {
-        return riskLevel(meal, notes(meal, InsightLanguage.ENGLISH).size());
+        return riskLevel(meal, notes(meal, InsightLanguage.ENGLISH));
     }
 
     /** Only notes still in the current table are shown; an outdated stored key is left out. */
@@ -47,15 +48,17 @@ final class MealResponses {
         return meal.notes().stream()
                 .map(note -> MealNoteRenderer.render(note, language))
                 .flatMap(Optional::stream)
-                .map(note -> new MealNoteResponse(note.key(), note.text(), note.biomarker(), note.reportDate(),
-                        note.source()))
+                .map(note -> new MealNoteResponse(note.key(), note.kind().name(), note.text(), note.biomarker(),
+                        note.reportDate(), note.source()))
                 .toList();
     }
 
-    private static MealRiskLevel riskLevel(MealRecord meal, int notes) {
+    /** ATTENTION only for a LIMIT note; POSITIVE notes alone leave the meal NO_ATTENTION. */
+    private static MealRiskLevel riskLevel(MealRecord meal, List<MealNoteResponse> notes) {
         if (meal.status() != MealAnalysisStatus.COMPLETED || meal.notesStatus() == MealRecord.NotesStatus.UNAVAILABLE) {
             return MealRiskLevel.UNKNOWN;
         }
-        return notes > 0 ? MealRiskLevel.ATTENTION : MealRiskLevel.NO_NOTES;
+        return notes.stream().anyMatch(note -> MealNotesTable.Kind.LIMIT.name().equals(note.kind()))
+                ? MealRiskLevel.ATTENTION : MealRiskLevel.NO_ATTENTION;
     }
 }

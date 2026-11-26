@@ -111,7 +111,7 @@ class MealAnalysisHttpTests {
                 .andExpect(jsonPath("$.data.detectedFoods[0].confidence").value(nullValue()))
                 .andExpect(jsonPath("$.data.detectedFoods[0].category").value("WHITE_RICE_REFINED_GRAINS"))
                 .andExpect(jsonPath("$.data.mealNotes").isEmpty())
-                .andExpect(jsonPath("$.data.riskLevel").value("NO_NOTES"))
+                .andExpect(jsonPath("$.data.riskLevel").value("NO_ATTENTION"))
                 .andExpect(jsonPath("$.data.imagePath").doesNotExist());
         mvc.perform(multipart(ANALYZE).file("image", JPEG).header("Authorization", TOKEN))
                 .andExpect(status().isUnprocessableEntity())
@@ -185,6 +185,7 @@ class MealAnalysisHttpTests {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.data.riskLevel").value("ATTENTION"))
                 .andExpect(jsonPath("$.data.mealNotes[0].key").value("SUGARY_DRINK_SUGARS"))
+                .andExpect(jsonPath("$.data.mealNotes[0].kind").value("LIMIT"))
                 .andExpect(jsonPath("$.data.mealNotes[0].biomarker").value("HBA1C"))
                 .andExpect(jsonPath("$.data.mealNotes[0].reportDate").value("2026-06-20"))
                 .andExpect(jsonPath("$.data.mealNotes[0].source").value("WHO Healthy diet fact sheet"))
