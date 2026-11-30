@@ -108,6 +108,9 @@ healthSamples         (Google Health; backend-only)
 healthDailyMetrics    (Google Health; backend-only)
 healthSessions        (Google Health; backend-only)
 mayoCorpusMigrationBuilds   (operator tool output only; not app data)
+glucoseReadings       (Glucose Intelligence; backend-only)
+glucoseTreatments     (Glucose Intelligence; backend-only)
+glucoseSources        (Glucose Intelligence; backend-only)
 ```
 
 `gateways` is reserved for optional/future gateway integration. There is no `trends` collection in v1; Trends is computed from source data. Notification registrations are embedded in `users/{uid}` and do not have a separate collection.
@@ -1178,6 +1181,31 @@ Rules:
 - It has no user owner and contains no user health data.
 - It stores a per-run owner token that acts as a run lock, not as a credential.
 - Not part of normal deployment. See `DEPLOYMENT.md` and `mayoKnowledgeChunks` above.
+
+# Glucose Intelligence Collections
+
+Canonical, provider-independent glucose data (Glucose Intelligence Phase 2). All three collections are backend-only:
+Flutter never reads or writes them. The full schema, identity rules and trade-offs are in
+[GLUCOSE_INTELLIGENCE_PHASE2.md](GLUCOSE_INTELLIGENCE_PHASE2.md). Records live in `glucose/` (domain) and
+`firebase/document/`, repositories in `firebase/repository/`.
+
+| Collection | Document ID | Holds |
+| --- | --- | --- |
+| `glucoseReadings` | `{uid}_{PROVIDER}_{connectionId}_{yyyyMMddHH}` (6-hour UTC bucket start) | Canonical glucose readings of one source, each with its own key, provenance and quality flags |
+| `glucoseTreatments` | same pattern | Canonical treatment events (carbohydrates, boluses) of one source |
+| `glucoseSources` | `{uid}_{PROVIDER}_{connectionId}` | Per-collection checkpoint, coverage and last-run counts; no health values or credentials |
+
+Rules:
+
+- Every document carries `uid`; reads and writes are scoped to it and documents owned by another user are ignored.
+- Reads fetch bucket documents by ID (`getAll`), at most 92 days per read. No composite index is needed.
+- Bucket documents carry `recordKeyTokens` (`{uid}_{recordKey}` of active source-id records); moved-record lookups
+  query it with `array-contains-any`, so its automatic single-field index must NOT be exempted.
+- Recommended console setting: single-field index exemption for `records` on both bucket collections (cost only).
+- Size: at most 1,000 records and 850,000 bytes of records per bucket; documents over 1,000,000 bytes are never written.
+- TTL: none. No document is ever deleted by ingestion.
+
+---
 
 # Firebase Storage
 
