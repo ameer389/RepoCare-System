@@ -1,5 +1,10 @@
 # CareLink Bridge — Internal API Contract
 
+> **SUPERSEDED (2026-11-30).** The reverse-engineered Medtronic CareLink integration was removed in Glucose
+> Intelligence Phase 1 (see `docs/GLUCOSE_INTELLIGENCE_PHASE1.md`). The `carelink-bridge/` service and its backend caller were deleted. This document is kept only as a
+> historical record and is not an active contract. Glucose already stored with `source = MEDTRONIC` stays readable
+> through the provider-agnostic health data read endpoints (`shared/api-contracts/google-health.md`).
+
 ## Implementation status
 
 - `POST /carelink/authorize-url`, `/exchange`, `/sync`, `/refresh`, `GET /healthz`: `IMPLEMENTED` (Milestone 1, `carelink-bridge/`).

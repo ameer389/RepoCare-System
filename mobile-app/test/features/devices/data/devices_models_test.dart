@@ -50,10 +50,10 @@ void main() {
 
   test('maps documented device types to sources only', () {
     expect(DeviceSource.repoCareBand.matchesDeviceType('REPOCARE_BAND'), true);
-    expect(
-      DeviceSource.medtronic.matchesDeviceType('GLUCOSE_API_SOURCE'),
-      true,
-    );
+    // The legacy glucose card was removed; no active source claims glucose records.
+    for (final source in DeviceSource.values) {
+      expect(source.matchesDeviceType('GLUCOSE_API_SOURCE'), false);
+    }
     expect(DeviceSource.repoCareBand.matchesDeviceType('OXIMETER'), false);
     for (final type in [
       'REPOCARE_BAND',
@@ -80,7 +80,6 @@ void main() {
       DeviceDataType.spo2,
       DeviceDataType.wristTemperature,
     ]);
-    expect(DeviceSource.medtronic.dataTypes, [DeviceDataType.glucose]);
   });
 
   test('maps statuses and treats missing sources as not connected', () {

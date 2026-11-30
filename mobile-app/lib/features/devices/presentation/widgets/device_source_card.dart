@@ -182,10 +182,6 @@ class DeviceSourceCard extends StatelessWidget {
       background: AppColors.teal.withValues(alpha: 0.12),
       accent: AppColors.teal,
     ),
-    DeviceSource.medtronic => (
-      background: const Color(0xFF7C4DFF).withValues(alpha: 0.1),
-      accent: const Color(0xFF7C4DFF),
-    ),
   };
 }
 
@@ -193,7 +189,6 @@ IconData deviceSourceIcon(DeviceSource source) {
   return switch (source) {
     DeviceSource.googleHealth => Icons.monitor_heart_outlined,
     DeviceSource.repoCareBand => Icons.watch_outlined,
-    DeviceSource.medtronic => Icons.water_drop_outlined,
   };
 }
 
@@ -201,7 +196,6 @@ String deviceSourceTitle(DeviceSource source, AppLocalizations l10n) {
   return switch (source) {
     DeviceSource.googleHealth => l10n.googleHealthTitle,
     DeviceSource.repoCareBand => l10n.repoCareBandTitle,
-    DeviceSource.medtronic => l10n.medtronicTitle,
   };
 }
 
@@ -209,7 +203,6 @@ String deviceSourceSubtitle(DeviceSource source, AppLocalizations l10n) {
   return switch (source) {
     DeviceSource.googleHealth => l10n.googleHealthSubtitle,
     DeviceSource.repoCareBand => l10n.repoCareBandSubtitle,
-    DeviceSource.medtronic => l10n.medtronicSubtitle,
   };
 }
 
@@ -217,6 +210,5 @@ String deviceSourceDescription(DeviceSource source, AppLocalizations l10n) {
   return switch (source) {
     DeviceSource.googleHealth => l10n.googleHealthDescription,
     DeviceSource.repoCareBand => l10n.repoCareBandDescription,
-    DeviceSource.medtronic => l10n.medtronicDescription,
   };
 }

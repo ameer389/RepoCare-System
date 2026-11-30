@@ -7,7 +7,7 @@ import java.time.Instant;
  * the raw state is never stored.
  *
  * <p>{@code encryptedContext} optionally carries provider-specific details the completion step needs and that must
- * not be stored in plaintext (Medtronic: the CareLink username and region). Google Health does not use it.
+ * not be stored in plaintext (for example an account username or region). Google Health does not use it.
  */
 public record OAuthStateDocument(
         String stateHash,

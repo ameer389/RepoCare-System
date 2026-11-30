@@ -31,6 +31,7 @@ import java.util.regex.Pattern;
  */
 public class HealthDataReadService {
 
+    // MEDTRONIC has no live integration any more; it stays readable so glucose already stored under it is not lost.
     static final Set<String> SOURCES = Set.of("GOOGLE_HEALTH", "REPOCARE_BAND", "MEDTRONIC");
     static final Set<String> ORIGINS = Set.of("WEARABLE", "PHONE", "MANUAL", "DERIVED", "OTHER");
     static final Set<String> SESSION_TYPES = Set.of("SLEEP", "EXERCISE");

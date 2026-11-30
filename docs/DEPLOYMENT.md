@@ -203,12 +203,7 @@ REPOCARE_MULTIPART_MAX_REQUEST_SIZE     [6MB]
 REPOCARE_MEDICAL_REPORT_MAX_FILE_SIZE   [5MB]
 ```
 
-Medtronic CareLink is off by default (`REPOCARE_MEDTRONIC_ENABLED=false`); the full list of its variables is in `backend/.env.example`. These local-development switches must stay unset or `false` on Render and any other shared deployment:
-
-```text
-REPOCARE_MEDTRONIC_MANUAL_COMPLETION_ENABLED
-REPOCARE_MEDTRONIC_EMULATOR_CAPTURE_ENABLED
-```
+The legacy Medtronic CareLink integration and the `carelink-bridge` service were removed (Glucose Intelligence Phase 1). The backend no longer reads any `REPOCARE_MEDTRONIC_*` variable, and no `CARELINK_BRIDGE_*` variable is used anywhere. Any of these still set on Render are ignored and should be deleted; see `docs/GLUCOSE_INTELLIGENCE_PHASE1.md` for the full list.
 
 Rules:
 

@@ -6,7 +6,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/features/devices/data/models/get_devices_response.dart';
 import 'package:mobile/features/devices/data/repositories/devices_repository.dart';
 import 'package:mobile/features/devices/presentation/pages/google_health_page.dart';
-import 'package:mobile/features/devices/presentation/pages/medtronic_page.dart';
 import 'package:mobile/features/devices/presentation/pages/repocare_band_page.dart';
 import 'package:mobile/features/devices/presentation/providers/devices_providers.dart';
 import 'package:mobile/features/devices/presentation/providers/google_health_providers.dart';
@@ -14,7 +13,6 @@ import 'package:mobile/features/profile/presentation/providers/profile_providers
 import 'package:mobile/l10n/app_localizations.dart';
 
 import '../google_health_fakes.dart';
-import '../medtronic_fakes.dart';
 
 void main() {
   testWidgets('Google Health page lists data types, notes availability, '
@@ -100,36 +98,6 @@ void main() {
     _expectPrimaryActionDisabled(tester);
   });
 
-  testWidgets('Medtronic page shows the glucose safety notice', (tester) async {
-    await _setSurface(tester);
-
-    await tester.pumpWidget(
-      _app(const MedtronicPage(), _FakeRepository(const [])),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.text('Medtronic'), findsWidgets);
-    expect(find.text('Not connected'), findsOneWidget);
-    expect(find.byKey(const ValueKey('device-data-glucose')), findsOneWidget);
-    expect(find.byKey(const ValueKey('device-safety-notice')), findsOneWidget);
-    expect(
-      find.text(
-        'Glucose readings are informational and must not be used for '
-        'insulin dosing decisions.',
-      ),
-      findsOneWidget,
-    );
-    expect(find.text('Link Medtronic account'), findsOneWidget);
-    // Linking is implemented: the action is enabled for a not-connected account.
-    final button = tester.widget<FilledButton>(
-      find.descendant(
-        of: find.byKey(const ValueKey('device-primary-action')),
-        matching: find.byType(FilledButton),
-      ),
-    );
-    expect(button.onPressed, isNotNull);
-  });
-
   testWidgets('Google Health is never shown as connected from other records', (
     tester,
   ) async {
@@ -195,7 +163,6 @@ void main() {
     const expectations = <(Widget, String)>[
       (GoogleHealthPage(), 'ربط Google Health'),
       (RepoCareBandPage(), 'إقران سوار RepoCare'),
-      (MedtronicPage(), 'ربط حساب Medtronic'),
     ];
 
     for (final (page, actionLabel) in expectations) {
@@ -223,7 +190,6 @@ void main() {
       for (final page in const [
         GoogleHealthPage(),
         RepoCareBandPage(),
-        MedtronicPage(),
       ]) {
         await tester.pumpWidget(
           _app(
@@ -280,7 +246,6 @@ Widget _app(
       profileOptionalDetailsBadgeProvider.overrideWith(
         (ref) => const AsyncValue.data(false),
       ),
-      ...medtronicOverrides(FakeMedtronicRepository()),
     ],
     child: MaterialApp(
       locale: locale,

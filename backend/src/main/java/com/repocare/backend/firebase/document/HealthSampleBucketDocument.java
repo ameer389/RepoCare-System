@@ -10,8 +10,8 @@ import java.util.List;
  * for interval types {@code durationsSeconds[i]}. {@code origins} is present only when points have mixed origins.
  * A bucket holds at most {@link #MAX_POINTS} points; denser buckets continue in part documents.
  *
- * <p>{@code latestTrend} is optional provider-reported trend information for the bucket's newest point (Medtronic
- * CareLink reports a direction for the most recent reading only). It is never inferred and is absent for providers
+ * <p>{@code latestTrend} is optional provider-reported trend information for the bucket's newest point (some CGM
+ * providers report a direction for the most recent reading only). It is never inferred and is absent for providers
  * that do not report one, so their documents are unchanged.
  */
 public record HealthSampleBucketDocument(

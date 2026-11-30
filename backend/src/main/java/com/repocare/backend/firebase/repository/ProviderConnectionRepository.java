@@ -38,7 +38,7 @@ public interface ProviderConnectionRepository {
     void updateRefreshToken(String uid, String provider, EncryptedValue refreshToken, Instant now);
 
     /**
-     * Compare-and-set for a sealed provider session (Medtronic). Writes {@code replacement} only if the connection is
+     * Compare-and-set for a sealed provider session. Writes {@code replacement} only if the connection is
      * still {@code CONNECTED} and still holds exactly {@code expected}; returns whether it wrote. A refresh that
      * finishes after a disconnect or a newer reconnect therefore can never restore or overwrite a session.
      */
@@ -77,7 +77,7 @@ public interface ProviderConnectionRepository {
 
     void updateDataDeletion(String uid, String provider, DataDeletionState state, Instant now);
 
-    // ---- fenced server-owned sync lease (Medtronic). Google Health uses acquireLease/releaseLease below. -------
+    // ---- fenced server-owned sync lease (scheduled providers). Google Health uses acquireLease/releaseLease below.
 
     /**
      * Atomically, in one transaction: checks the connection is {@code CONNECTED} with a session, that no other owner

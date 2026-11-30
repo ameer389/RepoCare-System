@@ -1,5 +1,10 @@
 # Medtronic API Contract
 
+> **SUPERSEDED (2026-11-30).** The reverse-engineered Medtronic CareLink integration was removed in Glucose
+> Intelligence Phase 1 (see `docs/GLUCOSE_INTELLIGENCE_PHASE1.md`). None of the `/api/v1/devices/medtronic/...` routes below exist any more. This document is kept only as a
+> historical record and is not an active contract. Glucose already stored with `source = MEDTRONIC` stays readable
+> through the provider-agnostic health data read endpoints (`shared/api-contracts/google-health.md`).
+
 ## Implementation status
 
 - Connect, status, and disconnect: `IMPLEMENTED` (Milestone 2).

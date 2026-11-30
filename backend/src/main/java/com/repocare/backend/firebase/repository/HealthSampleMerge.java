@@ -7,14 +7,14 @@ import java.util.List;
 
 /**
  * Points to merge into ONE time bucket of {@code healthSamples} for a provider that delivers partial, overlapping
- * windows (Medtronic CareLink). See {@link HealthSampleRepository#mergeSamples}.
+ * windows (for example a CGM cloud API). See {@link HealthSampleRepository#mergeSamples}.
  *
  * @param documentId  id of the bucket's first part; later parts use {@code documentId + "_p" + n}
  * @param points      instantaneous samples inside {@code [bucketStart, bucketEnd)}, at whole seconds
  * @param additive    whether {@code sum} is meaningful (false for glucose: only min/max/avg)
  * @param latestTrend provider-reported direction for the newest incoming point, or {@code null}
  * @param syncedAt    when the fetch that produced these points STARTED; orders concurrent or late merges, since
- *                    providers like CareLink give no per-reading revision
+ *                    some providers give no per-reading revision
  */
 public record HealthSampleMerge(
         String documentId,

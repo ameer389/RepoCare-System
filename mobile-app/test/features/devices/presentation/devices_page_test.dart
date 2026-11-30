@@ -10,7 +10,6 @@ import 'package:mobile/features/devices/data/models/get_devices_response.dart';
 import 'package:mobile/features/devices/data/repositories/devices_repository.dart';
 import 'package:mobile/features/devices/presentation/pages/devices_page.dart';
 import 'package:mobile/features/devices/presentation/pages/google_health_page.dart';
-import 'package:mobile/features/devices/presentation/pages/medtronic_page.dart';
 import 'package:mobile/features/devices/presentation/pages/repocare_band_page.dart';
 import 'package:mobile/features/devices/presentation/providers/devices_providers.dart';
 import 'package:mobile/features/devices/presentation/providers/google_health_providers.dart';
@@ -18,11 +17,10 @@ import 'package:mobile/features/profile/presentation/providers/profile_providers
 import 'package:mobile/l10n/app_localizations.dart';
 
 import '../google_health_fakes.dart';
-import '../medtronic_fakes.dart';
 
 void main() {
   testWidgets(
-    'shows the three sources as not connected when no device is linked',
+    'shows the two sources as not connected when no device is linked',
     (tester) async {
       await _setDevicesSurface(tester);
 
@@ -39,14 +37,15 @@ void main() {
         find.byKey(const ValueKey('device-source-repoCareBand')),
         findsOneWidget,
       );
+      // The legacy Medtronic card is no longer offered.
       expect(
         find.byKey(const ValueKey('device-source-medtronic')),
-        findsOneWidget,
+        findsNothing,
       );
       expect(find.text('Google Health'), findsOneWidget);
       expect(find.text('RepoCare Band'), findsOneWidget);
-      expect(find.text('Medtronic'), findsOneWidget);
-      expect(find.text('Not connected'), findsNWidgets(3));
+      expect(find.text('Medtronic'), findsNothing);
+      expect(find.text('Not connected'), findsNWidgets(2));
       expect(find.textContaining('Last synced'), findsNothing);
       expect(find.textContaining('Battery'), findsNothing);
       expect(
@@ -88,7 +87,7 @@ void main() {
       find.descendant(of: band, matching: find.textContaining('Last synced')),
       findsOneWidget,
     );
-    expect(find.text('Not connected'), findsNWidgets(2));
+    expect(find.text('Not connected'), findsOneWidget);
   });
 
   testWidgets('loading state shows a progress indicator', (tester) async {
@@ -116,25 +115,22 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Unable to load device status.'), findsOneWidget);
-    // Google Health and Medtronic status come from their own endpoints,
-    // which still loaded.
+    // Google Health status comes from its own endpoint, which still loaded.
     expect(find.text('Status unavailable'), findsOneWidget);
-    for (final source in const ['googleHealth', 'medtronic']) {
-      expect(
-        find.descendant(
-          of: find.byKey(ValueKey('device-source-$source')),
-          matching: find.text('Not connected'),
-        ),
-        findsOneWidget,
-      );
-    }
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('device-source-googleHealth')),
+        matching: find.text('Not connected'),
+      ),
+      findsOneWidget,
+    );
 
     await tester.tap(find.text('Retry'));
     await tester.pumpAndSettle();
 
     expect(repository.callCount, 2);
     expect(find.text('Unable to load device status.'), findsNothing);
-    expect(find.text('Not connected'), findsNWidgets(3));
+    expect(find.text('Not connected'), findsNWidgets(2));
   });
 
   testWidgets('Arabic error state fits a narrow phone without overflow', (
@@ -173,10 +169,6 @@ void main() {
           path: AppRoutes.devicesRepoCareBand,
           builder: (_, _) => const RepoCareBandPage(),
         ),
-        GoRoute(
-          path: AppRoutes.devicesMedtronic,
-          builder: (_, _) => const MedtronicPage(),
-        ),
       ],
     );
 
@@ -195,7 +187,6 @@ void main() {
     final destinations = {
       'googleHealth': GoogleHealthPage,
       'repoCareBand': RepoCareBandPage,
-      'medtronic': MedtronicPage,
     };
     for (final entry in destinations.entries) {
       await tester.tap(find.byKey(ValueKey('device-source-${entry.key}')));
@@ -221,7 +212,7 @@ void main() {
     expect(find.text('الأجهزة'), findsWidgets);
     expect(find.text('مصادر البيانات الصحية'), findsOneWidget);
     expect(find.text('سوار RepoCare'), findsOneWidget);
-    expect(find.text('غير متصل'), findsNWidgets(3));
+    expect(find.text('غير متصل'), findsNWidgets(2));
   });
 
   testWidgets('Devices tab in the bottom navigation opens the Devices page', (
@@ -284,7 +275,6 @@ Widget _scope(DevicesRepository repository, Widget child) {
       profileOptionalDetailsBadgeProvider.overrideWith(
         (ref) => const AsyncValue.data(false),
       ),
-      ...medtronicOverrides(FakeMedtronicRepository()),
     ],
     child: child,
   );

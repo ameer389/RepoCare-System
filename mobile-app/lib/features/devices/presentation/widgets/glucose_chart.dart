@@ -4,8 +4,8 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../l10n/app_localizations.dart';
-import '../../data/models/medtronic_models.dart';
-import 'medtronic_formatting.dart';
+import '../../data/models/glucose_models.dart';
+import 'glucose_formatting.dart';
 
 // Readings further apart than this are not joined: the line breaks to show the
 // missing data instead of drawing an invented path between two readings.
@@ -88,8 +88,8 @@ class _GlucoseChartState extends State<GlucoseChart> {
           child: selected == null
               ? null
               : Text(
-                  l10n.medtronicChartPointSemantics(
-                    l10n.medtronicValueMgDl(formatMgDl(selected.value, locale)),
+                  l10n.glucoseChartPointSemantics(
+                    l10n.glucoseValueMgDl(formatMgDl(selected.value, locale)),
                     formatReadingTime(selected.recordedAt, widget.now, locale),
                   ),
                   key: const ValueKey('glucose-chart-selection'),
@@ -101,7 +101,7 @@ class _GlucoseChartState extends State<GlucoseChart> {
                 ),
         ),
         Semantics(
-          label: l10n.medtronicChartSemantics(
+          label: l10n.glucoseChartSemantics(
             history.readings.length,
             formatReadingTime(history.from, widget.now, locale),
             formatReadingTime(history.to, widget.now, locale),

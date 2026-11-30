@@ -1188,16 +1188,6 @@ class AppLocalizationsAr extends AppLocalizations {
       'اقرن سوار RepoCare لتسجيل معدل النبض والأكسجين ودرجة الحرارة.';
 
   @override
-  String get medtronicTitle => 'Medtronic';
-
-  @override
-  String get medtronicSubtitle => 'مراقبة الجلوكوز';
-
-  @override
-  String get medtronicDescription =>
-      'اربط حساب Medtronic لعرض قراءات الجلوكوز.';
-
-  @override
   String get deviceStatusNotConnected => 'غير متصل';
 
   @override
@@ -1282,23 +1272,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get repoCareBandPair => 'إقران سوار RepoCare';
-
-  @override
-  String get medtronicStep1 => 'سجّل الدخول إلى حساب Medtronic الخاص بك.';
-
-  @override
-  String get medtronicStep2 =>
-      'اسمح لـ RepoCare بقراءة بيانات الجلوكوز الخاصة بك.';
-
-  @override
-  String get medtronicStep3 => 'تظهر قراءات الجلوكوز في RepoCare.';
-
-  @override
-  String get medtronicLink => 'ربط حساب Medtronic';
-
-  @override
-  String get medtronicGlucoseNotice =>
-      'قراءات الجلوكوز لأغراض معلوماتية ولا يجب استخدامها لاتخاذ قرارات جرعات الإنسولين.';
 
   @override
   String get deviceStatusReconnectRequired => 'يلزم إعادة الربط';
@@ -1741,354 +1714,40 @@ class AppLocalizationsAr extends AppLocalizations {
   String get chatReportQuestion => 'اشرح لي نتائج هذا التقرير الطبي بشكل أوسع.';
 
   @override
-  String get medtronicReconnect => 'إعادة ربط Medtronic';
+  String get glucoseTrendRisingFast => 'يرتفع بسرعة';
 
   @override
-  String get medtronicUsernameTitle => 'ربط حسابك في Medtronic';
+  String get glucoseTrendRising => 'يرتفع';
 
   @override
-  String get medtronicUsernameLabel => 'اسم مستخدم CareLink';
+  String get glucoseTrendRisingSlowly => 'يرتفع ببطء';
 
   @override
-  String get medtronicUsernameHint =>
-      'أدخل اسم المستخدم الذي تستخدمه في Medtronic CareLink.';
+  String get glucoseTrendSteady => 'مستقر';
 
   @override
-  String get medtronicPasswordNote =>
-      'لا يطلب RepoCare كلمة مرور Medtronic أبدًا. يتم تسجيل الدخول في صفحة Medtronic نفسها.';
+  String get glucoseTrendFallingSlowly => 'ينخفض ببطء';
 
   @override
-  String get medtronicUsernameInvalid => 'أدخل اسم مستخدم CareLink.';
+  String get glucoseTrendFalling => 'ينخفض';
 
   @override
-  String get medtronicContinue => 'متابعة';
+  String get glucoseTrendFallingFast => 'ينخفض بسرعة';
 
   @override
-  String get medtronicSignInStarted =>
-      'تم فتح صفحة تسجيل الدخول في Medtronic. لا يظهر Medtronic متصلًا في RepoCare إلا بعد تأكيد الربط.';
-
-  @override
-  String get medtronicConnectingHint =>
-      'أكمل تسجيل الدخول في صفحة Medtronic. يعود RepoCare إلى هنا تلقائيًا بعد تأكيد الربط. وإن لم يحدث ذلك، أغلق صفحة Medtronic للعودة.';
-
-  @override
-  String get medtronicConnectedNotice => 'تم ربط Medtronic.';
-
-  @override
-  String get medtronicConnectFailed =>
-      'تعذّر بدء تسجيل الدخول إلى Medtronic. حاول مرة أخرى.';
-
-  @override
-  String get medtronicBrowserUnavailable => 'تعذّر فتح المتصفح. حاول مرة أخرى.';
-
-  @override
-  String get medtronicSessionExpired =>
-      'انتهت جلستك في RepoCare. سجّل الدخول مرة أخرى.';
-
-  @override
-  String get medtronicNetworkError =>
-      'تعذّر الاتصال بـ RepoCare. تحقق من اتصالك وحاول مرة أخرى.';
-
-  @override
-  String get medtronicDisconnectedNotice =>
-      'تم فصل Medtronic. تم الاحتفاظ بقراءاتك المحفوظة.';
-
-  @override
-  String get medtronicDisconnectFailed => 'تعذّر فصل Medtronic. حاول مرة أخرى.';
-
-  @override
-  String get medtronicNotAvailable =>
-      'خدمة Medtronic غير متاحة على هذا الخادم بعد.';
-
-  @override
-  String get medtronicReconnectNotice =>
-      'يتطلب Medtronic تسجيل الدخول مرة أخرى. لن تتم مزامنة قراءات جديدة حتى تعيد الربط. تم الاحتفاظ بقراءاتك المحفوظة.';
-
-  @override
-  String get medtronicDisconnectedBanner =>
-      'Medtronic غير متصل. لا تتم مزامنة قراءات جديدة، وما زالت قراءاتك المحفوظة معروضة.';
-
-  @override
-  String get medtronicLatestTitle => 'آخر قراءة للجلوكوز';
-
-  @override
-  String medtronicMeasuredAt(String time) {
-    return 'تم القياس $time';
-  }
-
-  @override
-  String medtronicAgeMinutes(int minutes) {
-    String _temp0 = intl.Intl.pluralLogic(
-      minutes,
-      locale: localeName,
-      other: 'قبل $minutes دقيقة',
-      many: 'قبل $minutes دقيقة',
-      few: 'قبل $minutes دقائق',
-      two: 'قبل دقيقتين',
-      one: 'قبل دقيقة واحدة',
-      zero: 'الآن',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String medtronicAgeHours(int hours) {
-    String _temp0 = intl.Intl.pluralLogic(
-      hours,
-      locale: localeName,
-      other: 'قبل $hours ساعة',
-      many: 'قبل $hours ساعة',
-      few: 'قبل $hours ساعات',
-      two: 'قبل ساعتين',
-      one: 'قبل ساعة واحدة',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String get medtronicStale => 'غير حديثة';
-
-  @override
-  String get medtronicStaleHint =>
-      'مرّ على هذه القراءة أكثر من 15 دقيقة، وقد لا تعكس مستوى الجلوكوز الحالي.';
-
-  @override
-  String get medtronicNoReading => 'لا توجد قراءة للجلوكوز خلال آخر 7 أيام.';
-
-  @override
-  String get medtronicReadingUnavailable => 'تعذّر تحميل آخر قراءة.';
-
-  @override
-  String get medtronicTrendRisingFast => 'يرتفع بسرعة';
-
-  @override
-  String get medtronicTrendRising => 'يرتفع';
-
-  @override
-  String get medtronicTrendRisingSlowly => 'يرتفع ببطء';
-
-  @override
-  String get medtronicTrendSteady => 'مستقر';
-
-  @override
-  String get medtronicTrendFallingSlowly => 'ينخفض ببطء';
-
-  @override
-  String get medtronicTrendFalling => 'ينخفض';
-
-  @override
-  String get medtronicTrendFallingFast => 'ينخفض بسرعة';
-
-  @override
-  String get medtronicTrendReported => 'الاتجاه كما أبلغ عنه Medtronic';
-
-  @override
-  String get medtronicHistoryTitle => 'سجل الجلوكوز';
-
-  @override
-  String medtronicPeriodHours(int hours) {
-    return '$hours س';
-  }
-
-  @override
-  String get medtronicHistoryEmpty => 'لا توجد قراءات في هذه الفترة.';
-
-  @override
-  String get medtronicHistoryError => 'تعذّر تحميل القراءات.';
-
-  @override
-  String get medtronicRetry => 'حاول مرة أخرى';
-
-  @override
-  String get medtronicChartGapNote => 'الانقطاع في الخط يعني عدم استلام قراءة.';
-
-  @override
-  String get medtronicChartRangeNote => 'النطاق المظلل هو 70–180 ملغ/دسل.';
-
-  @override
-  String medtronicChartSemantics(int count, String from, String to) {
+  String glucoseChartSemantics(int count, String from, String to) {
     return 'مخطط الجلوكوز يضم $count قراءة من $from إلى $to.';
   }
 
   @override
-  String medtronicChartPointSemantics(String value, String time) {
+  String glucoseChartPointSemantics(String value, String time) {
     return '$value عند $time';
   }
 
   @override
-  String get medtronicStatsTitle => 'الإحصاءات';
-
-  @override
-  String get medtronicStatsMin => 'الأدنى';
-
-  @override
-  String get medtronicStatsMax => 'الأعلى';
-
-  @override
-  String get medtronicStatsAverage => 'المتوسط';
-
-  @override
-  String medtronicStatsBelow(int low) {
-    return 'أقل من $low';
-  }
-
-  @override
-  String medtronicStatsInRange(int low, int high) {
-    return '$low–$high';
-  }
-
-  @override
-  String medtronicStatsAbove(int high) {
-    return 'أعلى من $high';
-  }
-
-  @override
-  String get medtronicStatsRangeTitle => 'القراءات حسب النطاق (ملغ/دسل)';
-
-  @override
-  String get medtronicStatsRangeNote =>
-      'نسب النطاقات تقديرية من القراءات المستلمة، وليست قياسًا على مدار الوقت.';
-
-  @override
-  String medtronicStatsCoverage(String percent) {
-    return 'القراءات المستلمة: $percent% من القراءات المتوقعة كل 5 دقائق.';
-  }
-
-  @override
-  String get medtronicStatsNone => 'لا توجد إحصاءات بدون قراءات.';
-
-  @override
-  String medtronicValueMgDl(String value) {
+  String glucoseValueMgDl(String value) {
     return '$value ملغ/دسل';
   }
-
-  @override
-  String medtronicPercent(String value) {
-    return '$value%';
-  }
-
-  @override
-  String get medtronicSyncTitle => 'المزامنة';
-
-  @override
-  String get medtronicSyncAutomatic =>
-      'يزامن RepoCare بيانات Medtronic تلقائيًا كل 5 دقائق تقريبًا، حتى عندما يكون التطبيق مغلقًا.';
-
-  @override
-  String medtronicLastSync(String time) {
-    return 'آخر مزامنة $time';
-  }
-
-  @override
-  String get medtronicNeverSynced => 'لم تتم المزامنة بعد';
-
-  @override
-  String get medtronicSyncNow => 'مزامنة الآن';
-
-  @override
-  String get medtronicSyncing => 'جارٍ المزامنة…';
-
-  @override
-  String medtronicSyncSuccess(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'تم حفظ $count قراءة جديدة.',
-      many: 'تم حفظ $count قراءة جديدة.',
-      few: 'تم حفظ $count قراءات جديدة.',
-      two: 'تم حفظ قراءتين جديدتين.',
-      one: 'تم حفظ قراءة جديدة واحدة.',
-      zero: 'لا توجد قراءات جديدة.',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String get medtronicSyncNoNewData => 'البيانات محدّثة بالفعل.';
-
-  @override
-  String get medtronicSyncNoData => 'لم يرسل Medtronic قراءات جديدة.';
-
-  @override
-  String get medtronicSyncUpstreamStale =>
-      'لا تتوفر لدى Medtronic بيانات حديثة من جهازك بعد.';
-
-  @override
-  String medtronicSyncThrottled(int seconds) {
-    return 'تمت المزامنة للتو. حاول مرة أخرى بعد $seconds ثانية.';
-  }
-
-  @override
-  String get medtronicSyncThrottledShort =>
-      'تمت المزامنة للتو. حاول مرة أخرى بعد قليل.';
-
-  @override
-  String get medtronicSyncInProgress =>
-      'هناك مزامنة قيد التنفيذ. حاول مرة أخرى بعد قليل.';
-
-  @override
-  String get medtronicSyncSuperseded =>
-      'تغيّر الربط أثناء المزامنة. حاول مرة أخرى.';
-
-  @override
-  String get medtronicSyncProviderUnavailable =>
-      'خدمة Medtronic غير متاحة مؤقتًا. حاول لاحقًا.';
-
-  @override
-  String get medtronicSyncFailed => 'تعذّر إكمال المزامنة. حاول لاحقًا.';
-
-  @override
-  String get medtronicLastSyncFailed =>
-      'لم تكتمل آخر مزامنة. سيعيد RepoCare المحاولة تلقائيًا.';
-
-  @override
-  String get medtronicAccountTitle => 'الحساب';
-
-  @override
-  String medtronicConnectedSince(String time) {
-    return 'متصل منذ $time';
-  }
-
-  @override
-  String get medtronicDisconnect => 'فصل';
-
-  @override
-  String get medtronicDisconnectTitle => 'فصل Medtronic؟';
-
-  @override
-  String get medtronicDisconnectMessage =>
-      'سيتوقف RepoCare عن مزامنة قراءات الجلوكوز. سيتم الاحتفاظ بقراءاتك المحفوظة.';
-
-  @override
-  String get medtronicDataNote =>
-      'تُعرض القيم كما وردت من Medtronic CareLink. لا يقدّر RepoCare القراءات المفقودة ولا يملؤها.';
-
-  @override
-  String get medtronicAccountChanged =>
-      'تغيّر الحساب المسجّل الدخول به، لذلك لم يُنفَّذ أي إجراء. حاول مرة أخرى.';
-
-  @override
-  String get medtronicFirstSyncPending => 'جارٍ جلب قراءاتك الأولى…';
-
-  @override
-  String get medtronicFirstSyncPendingHint =>
-      'يجلب RepoCare قراءاتك من Medtronic. يستغرق ذلك عادةً دقيقة تقريبًا.';
-
-  @override
-  String get medtronicFirstSyncSlow =>
-      'تستغرق قراءاتك الأولى وقتًا أطول من المعتاد. اضغط «مزامنة الآن» للمحاولة مرة أخرى.';
-
-  @override
-  String get medtronicFirstSyncManual =>
-      'اضغط «مزامنة الآن» لجلب قراءاتك الأولى.';
-
-  @override
-  String get medtronicSyncManualOnly =>
-      'المزامنة التلقائية متوقفة. تُحدَّث القراءات فقط عند الضغط على «مزامنة الآن».';
-
-  @override
-  String get medtronicSignInNotCompleted =>
-      'لم يكتمل تسجيل الدخول إلى Medtronic في الوقت المحدد، لذلك لم يتغير شيء. يمكنك المحاولة مرة أخرى.';
 
   @override
   String get aboutThisTest => 'عن التحليل';
