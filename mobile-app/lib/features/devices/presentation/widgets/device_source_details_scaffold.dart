@@ -37,8 +37,12 @@ class DeviceSourceDetailsScaffold extends ConsumerWidget {
     this.actionLoading = false,
     this.actionHint,
     this.message,
+    this.actionArea,
     super.key,
   });
+
+  // Replaces the message, primary action and hint (e.g. a connection form).
+  final Widget? actionArea;
 
   // Enables the primary action (only for sources whose connection is
   // implemented). Without it the action stays disabled.
@@ -118,10 +122,12 @@ class DeviceSourceDetailsScaffold extends ConsumerWidget {
                       const SizedBox(height: AppSpacing.sm),
                       _DataTypesCard(source: source, note: dataNote),
                       const SizedBox(height: AppSpacing.lg),
-                      _SectionTitle(l10n.deviceDetailsHowItWorks),
-                      const SizedBox(height: AppSpacing.sm),
-                      _StepsCard(steps: steps),
-                      const SizedBox(height: AppSpacing.lg),
+                      if (steps.isNotEmpty) ...[
+                        _SectionTitle(l10n.deviceDetailsHowItWorks),
+                        const SizedBox(height: AppSpacing.sm),
+                        _StepsCard(steps: steps),
+                        const SizedBox(height: AppSpacing.lg),
+                      ],
                       if (safetyNotice != null) ...[
                         _NoticeCard(message: safetyNotice!),
                         const SizedBox(height: AppSpacing.md),
@@ -133,25 +139,29 @@ class DeviceSourceDetailsScaffold extends ConsumerWidget {
                         ),
                         const SizedBox(height: AppSpacing.md),
                       ],
-                      AppButton(
-                        key: const ValueKey('device-primary-action'),
-                        label: actionLabel,
-                        icon: actionIcon,
-                        isLoading: actionLoading,
-                        onPressed: onAction,
-                      ),
-                      const SizedBox(height: AppSpacing.sm),
-                      Text(
-                        actionHint ??
-                            (onAction == null && !actionLoading
-                                ? l10n.deviceConnectionNotAvailableYet
-                                : ''),
-                        textAlign: TextAlign.center,
-                        style: textTheme.bodySmall?.copyWith(
-                          color: AppColors.textSecondary,
-                          fontWeight: FontWeight.w700,
+                      if (actionArea case final area?)
+                        area
+                      else ...[
+                        AppButton(
+                          key: const ValueKey('device-primary-action'),
+                          label: actionLabel,
+                          icon: actionIcon,
+                          isLoading: actionLoading,
+                          onPressed: onAction,
                         ),
-                      ),
+                        const SizedBox(height: AppSpacing.sm),
+                        Text(
+                          actionHint ??
+                              (onAction == null && !actionLoading
+                                  ? l10n.deviceConnectionNotAvailableYet
+                                  : ''),
+                          textAlign: TextAlign.center,
+                          style: textTheme.bodySmall?.copyWith(
+                            color: AppColors.textSecondary,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
                       const SizedBox(height: AppSpacing.lg),
                       Text(
                         l10n.devicesInformationalNotice,

@@ -27,7 +27,8 @@ class DeviceSourceCard extends StatelessWidget {
   final DeviceSourceStatus status;
   final DeviceModel? device;
   final VoidCallback? onTap;
-  // Last sync of a provider without a device record (Google Health).
+  // Last sync of a provider without a device record (Google Health,
+  // Glucose Insights).
   final DateTime? lastSyncedAt;
 
   @override
@@ -182,6 +183,10 @@ class DeviceSourceCard extends StatelessWidget {
       background: AppColors.teal.withValues(alpha: 0.12),
       accent: AppColors.teal,
     ),
+    DeviceSource.glucoseInsights => (
+      background: AppColors.blue.withValues(alpha: 0.10),
+      accent: AppColors.primary,
+    ),
   };
 }
 
@@ -189,6 +194,7 @@ IconData deviceSourceIcon(DeviceSource source) {
   return switch (source) {
     DeviceSource.googleHealth => Icons.monitor_heart_outlined,
     DeviceSource.repoCareBand => Icons.watch_outlined,
+    DeviceSource.glucoseInsights => Icons.water_drop_outlined,
   };
 }
 
@@ -196,6 +202,7 @@ String deviceSourceTitle(DeviceSource source, AppLocalizations l10n) {
   return switch (source) {
     DeviceSource.googleHealth => l10n.googleHealthTitle,
     DeviceSource.repoCareBand => l10n.repoCareBandTitle,
+    DeviceSource.glucoseInsights => l10n.glucoseInsightsTitle,
   };
 }
 
@@ -203,6 +210,7 @@ String deviceSourceSubtitle(DeviceSource source, AppLocalizations l10n) {
   return switch (source) {
     DeviceSource.googleHealth => l10n.googleHealthSubtitle,
     DeviceSource.repoCareBand => l10n.repoCareBandSubtitle,
+    DeviceSource.glucoseInsights => l10n.glucoseInsightsSubtitle,
   };
 }
 
@@ -210,5 +218,6 @@ String deviceSourceDescription(DeviceSource source, AppLocalizations l10n) {
   return switch (source) {
     DeviceSource.googleHealth => l10n.googleHealthDescription,
     DeviceSource.repoCareBand => l10n.repoCareBandDescription,
+    DeviceSource.glucoseInsights => l10n.glucoseInsightsDescription,
   };
 }

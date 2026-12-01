@@ -22,6 +22,39 @@ void main() {
       expect(GlucoseTrend.fromJson(null), isNull);
     });
 
+    test('also accepts canonical trend names from the backend', () {
+      const canonical = {
+        'TRIPLE_UP': GlucoseTrend.tripleUp,
+        'DOUBLE_UP': GlucoseTrend.doubleUp,
+        'SINGLE_UP': GlucoseTrend.singleUp,
+        'FORTY_FIVE_UP': GlucoseTrend.fortyFiveUp,
+        'FLAT': GlucoseTrend.flat,
+        'FORTY_FIVE_DOWN': GlucoseTrend.fortyFiveDown,
+        'SINGLE_DOWN': GlucoseTrend.singleDown,
+        'DOUBLE_DOWN': GlucoseTrend.doubleDown,
+        'TRIPLE_DOWN': GlucoseTrend.tripleDown,
+      };
+      for (final MapEntry(:key, :value) in canonical.entries) {
+        expect(GlucoseTrend.fromJson(key), value);
+      }
+      for (final Object unknown in [
+        'flat',
+        'NOT_COMPUTABLE',
+        'RATE_OUT_OF_RANGE',
+        '',
+        3,
+      ]) {
+        expect(GlucoseTrend.fromJson(unknown), isNull);
+      }
+      final reading = GlucoseReading.fromJson({
+        'recordedAt': '2026-12-01T09:50:00Z',
+        'value': 128.0,
+        'unit': 'mg/dL',
+        'direction': 'FORTY_FIVE_DOWN',
+      });
+      expect(reading?.trend, GlucoseTrend.fortyFiveDown);
+    });
+
     test('drops entries without a time, a finite value or mg/dL', () {
       Map<String, dynamic> json(Object? at, Object? value, [Object? unit = 'mg/dL']) =>
           {'recordedAt': at, 'value': value, 'unit': unit};

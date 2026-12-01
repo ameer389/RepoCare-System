@@ -24,6 +24,11 @@ public enum QualityFlag {
     UNRECOGNIZED_TREND,
     /** Evidence pointed to both automatic and manual initiation; stored as UNKNOWN. */
     CONFLICTING_INITIATION_EVIDENCE,
+    /**
+     * The source marked this record deleted (Nightscout soft delete, {@code isValid = false}). The record is kept as
+     * history, with the content the source last had, and never counts. A later undelete revision clears it.
+     */
+    DELETED_AT_SOURCE,
 
     // ---- merge ----
     /** The same record arrived with different content and no newer modification time; the stored content was kept. */
@@ -53,7 +58,7 @@ public enum QualityFlag {
     /** Flags that describe the record's state in storage rather than its content. */
     public static final Set<QualityFlag> MERGE_STATE = EnumSet.of(REVISION_CONFLICT, SUPERSEDED_BY_REVISION);
 
-    public static final Set<QualityFlag> EXCLUDING = EnumSet.of(REVISION_CONFLICT, SUPERSEDED_BY_REVISION,
-            POSSIBLE_DUPLICATE,
+    public static final Set<QualityFlag> EXCLUDING = EnumSet.of(DELETED_AT_SOURCE, REVISION_CONFLICT,
+            SUPERSEDED_BY_REVISION, POSSIBLE_DUPLICATE,
             CONFLICTING_VALUES_AT_SAME_TIME, AMBIGUOUS_IDENTITY);
 }

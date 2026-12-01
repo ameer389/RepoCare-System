@@ -33,6 +33,11 @@ public class InMemoryGlucoseRecordRepository implements GlucoseRecordRepository 
     public final Set<Instant> failingBuckets = new HashSet<>();
     public int writes;
     public int documentReads;
+    /** Runs before every bucket merge with the merge number (1, 2, ...): advance a clock, inject a takeover, ... */
+    public java.util.function.IntConsumer beforeWrite = merge -> { };
+    private int merges;
+    /** Decides whether a fence still holds; set to {@code fence -> false} to simulate a disconnect or takeover. */
+    public java.util.function.Predicate<GlucoseWriteFence> fenceHolds = fence -> true;
 
     /** Firestore storage size of a stored document, for size assertions in tests outside this package. */
     public static long size(String collection, String documentId, Map<String, Object> data) {
@@ -41,7 +46,8 @@ public class InMemoryGlucoseRecordRepository implements GlucoseRecordRepository 
 
     @Override
     public BucketWrite mergeReadings(String uid, GlucoseSource source, Instant bucketStart,
-            List<GlucoseReading> incoming, Instant now) {
+            List<GlucoseReading> incoming, Instant now, GlucoseWriteFence fence) {
+        checkFence(fence);
         BucketMerger.Limits<GlucoseReading> limits =
                 FirestoreGlucoseRecordRepository.limits(uid, FirestoreGlucoseMapper::readingData);
         return merge(FirestoreGlucoseRecordRepository.READINGS, readingDocuments, uid, source, bucketStart, incoming,
@@ -51,12 +57,20 @@ public class InMemoryGlucoseRecordRepository implements GlucoseRecordRepository 
 
     @Override
     public BucketWrite mergeTreatments(String uid, GlucoseSource source, Instant bucketStart,
-            List<TreatmentEvent> incoming, Instant now) {
+            List<TreatmentEvent> incoming, Instant now, GlucoseWriteFence fence) {
+        checkFence(fence);
         BucketMerger.Limits<TreatmentEvent> limits =
                 FirestoreGlucoseRecordRepository.limits(uid, FirestoreGlucoseMapper::treatmentData);
         return merge(FirestoreGlucoseRecordRepository.TREATMENTS, treatmentDocuments, uid, source, bucketStart,
                 incoming, now, FirestoreGlucoseMapper::treatments, FirestoreGlucoseMapper::treatmentData,
                 (stored, others) -> BucketMerger.mergeTreatments(stored, others, incoming, now, limits));
+    }
+
+    private void checkFence(GlucoseWriteFence fence) {
+        beforeWrite.accept(++merges);
+        if (fence != null && !fenceHolds.test(fence)) {
+            throw new ProviderSyncLease.LeaseNotHeldException();
+        }
     }
 
     @Override

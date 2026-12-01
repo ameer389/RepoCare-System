@@ -22,7 +22,10 @@ public interface GlucoseSourceRepository {
      * In one transaction: saves {@code run} as the collection's last run, widens its coverage, and moves its checkpoint
      * if {@code advance} is given and allowed (see {@link GlucoseSourceDocument#withRun}). Creates the document on
      * first use.
+     *
+     * @param fence when not {@code null}, verified in the same transaction; nothing is written if it no longer holds
+     * @throws ProviderSyncLease.LeaseNotHeldException when {@code fence} no longer holds
      */
     CheckpointStatus recordRun(String uid, GlucoseSource source, GlucoseCollection collection, RunSummary run,
-            CheckpointAdvance advance, Instant now);
+            CheckpointAdvance advance, Instant now, GlucoseWriteFence fence);
 }

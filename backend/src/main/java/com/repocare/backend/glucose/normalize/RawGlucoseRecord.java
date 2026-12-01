@@ -17,6 +17,7 @@ import java.time.Instant;
  * @param direction        the provider's trend label, or {@code null}
  * @param measurementType  CGM, meter or unknown
  * @param provenance       device and platform details, or {@code null}
+ * @param deletedAtSource  the source marked this revision deleted (kept as history, never counted)
  */
 public record RawGlucoseRecord(
         String sourceRecordId,
@@ -26,6 +27,13 @@ public record RawGlucoseRecord(
         Instant sourceModifiedAt,
         String direction,
         MeasurementType measurementType,
-        DataProvenance provenance
+        DataProvenance provenance,
+        boolean deletedAtSource
 ) {
+
+    /** A record that is not deleted at its source. */
+    public RawGlucoseRecord(String sourceRecordId, Double value, String unit, SourceTimestamp timestamp,
+            Instant sourceModifiedAt, String direction, MeasurementType measurementType, DataProvenance provenance) {
+        this(sourceRecordId, value, unit, timestamp, sourceModifiedAt, direction, measurementType, provenance, false);
+    }
 }

@@ -133,13 +133,13 @@ class FirestoreGlucoseRepositoryTests {
     @Nested
     class Records {
 
-        private final FirestoreGlucoseRecordRepository repository = new FirestoreGlucoseRecordRepository(firestore);
+        private final FirestoreGlucoseRecordRepository repository = new FirestoreGlucoseRecordRepository(firestore, java.time.Duration.ofSeconds(5));
 
         @Test
         @SuppressWarnings("unchecked")
         void aNewBucketIsWrittenInOneTransactionWithItsOwnerAndRecords() {
             var result = repository.mergeReadings(UID, NIGHTSCOUT, BUCKET,
-                    List.of(reading("b", 10, 120), reading("a", 5, 110)), NOW);
+                    List.of(reading("b", 10, 120), reading("a", 5, 110)), NOW, null);
 
             assertThat(result.outcomes()).containsExactly(RecordOutcome.ACCEPTED, RecordOutcome.ACCEPTED);
             assertThat(result.written()).isTrue();
@@ -171,7 +171,7 @@ class FirestoreGlucoseRepositoryTests {
             stored(readingPath(UID, BUCKET), FirestoreGlucoseMapper.bucketData(UID, NIGHTSCOUT, BUCKET, batch, NOW,
                     FirestoreGlucoseMapper::readingData));
 
-            var result = repository.mergeReadings(UID, NIGHTSCOUT, BUCKET, batch, NOW.plusSeconds(60));
+            var result = repository.mergeReadings(UID, NIGHTSCOUT, BUCKET, batch, NOW.plusSeconds(60), null);
 
             assertThat(result.outcomes()).containsExactly(RecordOutcome.DUPLICATE);
             assertThat(result.written()).isFalse();
@@ -184,17 +184,17 @@ class FirestoreGlucoseRepositoryTests {
                     List.of(reading("a", 5, 110)), NOW, FirestoreGlucoseMapper::readingData));
 
             assertThatThrownBy(() -> repository.mergeReadings(UID, NIGHTSCOUT, BUCKET,
-                    List.of(reading("x", 7, 99)), NOW)).isInstanceOf(FirestorePersistenceException.class);
+                    List.of(reading("x", 7, 99)), NOW, null)).isInstanceOf(FirestorePersistenceException.class);
             verify(transaction, never()).set(any(DocumentReference.class), any(Map.class));
         }
 
         @Test
         void recordsOutsideTheBucketAndBadIdsAreRefusedBeforeTouchingFirestore() {
             assertThatThrownBy(() -> repository.mergeReadings(UID, NIGHTSCOUT, BUCKET,
-                    List.of(reading("a", 400, 110)), NOW)).isInstanceOf(IllegalArgumentException.class);
+                    List.of(reading("a", 400, 110)), NOW, null)).isInstanceOf(IllegalArgumentException.class);
             assertThatThrownBy(() -> repository.mergeReadings(UID, NIGHTSCOUT, BUCKET.plusSeconds(60), List.of(),
-                    NOW)).isInstanceOf(IllegalArgumentException.class);
-            assertThatThrownBy(() -> repository.mergeReadings("../x", NIGHTSCOUT, BUCKET, List.of(), NOW))
+                    NOW, null)).isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> repository.mergeReadings("../x", NIGHTSCOUT, BUCKET, List.of(), NOW, null))
                     .isInstanceOf(IllegalArgumentException.class);
             verifyNoInteractions(firestore);
         }
@@ -205,7 +205,7 @@ class FirestoreGlucoseRepositoryTests {
             TreatmentEvent zeroCarbs = treatments.normalize(NIGHTSCOUT, List.of(GlucoseFixtures.carbs("t-1",
                     BUCKET.plusSeconds(60), 0)), NOW).get(0).value();
 
-            repository.mergeTreatments(UID, NIGHTSCOUT, BUCKET, List.of(zeroCarbs), NOW);
+            repository.mergeTreatments(UID, NIGHTSCOUT, BUCKET, List.of(zeroCarbs), NOW, null);
 
             ArgumentCaptor<Map<String, Object>> data = ArgumentCaptor.forClass(Map.class);
             verify(transaction).set(any(DocumentReference.class), data.capture());
@@ -259,7 +259,7 @@ class FirestoreGlucoseRepositoryTests {
     @Nested
     class Sources {
 
-        private final FirestoreGlucoseSourceRepository repository = new FirestoreGlucoseSourceRepository(firestore);
+        private final FirestoreGlucoseSourceRepository repository = new FirestoreGlucoseSourceRepository(firestore, java.time.Duration.ofSeconds(5));
         private final RunSummary success = new RunSummary(NOW, IngestionStatus.SUCCEEDED, 3, 3, 0, 0, 0, 0, 0, 0, 0,
                 Map.of(), BUCKET, BUCKET.plusSeconds(600), null);
 
@@ -267,7 +267,7 @@ class FirestoreGlucoseRepositoryTests {
         @SuppressWarnings("unchecked")
         void theFirstRunCreatesTheSourceDocumentAndAdvancesTheCheckpoint() {
             CheckpointStatus status = repository.recordRun(UID, NIGHTSCOUT, GlucoseCollection.READINGS, success,
-                    new CheckpointAdvance(0, NOW), NOW);
+                    new CheckpointAdvance(0, NOW), NOW, null);
 
             assertThat(status).isEqualTo(CheckpointStatus.ADVANCED);
             ArgumentCaptor<Map<String, Object>> data = ArgumentCaptor.forClass(Map.class);
@@ -288,7 +288,7 @@ class FirestoreGlucoseRepositoryTests {
 
             assertThat(repository.find(UID, NIGHTSCOUT)).isEmpty();
             assertThatThrownBy(() -> repository.recordRun(UID, NIGHTSCOUT, GlucoseCollection.READINGS, success, null,
-                    NOW)).isInstanceOf(FirestorePersistenceException.class);
+                    NOW, null)).isInstanceOf(FirestorePersistenceException.class);
             verify(transaction, never()).set(any(DocumentReference.class), any(Map.class));
         }
     }

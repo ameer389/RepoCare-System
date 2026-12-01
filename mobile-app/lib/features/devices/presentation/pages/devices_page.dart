@@ -18,7 +18,11 @@ import '../widgets/devices_error_card.dart';
 import '../widgets/devices_header.dart';
 import '../../data/google_health_exception.dart';
 import '../../data/models/google_health_models.dart';
+import '../../data/models/nightscout_models.dart';
+import '../../data/nightscout_exception.dart';
 import '../providers/google_health_providers.dart';
+import '../providers/nightscout_providers.dart';
+import '../widgets/nightscout_formatting.dart';
 import 'google_health_page.dart';
 
 class DevicesPage extends ConsumerWidget {
@@ -36,10 +40,12 @@ class DevicesPage extends ConsumerWidget {
           : null,
       onVisibleAgain: () {
         ref.invalidate(googleHealthStatusProvider);
+        ref.invalidate(nightscoutStatusProvider);
         unawaited(ref.read(devicesControllerProvider.notifier).refresh());
       },
       onResumed: () {
         ref.invalidate(googleHealthStatusProvider);
+        ref.invalidate(nightscoutStatusProvider);
         unawaited(ref.read(devicesControllerProvider.notifier).refresh());
       },
       child: Scaffold(
@@ -90,10 +96,12 @@ class _DevicesContent extends ConsumerWidget {
     final loadedState = state;
     final retry = onRetry;
     final googleHealth = ref.watch(googleHealthStatusProvider);
+    final nightscout = ref.watch(nightscoutStatusProvider);
 
     return RefreshIndicator(
       onRefresh: () {
         ref.invalidate(googleHealthStatusProvider);
+        ref.invalidate(nightscoutStatusProvider);
         return ref.read(devicesControllerProvider.notifier).refetch();
       },
       child: ListView(
@@ -114,6 +122,7 @@ class _DevicesContent extends ConsumerWidget {
               // its status comes from its own endpoint.
               status: switch (source) {
                 DeviceSource.googleHealth => _googleHealthStatus(googleHealth),
+                DeviceSource.glucoseInsights => _nightscoutStatus(nightscout),
                 _ =>
                   loadedState?.statusFor(source) ??
                       DeviceSourceStatus.unavailable,
@@ -122,6 +131,8 @@ class _DevicesContent extends ConsumerWidget {
               lastSyncedAt: switch (source) {
                 DeviceSource.googleHealth =>
                   googleHealth.asData?.value.lastSyncAt,
+                DeviceSource.glucoseInsights =>
+                  nightscout.asData?.value.lastSyncAt,
                 _ => null,
               },
               onTap: () => context.push(_detailsRoute(source)),
@@ -160,10 +171,30 @@ class _DevicesContent extends ConsumerWidget {
         : DeviceSourceStatus.checking;
   }
 
+  // Glucose Insights has its own status endpoint; 404 (feature disabled on
+  // the server) is shown as not connected, like Google Health.
+  static DeviceSourceStatus _nightscoutStatus(
+    AsyncValue<NightscoutStatus> value,
+  ) {
+    final status = value.asData?.value;
+    if (status != null) {
+      return nightscoutSourceStatus(status);
+    }
+    final error = value.asError?.error;
+    if (error is NightscoutException &&
+        error.kind == NightscoutErrorKind.notAvailable) {
+      return DeviceSourceStatus.notConnected;
+    }
+    return value.hasError
+        ? DeviceSourceStatus.unavailable
+        : DeviceSourceStatus.checking;
+  }
+
   static String _detailsRoute(DeviceSource source) {
     return switch (source) {
       DeviceSource.googleHealth => AppRoutes.devicesGoogleHealth,
       DeviceSource.repoCareBand => AppRoutes.devicesRepoCareBand,
+      DeviceSource.glucoseInsights => AppRoutes.devicesGlucoseInsights,
     };
   }
 }

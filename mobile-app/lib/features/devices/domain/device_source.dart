@@ -1,7 +1,9 @@
 // Health data sources offered on the Devices screen.
 enum DeviceSource {
   googleHealth,
-  repoCareBand;
+  repoCareBand,
+  // Nightscout glucose readings, read through the backend.
+  glucoseInsights;
 
   // Matches a backend device record to this source using documented
   // device-type values only, so no connection state is ever guessed.
@@ -12,6 +14,9 @@ enum DeviceSource {
       // contract; until then no backend record is treated as Google Health.
       DeviceSource.googleHealth => false,
       DeviceSource.repoCareBand => normalized == 'REPOCARE_BAND',
+      // A provider connection with its own status endpoint, never a device
+      // record.
+      DeviceSource.glucoseInsights => false,
     };
   }
 
@@ -31,6 +36,7 @@ enum DeviceSource {
         DeviceDataType.spo2,
         DeviceDataType.wristTemperature,
       ],
+      DeviceSource.glucoseInsights => const [DeviceDataType.glucose],
     };
   }
 }

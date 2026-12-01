@@ -2032,4 +2032,439 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get bodyTemperatureDashboard => 'Wrist temperature';
+
+  @override
+  String get glucoseInsightsTitle => 'Glucose Insights';
+
+  @override
+  String get glucoseInsightsSubtitle => 'Nightscout';
+
+  @override
+  String get glucoseInsightsDescription =>
+      'View glucose readings from your Nightscout site.';
+
+  @override
+  String get glucoseInsightsDataNote =>
+      'RepoCare only reads glucose readings from your Nightscout site. It never changes anything there.';
+
+  @override
+  String get glucoseInsightsSafetyNotice =>
+      'Glucose readings are for information only. Do not use them to decide insulin doses or treatment.';
+
+  @override
+  String get glucoseInsightsNotAvailable =>
+      'Glucose Insights is not available yet.';
+
+  @override
+  String get nightscoutConnectTitle => 'Connect your Nightscout site';
+
+  @override
+  String get nightscoutSiteUrlLabel => 'Nightscout URL';
+
+  @override
+  String get nightscoutAccessKeyLabel => 'Access Key';
+
+  @override
+  String get nightscoutShowAccessKey => 'Show access key';
+
+  @override
+  String get nightscoutHideAccessKey => 'Hide access key';
+
+  @override
+  String get nightscoutAccessKeyNote =>
+      'Use a read-only access key (role \"readable\").';
+
+  @override
+  String get nightscoutConnect => 'Connect';
+
+  @override
+  String get nightscoutReconnect => 'Reconnect';
+
+  @override
+  String get nightscoutSetupGuideLink => 'How to set up Nightscout?';
+
+  @override
+  String get nightscoutSiteUrlRequired => 'Enter your Nightscout URL.';
+
+  @override
+  String get nightscoutAccessKeyRequired => 'Enter your access key.';
+
+  @override
+  String get nightscoutErrorInvalidSiteUrl =>
+      'Enter only the HTTPS address of your Nightscout site, without a path, port or extra parts.';
+
+  @override
+  String get nightscoutErrorSiteNotAllowed =>
+      'Only Nightscout Pro sites (HTTPS) are supported for now.';
+
+  @override
+  String get nightscoutErrorInvalidAccessKey =>
+      'This doesn\'t look like a Nightscout access key. Copy the token from Admin Tools, not the API secret.';
+
+  @override
+  String get nightscoutErrorAccessKeyRejected =>
+      'Nightscout didn\'t accept this access key. It may be wrong, revoked or expired.';
+
+  @override
+  String get nightscoutErrorAccessKeyNotReadOnly =>
+      'This key can change data. Create a key with only the \"readable\" role.';
+
+  @override
+  String get nightscoutErrorPermissionMissing =>
+      'This key can\'t read glucose entries or treatments. Check its role in Admin Tools.';
+
+  @override
+  String get nightscoutErrorUnsupportedServer =>
+      'This site doesn\'t offer the Nightscout API version RepoCare needs (API v3).';
+
+  @override
+  String get nightscoutErrorRateLimited =>
+      'Nightscout asked RepoCare to slow down. Please try again in a few minutes.';
+
+  @override
+  String get nightscoutErrorUpstreamUnavailable =>
+      'Couldn\'t reach your Nightscout site. Please try again later.';
+
+  @override
+  String get nightscoutErrorTemporarilyUnavailable =>
+      'Glucose Insights is temporarily unavailable. Please try again later.';
+
+  @override
+  String get nightscoutErrorValidation =>
+      'Check the site URL and access key, then try again.';
+
+  @override
+  String get nightscoutErrorNetwork =>
+      'Couldn\'t reach RepoCare. Check your connection and try again.';
+
+  @override
+  String get nightscoutErrorSessionExpired =>
+      'Your session expired. Please sign in again.';
+
+  @override
+  String get nightscoutErrorNotConnected => 'Nightscout is not connected.';
+
+  @override
+  String get nightscoutErrorAuthFailed =>
+      'Nightscout no longer accepts your access key. Reconnect with a new key.';
+
+  @override
+  String get nightscoutErrorSyncInProgress =>
+      'A sync is already running. Try again shortly.';
+
+  @override
+  String get nightscoutErrorSyncInterrupted =>
+      'The sync was interrupted before it finished. Data already saved is kept, and the next sync continues.';
+
+  @override
+  String get nightscoutErrorUnexpected =>
+      'Something went wrong. Please try again.';
+
+  @override
+  String nightscoutSyncThrottled(int seconds) {
+    return 'Please wait $seconds seconds before syncing again.';
+  }
+
+  @override
+  String get nightscoutSyncThrottledShort =>
+      'Please wait a minute before syncing again.';
+
+  @override
+  String get nightscoutSyncDone => 'Sync complete.';
+
+  @override
+  String get nightscoutSyncNoNewData => 'No new data since the last sync.';
+
+  @override
+  String get nightscoutSyncPartial =>
+      'Part of the data was synced. Sync again to continue.';
+
+  @override
+  String get nightscoutSyncFailed =>
+      'Sync didn\'t finish. Please try again later.';
+
+  @override
+  String get nightscoutConnectedNotice =>
+      'Nightscout connected. The first sync may take a few minutes.';
+
+  @override
+  String get nightscoutDisconnectedNotice =>
+      'Nightscout disconnected. Readings already stored stay in RepoCare.';
+
+  @override
+  String get nightscoutDisconnectFailed =>
+      'Couldn\'t disconnect. Please try again.';
+
+  @override
+  String get nightscoutSiteTitle => 'Nightscout site';
+
+  @override
+  String nightscoutConnectedSince(String date) {
+    return 'Connected since $date';
+  }
+
+  @override
+  String get nightscoutStateConnected =>
+      'Connected, waiting for the first sync';
+
+  @override
+  String get nightscoutStateSyncing => 'Syncing…';
+
+  @override
+  String get nightscoutStateSynced => 'Synced';
+
+  @override
+  String get nightscoutStateNoData =>
+      'Connected, but this site has no glucose readings';
+
+  @override
+  String get nightscoutStateStale =>
+      'Connected, but the newest reading is not current';
+
+  @override
+  String get nightscoutStateAuthFailed => 'Access key no longer accepted';
+
+  @override
+  String get nightscoutStateUpstreamError =>
+      'Last sync failed temporarily; it will be retried automatically';
+
+  @override
+  String get nightscoutStateUnknown => 'Status unknown';
+
+  @override
+  String get nightscoutAuthFailedNotice =>
+      'Nightscout no longer accepts your access key. Your stored readings are kept. Enter a new read-only key to reconnect.';
+
+  @override
+  String get nightscoutDisconnect => 'Disconnect';
+
+  @override
+  String get nightscoutDisconnectTitle => 'Disconnect Nightscout?';
+
+  @override
+  String get nightscoutDisconnectMessage =>
+      'RepoCare will delete your access key and stop syncing. Glucose readings already stored stay in RepoCare.';
+
+  @override
+  String get nightscoutLatestReadingTitle => 'Latest reading';
+
+  @override
+  String get nightscoutNoReadingYet =>
+      'No glucose reading has been received yet.';
+
+  @override
+  String get nightscoutNoDataMessage =>
+      'Your Nightscout site has no glucose readings yet. Check that your uploader is sending data to Nightscout.';
+
+  @override
+  String nightscoutMeasuredAt(String time) {
+    return 'Measured $time';
+  }
+
+  @override
+  String get nightscoutReadingCurrent => 'Current';
+
+  @override
+  String get nightscoutReadingNotCurrent => 'Not current';
+
+  @override
+  String get nightscoutReadingNotCurrentHint =>
+      'This reading is more than 15 minutes old. It does not show your glucose now.';
+
+  @override
+  String nightscoutAgeMinutes(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: '$minutes minutes ago',
+      one: '1 minute ago',
+      zero: 'less than a minute ago',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String nightscoutAgeHours(int hours) {
+    String _temp0 = intl.Intl.pluralLogic(
+      hours,
+      locale: localeName,
+      other: '$hours hours ago',
+      one: '1 hour ago',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String nightscoutAgeDays(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days ago',
+      one: '1 day ago',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get nightscoutSyncTitle => 'Sync';
+
+  @override
+  String nightscoutLastSuccessfulSync(String dateTime) {
+    return 'Last successful sync $dateTime';
+  }
+
+  @override
+  String get nightscoutNeverSynced => 'Not synced yet';
+
+  @override
+  String get nightscoutAutomaticSync =>
+      'RepoCare also syncs automatically in the background.';
+
+  @override
+  String get nightscoutSyncNow => 'Sync now';
+
+  @override
+  String get nightscoutHistoryTitle => 'Glucose history';
+
+  @override
+  String nightscoutPeriodHours(int hours) {
+    return '$hours h';
+  }
+
+  @override
+  String get nightscoutHistoryEmpty => 'No readings in this period.';
+
+  @override
+  String get nightscoutHistoryFailed => 'Couldn\'t load glucose history.';
+
+  @override
+  String get nightscoutProvenanceNote =>
+      'Readings come from your Nightscout site and are shown as stored, in mg/dL.';
+
+  @override
+  String get nightscoutGuideTitle => 'Set up Nightscout';
+
+  @override
+  String get nightscoutGuideIntro =>
+      'Follow the part that matches your setup. You need a Nightscout site address and a read-only access key.';
+
+  @override
+  String get nightscoutGuideCredentialsNotice =>
+      'RepoCare never asks for your Medtronic, Dexcom or Nightscout API-secret credentials.';
+
+  @override
+  String get nightscoutGuideGeneralTitle => 'General setup with Nightscout Pro';
+
+  @override
+  String get nightscoutGuideGeneralStep1 =>
+      'Nightscout Pro hosting is a paid subscription. Review the plan and its price at checkout before subscribing.';
+
+  @override
+  String get nightscoutGuideGeneralStep2 =>
+      'When your site is ready, open the site link you were given and copy the full address exactly as shown. It may include a region part, so don\'t rebuild it from an example.';
+
+  @override
+  String get nightscoutGuideGeneralStep3 =>
+      'Create a dedicated access key: sign in to your site with your API secret, open the menu (three bars, top right) and choose Admin Tools.';
+
+  @override
+  String get nightscoutGuideGeneralStep4 =>
+      'Choose Add New Subject, give it a name, select only the role \"readable\", and save.';
+
+  @override
+  String get nightscoutGuideGeneralStep5 =>
+      'Copy the token string shown for the new subject.';
+
+  @override
+  String get nightscoutGuideGeneralStep6 =>
+      'In RepoCare, enter your site URL and that token.';
+
+  @override
+  String get nightscoutGuideGeneralNote =>
+      'RepoCare has not yet checked the Admin Tools screen on sites hosted by Nightscout Pro. These steps follow the Nightscout documentation.';
+
+  @override
+  String get nightscoutGuideMedtronicTitle => 'Medtronic';
+
+  @override
+  String get nightscoutGuideMedtronicStep1 =>
+      'Medtronic data reaches Nightscout Pro from CareLink through Pro Connect.';
+
+  @override
+  String get nightscoutGuideMedtronicStep2 =>
+      'Only eligible Medtronic setups work. This depends on your pump, sensor, phone app and country, so check before buying any hardware.';
+
+  @override
+  String get nightscoutGuideMedtronicStep3 =>
+      'Use a separate Medtronic Care Partner (follower) account linked to the CareLink account that receives the data, not your main CareLink login.';
+
+  @override
+  String get nightscoutGuideMedtronicStep4 =>
+      'In your Nightscout Pro account, open Site Settings → PRO CONNECT, set the source to \"Medtronic CareLink\" and check that the timezone is correct.';
+
+  @override
+  String get nightscoutGuideMedtronicStep5 =>
+      'Choose \"Authenticate CareLink\", sign in on the official Medtronic page with the follower account, then save.';
+
+  @override
+  String get nightscoutGuideMedtronicStep6 =>
+      'A delay of about 5 to 20 minutes is typical.';
+
+  @override
+  String get nightscoutGuideMedtronicStep7 =>
+      'To confirm it works, compare a new reading\'s value and time in CareLink and in Nightscout. A page that loads is not proof.';
+
+  @override
+  String get nightscoutGuideMedtronicNote =>
+      'These Medtronic credentials are entered at Nightscout Pro only, never in RepoCare.';
+
+  @override
+  String get nightscoutGuideDexcomTitle => 'Dexcom';
+
+  @override
+  String get nightscoutGuideDexcomStep1 =>
+      'Nightscout Pro documents Dexcom Share through Pro Connect (source \"Dexcom Share\"), using your Dexcom Share account on the Nightscout Pro side.';
+
+  @override
+  String get nightscoutGuideDexcomStep2 =>
+      'Availability depends on your sensor model and country.';
+
+  @override
+  String get nightscoutGuideDexcomStep3 =>
+      'Share brings in glucose readings only, not treatments or carbs.';
+
+  @override
+  String get nightscoutGuideDexcomStep4 =>
+      'Don\'t run a second glucose uploader at the same time.';
+
+  @override
+  String get nightscoutGuideDexcomNote =>
+      'This route is documented by Nightscout Pro but has not been tested by RepoCare.';
+
+  @override
+  String get nightscoutGuideExistingTitle => 'Already have Nightscout?';
+
+  @override
+  String get nightscoutGuideExistingStep1 =>
+      'Copy your site URL exactly as shown.';
+
+  @override
+  String get nightscoutGuideExistingStep2 =>
+      'Create a read-only access key in Admin Tools with the role \"readable\".';
+
+  @override
+  String get nightscoutGuideLinkAccountSetup => 'Nightscout Pro: account setup';
+
+  @override
+  String get nightscoutGuideLinkMedtronic => 'Nightscout Pro: Medtronic';
+
+  @override
+  String get nightscoutGuideLinkDexcom => 'Nightscout Pro: Dexcom';
+
+  @override
+  String get nightscoutGuideLinkAdminTools =>
+      'Nightscout documentation: Admin Tools';
+
+  @override
+  String get nightscoutGuideLinkFailed => 'Couldn\'t open the link.';
 }

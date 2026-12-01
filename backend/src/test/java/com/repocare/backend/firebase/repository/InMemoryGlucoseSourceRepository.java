@@ -19,6 +19,8 @@ public class InMemoryGlucoseSourceRepository implements GlucoseSourceRepository 
 
     public final Map<String, Map<String, Object>> documents = new LinkedHashMap<>();
     public boolean failRecordRun;
+    /** Decides whether a fence still holds; shared with the record double in fencing tests. */
+    public java.util.function.Predicate<GlucoseWriteFence> fenceHolds = fence -> true;
 
     @Override
     public Optional<GlucoseSourceDocument> find(String uid, GlucoseSource source) {
@@ -41,7 +43,10 @@ public class InMemoryGlucoseSourceRepository implements GlucoseSourceRepository 
 
     @Override
     public CheckpointStatus recordRun(String uid, GlucoseSource source, GlucoseCollection collection, RunSummary run,
-            CheckpointAdvance advance, Instant now) {
+            CheckpointAdvance advance, Instant now, GlucoseWriteFence fence) {
+        if (fence != null && !fenceHolds.test(fence)) {
+            throw new ProviderSyncLease.LeaseNotHeldException();
+        }
         if (failRecordRun) {
             throw new FirestorePersistenceException("Injected run summary failure.");
         }

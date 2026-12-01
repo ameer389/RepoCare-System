@@ -980,7 +980,13 @@ Common rules for these collections:
 
 ## providerConnections
 
-Backend-only link between a RepoCare user and an external health-data provider. Currently only `GOOGLE_HEALTH`.
+Backend-only link between a RepoCare user and an external health-data provider: `GOOGLE_HEALTH` and `NIGHTSCOUT`.
+
+For `NIGHTSCOUT` (Glucose Intelligence Phase 3): `providerUserId` is the site host; `encryptedSession` holds the
+sealed site host and access key (AES-256-GCM, `REPOCARE_NIGHTSCOUT_TOKEN_KEYS`, bound to the uid); the fenced sync
+lease (`syncLease`, `syncLeaseSequence`, `nextSyncAt`, `syncFailureCount`, `lastSyncAttemptAt`) and
+`metrics.glucose` describe synchronization. Background sync needs the composite index
+`provider ASC, status ASC, nextSyncAt ASC`. Disconnect deletes the session and lease and keeps glucose data.
 
 Document ID: `{uid}_{provider}` (for example `{uid}_GOOGLE_HEALTH`).
 

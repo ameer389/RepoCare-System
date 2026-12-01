@@ -77,6 +77,9 @@ public class GlucoseNormalizer {
             return Normalized.rejected(time.rejection());
         }
         flags.addAll(time.flags());
+        if (raw.deletedAtSource()) {
+            flags.add(QualityFlag.DELETED_AT_SOURCE);
+        }
         GlucoseTrend.Parsed trend = GlucoseTrend.parse(raw.direction());
         if (!trend.recognized()) {
             flags.add(QualityFlag.UNRECOGNIZED_TREND);

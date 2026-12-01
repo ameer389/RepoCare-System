@@ -72,6 +72,27 @@ repocare:
     sync-time-budget: ${REPOCARE_GOOGLE_HEALTH_SYNC_TIME_BUDGET:20s}
     # Off by default (design G16): while false, no Google Health data reaches sensorReadings, the Dashboard, or AI.
     latest-readings-enabled: ${REPOCARE_GOOGLE_HEALTH_LATEST_READINGS_ENABLED:false}
+  # Nightscout (Glucose Intelligence Phase 3). Off by default; when off, no Nightscout bean or route exists.
+  # Credentials are encrypted with their own key set, independent of Google Health's.
+  nightscout:
+    enabled: ${REPOCARE_NIGHTSCOUT_ENABLED:false}
+    token-keys: ${REPOCARE_NIGHTSCOUT_TOKEN_KEYS:}
+    token-active-key-id: ${REPOCARE_NIGHTSCOUT_TOKEN_ACTIVE_KEY_ID:}
+    # Comma-separated host suffixes RepoCare may contact (exact host or subdomain). Default: Nightscout Pro.
+    trusted-host-suffixes: ${REPOCARE_NIGHTSCOUT_TRUSTED_HOST_SUFFIXES:nightscoutpro.com}
+    sync-interval: ${REPOCARE_NIGHTSCOUT_SYNC_INTERVAL:5m}
+    manual-sync-min-interval: ${REPOCARE_NIGHTSCOUT_MANUAL_SYNC_MIN_INTERVAL:60s}
+    initial-history: ${REPOCARE_NIGHTSCOUT_INITIAL_HISTORY:30d}
+    # Background sync. Needs the Firestore composite index providerConnections (provider, status, nextSyncAt).
+    # Runs only while this backend process runs: a sleeping or stopped host does not sync.
+    scheduler:
+      enabled: ${REPOCARE_NIGHTSCOUT_SCHEDULER_ENABLED:false}
+      tick-interval: ${REPOCARE_NIGHTSCOUT_SCHEDULER_TICK_INTERVAL:60s}
+      batch-size: ${REPOCARE_NIGHTSCOUT_SCHEDULER_BATCH_SIZE:25}
+      concurrency: ${REPOCARE_NIGHTSCOUT_SCHEDULER_CONCURRENCY:4}
+  glucose:
+    # Deadline of every glucose Firestore call, so a stalled call never blocks synchronization indefinitely.
+    firestore-timeout: ${REPOCARE_GLUCOSE_FIRESTORE_TIMEOUT:20s}
 
 server:
   port: ${PORT:8080}
@@ -81,6 +102,10 @@ logging:
     # Prints [requestId,uid] on every line; both come from the MDC set by RequestLoggingFilter.
     correlation: "[%X{requestId:-},%X{uid:-}] "
   level:
+    # The Nightscout token exchange carries the access key in its request path: HTTP wire and header logging stay off
+    # at any root level, so no logging change can print it.
+    "[org.apache.hc.client5.http.wire]": OFF
+    "[org.apache.hc.client5.http.headers]": OFF
     # RequestLoggingFilter already logs unhandled exceptions once, with requestId. This Tomcat logger would
     # repeat the same stack trace without it.
     "[org.apache.catalina.core.ContainerBase.[Tomcat].[localhost].[/].[dispatcherServlet]]": OFF

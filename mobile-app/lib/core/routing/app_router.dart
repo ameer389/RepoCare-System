@@ -17,6 +17,8 @@ import '../../features/meal_analysis/presentation/pages/meal_analysis_page.dart'
 import '../../features/meal_analysis/presentation/pages/meal_details_page.dart';
 import '../../features/devices/presentation/pages/devices_page.dart';
 import '../../features/devices/presentation/google_health_routes.dart';
+import '../../features/devices/presentation/pages/glucose_insights_page.dart';
+import '../../features/devices/presentation/pages/nightscout_setup_guide_page.dart';
 import '../../features/devices/presentation/pages/repocare_band_page.dart';
 import '../../features/profile/presentation/pages/edit_profile_page.dart';
 import '../../features/profile/presentation/pages/profile_page.dart';
@@ -60,6 +62,9 @@ abstract final class AppRoutes {
   static const devicesGoogleHealth = '/devices/google-health';
   static const googleHealthReturnLink = '/google-health';
   static const devicesRepoCareBand = '/devices/repocare-band';
+  static const devicesGlucoseInsights = '/devices/glucose-insights';
+  static const devicesGlucoseInsightsGuide =
+      '/devices/glucose-insights/setup-guide';
 
   static String reportDetails(String reportId) => '/reports/$reportId';
   static String trendDetails(String trendId) =>
@@ -164,6 +169,14 @@ final GoRouter appRouter = GoRouter(
     GoRoute(
       path: AppRoutes.devicesRepoCareBand,
       builder: (_, _) => const RepoCareBandPage(),
+    ),
+    GoRoute(
+      path: AppRoutes.devicesGlucoseInsights,
+      builder: (_, _) => const GlucoseInsightsPage(),
+    ),
+    GoRoute(
+      path: AppRoutes.devicesGlucoseInsightsGuide,
+      builder: (_, _) => const NightscoutSetupGuidePage(),
     ),
   ],
 );

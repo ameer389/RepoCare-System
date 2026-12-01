@@ -12,11 +12,13 @@ import com.repocare.backend.glucose.ingest.CheckpointStatus;
 import com.repocare.backend.glucose.ingest.GlucoseCollection;
 import com.repocare.backend.glucose.ingest.RunSummary;
 import com.repocare.backend.glucose.model.GlucoseSource;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Repository;
 
 /** Firestore storage for {@code glucoseSources}: one document per user and source, updated transactionally. */
@@ -28,15 +30,18 @@ public class FirestoreGlucoseSourceRepository implements GlucoseSourceRepository
     private static final int MAX_SOURCES = 50;
 
     private final Firestore firestore;
+    private final Duration timeout;
 
-    public FirestoreGlucoseSourceRepository(Firestore firestore) {
+    public FirestoreGlucoseSourceRepository(Firestore firestore,
+            @Value("${repocare.glucose.firestore-timeout:20s}") Duration timeout) {
         this.firestore = firestore;
+        this.timeout = timeout;
     }
 
     @Override
     public Optional<GlucoseSourceDocument> find(String uid, GlucoseSource source) {
         FirestoreGlucoseRecordRepository.checkUid(uid);
-        DocumentSnapshot snapshot = await(reference(uid, source).get(), "Failed to read glucose source.");
+        DocumentSnapshot snapshot = await(reference(uid, source).get(), timeout, "Failed to read glucose source.");
         return Optional.ofNullable(owned(snapshot, uid, source));
     }
 
@@ -45,7 +50,7 @@ public class FirestoreGlucoseSourceRepository implements GlucoseSourceRepository
         FirestoreGlucoseRecordRepository.checkUid(uid);
         List<GlucoseSourceDocument> sources = new ArrayList<>();
         for (QueryDocumentSnapshot snapshot : await(firestore.collection(COLLECTION).whereEqualTo("uid", uid)
-                .limit(MAX_SOURCES).get(), "Failed to read glucose sources.").getDocuments()) {
+                .limit(MAX_SOURCES).get(), timeout, "Failed to read glucose sources.").getDocuments()) {
             GlucoseSourceDocument document = FirestoreGlucoseMapper.source(snapshot.getData());
             if (document != null && uid.equals(document.uid())) {
                 sources.add(document);
@@ -57,10 +62,13 @@ public class FirestoreGlucoseSourceRepository implements GlucoseSourceRepository
 
     @Override
     public CheckpointStatus recordRun(String uid, GlucoseSource source, GlucoseCollection collection, RunSummary run,
-            CheckpointAdvance advance, Instant now) {
+            CheckpointAdvance advance, Instant now, GlucoseWriteFence fence) {
         FirestoreGlucoseRecordRepository.checkUid(uid);
         DocumentReference reference = reference(uid, source);
-        return await(firestore.runTransaction(transaction -> {
+        return FirestoreGlucoseRecordRepository.fenced(() -> await(firestore.runTransaction(transaction -> {
+            if (fence != null) {
+                fence.verify(firestore, transaction, uid);
+            }
             DocumentSnapshot snapshot = transaction.get(reference).get();
             GlucoseSourceDocument current;
             if (snapshot.exists()) {
@@ -74,7 +82,7 @@ public class FirestoreGlucoseSourceRepository implements GlucoseSourceRepository
             GlucoseSourceDocument.Applied applied = current.withRun(collection, run, advance, now);
             transaction.set(reference, FirestoreGlucoseMapper.sourceData(applied.document()));
             return applied.checkpoint();
-        }), "Failed to record glucose ingestion run.");
+        }), timeout, "Failed to record glucose ingestion run."));
     }
 
     private DocumentReference reference(String uid, GlucoseSource source) {

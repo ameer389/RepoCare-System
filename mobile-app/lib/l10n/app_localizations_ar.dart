@@ -2013,4 +2013,440 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get bodyTemperatureDashboard => 'حرارة المعصم';
+
+  @override
+  String get glucoseInsightsTitle => 'رؤى الجلوكوز';
+
+  @override
+  String get glucoseInsightsSubtitle => 'Nightscout';
+
+  @override
+  String get glucoseInsightsDescription =>
+      'اعرض قراءات الجلوكوز من موقع Nightscout الخاص بك.';
+
+  @override
+  String get glucoseInsightsDataNote =>
+      'يقرأ RepoCare قراءات الجلوكوز من موقع Nightscout الخاص بك فقط، ولا يغيّر فيه أي شيء.';
+
+  @override
+  String get glucoseInsightsSafetyNotice =>
+      'قراءات الجلوكوز لأغراض معلوماتية فقط. لا تعتمد عليها في تحديد جرعات الإنسولين أو العلاج.';
+
+  @override
+  String get glucoseInsightsNotAvailable => 'رؤى الجلوكوز غير متاحة حاليًا.';
+
+  @override
+  String get nightscoutConnectTitle => 'اربط موقع Nightscout الخاص بك';
+
+  @override
+  String get nightscoutSiteUrlLabel => 'رابط Nightscout';
+
+  @override
+  String get nightscoutAccessKeyLabel => 'مفتاح الوصول';
+
+  @override
+  String get nightscoutShowAccessKey => 'إظهار مفتاح الوصول';
+
+  @override
+  String get nightscoutHideAccessKey => 'إخفاء مفتاح الوصول';
+
+  @override
+  String get nightscoutAccessKeyNote =>
+      'استخدم مفتاح وصول للقراءة فقط (الدور \"readable\").';
+
+  @override
+  String get nightscoutConnect => 'ربط';
+
+  @override
+  String get nightscoutReconnect => 'إعادة الربط';
+
+  @override
+  String get nightscoutSetupGuideLink => 'كيف أُعِدّ Nightscout؟';
+
+  @override
+  String get nightscoutSiteUrlRequired => 'أدخل رابط Nightscout.';
+
+  @override
+  String get nightscoutAccessKeyRequired => 'أدخل مفتاح الوصول.';
+
+  @override
+  String get nightscoutErrorInvalidSiteUrl =>
+      'أدخل عنوان HTTPS لموقع Nightscout فقط، دون مسار أو منفذ أو أجزاء إضافية.';
+
+  @override
+  String get nightscoutErrorSiteNotAllowed =>
+      'حاليًا، ندعم مواقع Nightscout Pro فقط (HTTPS).';
+
+  @override
+  String get nightscoutErrorInvalidAccessKey =>
+      'لا يبدو هذا مفتاح وصول من Nightscout. انسخ الرمز من Admin Tools، وليس الـ API secret.';
+
+  @override
+  String get nightscoutErrorAccessKeyRejected =>
+      'لم يقبل Nightscout مفتاح الوصول هذا. ربما يكون خاطئًا أو أُلغي أو انتهت صلاحيته.';
+
+  @override
+  String get nightscoutErrorAccessKeyNotReadOnly =>
+      'هذا المفتاح يستطيع تعديل البيانات. أنشئ مفتاحًا بالدور \"readable\" فقط.';
+
+  @override
+  String get nightscoutErrorPermissionMissing =>
+      'هذا المفتاح لا يستطيع قراءة قراءات الجلوكوز أو العلاجات. تحقّق من دوره في Admin Tools.';
+
+  @override
+  String get nightscoutErrorUnsupportedServer =>
+      'هذا الموقع لا يوفّر إصدار واجهة Nightscout الذي يحتاجه RepoCare (API v3).';
+
+  @override
+  String get nightscoutErrorRateLimited =>
+      'طلب Nightscout من RepoCare التمهّل. يرجى المحاولة مرة أخرى بعد بضع دقائق.';
+
+  @override
+  String get nightscoutErrorUpstreamUnavailable =>
+      'تعذّر الوصول إلى موقع Nightscout الخاص بك. يرجى المحاولة لاحقًا.';
+
+  @override
+  String get nightscoutErrorTemporarilyUnavailable =>
+      'رؤى الجلوكوز غير متاحة مؤقتًا. يرجى المحاولة لاحقًا.';
+
+  @override
+  String get nightscoutErrorValidation =>
+      'تحقّق من رابط الموقع ومفتاح الوصول، ثم حاول مرة أخرى.';
+
+  @override
+  String get nightscoutErrorNetwork =>
+      'تعذّر الوصول إلى RepoCare. تحقّق من اتصالك وحاول مرة أخرى.';
+
+  @override
+  String get nightscoutErrorSessionExpired =>
+      'انتهت جلستك. يرجى تسجيل الدخول مرة أخرى.';
+
+  @override
+  String get nightscoutErrorNotConnected => 'Nightscout غير مربوط.';
+
+  @override
+  String get nightscoutErrorAuthFailed =>
+      'لم يعد Nightscout يقبل مفتاح الوصول الخاص بك. أعد الربط بمفتاح جديد.';
+
+  @override
+  String get nightscoutErrorSyncInProgress =>
+      'هناك مزامنة قيد التشغيل بالفعل. حاول مرة أخرى بعد قليل.';
+
+  @override
+  String get nightscoutErrorSyncInterrupted =>
+      'توقفت المزامنة قبل أن تكتمل. البيانات المحفوظة باقية، وستُستكمل في المزامنة التالية.';
+
+  @override
+  String get nightscoutErrorUnexpected => 'حدث خطأ ما. يرجى المحاولة مرة أخرى.';
+
+  @override
+  String nightscoutSyncThrottled(int seconds) {
+    return 'يرجى الانتظار $seconds ثانية قبل المزامنة مرة أخرى.';
+  }
+
+  @override
+  String get nightscoutSyncThrottledShort =>
+      'يرجى الانتظار دقيقة قبل المزامنة مرة أخرى.';
+
+  @override
+  String get nightscoutSyncDone => 'اكتملت المزامنة.';
+
+  @override
+  String get nightscoutSyncNoNewData => 'لا توجد بيانات جديدة منذ آخر مزامنة.';
+
+  @override
+  String get nightscoutSyncPartial =>
+      'تمت مزامنة جزء من البيانات. زامن مرة أخرى للمتابعة.';
+
+  @override
+  String get nightscoutSyncFailed => 'لم تكتمل المزامنة. يرجى المحاولة لاحقًا.';
+
+  @override
+  String get nightscoutConnectedNotice =>
+      'تم ربط Nightscout. قد تستغرق المزامنة الأولى بضع دقائق.';
+
+  @override
+  String get nightscoutDisconnectedNotice =>
+      'تم فصل Nightscout. القراءات المخزّنة تبقى في RepoCare.';
+
+  @override
+  String get nightscoutDisconnectFailed =>
+      'تعذّر الفصل. يرجى المحاولة مرة أخرى.';
+
+  @override
+  String get nightscoutSiteTitle => 'موقع Nightscout';
+
+  @override
+  String nightscoutConnectedSince(String date) {
+    return 'متصل منذ $date';
+  }
+
+  @override
+  String get nightscoutStateConnected => 'متصل، بانتظار أول مزامنة';
+
+  @override
+  String get nightscoutStateSyncing => 'جارٍ المزامنة…';
+
+  @override
+  String get nightscoutStateSynced => 'تمت المزامنة';
+
+  @override
+  String get nightscoutStateNoData =>
+      'متصل، لكن لا توجد قراءات جلوكوز في هذا الموقع';
+
+  @override
+  String get nightscoutStateStale => 'متصل، لكن أحدث قراءة ليست حالية';
+
+  @override
+  String get nightscoutStateAuthFailed => 'لم يعد مفتاح الوصول مقبولًا';
+
+  @override
+  String get nightscoutStateUpstreamError =>
+      'فشلت آخر مزامنة مؤقتًا، وستُعاد المحاولة تلقائيًا';
+
+  @override
+  String get nightscoutStateUnknown => 'الحالة غير معروفة';
+
+  @override
+  String get nightscoutAuthFailedNotice =>
+      'لم يعد Nightscout يقبل مفتاح الوصول. قراءاتك المخزّنة محفوظة. أدخل مفتاحًا جديدًا للقراءة فقط لإعادة الربط.';
+
+  @override
+  String get nightscoutDisconnect => 'فصل';
+
+  @override
+  String get nightscoutDisconnectTitle => 'فصل Nightscout؟';
+
+  @override
+  String get nightscoutDisconnectMessage =>
+      'سيحذف RepoCare مفتاح الوصول ويوقف المزامنة. قراءات الجلوكوز المخزّنة تبقى في RepoCare.';
+
+  @override
+  String get nightscoutLatestReadingTitle => 'أحدث قراءة';
+
+  @override
+  String get nightscoutNoReadingYet => 'لم تصل أي قراءة جلوكوز بعد.';
+
+  @override
+  String get nightscoutNoDataMessage =>
+      'لا توجد قراءات جلوكوز في موقع Nightscout الخاص بك بعد. تأكّد من أن جهاز الرفع يرسل البيانات إلى Nightscout.';
+
+  @override
+  String nightscoutMeasuredAt(String time) {
+    return 'وقت القياس $time';
+  }
+
+  @override
+  String get nightscoutReadingCurrent => 'حالية';
+
+  @override
+  String get nightscoutReadingNotCurrent => 'ليست حالية';
+
+  @override
+  String get nightscoutReadingNotCurrentHint =>
+      'مرّ على هذه القراءة أكثر من 15 دقيقة، ولا تعبّر عن مستوى الجلوكوز الآن.';
+
+  @override
+  String nightscoutAgeMinutes(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: 'قبل $minutes دقيقة',
+      many: 'قبل $minutes دقيقة',
+      few: 'قبل $minutes دقائق',
+      two: 'قبل دقيقتين',
+      one: 'قبل دقيقة واحدة',
+      zero: 'قبل أقل من دقيقة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String nightscoutAgeHours(int hours) {
+    String _temp0 = intl.Intl.pluralLogic(
+      hours,
+      locale: localeName,
+      other: 'قبل $hours ساعة',
+      many: 'قبل $hours ساعة',
+      few: 'قبل $hours ساعات',
+      two: 'قبل ساعتين',
+      one: 'قبل ساعة واحدة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String nightscoutAgeDays(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'قبل $days يوم',
+      many: 'قبل $days يومًا',
+      few: 'قبل $days أيام',
+      two: 'قبل يومين',
+      one: 'قبل يوم واحد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get nightscoutSyncTitle => 'المزامنة';
+
+  @override
+  String nightscoutLastSuccessfulSync(String dateTime) {
+    return 'آخر مزامنة ناجحة $dateTime';
+  }
+
+  @override
+  String get nightscoutNeverSynced => 'لم تتم المزامنة بعد';
+
+  @override
+  String get nightscoutAutomaticSync =>
+      'يزامن RepoCare البيانات تلقائيًا في الخلفية أيضًا.';
+
+  @override
+  String get nightscoutSyncNow => 'زامن الآن';
+
+  @override
+  String get nightscoutHistoryTitle => 'سجل الجلوكوز';
+
+  @override
+  String nightscoutPeriodHours(int hours) {
+    return '$hours س';
+  }
+
+  @override
+  String get nightscoutHistoryEmpty => 'لا توجد قراءات في هذه الفترة.';
+
+  @override
+  String get nightscoutHistoryFailed => 'تعذّر تحميل سجل الجلوكوز.';
+
+  @override
+  String get nightscoutProvenanceNote =>
+      'تأتي القراءات من موقع Nightscout الخاص بك وتُعرض كما خُزّنت، بوحدة ملغ/دسل.';
+
+  @override
+  String get nightscoutGuideTitle => 'إعداد Nightscout';
+
+  @override
+  String get nightscoutGuideIntro =>
+      'اتبع الجزء الذي يناسب إعدادك. ستحتاج إلى عنوان موقع Nightscout ومفتاح وصول للقراءة فقط.';
+
+  @override
+  String get nightscoutGuideCredentialsNotice =>
+      'لا يطلب RepoCare أبدًا بيانات دخول Medtronic أو Dexcom أو الـ API secret الخاص بـ Nightscout.';
+
+  @override
+  String get nightscoutGuideGeneralTitle => 'الإعداد العام عبر Nightscout Pro';
+
+  @override
+  String get nightscoutGuideGeneralStep1 =>
+      'استضافة Nightscout Pro اشتراك مدفوع. راجع الخطة وسعرها عند الدفع قبل الاشتراك.';
+
+  @override
+  String get nightscoutGuideGeneralStep2 =>
+      'عندما يصبح موقعك جاهزًا، افتح رابط الموقع الذي حصلت عليه وانسخ العنوان كاملًا كما يظهر تمامًا. قد يتضمن جزءًا خاصًا بالمنطقة، فلا تُعِد كتابته اعتمادًا على مثال.';
+
+  @override
+  String get nightscoutGuideGeneralStep3 =>
+      'أنشئ مفتاح وصول مخصصًا: سجّل الدخول إلى موقعك باستخدام الـ API secret، وافتح القائمة (الأشرطة الثلاثة أعلى اليمين) واختر Admin Tools.';
+
+  @override
+  String get nightscoutGuideGeneralStep4 =>
+      'اختر Add New Subject، وامنحه اسمًا، وحدّد الدور \"readable\" فقط، ثم احفظ.';
+
+  @override
+  String get nightscoutGuideGeneralStep5 =>
+      'انسخ سلسلة الرمز (token) التي تظهر للعنصر الجديد.';
+
+  @override
+  String get nightscoutGuideGeneralStep6 =>
+      'في RepoCare، أدخل رابط موقعك وذلك الرمز.';
+
+  @override
+  String get nightscoutGuideGeneralNote =>
+      'لم يتحقق RepoCare بعد من شاشة Admin Tools في المواقع المستضافة لدى Nightscout Pro. هذه الخطوات مأخوذة من وثائق Nightscout.';
+
+  @override
+  String get nightscoutGuideMedtronicTitle => 'Medtronic';
+
+  @override
+  String get nightscoutGuideMedtronicStep1 =>
+      'تصل بيانات Medtronic إلى Nightscout Pro من CareLink عبر Pro Connect.';
+
+  @override
+  String get nightscoutGuideMedtronicStep2 =>
+      'تعمل إعدادات Medtronic المؤهلة فقط، ويعتمد ذلك على المضخة والمستشعر وتطبيق الهاتف والبلد، لذا تحقّق قبل شراء أي جهاز.';
+
+  @override
+  String get nightscoutGuideMedtronicStep3 =>
+      'استخدم حساب Medtronic Care Partner (متابِع) منفصلًا ومرتبطًا بحساب CareLink الذي يستقبل البيانات، وليس حساب CareLink الرئيسي.';
+
+  @override
+  String get nightscoutGuideMedtronicStep4 =>
+      'في حساب Nightscout Pro، افتح Site Settings ثم PRO CONNECT، واضبط المصدر على \"Medtronic CareLink\"، وتأكّد من صحة المنطقة الزمنية.';
+
+  @override
+  String get nightscoutGuideMedtronicStep5 =>
+      'اختر \"Authenticate CareLink\"، وسجّل الدخول في صفحة Medtronic الرسمية بحساب المتابِع، ثم احفظ.';
+
+  @override
+  String get nightscoutGuideMedtronicStep6 =>
+      'التأخير بين 5 و20 دقيقة تقريبًا أمر معتاد.';
+
+  @override
+  String get nightscoutGuideMedtronicStep7 =>
+      'للتأكد من أن الربط يعمل، قارن قيمة قراءة جديدة ووقتها في CareLink وفي Nightscout. تحميل الصفحة وحده ليس دليلًا.';
+
+  @override
+  String get nightscoutGuideMedtronicNote =>
+      'تُدخل بيانات دخول Medtronic هذه في Nightscout Pro فقط، ولا تُدخل أبدًا في RepoCare.';
+
+  @override
+  String get nightscoutGuideDexcomTitle => 'Dexcom';
+
+  @override
+  String get nightscoutGuideDexcomStep1 =>
+      'توثّق Nightscout Pro استخدام Dexcom Share عبر Pro Connect (المصدر \"Dexcom Share\")، باستخدام حساب Dexcom Share الخاص بك من جهة Nightscout Pro.';
+
+  @override
+  String get nightscoutGuideDexcomStep2 =>
+      'يعتمد التوفّر على طراز المستشعر والبلد.';
+
+  @override
+  String get nightscoutGuideDexcomStep3 =>
+      'ينقل Share قراءات الجلوكوز فقط، دون العلاجات أو الكربوهيدرات.';
+
+  @override
+  String get nightscoutGuideDexcomStep4 =>
+      'لا تشغّل جهاز رفع جلوكوز ثانيًا في الوقت نفسه.';
+
+  @override
+  String get nightscoutGuideDexcomNote =>
+      'هذه الطريقة موثّقة لدى Nightscout Pro لكن لم يختبرها RepoCare.';
+
+  @override
+  String get nightscoutGuideExistingTitle => 'لديك Nightscout بالفعل؟';
+
+  @override
+  String get nightscoutGuideExistingStep1 => 'انسخ رابط موقعك كما يظهر تمامًا.';
+
+  @override
+  String get nightscoutGuideExistingStep2 =>
+      'أنشئ مفتاح وصول للقراءة فقط من Admin Tools بالدور \"readable\".';
+
+  @override
+  String get nightscoutGuideLinkAccountSetup => 'Nightscout Pro: إعداد الحساب';
+
+  @override
+  String get nightscoutGuideLinkMedtronic => 'Nightscout Pro: Medtronic';
+
+  @override
+  String get nightscoutGuideLinkDexcom => 'Nightscout Pro: Dexcom';
+
+  @override
+  String get nightscoutGuideLinkAdminTools => 'وثائق Nightscout: Admin Tools';
+
+  @override
+  String get nightscoutGuideLinkFailed => 'تعذّر فتح الرابط.';
 }

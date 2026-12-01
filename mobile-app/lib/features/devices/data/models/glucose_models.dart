@@ -17,17 +17,20 @@ enum GlucoseTrend {
   doubleDown,
   tripleDown;
 
+  // Accepts the Nightscout direction names (`DoubleUp`) and the canonical
+  // RepoCare names (`DOUBLE_UP`). Anything else (including `NONE`,
+  // `NOT_COMPUTABLE` or `RATE_OUT_OF_RANGE`) means no trend.
   static GlucoseTrend? fromJson(Object? value) {
     return switch (value) {
-      'TripleUp' => tripleUp,
-      'DoubleUp' => doubleUp,
-      'SingleUp' => singleUp,
-      'FortyFiveUp' => fortyFiveUp,
-      'Flat' => flat,
-      'FortyFiveDown' => fortyFiveDown,
-      'SingleDown' => singleDown,
-      'DoubleDown' => doubleDown,
-      'TripleDown' => tripleDown,
+      'TripleUp' || 'TRIPLE_UP' => tripleUp,
+      'DoubleUp' || 'DOUBLE_UP' => doubleUp,
+      'SingleUp' || 'SINGLE_UP' => singleUp,
+      'FortyFiveUp' || 'FORTY_FIVE_UP' => fortyFiveUp,
+      'Flat' || 'FLAT' => flat,
+      'FortyFiveDown' || 'FORTY_FIVE_DOWN' => fortyFiveDown,
+      'SingleDown' || 'SINGLE_DOWN' => singleDown,
+      'DoubleDown' || 'DOUBLE_DOWN' => doubleDown,
+      'TripleDown' || 'TRIPLE_DOWN' => tripleDown,
       _ => null,
     };
   }

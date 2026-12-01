@@ -64,6 +64,8 @@ void main() {
       'UNKNOWN_DEVICE',
     ]) {
       expect(DeviceSource.googleHealth.matchesDeviceType(type), false);
+      // Glucose Insights is a provider connection, never a device record.
+      expect(DeviceSource.glucoseInsights.matchesDeviceType(type), false);
     }
   });
 
@@ -80,6 +82,7 @@ void main() {
       DeviceDataType.spo2,
       DeviceDataType.wristTemperature,
     ]);
+    expect(DeviceSource.glucoseInsights.dataTypes, [DeviceDataType.glucose]);
   });
 
   test('maps statuses and treats missing sources as not connected', () {

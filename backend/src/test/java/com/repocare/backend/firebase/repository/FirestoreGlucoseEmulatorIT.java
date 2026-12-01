@@ -67,8 +67,8 @@ class FirestoreGlucoseEmulatorIT {
 
     private final String uid = "it-" + UUID.randomUUID();
     private final Instant now = Instant.now().truncatedTo(ChronoUnit.MICROS);
-    private final FirestoreGlucoseRecordRepository records = new FirestoreGlucoseRecordRepository(firestore);
-    private final FirestoreGlucoseSourceRepository sources = new FirestoreGlucoseSourceRepository(firestore);
+    private final FirestoreGlucoseRecordRepository records = new FirestoreGlucoseRecordRepository(firestore, Duration.ofSeconds(30));
+    private final FirestoreGlucoseSourceRepository sources = new FirestoreGlucoseSourceRepository(firestore, Duration.ofSeconds(30));
     private final GlucoseIngestionService service = new GlucoseIngestionService(
             new GlucoseNormalizer(GlucoseValidationProperties.defaults()),
             new TreatmentNormalizer(GlucoseValidationProperties.defaults()), records, sources, Clock.systemUTC());
@@ -125,22 +125,110 @@ class FirestoreGlucoseEmulatorIT {
     void concurrentMergesIntoOneBucketLoseNothing() throws Exception {
         Instant bucket = GlucoseBuckets.start(now.minus(Duration.ofDays(2)));
         GlucoseNormalizer normalizer = new GlucoseNormalizer(GlucoseValidationProperties.defaults());
+        List<GlucoseReading> readings = new ArrayList<>();
+        for (int i = 0; i < 16; i++) {
+            readings.add(normalizer.normalize(NIGHTSCOUT, GlucoseFixtures.reading("c-" + i,
+                    bucket.plusSeconds(300L * i), 100 + i), now).value());
+        }
+        // Phase 1: 16 simultaneous writers on ONE document, no retries beyond the SDK's own. This is far beyond the
+        // production pattern (the sync lease makes one source's writes sequential). Under it the emulator may abort
+        // a transaction with "Transaction lock timeout". The guarantee is that every attempt either commits or fails
+        // EXPLICITLY with a retry-safe storage exception; it never stores wrong, partial or duplicated data.
+        List<GlucoseReading> failed = new ArrayList<>();
         ExecutorService pool = Executors.newFixedThreadPool(8);
         try {
             List<Callable<RecordOutcome>> writers = new ArrayList<>();
-            for (int i = 0; i < 16; i++) {
-                GlucoseReading reading = normalizer.normalize(NIGHTSCOUT, GlucoseFixtures.reading("c-" + i,
-                        bucket.plusSeconds(300L * i), 100 + i), now).value();
-                writers.add(() -> records.mergeReadings(uid, NIGHTSCOUT, bucket, List.of(reading), now)
+            for (GlucoseReading reading : readings) {
+                writers.add(() -> records.mergeReadings(uid, NIGHTSCOUT, bucket, List.of(reading), now, null)
                         .outcomes().get(0));
             }
-            for (Future<RecordOutcome> outcome : pool.invokeAll(writers)) {
-                assertThat(outcome.get()).isEqualTo(RecordOutcome.ACCEPTED);
+            List<Future<RecordOutcome>> outcomes = pool.invokeAll(writers);
+            for (int i = 0; i < outcomes.size(); i++) {
+                try {
+                    assertThat(outcomes.get(i).get()).isEqualTo(RecordOutcome.ACCEPTED);
+                } catch (java.util.concurrent.ExecutionException failure) {
+                    assertThat(failure.getCause())
+                            .isInstanceOf(com.repocare.backend.firebase.FirestorePersistenceException.class);
+                    failed.add(readings.get(i));
+                }
             }
         } finally {
             pool.shutdownNow();
         }
-        assertThat(records.findReadings(uid, NIGHTSCOUT, bucket, bucket.plus(GlucoseBuckets.SIZE))).hasSize(16);
+        System.out.println("concurrentMergesIntoOneBucket: first-attempt explicit failures = " + failed.size() + "/16");
+        // Phase 2: what the next synchronization does, sequentially. A "failed" attempt may in fact have committed
+        // (DUPLICATE); either way the record must now be stored.
+        for (GlucoseReading reading : failed) {
+            assertThat(records.mergeReadings(uid, NIGHTSCOUT, bucket, List.of(reading), now, null).outcomes().get(0))
+                    .isIn(RecordOutcome.ACCEPTED, RecordOutcome.DUPLICATE);
+        }
+        // Nothing lost, nothing duplicated, every record active.
+        assertThat(records.findReadings(uid, NIGHTSCOUT, bucket, bucket.plus(GlucoseBuckets.SIZE))).hasSize(16)
+                .allMatch(GlucoseReading::countable)
+                .extracting(GlucoseReading::recordKey).doesNotHaveDuplicates();
+    }
+
+    /**
+     * Concurrent ingestions of 8 users (twice the default scheduler concurrency of 4) through the real ingestion
+     * service with checkpoints. A transient transaction failure is allowed; what must hold is: a user whose run was
+     * not fully stored has an UNCHANGED checkpoint, a re-run completes it, and nothing is lost or duplicated.
+     */
+    @Test
+    void concurrentIngestionsOfDifferentUsersRecoverSafelyFromTransientFailures() throws Exception {
+        Instant start = GlucoseBuckets.start(now.minus(Duration.ofDays(11)));
+        Instant watermark = start.plus(Duration.ofHours(12));
+        List<String> users = new ArrayList<>();
+        for (int i = 0; i < 8; i++) {
+            users.add("it-" + UUID.randomUUID());
+        }
+        List<RawGlucoseRecord> series = GlucoseFixtures.fiveMinuteSeries(start, 100);   // spans two buckets
+        Map<String, IngestionReport> first = new java.util.concurrent.ConcurrentHashMap<>();
+        ExecutorService pool = Executors.newFixedThreadPool(users.size());
+        try {
+            List<Callable<Void>> runs = new ArrayList<>();
+            for (String user : users) {
+                runs.add(() -> {
+                    first.put(user, service.ingestReadings(user, NIGHTSCOUT, series, new CheckpointAdvance(0,
+                            watermark)));
+                    return null;
+                });
+            }
+            for (Future<Void> run : pool.invokeAll(runs)) {
+                run.get();
+            }
+        } finally {
+            pool.shutdownNow();
+        }
+        int transient_ = 0;
+        int maxAttempts = 1;
+        for (String user : users) {
+            IngestionReport report = first.get(user);
+            int attempts = 1;
+            // The next synchronization retries after a backoff (production: 10 minutes and more). A transaction the
+            // client abandoned at its deadline can keep its locks on the server until the server's own lock timeout,
+            // so an immediate retry may fail too; every failed attempt must leave the checkpoint where it was.
+            while (report.status() != IngestionStatus.SUCCEEDED || report.checkpoint() != CheckpointStatus.ADVANCED) {
+                if (attempts == 1) {
+                    transient_++;
+                }
+                assertThat(sources.find(user, NIGHTSCOUT).map(d -> d.state(GlucoseCollection.READINGS)
+                        .checkpointVersion()).orElse(0L)).as("checkpoint never moves for an incomplete run").isZero();
+                assertThat(attempts).as("recovers within 6 attempts").isLessThan(6);
+                Thread.sleep(10_000);
+                attempts++;
+                report = service.ingestReadings(user, NIGHTSCOUT, series, new CheckpointAdvance(0, watermark));
+            }
+            maxAttempts = Math.max(maxAttempts, attempts);
+        }
+        System.out.println("concurrentIngestionsOfDifferentUsers: users with a transient failure = " + transient_
+                + "/8, most attempts needed = " + maxAttempts);
+        for (String user : users) {
+            List<GlucoseReading> stored = records.findReadings(user, NIGHTSCOUT, start, start.plus(Duration.ofDays(1)));
+            assertThat(stored).hasSize(100).allMatch(GlucoseReading::countable)
+                    .extracting(GlucoseReading::recordKey).doesNotHaveDuplicates();
+            assertThat(sources.find(user, NIGHTSCOUT).orElseThrow().state(GlucoseCollection.READINGS)
+                    .checkpointVersion()).isEqualTo(1);
+        }
     }
 
     @Test
@@ -154,7 +242,7 @@ class FirestoreGlucoseEmulatorIT {
             for (int i = 0; i < 6; i++) {
                 Instant watermark = now.plusSeconds(i);
                 runs.add(() -> sources.recordRun(uid, NIGHTSCOUT, GlucoseCollection.TREATMENTS, success,
-                        new CheckpointAdvance(0, watermark), now));
+                        new CheckpointAdvance(0, watermark), now, null));
             }
             for (Future<CheckpointStatus> status : pool.invokeAll(runs)) {
                 statuses.add(status.get());
@@ -219,23 +307,42 @@ class FirestoreGlucoseEmulatorIT {
         Instant v1 = now.minus(Duration.ofDays(5));
         service.ingestReadings(uid, NIGHTSCOUT, List.of(GlucoseFixtures.reading("race", origin.plusSeconds(60), 100,
                 v1)), null);
+        List<RawGlucoseRecord> raw = new ArrayList<>();
+        for (int i = 1; i <= 6; i++) {
+            // Revision i lands i windows later and is modified i minutes after v1: revision 6 is the newest.
+            raw.add(GlucoseFixtures.reading("race", origin.plus(GlucoseBuckets.SIZE.multipliedBy(i)).plusSeconds(60),
+                    100 + i, v1.plusSeconds(60L * i)));
+        }
+        List<RawGlucoseRecord> failed = new ArrayList<>();
         ExecutorService pool = Executors.newFixedThreadPool(6);
         try {
             List<Callable<IngestionReport>> revisions = new ArrayList<>();
-            for (int i = 1; i <= 6; i++) {
-                // Revision i lands i windows later and is modified i minutes after v1: revision 6 is the newest.
-                Instant at = origin.plus(GlucoseBuckets.SIZE.multipliedBy(i)).plusSeconds(60);
-                Instant modified = v1.plusSeconds(60L * i);
-                double value = 100 + i;
-                revisions.add(() -> service.ingestReadings(uid, NIGHTSCOUT,
-                        List.of(GlucoseFixtures.reading("race", at, value, modified)), null));
+            for (RawGlucoseRecord revision : raw) {
+                revisions.add(() -> service.ingestReadings(uid, NIGHTSCOUT, List.of(revision), null));
             }
-            for (Future<IngestionReport> report : pool.invokeAll(revisions)) {
-                assertThat(report.get().status()).isEqualTo(IngestionStatus.SUCCEEDED);
+            List<Future<IngestionReport>> reports = pool.invokeAll(revisions);
+            for (int i = 0; i < reports.size(); i++) {
+                // A transient storage failure is reported explicitly (FAILED), never as a wrong result.
+                IngestionStatus status = reports.get(i).get().status();
+                assertThat(status).isIn(IngestionStatus.SUCCEEDED, IngestionStatus.FAILED);
+                if (status == IngestionStatus.FAILED) {
+                    failed.add(raw.get(i));
+                }
             }
         } finally {
             pool.shutdownNow();
         }
+        // The source keeps these revisions, so a later synchronization reads them again (after a backoff).
+        for (RawGlucoseRecord revision : failed) {
+            IngestionStatus status = IngestionStatus.FAILED;
+            for (int attempt = 1; status != IngestionStatus.SUCCEEDED; attempt++) {
+                assertThat(attempt).as("recovers within 6 attempts").isLessThanOrEqualTo(6);
+                Thread.sleep(attempt == 1 ? 0 : 10_000);
+                status = service.ingestReadings(uid, NIGHTSCOUT, List.of(revision), null).status();
+            }
+        }
+        System.out.println("concurrentRevisions: transient failures = " + failed.size() + "/6");
+        // Whatever order the revisions committed in, exactly one active copy remains: the newest.
         List<GlucoseReading> all = new ArrayList<>();
         for (int i = 0; i <= 6; i++) {
             Instant window = origin.plus(GlucoseBuckets.SIZE.multipliedBy(i));
@@ -267,5 +374,55 @@ class FirestoreGlucoseEmulatorIT {
         assertThat(report.summary().rejectionReasons()).containsOnlyKeys("BUCKET_CAPACITY");
         assertThat(records.findTreatments(uid, NIGHTSCOUT, bucket, bucket.plus(GlucoseBuckets.SIZE)))
                 .hasSize(report.summary().accepted());
+    }
+
+    @Test
+    void aFencedWriteFailsAfterADisconnectOrAReconnectWithNewCredentials() {
+        FirestoreProviderConnectionRepository connections = new FirestoreProviderConnectionRepository(firestore);
+        com.repocare.backend.firebase.document.EncryptedValue first =
+                new com.repocare.backend.firebase.document.EncryptedValue("k1", "iv-1", "sealed-1");
+        com.repocare.backend.firebase.document.EncryptedValue second =
+                new com.repocare.backend.firebase.document.EncryptedValue("k1", "iv-2", "sealed-2");
+        Instant bucket = GlucoseBuckets.start(now.minus(Duration.ofDays(9)));
+        GlucoseNormalizer normalizer = new GlucoseNormalizer(GlucoseValidationProperties.defaults());
+        java.util.function.IntFunction<GlucoseReading> reading = minute -> normalizer.normalize(NIGHTSCOUT,
+                GlucoseFixtures.reading("f-" + minute, bucket.plusSeconds(60L * minute), 100), now).value();
+
+        connections.saveConnectedIfNotSuperseded(connection(first), now);
+        ProviderSyncLease.Attempt lease = connections.acquireSyncLease(uid, "NIGHTSCOUT", "worker-1", now,
+                now.plus(Duration.ofMinutes(3)), Duration.ZERO);
+        GlucoseWriteFence fence = new GlucoseWriteFence(
+                new ProviderSyncLease.Guard("NIGHTSCOUT", "worker-1", lease.token(), now), first);
+
+        assertThat(records.mergeReadings(uid, NIGHTSCOUT, bucket, List.of(reading.apply(1)), now, fence)
+                .outcomes()).containsExactly(RecordOutcome.ACCEPTED);
+
+        // Disconnect: the worker's next fenced write is rejected and nothing is written.
+        connections.markNotConnected(uid, "NIGHTSCOUT", "DISCONNECTED", "USER_DISCONNECTED", now.plusSeconds(1));
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> records.mergeReadings(uid, NIGHTSCOUT, bucket,
+                List.of(reading.apply(2)), now, fence)).isInstanceOf(ProviderSyncLease.LeaseNotHeldException.class);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> sources.recordRun(uid, NIGHTSCOUT,
+                GlucoseCollection.READINGS, new RunSummary(now, IngestionStatus.SUCCEEDED, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+                        Map.of(), null, null, null), new CheckpointAdvance(0, now), now, fence))
+                .isInstanceOf(ProviderSyncLease.LeaseNotHeldException.class);
+
+        // Reconnect with new credentials and a NEW lease: the old worker's fence still fails (session mismatch).
+        connections.saveConnectedIfNotSuperseded(connection(second), now.plusSeconds(2));
+        connections.acquireSyncLease(uid, "NIGHTSCOUT", "worker-2", now.plusSeconds(2),
+                now.plusSeconds(2).plus(Duration.ofMinutes(3)), Duration.ZERO);
+        GlucoseWriteFence stale = new GlucoseWriteFence(
+                new ProviderSyncLease.Guard("NIGHTSCOUT", "worker-2", lease.token() + 1, now.plusSeconds(2)), first);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> records.mergeReadings(uid, NIGHTSCOUT, bucket,
+                List.of(reading.apply(3)), now, stale)).isInstanceOf(ProviderSyncLease.LeaseNotHeldException.class);
+
+        assertThat(records.findReadings(uid, NIGHTSCOUT, bucket, bucket.plus(GlucoseBuckets.SIZE))).hasSize(1);
+        assertThat(sources.find(uid, NIGHTSCOUT)).isEmpty();
+    }
+
+    private com.repocare.backend.firebase.document.ProviderConnectionDocument connection(
+            com.repocare.backend.firebase.document.EncryptedValue session) {
+        return new com.repocare.backend.firebase.document.ProviderConnectionDocument(uid, "NIGHTSCOUT", "CONNECTED",
+                "site.nightscoutpro.com", null, List.of(), null, List.of(), Map.of(), null, null, null, null, now, null,
+                now, now, session, null);
     }
 }

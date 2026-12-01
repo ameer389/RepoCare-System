@@ -348,8 +348,10 @@ public final class BucketMerger {
         return result;
     }
 
+    /** Conflicts, superseded history and records deleted at the source never make other records duplicates. */
     private static boolean inSameTimeGrouping(CanonicalRecord<?> record) {
-        return record.qualityFlags().stream().noneMatch(QualityFlag.MERGE_STATE::contains);
+        return record.qualityFlags().stream().noneMatch(QualityFlag.MERGE_STATE::contains)
+                && !record.qualityFlags().contains(QualityFlag.DELETED_AT_SOURCE);
     }
 
     private static <T extends CanonicalRecord<T>> List<T> applyDerived(Collection<T> records,

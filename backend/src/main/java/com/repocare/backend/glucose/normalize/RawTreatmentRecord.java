@@ -16,6 +16,7 @@ import java.util.List;
  * @param insulinUnits           units as given, or {@code null} when the source has no insulin amount
  * @param insulinMeasure         what the amount means, when the source says so; {@code null} means unspecified
  * @param programmedInsulinUnits programmed amount, only when the source reports it beside a DELIVERED amount
+ * @param deletedAtSource        the source marked this revision deleted (kept as history, never counted)
  */
 public record RawTreatmentRecord(
         String sourceRecordId,
@@ -28,10 +29,20 @@ public record RawTreatmentRecord(
         InsulinMeasure insulinMeasure,
         Double programmedInsulinUnits,
         List<ClassificationEvidence> initiationEvidence,
-        DataProvenance provenance
+        DataProvenance provenance,
+        boolean deletedAtSource
 ) {
 
     public RawTreatmentRecord {
         initiationEvidence = initiationEvidence == null ? List.of() : List.copyOf(initiationEvidence);
+    }
+
+    /** A record that is not deleted at its source. */
+    public RawTreatmentRecord(String sourceRecordId, TreatmentType type, String sourceEventType,
+            SourceTimestamp timestamp, Instant sourceModifiedAt, Double carbsGrams, Double insulinUnits,
+            InsulinMeasure insulinMeasure, Double programmedInsulinUnits, List<ClassificationEvidence> initiationEvidence,
+            DataProvenance provenance) {
+        this(sourceRecordId, type, sourceEventType, timestamp, sourceModifiedAt, carbsGrams, insulinUnits,
+                insulinMeasure, programmedInsulinUnits, initiationEvidence, provenance, false);
     }
 }

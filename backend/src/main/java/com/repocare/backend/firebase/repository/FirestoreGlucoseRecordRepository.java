@@ -14,6 +14,8 @@ import com.repocare.backend.glucose.model.CanonicalRecord;
 import com.repocare.backend.glucose.model.GlucoseReading;
 import com.repocare.backend.glucose.model.GlucoseSource;
 import com.repocare.backend.glucose.model.TreatmentEvent;
+import com.repocare.backend.firebase.FirestorePersistenceException;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -21,6 +23,7 @@ import java.util.Map;
 import java.util.TreeMap;
 import java.util.function.BiFunction;
 import java.util.function.Function;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Repository;
 
 /**
@@ -45,27 +48,33 @@ public class FirestoreGlucoseRecordRepository implements GlucoseRecordRepository
     static final int MAX_OTHER_BUCKETS = 100;
 
     private final Firestore firestore;
+    private final Duration timeout;
 
-    public FirestoreGlucoseRecordRepository(Firestore firestore) {
+    /**
+     * @param timeout deadline of every Firestore call, so a stalled call never blocks synchronization indefinitely
+     */
+    public FirestoreGlucoseRecordRepository(Firestore firestore,
+            @Value("${repocare.glucose.firestore-timeout:20s}") Duration timeout) {
         this.firestore = firestore;
+        this.timeout = timeout;
     }
 
     @Override
     public BucketWrite mergeReadings(String uid, GlucoseSource source, Instant bucketStart,
-            List<GlucoseReading> incoming, Instant now) {
+            List<GlucoseReading> incoming, Instant now, GlucoseWriteFence fence) {
         BucketMerger.Limits<GlucoseReading> limits = limits(uid, FirestoreGlucoseMapper::readingData);
         return merge(READINGS, uid, source, bucketStart, incoming, FirestoreGlucoseMapper::readings,
-                FirestoreGlucoseMapper::readingData, now,
+                FirestoreGlucoseMapper::readingData, now, fence,
                 (stored, others) -> BucketMerger.mergeReadings(stored, others, incoming, now, limits),
                 "Failed to merge glucose readings.");
     }
 
     @Override
     public BucketWrite mergeTreatments(String uid, GlucoseSource source, Instant bucketStart,
-            List<TreatmentEvent> incoming, Instant now) {
+            List<TreatmentEvent> incoming, Instant now, GlucoseWriteFence fence) {
         BucketMerger.Limits<TreatmentEvent> limits = limits(uid, FirestoreGlucoseMapper::treatmentData);
         return merge(TREATMENTS, uid, source, bucketStart, incoming, FirestoreGlucoseMapper::treatments,
-                FirestoreGlucoseMapper::treatmentData, now,
+                FirestoreGlucoseMapper::treatmentData, now, fence,
                 (stored, others) -> BucketMerger.mergeTreatments(stored, others, incoming, now, limits),
                 "Failed to merge glucose treatments.");
     }
@@ -90,7 +99,7 @@ public class FirestoreGlucoseRecordRepository implements GlucoseRecordRepository
 
     private <T extends CanonicalRecord<T>> BucketWrite merge(String collectionName, String uid, GlucoseSource source,
             Instant bucketStart, List<T> incoming, BiFunction<Map<String, Object>, GlucoseSource, List<T>> read,
-            Function<T, Map<String, Object>> write, Instant now,
+            Function<T, Map<String, Object>> write, Instant now, GlucoseWriteFence fence,
             BiFunction<List<T>, Map<Instant, List<T>>, BucketMerger.Plan<T>> planner, String failureMessage) {
         checkUid(uid);
         if (!GlucoseBuckets.isBucketStart(bucketStart)) {
@@ -104,8 +113,11 @@ public class FirestoreGlucoseRecordRepository implements GlucoseRecordRepository
         CollectionReference collection = firestore.collection(collectionName);
         String targetId = GlucoseBuckets.documentId(uid, source, bucketStart);
         DocumentReference target = collection.document(targetId);
-        return await(firestore.runTransaction(transaction -> {
+        return fenced(() -> await(firestore.runTransaction(transaction -> {
             // Every read precedes every write, as Firestore transactions require.
+            if (fence != null) {
+                fence.verify(firestore, transaction, uid);
+            }
             DocumentSnapshot snapshot = transaction.get(target).get();
             List<T> stored = List.of();
             if (snapshot.exists()) {
@@ -132,7 +144,20 @@ public class FirestoreGlucoseRecordRepository implements GlucoseRecordRepository
             }
             writes.forEach(Runnable::run);
             return new BucketWrite(plan.outcomes(), !writes.isEmpty());
-        }), failureMessage);
+        }), timeout, failureMessage));
+    }
+
+    /** Surfaces a rejected fence as itself rather than as a storage failure. */
+    static <R> R fenced(java.util.function.Supplier<R> call) {
+        try {
+            return call.get();
+        } catch (FirestorePersistenceException failure) {
+            ProviderSyncLease.LeaseNotHeldException rejected = GlucoseWriteFence.rejection(failure);
+            if (rejected != null) {
+                throw rejected;
+            }
+            throw failure;
+        }
     }
 
     /** Fills {@code others} with the buckets (other than the target) where any of {@code keys} is active. */
@@ -182,7 +207,7 @@ public class FirestoreGlucoseRecordRepository implements GlucoseRecordRepository
                 .map(start -> firestore.collection(collection).document(GlucoseBuckets.documentId(uid, source, start)))
                 .toArray(DocumentReference[]::new);
         List<T> records = new ArrayList<>();
-        for (DocumentSnapshot snapshot : await(firestore.getAll(references), failureMessage)) {
+        for (DocumentSnapshot snapshot : await(firestore.getAll(references), timeout, failureMessage)) {
             if (!snapshot.exists() || snapshot.getData() == null
                     || !FirestoreGlucoseMapper.ownedBy(snapshot.getData(), uid, source)) {
                 continue;

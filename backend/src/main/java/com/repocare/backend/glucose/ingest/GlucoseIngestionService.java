@@ -4,6 +4,7 @@ import com.repocare.backend.firebase.FirestorePersistenceException;
 import com.repocare.backend.firebase.repository.GlucoseRecordRepository;
 import com.repocare.backend.firebase.repository.GlucoseRecordRepository.BucketWrite;
 import com.repocare.backend.firebase.repository.GlucoseSourceRepository;
+import com.repocare.backend.firebase.repository.GlucoseWriteFence;
 import com.repocare.backend.glucose.ingest.IngestionReport.RecordResult;
 import com.repocare.backend.glucose.model.CanonicalRecord;
 import com.repocare.backend.glucose.model.GlucoseReading;
@@ -64,30 +65,76 @@ public class GlucoseIngestionService {
      */
     public IngestionReport ingestReadings(String uid, GlucoseSource source, List<RawGlucoseRecord> raws,
             CheckpointAdvance advance) {
+        return ingestReadings(uid, source, raws, advance, (GlucoseWriteFence) null);
+    }
+
+    /**
+     * {@link #ingestReadings(String, GlucoseSource, List, CheckpointAdvance)} for a synchronization worker: every
+     * bucket write and the checkpoint are fenced by {@code fence}.
+     *
+     * @throws com.repocare.backend.firebase.repository.ProviderSyncLease.LeaseNotHeldException when the fence stops
+     *         holding (a disconnect, reconnect or lease takeover); the run is abandoned and the checkpoint unchanged
+     */
+    public IngestionReport ingestReadings(String uid, GlucoseSource source, List<RawGlucoseRecord> raws,
+            CheckpointAdvance advance, GlucoseWriteFence fence) {
+        return ingestReadings(uid, source, raws, advance, FenceProvider.fixed(fence));
+    }
+
+    /**
+     * Fenced ingestion for a long-running worker: {@code fences} is asked for a fresh fence before EVERY bucket write
+     * and before the checkpoint, so it can renew the lease and stamp the current time. Anything it throws (a lost
+     * lease, an exhausted run budget) stops the ingestion at once: later buckets and the checkpoint are not written.
+     */
+    public IngestionReport ingestReadings(String uid, GlucoseSource source, List<RawGlucoseRecord> raws,
+            CheckpointAdvance advance, FenceProvider fences) {
         Instant now = now();
         List<Normalized<GlucoseReading>> normalized = new ArrayList<>(raws.size());
         for (RawGlucoseRecord raw : raws) {
             normalized.add(glucoseNormalizer.normalize(source, raw, now));
         }
-        return ingest(GlucoseCollection.READINGS, uid, source, normalized, advance, now,
-                (start, batch) -> records.mergeReadings(uid, source, start, batch, now));
+        return ingest(GlucoseCollection.READINGS, uid, source, normalized, advance, now, fences,
+                (start, batch, fence) -> records.mergeReadings(uid, source, start, batch, now, fence));
     }
 
     /** Ingests treatment events of one source. Pass a whole source page at once (see {@code CanonicalIds}). */
     public IngestionReport ingestTreatments(String uid, GlucoseSource source, List<RawTreatmentRecord> raws,
             CheckpointAdvance advance) {
+        return ingestTreatments(uid, source, raws, advance, (GlucoseWriteFence) null);
+    }
+
+    /** {@link #ingestTreatments(String, GlucoseSource, List, CheckpointAdvance)}, fenced. */
+    public IngestionReport ingestTreatments(String uid, GlucoseSource source, List<RawTreatmentRecord> raws,
+            CheckpointAdvance advance, GlucoseWriteFence fence) {
+        return ingestTreatments(uid, source, raws, advance, FenceProvider.fixed(fence));
+    }
+
+    /** {@link #ingestReadings(String, GlucoseSource, List, CheckpointAdvance, FenceProvider)} for treatments. */
+    public IngestionReport ingestTreatments(String uid, GlucoseSource source, List<RawTreatmentRecord> raws,
+            CheckpointAdvance advance, FenceProvider fences) {
         Instant now = now();
         return ingest(GlucoseCollection.TREATMENTS, uid, source, treatmentNormalizer.normalize(source, raws, now),
-                advance, now, (start, batch) -> records.mergeTreatments(uid, source, start, batch, now));
+                advance, now, fences,
+                (start, batch, fence) -> records.mergeTreatments(uid, source, start, batch, now, fence));
+    }
+
+    /** Supplies the fence for each write; {@code null} fences mean unfenced writes. */
+    @FunctionalInterface
+    public interface FenceProvider {
+
+        GlucoseWriteFence current();
+
+        static FenceProvider fixed(GlucoseWriteFence fence) {
+            return () -> fence;
+        }
     }
 
     private interface BucketWriter<T> {
-        BucketWrite write(Instant bucketStart, List<T> batch);
+        BucketWrite write(Instant bucketStart, List<T> batch, GlucoseWriteFence fence);
     }
 
     private <T extends CanonicalRecord<T>> IngestionReport ingest(GlucoseCollection collection, String uid,
             GlucoseSource source, List<Normalized<T>> normalized, CheckpointAdvance advance, Instant now,
-            BucketWriter<T> writer) {
+            FenceProvider fences, BucketWriter<T> writer) {
         RecordResult[] results = new RecordResult[normalized.size()];
         Map<RejectionReason, Integer> reasons = new EnumMap<>(RejectionReason.class);
         // Bucket start -> positions of its records, oldest bucket first.
@@ -109,7 +156,7 @@ public class GlucoseIngestionService {
             List<T> batch = positions.stream().map(position -> normalized.get(position).value()).toList();
             List<RecordOutcome> outcomes;
             try {
-                outcomes = writer.write(bucket.getKey(), batch).outcomes();
+                outcomes = writer.write(bucket.getKey(), batch, fences.current()).outcomes();
             } catch (FirestorePersistenceException failure) {
                 failedBuckets++;
                 log.warn("Glucose bucket merge failed: collection={}, records={}", collection, batch.size());
@@ -137,7 +184,7 @@ public class GlucoseIngestionService {
         RunSummary summary = summarize(now, status, list, failedBuckets, reasons, coverageFrom, coverageTo);
         CheckpointStatus checkpoint;
         try {
-            checkpoint = sources.recordRun(uid, source, collection, summary, advance, now);
+            checkpoint = sources.recordRun(uid, source, collection, summary, advance, now, fences.current());
         } catch (FirestorePersistenceException failure) {
             log.warn("Glucose run summary could not be saved: collection={}", collection);
             checkpoint = CheckpointStatus.NOT_RECORDED;

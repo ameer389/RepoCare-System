@@ -7,20 +7,24 @@ import 'package:go_router/go_router.dart';
 import 'package:mobile/core/routing/app_router.dart';
 import 'package:mobile/features/dashboard/presentation/widgets/dashboard_bottom_navigation.dart';
 import 'package:mobile/features/devices/data/models/get_devices_response.dart';
+import 'package:mobile/features/devices/data/nightscout_exception.dart';
 import 'package:mobile/features/devices/data/repositories/devices_repository.dart';
 import 'package:mobile/features/devices/presentation/pages/devices_page.dart';
+import 'package:mobile/features/devices/presentation/pages/glucose_insights_page.dart';
 import 'package:mobile/features/devices/presentation/pages/google_health_page.dart';
 import 'package:mobile/features/devices/presentation/pages/repocare_band_page.dart';
 import 'package:mobile/features/devices/presentation/providers/devices_providers.dart';
 import 'package:mobile/features/devices/presentation/providers/google_health_providers.dart';
+import 'package:mobile/features/devices/presentation/providers/nightscout_providers.dart';
 import 'package:mobile/features/profile/presentation/providers/profile_providers.dart';
 import 'package:mobile/l10n/app_localizations.dart';
 
 import '../google_health_fakes.dart';
+import '../nightscout_fakes.dart';
 
 void main() {
   testWidgets(
-    'shows the two sources as not connected when no device is linked',
+    'shows the three sources as not connected when no device is linked',
     (tester) async {
       await _setDevicesSurface(tester);
 
@@ -37,6 +41,10 @@ void main() {
         find.byKey(const ValueKey('device-source-repoCareBand')),
         findsOneWidget,
       );
+      expect(
+        find.byKey(const ValueKey('device-source-glucoseInsights')),
+        findsOneWidget,
+      );
       // The legacy Medtronic card is no longer offered.
       expect(
         find.byKey(const ValueKey('device-source-medtronic')),
@@ -44,8 +52,10 @@ void main() {
       );
       expect(find.text('Google Health'), findsOneWidget);
       expect(find.text('RepoCare Band'), findsOneWidget);
+      expect(find.text('Glucose Insights'), findsOneWidget);
       expect(find.text('Medtronic'), findsNothing);
-      expect(find.text('Not connected'), findsNWidgets(2));
+      // Google Health, RepoCare Band and Glucose Insights.
+      expect(find.text('Not connected'), findsNWidgets(3));
       expect(find.textContaining('Last synced'), findsNothing);
       expect(find.textContaining('Battery'), findsNothing);
       expect(
@@ -87,7 +97,8 @@ void main() {
       find.descendant(of: band, matching: find.textContaining('Last synced')),
       findsOneWidget,
     );
-    expect(find.text('Not connected'), findsOneWidget);
+    // Google Health and Glucose Insights.
+    expect(find.text('Not connected'), findsNWidgets(2));
   });
 
   testWidgets('loading state shows a progress indicator', (tester) async {
@@ -124,13 +135,21 @@ void main() {
       ),
       findsOneWidget,
     );
+    // So does Glucose Insights.
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('device-source-glucoseInsights')),
+        matching: find.text('Not connected'),
+      ),
+      findsOneWidget,
+    );
 
     await tester.tap(find.text('Retry'));
     await tester.pumpAndSettle();
 
     expect(repository.callCount, 2);
     expect(find.text('Unable to load device status.'), findsNothing);
-    expect(find.text('Not connected'), findsNWidgets(2));
+    expect(find.text('Not connected'), findsNWidgets(3));
   });
 
   testWidgets('Arabic error state fits a narrow phone without overflow', (
@@ -169,6 +188,10 @@ void main() {
           path: AppRoutes.devicesRepoCareBand,
           builder: (_, _) => const RepoCareBandPage(),
         ),
+        GoRoute(
+          path: AppRoutes.devicesGlucoseInsights,
+          builder: (_, _) => const GlucoseInsightsPage(),
+        ),
       ],
     );
 
@@ -187,6 +210,7 @@ void main() {
     final destinations = {
       'googleHealth': GoogleHealthPage,
       'repoCareBand': RepoCareBandPage,
+      'glucoseInsights': GlucoseInsightsPage,
     };
     for (final entry in destinations.entries) {
       await tester.tap(find.byKey(ValueKey('device-source-${entry.key}')));
@@ -212,7 +236,72 @@ void main() {
     expect(find.text('الأجهزة'), findsWidgets);
     expect(find.text('مصادر البيانات الصحية'), findsOneWidget);
     expect(find.text('سوار RepoCare'), findsOneWidget);
-    expect(find.text('غير متصل'), findsNWidgets(2));
+    expect(find.text('رؤى الجلوكوز'), findsOneWidget);
+    expect(find.text('غير متصل'), findsNWidgets(3));
+  });
+
+  testWidgets('Glucose Insights card shows its own status and last sync', (
+    tester,
+  ) async {
+    await _setDevicesSurface(tester);
+
+    await tester.pumpWidget(
+      _devicesApp(
+        _FakeDevicesRepository(const []),
+        nightscout: FakeNightscoutRepository(statusJson: nightscoutStatus()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final card = find.byKey(const ValueKey('device-source-glucoseInsights'));
+    expect(
+      find.descendant(of: card, matching: find.text('Synced')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: card, matching: find.textContaining('Last synced')),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('Glucose Insights card maps reconnect and feature-off states', (
+    tester,
+  ) async {
+    await _setDevicesSurface(tester);
+
+    await tester.pumpWidget(
+      _devicesApp(
+        _FakeDevicesRepository(const []),
+        nightscout: FakeNightscoutRepository(
+          statusJson: nightscoutStatus(state: 'AUTH_FAILED'),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final card = find.byKey(const ValueKey('device-source-glucoseInsights'));
+    expect(
+      find.descendant(of: card, matching: find.text('Reconnect required')),
+      findsOneWidget,
+    );
+
+    // 404: the feature is disabled on the server; shown as not connected.
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(
+      _devicesApp(
+        _FakeDevicesRepository(const []),
+        nightscout: FakeNightscoutRepository(
+          statusError: const NightscoutException(
+            NightscoutErrorKind.notAvailable,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(of: card, matching: find.text('Not connected')),
+      findsOneWidget,
+    );
+    expect(find.text('Status unavailable'), findsNothing);
   });
 
   testWidgets('Devices tab in the bottom navigation opens the Devices page', (
@@ -265,13 +354,21 @@ Future<void> _setDevicesSurface(WidgetTester tester) async {
   addTearDown(tester.view.resetDevicePixelRatio);
 }
 
-Widget _scope(DevicesRepository repository, Widget child) {
+Widget _scope(
+  DevicesRepository repository,
+  Widget child, {
+  FakeNightscoutRepository? nightscout,
+}) {
   return ProviderScope(
     overrides: [
       devicesRepositoryProvider.overrideWith((ref) => repository),
       googleHealthRepositoryProvider.overrideWith(
         (ref) => FakeGoogleHealthRepository(),
       ),
+      nightscoutRepositoryProvider.overrideWith(
+        (ref) => nightscout ?? FakeNightscoutRepository(),
+      ),
+      nightscoutUserIdProvider.overrideWith((ref) => 'user-1'),
       profileOptionalDetailsBadgeProvider.overrideWith(
         (ref) => const AsyncValue.data(false),
       ),
@@ -280,9 +377,14 @@ Widget _scope(DevicesRepository repository, Widget child) {
   );
 }
 
-Widget _devicesApp(DevicesRepository repository, {Locale? locale}) {
+Widget _devicesApp(
+  DevicesRepository repository, {
+  Locale? locale,
+  FakeNightscoutRepository? nightscout,
+}) {
   return _scope(
     repository,
+    nightscout: nightscout,
     MaterialApp(
       locale: locale,
       localizationsDelegates: AppLocalizations.localizationsDelegates,

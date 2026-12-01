@@ -18,15 +18,17 @@ public interface GlucoseRecordRepository {
      * Atomically merges {@code incoming} (all inside the bucket starting at {@code bucketStart}) into that bucket, in
      * one transaction (see {@code BucketMerger}). Idempotent: merging the same records again writes nothing.
      *
-     * @throws com.repocare.backend.firebase.FirestorePersistenceException when the transaction fails; nothing of this
-     *         bucket was written, and retrying is safe
+     * @param fence when not {@code null}, the same transaction verifies it and writes nothing if it no longer holds
+     * @throws com.repocare.backend.firebase.FirestorePersistenceException when the transaction fails or times out;
+     *         retrying is safe (a timed-out transaction may still have committed, and the merge is idempotent)
+     * @throws ProviderSyncLease.LeaseNotHeldException when {@code fence} no longer holds (nothing was written)
      */
     BucketWrite mergeReadings(String uid, GlucoseSource source, Instant bucketStart, List<GlucoseReading> incoming,
-            Instant now);
+            Instant now, GlucoseWriteFence fence);
 
     /** {@link #mergeReadings} for treatment events. */
     BucketWrite mergeTreatments(String uid, GlucoseSource source, Instant bucketStart, List<TreatmentEvent> incoming,
-            Instant now);
+            Instant now, GlucoseWriteFence fence);
 
     /**
      * Readings with {@code observedAt} in {@code [from, to)}, chronological, one per canonical key (the latest

@@ -3865,6 +3865,678 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Wrist temperature'**
   String get bodyTemperatureDashboard;
+
+  /// No description provided for @glucoseInsightsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Glucose Insights'**
+  String get glucoseInsightsTitle;
+
+  /// No description provided for @glucoseInsightsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Nightscout'**
+  String get glucoseInsightsSubtitle;
+
+  /// No description provided for @glucoseInsightsDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'View glucose readings from your Nightscout site.'**
+  String get glucoseInsightsDescription;
+
+  /// No description provided for @glucoseInsightsDataNote.
+  ///
+  /// In en, this message translates to:
+  /// **'RepoCare only reads glucose readings from your Nightscout site. It never changes anything there.'**
+  String get glucoseInsightsDataNote;
+
+  /// No description provided for @glucoseInsightsSafetyNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Glucose readings are for information only. Do not use them to decide insulin doses or treatment.'**
+  String get glucoseInsightsSafetyNotice;
+
+  /// No description provided for @glucoseInsightsNotAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Glucose Insights is not available yet.'**
+  String get glucoseInsightsNotAvailable;
+
+  /// No description provided for @nightscoutConnectTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect your Nightscout site'**
+  String get nightscoutConnectTitle;
+
+  /// No description provided for @nightscoutSiteUrlLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Nightscout URL'**
+  String get nightscoutSiteUrlLabel;
+
+  /// No description provided for @nightscoutAccessKeyLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Access Key'**
+  String get nightscoutAccessKeyLabel;
+
+  /// No description provided for @nightscoutShowAccessKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Show access key'**
+  String get nightscoutShowAccessKey;
+
+  /// No description provided for @nightscoutHideAccessKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide access key'**
+  String get nightscoutHideAccessKey;
+
+  /// No description provided for @nightscoutAccessKeyNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Use a read-only access key (role \"readable\").'**
+  String get nightscoutAccessKeyNote;
+
+  /// No description provided for @nightscoutConnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect'**
+  String get nightscoutConnect;
+
+  /// No description provided for @nightscoutReconnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconnect'**
+  String get nightscoutReconnect;
+
+  /// No description provided for @nightscoutSetupGuideLink.
+  ///
+  /// In en, this message translates to:
+  /// **'How to set up Nightscout?'**
+  String get nightscoutSetupGuideLink;
+
+  /// No description provided for @nightscoutSiteUrlRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your Nightscout URL.'**
+  String get nightscoutSiteUrlRequired;
+
+  /// No description provided for @nightscoutAccessKeyRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your access key.'**
+  String get nightscoutAccessKeyRequired;
+
+  /// No description provided for @nightscoutErrorInvalidSiteUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter only the HTTPS address of your Nightscout site, without a path, port or extra parts.'**
+  String get nightscoutErrorInvalidSiteUrl;
+
+  /// No description provided for @nightscoutErrorSiteNotAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'Only Nightscout Pro sites (HTTPS) are supported for now.'**
+  String get nightscoutErrorSiteNotAllowed;
+
+  /// No description provided for @nightscoutErrorInvalidAccessKey.
+  ///
+  /// In en, this message translates to:
+  /// **'This doesn\'t look like a Nightscout access key. Copy the token from Admin Tools, not the API secret.'**
+  String get nightscoutErrorInvalidAccessKey;
+
+  /// No description provided for @nightscoutErrorAccessKeyRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Nightscout didn\'t accept this access key. It may be wrong, revoked or expired.'**
+  String get nightscoutErrorAccessKeyRejected;
+
+  /// No description provided for @nightscoutErrorAccessKeyNotReadOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'This key can change data. Create a key with only the \"readable\" role.'**
+  String get nightscoutErrorAccessKeyNotReadOnly;
+
+  /// No description provided for @nightscoutErrorPermissionMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'This key can\'t read glucose entries or treatments. Check its role in Admin Tools.'**
+  String get nightscoutErrorPermissionMissing;
+
+  /// No description provided for @nightscoutErrorUnsupportedServer.
+  ///
+  /// In en, this message translates to:
+  /// **'This site doesn\'t offer the Nightscout API version RepoCare needs (API v3).'**
+  String get nightscoutErrorUnsupportedServer;
+
+  /// No description provided for @nightscoutErrorRateLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Nightscout asked RepoCare to slow down. Please try again in a few minutes.'**
+  String get nightscoutErrorRateLimited;
+
+  /// No description provided for @nightscoutErrorUpstreamUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t reach your Nightscout site. Please try again later.'**
+  String get nightscoutErrorUpstreamUnavailable;
+
+  /// No description provided for @nightscoutErrorTemporarilyUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Glucose Insights is temporarily unavailable. Please try again later.'**
+  String get nightscoutErrorTemporarilyUnavailable;
+
+  /// No description provided for @nightscoutErrorValidation.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the site URL and access key, then try again.'**
+  String get nightscoutErrorValidation;
+
+  /// No description provided for @nightscoutErrorNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t reach RepoCare. Check your connection and try again.'**
+  String get nightscoutErrorNetwork;
+
+  /// No description provided for @nightscoutErrorSessionExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Your session expired. Please sign in again.'**
+  String get nightscoutErrorSessionExpired;
+
+  /// No description provided for @nightscoutErrorNotConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Nightscout is not connected.'**
+  String get nightscoutErrorNotConnected;
+
+  /// No description provided for @nightscoutErrorAuthFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Nightscout no longer accepts your access key. Reconnect with a new key.'**
+  String get nightscoutErrorAuthFailed;
+
+  /// No description provided for @nightscoutErrorSyncInProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'A sync is already running. Try again shortly.'**
+  String get nightscoutErrorSyncInProgress;
+
+  /// No description provided for @nightscoutErrorSyncInterrupted.
+  ///
+  /// In en, this message translates to:
+  /// **'The sync was interrupted before it finished. Data already saved is kept, and the next sync continues.'**
+  String get nightscoutErrorSyncInterrupted;
+
+  /// No description provided for @nightscoutErrorUnexpected.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong. Please try again.'**
+  String get nightscoutErrorUnexpected;
+
+  /// No description provided for @nightscoutSyncThrottled.
+  ///
+  /// In en, this message translates to:
+  /// **'Please wait {seconds} seconds before syncing again.'**
+  String nightscoutSyncThrottled(int seconds);
+
+  /// No description provided for @nightscoutSyncThrottledShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Please wait a minute before syncing again.'**
+  String get nightscoutSyncThrottledShort;
+
+  /// No description provided for @nightscoutSyncDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync complete.'**
+  String get nightscoutSyncDone;
+
+  /// No description provided for @nightscoutSyncNoNewData.
+  ///
+  /// In en, this message translates to:
+  /// **'No new data since the last sync.'**
+  String get nightscoutSyncNoNewData;
+
+  /// No description provided for @nightscoutSyncPartial.
+  ///
+  /// In en, this message translates to:
+  /// **'Part of the data was synced. Sync again to continue.'**
+  String get nightscoutSyncPartial;
+
+  /// No description provided for @nightscoutSyncFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync didn\'t finish. Please try again later.'**
+  String get nightscoutSyncFailed;
+
+  /// No description provided for @nightscoutConnectedNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Nightscout connected. The first sync may take a few minutes.'**
+  String get nightscoutConnectedNotice;
+
+  /// No description provided for @nightscoutDisconnectedNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Nightscout disconnected. Readings already stored stay in RepoCare.'**
+  String get nightscoutDisconnectedNotice;
+
+  /// No description provided for @nightscoutDisconnectFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t disconnect. Please try again.'**
+  String get nightscoutDisconnectFailed;
+
+  /// No description provided for @nightscoutSiteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Nightscout site'**
+  String get nightscoutSiteTitle;
+
+  /// No description provided for @nightscoutConnectedSince.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected since {date}'**
+  String nightscoutConnectedSince(String date);
+
+  /// No description provided for @nightscoutStateConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected, waiting for the first sync'**
+  String get nightscoutStateConnected;
+
+  /// No description provided for @nightscoutStateSyncing.
+  ///
+  /// In en, this message translates to:
+  /// **'Syncing…'**
+  String get nightscoutStateSyncing;
+
+  /// No description provided for @nightscoutStateSynced.
+  ///
+  /// In en, this message translates to:
+  /// **'Synced'**
+  String get nightscoutStateSynced;
+
+  /// No description provided for @nightscoutStateNoData.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected, but this site has no glucose readings'**
+  String get nightscoutStateNoData;
+
+  /// No description provided for @nightscoutStateStale.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected, but the newest reading is not current'**
+  String get nightscoutStateStale;
+
+  /// No description provided for @nightscoutStateAuthFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Access key no longer accepted'**
+  String get nightscoutStateAuthFailed;
+
+  /// No description provided for @nightscoutStateUpstreamError.
+  ///
+  /// In en, this message translates to:
+  /// **'Last sync failed temporarily; it will be retried automatically'**
+  String get nightscoutStateUpstreamError;
+
+  /// No description provided for @nightscoutStateUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Status unknown'**
+  String get nightscoutStateUnknown;
+
+  /// No description provided for @nightscoutAuthFailedNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Nightscout no longer accepts your access key. Your stored readings are kept. Enter a new read-only key to reconnect.'**
+  String get nightscoutAuthFailedNotice;
+
+  /// No description provided for @nightscoutDisconnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnect'**
+  String get nightscoutDisconnect;
+
+  /// No description provided for @nightscoutDisconnectTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnect Nightscout?'**
+  String get nightscoutDisconnectTitle;
+
+  /// No description provided for @nightscoutDisconnectMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'RepoCare will delete your access key and stop syncing. Glucose readings already stored stay in RepoCare.'**
+  String get nightscoutDisconnectMessage;
+
+  /// No description provided for @nightscoutLatestReadingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Latest reading'**
+  String get nightscoutLatestReadingTitle;
+
+  /// No description provided for @nightscoutNoReadingYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No glucose reading has been received yet.'**
+  String get nightscoutNoReadingYet;
+
+  /// No description provided for @nightscoutNoDataMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Nightscout site has no glucose readings yet. Check that your uploader is sending data to Nightscout.'**
+  String get nightscoutNoDataMessage;
+
+  /// No description provided for @nightscoutMeasuredAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Measured {time}'**
+  String nightscoutMeasuredAt(String time);
+
+  /// No description provided for @nightscoutReadingCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'Current'**
+  String get nightscoutReadingCurrent;
+
+  /// No description provided for @nightscoutReadingNotCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'Not current'**
+  String get nightscoutReadingNotCurrent;
+
+  /// No description provided for @nightscoutReadingNotCurrentHint.
+  ///
+  /// In en, this message translates to:
+  /// **'This reading is more than 15 minutes old. It does not show your glucose now.'**
+  String get nightscoutReadingNotCurrentHint;
+
+  /// No description provided for @nightscoutAgeMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes, plural, =0{less than a minute ago} =1{1 minute ago} other{{minutes} minutes ago}}'**
+  String nightscoutAgeMinutes(int minutes);
+
+  /// No description provided for @nightscoutAgeHours.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours, plural, =1{1 hour ago} other{{hours} hours ago}}'**
+  String nightscoutAgeHours(int hours);
+
+  /// No description provided for @nightscoutAgeDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, =1{1 day ago} other{{days} days ago}}'**
+  String nightscoutAgeDays(int days);
+
+  /// No description provided for @nightscoutSyncTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync'**
+  String get nightscoutSyncTitle;
+
+  /// No description provided for @nightscoutLastSuccessfulSync.
+  ///
+  /// In en, this message translates to:
+  /// **'Last successful sync {dateTime}'**
+  String nightscoutLastSuccessfulSync(String dateTime);
+
+  /// No description provided for @nightscoutNeverSynced.
+  ///
+  /// In en, this message translates to:
+  /// **'Not synced yet'**
+  String get nightscoutNeverSynced;
+
+  /// No description provided for @nightscoutAutomaticSync.
+  ///
+  /// In en, this message translates to:
+  /// **'RepoCare also syncs automatically in the background.'**
+  String get nightscoutAutomaticSync;
+
+  /// No description provided for @nightscoutSyncNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync now'**
+  String get nightscoutSyncNow;
+
+  /// No description provided for @nightscoutHistoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Glucose history'**
+  String get nightscoutHistoryTitle;
+
+  /// No description provided for @nightscoutPeriodHours.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours} h'**
+  String nightscoutPeriodHours(int hours);
+
+  /// No description provided for @nightscoutHistoryEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No readings in this period.'**
+  String get nightscoutHistoryEmpty;
+
+  /// No description provided for @nightscoutHistoryFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load glucose history.'**
+  String get nightscoutHistoryFailed;
+
+  /// No description provided for @nightscoutProvenanceNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Readings come from your Nightscout site and are shown as stored, in mg/dL.'**
+  String get nightscoutProvenanceNote;
+
+  /// No description provided for @nightscoutGuideTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up Nightscout'**
+  String get nightscoutGuideTitle;
+
+  /// No description provided for @nightscoutGuideIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow the part that matches your setup. You need a Nightscout site address and a read-only access key.'**
+  String get nightscoutGuideIntro;
+
+  /// No description provided for @nightscoutGuideCredentialsNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'RepoCare never asks for your Medtronic, Dexcom or Nightscout API-secret credentials.'**
+  String get nightscoutGuideCredentialsNotice;
+
+  /// No description provided for @nightscoutGuideGeneralTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'General setup with Nightscout Pro'**
+  String get nightscoutGuideGeneralTitle;
+
+  /// No description provided for @nightscoutGuideGeneralStep1.
+  ///
+  /// In en, this message translates to:
+  /// **'Nightscout Pro hosting is a paid subscription. Review the plan and its price at checkout before subscribing.'**
+  String get nightscoutGuideGeneralStep1;
+
+  /// No description provided for @nightscoutGuideGeneralStep2.
+  ///
+  /// In en, this message translates to:
+  /// **'When your site is ready, open the site link you were given and copy the full address exactly as shown. It may include a region part, so don\'t rebuild it from an example.'**
+  String get nightscoutGuideGeneralStep2;
+
+  /// No description provided for @nightscoutGuideGeneralStep3.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a dedicated access key: sign in to your site with your API secret, open the menu (three bars, top right) and choose Admin Tools.'**
+  String get nightscoutGuideGeneralStep3;
+
+  /// No description provided for @nightscoutGuideGeneralStep4.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose Add New Subject, give it a name, select only the role \"readable\", and save.'**
+  String get nightscoutGuideGeneralStep4;
+
+  /// No description provided for @nightscoutGuideGeneralStep5.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy the token string shown for the new subject.'**
+  String get nightscoutGuideGeneralStep5;
+
+  /// No description provided for @nightscoutGuideGeneralStep6.
+  ///
+  /// In en, this message translates to:
+  /// **'In RepoCare, enter your site URL and that token.'**
+  String get nightscoutGuideGeneralStep6;
+
+  /// No description provided for @nightscoutGuideGeneralNote.
+  ///
+  /// In en, this message translates to:
+  /// **'RepoCare has not yet checked the Admin Tools screen on sites hosted by Nightscout Pro. These steps follow the Nightscout documentation.'**
+  String get nightscoutGuideGeneralNote;
+
+  /// No description provided for @nightscoutGuideMedtronicTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Medtronic'**
+  String get nightscoutGuideMedtronicTitle;
+
+  /// No description provided for @nightscoutGuideMedtronicStep1.
+  ///
+  /// In en, this message translates to:
+  /// **'Medtronic data reaches Nightscout Pro from CareLink through Pro Connect.'**
+  String get nightscoutGuideMedtronicStep1;
+
+  /// No description provided for @nightscoutGuideMedtronicStep2.
+  ///
+  /// In en, this message translates to:
+  /// **'Only eligible Medtronic setups work. This depends on your pump, sensor, phone app and country, so check before buying any hardware.'**
+  String get nightscoutGuideMedtronicStep2;
+
+  /// No description provided for @nightscoutGuideMedtronicStep3.
+  ///
+  /// In en, this message translates to:
+  /// **'Use a separate Medtronic Care Partner (follower) account linked to the CareLink account that receives the data, not your main CareLink login.'**
+  String get nightscoutGuideMedtronicStep3;
+
+  /// No description provided for @nightscoutGuideMedtronicStep4.
+  ///
+  /// In en, this message translates to:
+  /// **'In your Nightscout Pro account, open Site Settings → PRO CONNECT, set the source to \"Medtronic CareLink\" and check that the timezone is correct.'**
+  String get nightscoutGuideMedtronicStep4;
+
+  /// No description provided for @nightscoutGuideMedtronicStep5.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose \"Authenticate CareLink\", sign in on the official Medtronic page with the follower account, then save.'**
+  String get nightscoutGuideMedtronicStep5;
+
+  /// No description provided for @nightscoutGuideMedtronicStep6.
+  ///
+  /// In en, this message translates to:
+  /// **'A delay of about 5 to 20 minutes is typical.'**
+  String get nightscoutGuideMedtronicStep6;
+
+  /// No description provided for @nightscoutGuideMedtronicStep7.
+  ///
+  /// In en, this message translates to:
+  /// **'To confirm it works, compare a new reading\'s value and time in CareLink and in Nightscout. A page that loads is not proof.'**
+  String get nightscoutGuideMedtronicStep7;
+
+  /// No description provided for @nightscoutGuideMedtronicNote.
+  ///
+  /// In en, this message translates to:
+  /// **'These Medtronic credentials are entered at Nightscout Pro only, never in RepoCare.'**
+  String get nightscoutGuideMedtronicNote;
+
+  /// No description provided for @nightscoutGuideDexcomTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Dexcom'**
+  String get nightscoutGuideDexcomTitle;
+
+  /// No description provided for @nightscoutGuideDexcomStep1.
+  ///
+  /// In en, this message translates to:
+  /// **'Nightscout Pro documents Dexcom Share through Pro Connect (source \"Dexcom Share\"), using your Dexcom Share account on the Nightscout Pro side.'**
+  String get nightscoutGuideDexcomStep1;
+
+  /// No description provided for @nightscoutGuideDexcomStep2.
+  ///
+  /// In en, this message translates to:
+  /// **'Availability depends on your sensor model and country.'**
+  String get nightscoutGuideDexcomStep2;
+
+  /// No description provided for @nightscoutGuideDexcomStep3.
+  ///
+  /// In en, this message translates to:
+  /// **'Share brings in glucose readings only, not treatments or carbs.'**
+  String get nightscoutGuideDexcomStep3;
+
+  /// No description provided for @nightscoutGuideDexcomStep4.
+  ///
+  /// In en, this message translates to:
+  /// **'Don\'t run a second glucose uploader at the same time.'**
+  String get nightscoutGuideDexcomStep4;
+
+  /// No description provided for @nightscoutGuideDexcomNote.
+  ///
+  /// In en, this message translates to:
+  /// **'This route is documented by Nightscout Pro but has not been tested by RepoCare.'**
+  String get nightscoutGuideDexcomNote;
+
+  /// No description provided for @nightscoutGuideExistingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Already have Nightscout?'**
+  String get nightscoutGuideExistingTitle;
+
+  /// No description provided for @nightscoutGuideExistingStep1.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy your site URL exactly as shown.'**
+  String get nightscoutGuideExistingStep1;
+
+  /// No description provided for @nightscoutGuideExistingStep2.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a read-only access key in Admin Tools with the role \"readable\".'**
+  String get nightscoutGuideExistingStep2;
+
+  /// No description provided for @nightscoutGuideLinkAccountSetup.
+  ///
+  /// In en, this message translates to:
+  /// **'Nightscout Pro: account setup'**
+  String get nightscoutGuideLinkAccountSetup;
+
+  /// No description provided for @nightscoutGuideLinkMedtronic.
+  ///
+  /// In en, this message translates to:
+  /// **'Nightscout Pro: Medtronic'**
+  String get nightscoutGuideLinkMedtronic;
+
+  /// No description provided for @nightscoutGuideLinkDexcom.
+  ///
+  /// In en, this message translates to:
+  /// **'Nightscout Pro: Dexcom'**
+  String get nightscoutGuideLinkDexcom;
+
+  /// No description provided for @nightscoutGuideLinkAdminTools.
+  ///
+  /// In en, this message translates to:
+  /// **'Nightscout documentation: Admin Tools'**
+  String get nightscoutGuideLinkAdminTools;
+
+  /// No description provided for @nightscoutGuideLinkFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t open the link.'**
+  String get nightscoutGuideLinkFailed;
 }
 
 class _AppLocalizationsDelegate

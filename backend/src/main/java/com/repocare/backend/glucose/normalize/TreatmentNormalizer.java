@@ -90,6 +90,9 @@ public class TreatmentNormalizer {
         }
         Set<QualityFlag> flags = EnumSet.noneOf(QualityFlag.class);
         flags.addAll(time.flags());
+        if (raw.deletedAtSource()) {
+            flags.add(QualityFlag.DELETED_AT_SOURCE);
+        }
         BolusInitiation initiation = null;
         if (raw.insulinUnits() != null) {
             BolusInitiationClassifier.Decision decision = classifier.classify(raw.initiationEvidence());
