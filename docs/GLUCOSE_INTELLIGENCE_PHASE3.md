@@ -9,7 +9,7 @@ Status: implemented on `feature/glucose-intelligence`. Phase 4 has not started.
 | Automated backend tests (unit, security, HTTP boundary, lease/fencing) | **Completed** — full suite passes (§9.1) |
 | Local Firestore emulator tests (persistence, concurrency, recovery, performance) | **Completed** — 10/10 pass (§9.1–9.4) |
 | Flutter static analysis and widget/unit tests | **Completed** — no issues, all pass (§9.1) |
-| Live Nightscout Pro site (real access key, real data) | **Pending** — only a synthetic Nightscout implementing the documented API was used |
+| Live Nightscout Pro site (real access key, real data) with the real backend code and the LOCAL emulator | **Completed** 2026-12-02 — passed twice (§9.6) |
 | Production Firestore (indexes, real lock behaviour, latency) | **Pending** — never accessed; all storage tests used the local emulator |
 | Render deployment (env vars, always-on scheduler, outbound HTTPS) | **Pending** — nothing deployed (see §11) |
 | Physical phone (Android/iOS, connect flow end to end) | **Pending** — only Flutter tests were run |
@@ -260,10 +260,42 @@ Recovery at the service level (final emulator run, real `GlucoseIngestionService
    the start of the run; it is now per collection.
 5. **`NightscoutProperties` startup NPE (fixed):** a validation helper read a field before it was assigned.
 
+### 9.6 Live Nightscout verification (2026-12-02)
+
+`NightscoutLiveVerificationIT` (opt-in; needs `FIRESTORE_EMULATOR_HOST`, `NIGHTSCOUT_LIVE_SITE`,
+`NIGHTSCOUT_LIVE_KEY_FILE`) ran the REAL implementation — `ApacheNightscoutTransport` (SSRF policy),
+`NightscoutClient`, `NightscoutMapper`, `NightscoutConnectionService`, `NightscoutSyncService` with lease and fences,
+the Phase 2 `GlucoseIngestionService` and the Firestore repositories — against the project owner's own Nightscout Pro
+site, with storage on the LOCAL Firestore emulator only (in memory, discarded afterwards). No production Firebase,
+no Render. The read-only access key was typed by the owner into a local file outside the repository (hidden input,
+owner-only permissions), never printed, and deleted after the test; a count-only search found it in no log, test
+report or tracked file. HttpClient logging was forced off for the run. Only aggregates are recorded here.
+
+Two complete runs, both passed (215 s and 198 s, including waiting for a new upstream reading). Second run:
+
+| Check | Result |
+| --- | --- |
+| Connect | Trusted host, API v3, token exchange and read-only permission check accepted → `CONNECTED`; key stored only sealed. |
+| Wrong key for the same site | Refused: `ACCESS_KEY_REJECTED`. |
+| Initial sync (30 days requested) | `SUCCESS` in 27 s: 1,320 readings and 356 supported treatments received, all accepted, 0 rejected, 0 failed, 0 capacity-rejected. |
+| Persisted | 1,320 readings and 356 treatments, all countable; source ids and record keys all distinct. |
+| Actual coverage | 4.6 days available (readings span 109.9 h, treatments 109.6 h) — Nightscout holds less than the 30 days requested, and the coverage endpoint reports the real span. |
+| Latest reading | `SYNCED`; newest stored reading equals Nightscout's newest entry; 4 minutes old; last successful sync recorded. |
+| Treatment classification | 346 `CORRECTION_BOLUS` (all `AUTOMATIC`, evidence `carelink.activationType=AUTOCORRECTION`), 8 `MEAL_BOLUS` + 1 `BOLUS` (`UNKNOWN` initiation, evidence `RECOMMENDED`: not treated as manual), 1 `CARBOHYDRATE`; 355 insulin amounts `DELIVERED` (the source gives the programmed amount explicitly); 9 with carbs, 8 with both. |
+| Not stored (by design) | 570 Temp Basal (a rate, never converted to an amount), 28 Sensor Start, 1 Note — counted as unsupported. 0 deleted at source. |
+| Repeat sync | `NO_NEW_DATA`: the overlap re-read 19 readings and 5 treatments, all `DUPLICATE`; stored counts unchanged. |
+| Incremental sync | A new reading arrived after about 3 minutes: 1 new reading and 1 new treatment accepted, the rest of the overlap `DUPLICATE`; newest reading advanced by 5 minutes. Immediate replay: 0 accepted, 1,321 → 1,321 stored. |
+| Disconnect | `DISCONNECTED`; credentials removed; a following sync refused with `NOT_CONNECTED`; stored data kept (1,321 readings, 357 treatments). |
+| Quality flags | None raised on readings (all CGM). |
+
+Still pending: production Firestore, Render deployment, and a physical phone.
+
 ## 10. Limitations and risks
 
-- **No live Nightscout, cloud or phone test yet.** All upstream behaviour was tested against a synthetic Nightscout
-  that implements the documented API; the real site, Render and a physical phone are still to be validated.
+- **No cloud or phone test yet.** The live Nightscout Pro site was verified with the real backend code and the local
+  emulator (§9.6); production Firestore, Render and a physical phone are still to be validated. The live data had no
+  soft-deleted or revised records, so those paths are verified only with synthetic data.
+- **Live history was 4.6 days**, not 30: what Nightscout Pro keeps depends on the site and its uploader.
 - **Trusted hosts:** only `nightscoutpro.com` sites. Self-hosted Nightscout is not offered (its DNS, certificates and
   redirects vary; it can be enabled per host through configuration after testing).
 - **Permission format:** the read-only check relies on `/api/v3/status` `apiPermissions` letters (`r`, `c`, `u`,
