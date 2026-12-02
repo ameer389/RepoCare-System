@@ -77,6 +77,20 @@ class CrossSourceReconcilerTests {
         }
 
         @Test
+        void aMeterValueIsNeverPairedWithACgmValueOfAnotherSource() {
+            GlucoseReading cgm = reading(NIGHTSCOUT, "n1", T, 120);
+            com.repocare.backend.glucose.normalize.RawGlucoseRecord raw = GlucoseFixtures.reading("c1", T.plusSeconds(10), 120);
+            GlucoseReading meter = glucose.normalize(CSV, new com.repocare.backend.glucose.normalize.RawGlucoseRecord(
+                    raw.sourceRecordId(), raw.value(), raw.unit(), raw.timestamp(), null, null,
+                    com.repocare.backend.glucose.model.MeasurementType.METER, null), NOW).value();
+
+            List<ReconciledReading> results = reconciler.reconcileReadings(List.of(cgm, meter));
+
+            assertThat(results).hasSize(2).allMatch(r -> r.glucose().match() == Match.SINGLE_SOURCE)
+                    .allMatch(r -> r.glucose().counted());
+        }
+
+        @Test
         void nearbyReadingsWithDifferentValuesAreAmbiguousNeverMergedAndNotConfirmed() {
             List<ReconciledReading> results = reconciler.reconcileReadings(List.of(
                     reading(NIGHTSCOUT, "n1", T, 120), reading(CSV, "c1", T.plusSeconds(30), 135)));

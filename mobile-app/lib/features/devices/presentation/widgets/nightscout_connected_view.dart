@@ -14,15 +14,16 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../dashboard/presentation/widgets/dashboard_bottom_navigation.dart';
-import '../../data/models/glucose_models.dart';
 import '../../data/models/nightscout_models.dart';
 import '../../domain/device_source.dart';
 import '../controllers/nightscout_controller.dart';
 import '../providers/nightscout_providers.dart';
+import '../providers/glucose_data_providers.dart';
+import 'carelink_import_entry.dart';
 import 'device_source_card.dart';
 import 'devices_header.dart';
-import 'glucose_chart.dart';
 import 'glucose_formatting.dart';
+import 'glucose_history_section.dart';
 import 'nightscout_connect_form.dart';
 import 'nightscout_formatting.dart';
 
@@ -56,7 +57,7 @@ class NightscoutConnectedView extends ConsumerWidget {
             Positioned.fill(
               child: SafeArea(
                 child: RefreshIndicator(
-                  onRefresh: controller.refresh,
+                  onRefresh: () => _refreshAll(ref, controller),
                   child: ListView(
                     key: const ValueKey('nightscout-connected'),
                     padding: devicesPagePadding,
@@ -122,14 +123,10 @@ class NightscoutConnectedView extends ConsumerWidget {
                             : controller.sync,
                       ),
                       const SizedBox(height: AppSpacing.lg),
-                      _SectionTitle(l10n.nightscoutHistoryTitle),
-                      const SizedBox(height: AppSpacing.sm),
-                      _HistoryCard(
-                        state: state,
-                        now: now,
-                        onPeriod: (period) =>
-                            unawaited(controller.selectPeriod(period)),
-                      ),
+                      // Shared with CSV imports: one source-aware history.
+                      const GlucoseHistorySection(),
+                      const SizedBox(height: AppSpacing.md),
+                      const CareLinkImportEntry(),
                       const SizedBox(height: AppSpacing.md),
                       _ConnectionCard(
                         status: status,
@@ -177,6 +174,15 @@ class NightscoutConnectedView extends ConsumerWidget {
       ),
     );
   }
+}
+
+// Pull to refresh: the connection and the shared history together.
+Future<void> _refreshAll(WidgetRef ref, NightscoutController controller) async {
+  ref.invalidate(glucoseSourcesProvider);
+  await Future.wait([
+    controller.refresh(),
+    ref.read(glucoseHistoryControllerProvider.notifier).reload(),
+  ]);
 }
 
 // Disconnect needs explicit confirmation; stored data is kept.
@@ -405,72 +411,6 @@ class _SyncCard extends StatelessWidget {
   }
 }
 
-class _HistoryCard extends StatelessWidget {
-  const _HistoryCard({
-    required this.state,
-    required this.now,
-    required this.onPeriod,
-  });
-
-  final NightscoutState state;
-  final DateTime now;
-  final ValueChanged<GlucosePeriod> onPeriod;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final history = state.history;
-
-    final Widget content;
-    if (state.loadingHistory) {
-      content = const SizedBox(
-        height: 120,
-        child: Center(child: CircularProgressIndicator()),
-      );
-    } else if (state.historyFailed) {
-      content = Text(
-        l10n.nightscoutHistoryFailed,
-        key: const ValueKey('nightscout-history-failed'),
-        style: _bodyStyle(context),
-      );
-    } else if (history == null || history.readings.isEmpty) {
-      content = Text(
-        l10n.nightscoutHistoryEmpty,
-        key: const ValueKey('nightscout-history-empty'),
-        style: _bodyStyle(context),
-      );
-    } else {
-      content = GlucoseChart(history: history, now: now);
-    }
-
-    return _Card(
-      key: const ValueKey('nightscout-history'),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Wrap(
-            spacing: AppSpacing.sm,
-            runSpacing: AppSpacing.xs,
-            children: [
-              for (final period in GlucosePeriod.values)
-                ChoiceChip(
-                  key: ValueKey('nightscout-period-${period.apiValue}'),
-                  label: Text(
-                    l10n.nightscoutPeriodHours(period.duration.inHours),
-                  ),
-                  selected: state.period == period,
-                  onSelected: (_) => onPeriod(period),
-                ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.md),
-          content,
-        ],
-      ),
-    );
-  }
-}
-
 class _ConnectionCard extends StatelessWidget {
   const _ConnectionCard({
     required this.status,
@@ -631,23 +571,6 @@ class _Card extends StatelessWidget {
         boxShadow: AppShadows.card,
       ),
       child: child,
-    );
-  }
-}
-
-class _SectionTitle extends StatelessWidget {
-  const _SectionTitle(this.title);
-
-  final String title;
-
-  @override
-  Widget build(BuildContext context) {
-    return Text(
-      title,
-      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-        color: AppColors.textPrimary,
-        fontWeight: FontWeight.w800,
-      ),
     );
   }
 }

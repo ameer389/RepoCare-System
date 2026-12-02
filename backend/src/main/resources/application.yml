@@ -93,6 +93,15 @@ repocare:
   glucose:
     # Deadline of every glucose Firestore call, so a stalled call never blocks synchronization indefinitely.
     firestore-timeout: ${REPOCARE_GLUCOSE_FIRESTORE_TIMEOUT:20s}
+    # CareLink CSV import (Glucose Intelligence Phase 4). Off by default; when off, the import route does not exist.
+    # The file is processed in memory and never stored. max-file-bytes must stay below the multipart limit above.
+    carelink-csv:
+      enabled: ${REPOCARE_GLUCOSE_CARELINK_CSV_ENABLED:false}
+      max-file-bytes: ${REPOCARE_GLUCOSE_CARELINK_CSV_MAX_FILE_BYTES:5242880}
+      max-records: ${REPOCARE_GLUCOSE_CARELINK_CSV_MAX_RECORDS:60000}
+      max-columns: ${REPOCARE_GLUCOSE_CARELINK_CSV_MAX_COLUMNS:100}
+      max-field-chars: ${REPOCARE_GLUCOSE_CARELINK_CSV_MAX_FIELD_CHARS:512}
+      max-span: ${REPOCARE_GLUCOSE_CARELINK_CSV_MAX_SPAN:92d}
 
 server:
   port: ${PORT:8080}

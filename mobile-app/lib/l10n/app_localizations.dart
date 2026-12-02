@@ -4537,6 +4537,492 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t open the link.'**
   String get nightscoutGuideLinkFailed;
+
+  /// No description provided for @glucoseHistoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Glucose history'**
+  String get glucoseHistoryTitle;
+
+  /// No description provided for @glucoseHistoryWindow.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing {from} – {to}'**
+  String glucoseHistoryWindow(String from, String to);
+
+  /// No description provided for @glucoseHistoryEarlier.
+  ///
+  /// In en, this message translates to:
+  /// **'Earlier'**
+  String get glucoseHistoryEarlier;
+
+  /// No description provided for @glucoseHistoryLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Later'**
+  String get glucoseHistoryLater;
+
+  /// No description provided for @glucoseHistoryEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No glucose readings in this period.'**
+  String get glucoseHistoryEmpty;
+
+  /// No description provided for @glucoseHistoryFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load the glucose history. Pull down to try again.'**
+  String get glucoseHistoryFailed;
+
+  /// No description provided for @glucoseHistorySources.
+  ///
+  /// In en, this message translates to:
+  /// **'Data from: {sources}'**
+  String glucoseHistorySources(String sources);
+
+  /// No description provided for @glucoseSourceNightscout.
+  ///
+  /// In en, this message translates to:
+  /// **'Nightscout'**
+  String get glucoseSourceNightscout;
+
+  /// No description provided for @glucoseSourceCareLinkImport.
+  ///
+  /// In en, this message translates to:
+  /// **'CareLink CSV import'**
+  String get glucoseSourceCareLinkImport;
+
+  /// No description provided for @glucoseHistoryMeterNote.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 fingerstick meter reading in this period is not part of the sensor line.} other{{count} fingerstick meter readings in this period are not part of the sensor line.}}'**
+  String glucoseHistoryMeterNote(int count);
+
+  /// No description provided for @glucoseHistoryUncertainNote.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 value differs between your sources at the same time and is not counted.} other{{count} values differ between your sources at the same time and are not counted.}}'**
+  String glucoseHistoryUncertainNote(int count);
+
+  /// No description provided for @glucoseHistoryImportedNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Imported data is a copy of your export. It is not live and changes only when you import again.'**
+  String get glucoseHistoryImportedNote;
+
+  /// No description provided for @glucoseSourcesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your glucose data sources'**
+  String get glucoseSourcesTitle;
+
+  /// No description provided for @glucoseSourceLastImport.
+  ///
+  /// In en, this message translates to:
+  /// **'Last import: {date}'**
+  String glucoseSourceLastImport(String date);
+
+  /// No description provided for @glucoseSourceLastSync.
+  ///
+  /// In en, this message translates to:
+  /// **'Last successful sync: {date}'**
+  String glucoseSourceLastSync(String date);
+
+  /// No description provided for @glucoseSourceCoverage.
+  ///
+  /// In en, this message translates to:
+  /// **'Readings from {from} to {to}'**
+  String glucoseSourceCoverage(String from, String to);
+
+  /// No description provided for @glucoseSourceTimeZone.
+  ///
+  /// In en, this message translates to:
+  /// **'Time zone: {zone}'**
+  String glucoseSourceTimeZone(String zone);
+
+  /// No description provided for @glucoseSourceImportedNotLive.
+  ///
+  /// In en, this message translates to:
+  /// **'Imported · not live'**
+  String get glucoseSourceImportedNotLive;
+
+  /// No description provided for @glucoseSourcesFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load your data sources.'**
+  String get glucoseSourcesFailed;
+
+  /// No description provided for @glucoseInsightsChooseSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Add your glucose data in one of two ways.'**
+  String get glucoseInsightsChooseSource;
+
+  /// No description provided for @careLinkImportOptionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Import a CareLink CSV file'**
+  String get careLinkImportOptionTitle;
+
+  /// No description provided for @careLinkImportOptionBody.
+  ///
+  /// In en, this message translates to:
+  /// **'No Nightscout account? Export your data from Medtronic CareLink as a CSV file and import it here.'**
+  String get careLinkImportOptionBody;
+
+  /// No description provided for @careLinkImportAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Import CareLink CSV'**
+  String get careLinkImportAction;
+
+  /// No description provided for @careLinkExportGuideLink.
+  ///
+  /// In en, this message translates to:
+  /// **'How to export your glucose data?'**
+  String get careLinkExportGuideLink;
+
+  /// No description provided for @nightscoutOptionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect Nightscout'**
+  String get nightscoutOptionTitle;
+
+  /// No description provided for @careLinkImportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Import CareLink CSV'**
+  String get careLinkImportTitle;
+
+  /// No description provided for @careLinkImportIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the CSV file you exported from CareLink Personal. RepoCare reads sensor glucose, meter readings, carbohydrate entries and delivered boluses.'**
+  String get careLinkImportIntro;
+
+  /// No description provided for @careLinkPrivacyNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The file is read on RepoCare\'s server and then discarded; it is not stored. Your file name is not sent.'**
+  String get careLinkPrivacyNote;
+
+  /// No description provided for @careLinkChooseFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose CSV file'**
+  String get careLinkChooseFile;
+
+  /// No description provided for @careLinkChangeFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose another file'**
+  String get careLinkChangeFile;
+
+  /// No description provided for @careLinkSelectedFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected file: {name}'**
+  String careLinkSelectedFile(String name);
+
+  /// No description provided for @careLinkTimeZoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Time zone of the export'**
+  String get careLinkTimeZoneTitle;
+
+  /// No description provided for @careLinkTimeZoneHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'CareLink lists times as your pump showed them. Choose the time zone your pump clock was set to.'**
+  String get careLinkTimeZoneHelp;
+
+  /// No description provided for @careLinkTimeZoneHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a time zone'**
+  String get careLinkTimeZoneHint;
+
+  /// No description provided for @careLinkTimeZoneConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'My pump clock was set to this time zone for the whole export.'**
+  String get careLinkTimeZoneConfirm;
+
+  /// No description provided for @careLinkImportSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Import'**
+  String get careLinkImportSubmit;
+
+  /// No description provided for @careLinkUploading.
+  ///
+  /// In en, this message translates to:
+  /// **'Uploading… {percent}%'**
+  String careLinkUploading(int percent);
+
+  /// No description provided for @careLinkProcessing.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading and saving your data… This can take up to a minute.'**
+  String get careLinkProcessing;
+
+  /// No description provided for @careLinkSummaryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Import summary'**
+  String get careLinkSummaryTitle;
+
+  /// No description provided for @careLinkResultSucceeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Import complete.'**
+  String get careLinkResultSucceeded;
+
+  /// No description provided for @careLinkResultAlreadyImported.
+  ///
+  /// In en, this message translates to:
+  /// **'This export was already imported. Nothing new was added.'**
+  String get careLinkResultAlreadyImported;
+
+  /// No description provided for @careLinkResultPartial.
+  ///
+  /// In en, this message translates to:
+  /// **'The import could not be saved completely. Try again; nothing will be counted twice.'**
+  String get careLinkResultPartial;
+
+  /// No description provided for @careLinkRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get careLinkRetry;
+
+  /// No description provided for @careLinkCountAccepted.
+  ///
+  /// In en, this message translates to:
+  /// **'New records: {count}'**
+  String careLinkCountAccepted(int count);
+
+  /// No description provided for @careLinkCountUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Updated records: {count}'**
+  String careLinkCountUpdated(int count);
+
+  /// No description provided for @careLinkCountDuplicate.
+  ///
+  /// In en, this message translates to:
+  /// **'Already imported: {count}'**
+  String careLinkCountDuplicate(int count);
+
+  /// No description provided for @careLinkCountUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'Rows not imported (basal, alerts, daily totals and similar): {count}'**
+  String careLinkCountUnsupported(int count);
+
+  /// No description provided for @careLinkCountUncertain.
+  ///
+  /// In en, this message translates to:
+  /// **'Held back as uncertain: {count}'**
+  String careLinkCountUncertain(int count);
+
+  /// No description provided for @careLinkCountRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Rejected: {count}'**
+  String careLinkCountRejected(int count);
+
+  /// No description provided for @careLinkCountFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Not saved: {count}'**
+  String careLinkCountFailed(int count);
+
+  /// No description provided for @careLinkObservedSpan.
+  ///
+  /// In en, this message translates to:
+  /// **'Sensor readings from {from} to {to}'**
+  String careLinkObservedSpan(String from, String to);
+
+  /// No description provided for @careLinkUsedTimeZone.
+  ///
+  /// In en, this message translates to:
+  /// **'Time zone used: {zone}'**
+  String careLinkUsedTimeZone(String zone);
+
+  /// No description provided for @careLinkInsulinIncomplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Insulin totals are incomplete: the export lists basal and automatic insulin only as daily totals, which are not imported.'**
+  String get careLinkInsulinIncomplete;
+
+  /// No description provided for @careLinkViewInsights.
+  ///
+  /// In en, this message translates to:
+  /// **'View Glucose Insights'**
+  String get careLinkViewInsights;
+
+  /// No description provided for @careLinkTimeZoneMismatchTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Different time zone'**
+  String get careLinkTimeZoneMismatchTitle;
+
+  /// No description provided for @careLinkTimeZoneMismatchMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Earlier imports from this pump used {previous}. Import this file with {selected}? Its times will be read in {selected}.'**
+  String careLinkTimeZoneMismatchMessage(String previous, String selected);
+
+  /// No description provided for @careLinkTimeZoneMismatchConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Import anyway'**
+  String get careLinkTimeZoneMismatchConfirm;
+
+  /// No description provided for @careLinkErrorNotAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'CSV import is not available yet.'**
+  String get careLinkErrorNotAvailable;
+
+  /// No description provided for @careLinkErrorNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection to RepoCare. Check your internet and try again.'**
+  String get careLinkErrorNetwork;
+
+  /// No description provided for @careLinkErrorSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Your session has expired. Please sign in again.'**
+  String get careLinkErrorSession;
+
+  /// No description provided for @careLinkErrorUnsupportedFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a CareLink CSV file (.csv). Archives, spreadsheets and PDFs can\'t be imported.'**
+  String get careLinkErrorUnsupportedFile;
+
+  /// No description provided for @careLinkErrorTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'This file is larger than 5 MB. Export a shorter period.'**
+  String get careLinkErrorTooLarge;
+
+  /// No description provided for @careLinkErrorEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'This file is empty.'**
+  String get careLinkErrorEmpty;
+
+  /// No description provided for @careLinkErrorEncoding.
+  ///
+  /// In en, this message translates to:
+  /// **'This file isn\'t a text CSV export.'**
+  String get careLinkErrorEncoding;
+
+  /// No description provided for @careLinkErrorNotCareLink.
+  ///
+  /// In en, this message translates to:
+  /// **'This file doesn\'t look like a CareLink Personal CSV export.'**
+  String get careLinkErrorNotCareLink;
+
+  /// No description provided for @careLinkErrorUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'This export uses mmol/L. Only mg/dL exports can be imported for now.'**
+  String get careLinkErrorUnit;
+
+  /// No description provided for @careLinkErrorDateFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'The dates in this export couldn\'t be read.'**
+  String get careLinkErrorDateFormat;
+
+  /// No description provided for @careLinkErrorClockChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Your pump clock was changed during this period, so its times can\'t be converted reliably. Export a period without a clock change.'**
+  String get careLinkErrorClockChanged;
+
+  /// No description provided for @careLinkErrorTooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'This export covers too long a period. Export at most 90 days.'**
+  String get careLinkErrorTooLong;
+
+  /// No description provided for @careLinkErrorNoData.
+  ///
+  /// In en, this message translates to:
+  /// **'This export contains no glucose readings, carbohydrate entries or delivered boluses.'**
+  String get careLinkErrorNoData;
+
+  /// No description provided for @careLinkErrorTimeZone.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a valid time zone.'**
+  String get careLinkErrorTimeZone;
+
+  /// No description provided for @careLinkErrorInProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Another import is running. Please wait a moment and try again.'**
+  String get careLinkErrorInProgress;
+
+  /// No description provided for @careLinkErrorUnexpected.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong. Please try again.'**
+  String get careLinkErrorUnexpected;
+
+  /// No description provided for @careLinkGuideTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Export your CareLink data'**
+  String get careLinkGuideTitle;
+
+  /// No description provided for @careLinkGuideIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Medtronic CareLink Personal can export your pump and sensor data as a CSV file. RepoCare never asks for your CareLink password.'**
+  String get careLinkGuideIntro;
+
+  /// No description provided for @careLinkGuideStepLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Step {number}'**
+  String careLinkGuideStepLabel(int number);
+
+  /// No description provided for @careLinkGuideStep1.
+  ///
+  /// In en, this message translates to:
+  /// **'Open CareLink Personal and sign in with your own Medtronic account.'**
+  String get careLinkGuideStep1;
+
+  /// No description provided for @careLinkGuideStep2.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Reports.'**
+  String get careLinkGuideStep2;
+
+  /// No description provided for @careLinkGuideStep3.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the dates you want (for example the last 30 days) and select Data Export (CSV).'**
+  String get careLinkGuideStep3;
+
+  /// No description provided for @careLinkGuideStep4.
+  ///
+  /// In en, this message translates to:
+  /// **'Save the CSV file, then come back to RepoCare and choose Import CareLink CSV.'**
+  String get careLinkGuideStep4;
+
+  /// No description provided for @careLinkGuideOpenCareLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Open CareLink Personal'**
+  String get careLinkGuideOpenCareLink;
 }
 
 class _AppLocalizationsDelegate

@@ -3,17 +3,25 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/routing/app_router.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_spacing.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../data/nightscout_exception.dart';
 import '../../domain/device_source.dart';
+import '../providers/glucose_data_providers.dart';
 import '../providers/nightscout_providers.dart';
+import '../widgets/carelink_import_entry.dart';
 import '../widgets/device_source_details_scaffold.dart';
+import '../widgets/glucose_history_section.dart';
 import '../widgets/nightscout_connect_form.dart';
 import '../widgets/nightscout_connected_view.dart';
 import '../widgets/nightscout_formatting.dart';
 
-// Glucose Insights (Nightscout). A stored connection shows its status,
-// latest reading and history; otherwise the connection form.
+// Glucose Insights. A stored Nightscout connection shows its status, latest
+// reading and the shared history. Without one, the two ways to add data:
+// import a CareLink CSV file or connect Nightscout. Data already stored (an
+// import, or Nightscout data kept after a disconnect) is shown in the same
+// shared history.
 class GlucoseInsightsPage extends ConsumerWidget {
   const GlucoseInsightsPage({super.key});
 
@@ -28,8 +36,10 @@ class GlucoseInsightsPage extends ConsumerWidget {
     }
 
     final l10n = AppLocalizations.of(context);
+    final hasStoredData =
+        ref.watch(glucoseSourcesProvider).asData?.value.hasData ?? false;
     final error = state.asError?.error;
-    // 404: the integration is not enabled on this backend.
+    // 404: Nightscout is not enabled on this backend. CSV import may still be.
     final featureOff =
         error is NightscoutException &&
         error.kind == NightscoutErrorKind.notAvailable;
@@ -43,27 +53,58 @@ class GlucoseInsightsPage extends ConsumerWidget {
     final notice = loaded?.notice;
     final connectError = loaded?.connectError;
 
+    Future<void> refreshAll() async {
+      ref.invalidate(glucoseSourcesProvider);
+      await Future.wait([
+        controller.refresh(),
+        ref.read(glucoseHistoryControllerProvider.notifier).reload(),
+      ]);
+    }
+
     return DeviceSourceDetailsScaffold(
       source: DeviceSource.glucoseInsights,
       status: status,
-      onRefresh: controller.refresh,
+      onRefresh: refreshAll,
       onRetry: state.hasError && !featureOff ? controller.retry : null,
       dataNote: l10n.glucoseInsightsDataNote,
       safetyNotice: l10n.glucoseInsightsSafetyNotice,
-      // Setup instructions live in the separate guide, not on this screen.
+      // Setup instructions live in the separate guides, not on this screen.
       steps: const [],
       actionLabel: l10n.nightscoutConnect,
       actionIcon: Icons.link_rounded,
-      message: featureOff
-          ? l10n.glucoseInsightsNotAvailable
-          : error is NightscoutException
+      message: error is NightscoutException && !featureOff
           ? nightscoutErrorMessage(error.kind, l10n)
           : notice == null
           ? null
           : nightscoutNoticeMessage(notice, l10n),
-      actionArea: featureOff
-          ? const SizedBox.shrink()
-          : NightscoutConnectForm(
+      actionArea: Column(
+        key: const ValueKey('glucose-insights-options'),
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (hasStoredData) ...[
+            const GlucoseHistorySection(),
+            const SizedBox(height: AppSpacing.lg),
+          ],
+          Text(
+            l10n.glucoseInsightsChooseSource,
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              color: AppColors.textSecondary,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          const CareLinkImportEntry(),
+          if (!featureOff) ...[
+            const SizedBox(height: AppSpacing.lg),
+            Text(
+              l10n.nightscoutOptionTitle,
+              style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                color: AppColors.textPrimary,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            NightscoutConnectForm(
               // Connect only once the backend confirmed there is no connection.
               enabled: loaded != null,
               loading: loaded?.connecting ?? false,
@@ -75,6 +116,9 @@ class GlucoseInsightsPage extends ConsumerWidget {
               onOpenGuide: () =>
                   context.push(AppRoutes.devicesGlucoseInsightsGuide),
             ),
+          ],
+        ],
+      ),
     );
   }
 }

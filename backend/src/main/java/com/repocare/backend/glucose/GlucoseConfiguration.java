@@ -2,6 +2,7 @@ package com.repocare.backend.glucose;
 
 import com.repocare.backend.firebase.repository.GlucoseRecordRepository;
 import com.repocare.backend.firebase.repository.GlucoseSourceRepository;
+import com.repocare.backend.glucose.history.GlucoseHistoryService;
 import com.repocare.backend.glucose.ingest.CrossSourceReconciler;
 import com.repocare.backend.glucose.ingest.GlucoseIngestionService;
 import com.repocare.backend.glucose.normalize.GlucoseNormalizer;
@@ -12,8 +13,9 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /**
- * Wires the provider-independent Glucose Intelligence foundation (Phase 2). It adds no endpoint, scheduler or network
- * client: nothing runs until a provider adapter (Phase 3) calls {@link GlucoseIngestionService}.
+ * Wires the provider-independent Glucose Intelligence foundation (Phase 2) and its read-only history (Phase 4). It
+ * adds no scheduler or network client: nothing is written until a provider adapter (Nightscout sync, CareLink CSV
+ * import) calls {@link GlucoseIngestionService}.
  */
 @Configuration
 class GlucoseConfiguration {
@@ -38,5 +40,12 @@ class GlucoseConfiguration {
     @Bean
     CrossSourceReconciler crossSourceReconciler() {
         return new CrossSourceReconciler(CrossSourceReconciler.Policy.DEFAULT);
+    }
+
+    /** Read-only, source-aware history for Glucose Insights (Phase 4). */
+    @Bean
+    GlucoseHistoryService glucoseHistoryService(GlucoseRecordRepository records, GlucoseSourceRepository sources,
+            CrossSourceReconciler reconciler) {
+        return new GlucoseHistoryService(records, sources, reconciler, Clock.systemUTC());
     }
 }

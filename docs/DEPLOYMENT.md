@@ -205,6 +205,8 @@ REPOCARE_MEDICAL_REPORT_MAX_FILE_SIZE   [5MB]
 
 Nightscout (Glucose Intelligence Phase 3) is off by default (`REPOCARE_NIGHTSCOUT_ENABLED=false`). Enabling it requires `REPOCARE_NIGHTSCOUT_TOKEN_KEYS` and `REPOCARE_NIGHTSCOUT_TOKEN_ACTIVE_KEY_ID` (a separate key set from Google Health); background sync additionally needs `REPOCARE_NIGHTSCOUT_SCHEDULER_ENABLED=true` and the Firestore composite index `providerConnections (provider, status, nextSyncAt)`. Exact steps and verification: `docs/GLUCOSE_INTELLIGENCE_PHASE3.md` §11.
 
+CareLink CSV import (Glucose Intelligence Phase 4) is off by default (`REPOCARE_GLUCOSE_CARELINK_CSV_ENABLED=false`). It needs no secrets, no new collection and no index; the read-only `/api/v1/glucose/sources` and `/history` routes are always on. Exact steps and verification: `docs/GLUCOSE_INTELLIGENCE_PHASE4.md` §12.
+
 The legacy Medtronic CareLink integration and the `carelink-bridge` service were removed (Glucose Intelligence Phase 1). The backend no longer reads any `REPOCARE_MEDTRONIC_*` variable, and no `CARELINK_BRIDGE_*` variable is used anywhere. Any of these still set on Render are ignored and should be deleted; see `docs/GLUCOSE_INTELLIGENCE_PHASE1.md` for the full list.
 
 Rules:

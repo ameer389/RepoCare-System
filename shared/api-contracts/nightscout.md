@@ -5,6 +5,8 @@
 - Connect, status, Sync Now, disconnect, glucose history, coverage: `IMPLEMENTED` (Glucose Intelligence Phase 3).
 - Background synchronization: `IMPLEMENTED`, behind `REPOCARE_NIGHTSCOUT_SCHEDULER_ENABLED` (default `false`).
 - Stored-data deletion endpoint: `NOT IMPLEMENTED` (see `docs/GLUCOSE_INTELLIGENCE_PHASE3.md`, data lifecycle).
+- Since Phase 4 the app draws its chart from the source-aware `GET /api/v1/glucose/history`
+  (`shared/api-contracts/glucose.md`), which includes Nightscout data. `GET .../nightscout/glucose` is unchanged.
 
 ## Overview
 

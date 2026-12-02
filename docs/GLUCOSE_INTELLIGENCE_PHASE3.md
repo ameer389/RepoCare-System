@@ -1,6 +1,7 @@
 # Glucose Intelligence — Phase 3: Nightscout Integration
 
-Status: implemented on `feature/glucose-intelligence`. Phase 4 has not started.
+Status: implemented on `feature/glucose-intelligence`. Phase 4 (CareLink CSV import, shared source-aware history)
+is described in [GLUCOSE_INTELLIGENCE_PHASE4.md](GLUCOSE_INTELLIGENCE_PHASE4.md).
 
 ## Validation status
 

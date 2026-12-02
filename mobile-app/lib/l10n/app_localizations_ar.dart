@@ -2449,4 +2449,329 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get nightscoutGuideLinkFailed => 'تعذّر فتح الرابط.';
+
+  @override
+  String get glucoseHistoryTitle => 'سجل الجلوكوز';
+
+  @override
+  String glucoseHistoryWindow(String from, String to) {
+    return 'المعروض: من $from إلى $to';
+  }
+
+  @override
+  String get glucoseHistoryEarlier => 'أقدم';
+
+  @override
+  String get glucoseHistoryLater => 'أحدث';
+
+  @override
+  String get glucoseHistoryEmpty => 'لا توجد قراءات جلوكوز في هذه الفترة.';
+
+  @override
+  String get glucoseHistoryFailed =>
+      'تعذّر تحميل سجل الجلوكوز. اسحب للأسفل للمحاولة مرة أخرى.';
+
+  @override
+  String glucoseHistorySources(String sources) {
+    return 'مصدر البيانات: $sources';
+  }
+
+  @override
+  String get glucoseSourceNightscout => 'Nightscout';
+
+  @override
+  String get glucoseSourceCareLinkImport => 'استيراد CareLink CSV';
+
+  @override
+  String glucoseHistoryMeterNote(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count قراءات من جهاز وخز الإصبع في هذه الفترة ليست جزءًا من خط المستشعر.',
+      one:
+          'قراءة واحدة من جهاز وخز الإصبع في هذه الفترة ليست جزءًا من خط المستشعر.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String glucoseHistoryUncertainNote(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count قيم تختلف بين مصادرك في الوقت نفسه ولا تُحتسب.',
+      one: 'قيمة واحدة تختلف بين مصادرك في الوقت نفسه ولا تُحتسب.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get glucoseHistoryImportedNote =>
+      'البيانات المستوردة نسخة من ملف التصدير. ليست مباشرة ولا تتغير إلا عند استيراد ملف جديد.';
+
+  @override
+  String get glucoseSourcesTitle => 'مصادر بيانات الجلوكوز لديك';
+
+  @override
+  String glucoseSourceLastImport(String date) {
+    return 'آخر استيراد: $date';
+  }
+
+  @override
+  String glucoseSourceLastSync(String date) {
+    return 'آخر مزامنة ناجحة: $date';
+  }
+
+  @override
+  String glucoseSourceCoverage(String from, String to) {
+    return 'القراءات من $from إلى $to';
+  }
+
+  @override
+  String glucoseSourceTimeZone(String zone) {
+    return 'المنطقة الزمنية: $zone';
+  }
+
+  @override
+  String get glucoseSourceImportedNotLive => 'مستورد · غير مباشر';
+
+  @override
+  String get glucoseSourcesFailed => 'تعذّر تحميل مصادر البيانات.';
+
+  @override
+  String get glucoseInsightsChooseSource =>
+      'أضف بيانات الجلوكوز بإحدى طريقتين.';
+
+  @override
+  String get careLinkImportOptionTitle => 'استيراد ملف CareLink CSV';
+
+  @override
+  String get careLinkImportOptionBody =>
+      'ليس لديك حساب Nightscout؟ صدّر بياناتك من Medtronic CareLink كملف CSV واستوردها هنا.';
+
+  @override
+  String get careLinkImportAction => 'استيراد CareLink CSV';
+
+  @override
+  String get careLinkExportGuideLink => 'كيف تصدّر بيانات الجلوكوز؟';
+
+  @override
+  String get nightscoutOptionTitle => 'ربط Nightscout';
+
+  @override
+  String get careLinkImportTitle => 'استيراد CareLink CSV';
+
+  @override
+  String get careLinkImportIntro =>
+      'اختر ملف CSV الذي صدّرته من CareLink Personal. يقرأ RepoCare قراءات المستشعر وقراءات جهاز القياس وإدخالات الكربوهيدرات والجرعات المُعطاة.';
+
+  @override
+  String get careLinkPrivacyNote =>
+      'يُقرأ الملف على خادم RepoCare ثم يُتجاهل ولا يُحفظ. لا يُرسل اسم ملفك.';
+
+  @override
+  String get careLinkChooseFile => 'اختر ملف CSV';
+
+  @override
+  String get careLinkChangeFile => 'اختر ملفًا آخر';
+
+  @override
+  String careLinkSelectedFile(String name) {
+    return 'الملف المختار: $name';
+  }
+
+  @override
+  String get careLinkTimeZoneTitle => 'المنطقة الزمنية للملف';
+
+  @override
+  String get careLinkTimeZoneHelp =>
+      'يعرض CareLink الأوقات كما ظهرت على مضختك. اختر المنطقة الزمنية التي كانت ساعة المضخة مضبوطة عليها.';
+
+  @override
+  String get careLinkTimeZoneHint => 'اختر منطقة زمنية';
+
+  @override
+  String get careLinkTimeZoneConfirm =>
+      'كانت ساعة مضختي مضبوطة على هذه المنطقة الزمنية طوال فترة التصدير.';
+
+  @override
+  String get careLinkImportSubmit => 'استيراد';
+
+  @override
+  String careLinkUploading(int percent) {
+    return 'جارٍ الرفع… $percent٪';
+  }
+
+  @override
+  String get careLinkProcessing =>
+      'جارٍ قراءة بياناتك وحفظها… قد يستغرق ذلك دقيقة.';
+
+  @override
+  String get careLinkSummaryTitle => 'ملخص الاستيراد';
+
+  @override
+  String get careLinkResultSucceeded => 'اكتمل الاستيراد.';
+
+  @override
+  String get careLinkResultAlreadyImported =>
+      'تم استيراد هذا الملف من قبل. لم تُضف بيانات جديدة.';
+
+  @override
+  String get careLinkResultPartial =>
+      'تعذّر حفظ الاستيراد بالكامل. حاول مرة أخرى؛ لن يُحتسب أي شيء مرتين.';
+
+  @override
+  String get careLinkRetry => 'حاول مرة أخرى';
+
+  @override
+  String careLinkCountAccepted(int count) {
+    return 'سجلات جديدة: $count';
+  }
+
+  @override
+  String careLinkCountUpdated(int count) {
+    return 'سجلات محدّثة: $count';
+  }
+
+  @override
+  String careLinkCountDuplicate(int count) {
+    return 'مستوردة سابقًا: $count';
+  }
+
+  @override
+  String careLinkCountUnsupported(int count) {
+    return 'صفوف لم تُستورد (القاعدية والتنبيهات والإجماليات اليومية وما شابه): $count';
+  }
+
+  @override
+  String careLinkCountUncertain(int count) {
+    return 'مُستبعدة لعدم التأكد: $count';
+  }
+
+  @override
+  String careLinkCountRejected(int count) {
+    return 'مرفوضة: $count';
+  }
+
+  @override
+  String careLinkCountFailed(int count) {
+    return 'لم تُحفظ: $count';
+  }
+
+  @override
+  String careLinkObservedSpan(String from, String to) {
+    return 'قراءات المستشعر من $from إلى $to';
+  }
+
+  @override
+  String careLinkUsedTimeZone(String zone) {
+    return 'المنطقة الزمنية المستخدمة: $zone';
+  }
+
+  @override
+  String get careLinkInsulinIncomplete =>
+      'إجماليات الإنسولين غير مكتملة: يعرض الملف الإنسولين القاعدي والتلقائي كإجماليات يومية فقط، ولا تُستورد.';
+
+  @override
+  String get careLinkViewInsights => 'عرض رؤى الجلوكوز';
+
+  @override
+  String get careLinkTimeZoneMismatchTitle => 'منطقة زمنية مختلفة';
+
+  @override
+  String careLinkTimeZoneMismatchMessage(String previous, String selected) {
+    return 'استخدمت عمليات الاستيراد السابقة من هذه المضخة المنطقة $previous. هل تريد استيراد هذا الملف بالمنطقة $selected؟ ستُقرأ أوقاته وفق $selected.';
+  }
+
+  @override
+  String get careLinkTimeZoneMismatchConfirm => 'استيراد على أي حال';
+
+  @override
+  String get careLinkErrorNotAvailable => 'استيراد CSV غير متاح بعد.';
+
+  @override
+  String get careLinkErrorNetwork =>
+      'لا يوجد اتصال بـ RepoCare. تحقّق من الإنترنت وحاول مرة أخرى.';
+
+  @override
+  String get careLinkErrorSession =>
+      'انتهت جلستك. يُرجى تسجيل الدخول مرة أخرى.';
+
+  @override
+  String get careLinkErrorUnsupportedFile =>
+      'اختر ملف CareLink بصيغة CSV. لا يمكن استيراد الملفات المضغوطة أو جداول البيانات أو ملفات PDF.';
+
+  @override
+  String get careLinkErrorTooLarge =>
+      'حجم الملف أكبر من 5 ميغابايت. صدّر فترة أقصر.';
+
+  @override
+  String get careLinkErrorEmpty => 'هذا الملف فارغ.';
+
+  @override
+  String get careLinkErrorEncoding => 'هذا الملف ليس ملف CSV نصيًا.';
+
+  @override
+  String get careLinkErrorNotCareLink =>
+      'لا يبدو هذا الملف ملف تصدير CSV من CareLink Personal.';
+
+  @override
+  String get careLinkErrorUnit =>
+      'يستخدم هذا الملف وحدة mmol/L. لا يمكن حاليًا استيراد إلا الملفات بوحدة mg/dL.';
+
+  @override
+  String get careLinkErrorDateFormat => 'تعذّرت قراءة التواريخ في هذا الملف.';
+
+  @override
+  String get careLinkErrorClockChanged =>
+      'تم تغيير ساعة مضختك خلال هذه الفترة، لذا لا يمكن تحويل أوقاتها بدقة. صدّر فترة لم تتغير فيها الساعة.';
+
+  @override
+  String get careLinkErrorTooLong =>
+      'يغطي هذا الملف فترة طويلة جدًا. صدّر 90 يومًا كحد أقصى.';
+
+  @override
+  String get careLinkErrorNoData =>
+      'لا يحتوي هذا الملف على قراءات جلوكوز أو إدخالات كربوهيدرات أو جرعات مُعطاة.';
+
+  @override
+  String get careLinkErrorTimeZone => 'اختر منطقة زمنية صحيحة.';
+
+  @override
+  String get careLinkErrorInProgress =>
+      'هناك استيراد آخر قيد التنفيذ. انتظر قليلًا ثم حاول مرة أخرى.';
+
+  @override
+  String get careLinkErrorUnexpected => 'حدث خطأ ما. يُرجى المحاولة مرة أخرى.';
+
+  @override
+  String get careLinkGuideTitle => 'تصدير بيانات CareLink';
+
+  @override
+  String get careLinkGuideIntro =>
+      'يمكن لـ Medtronic CareLink Personal تصدير بيانات المضخة والمستشعر كملف CSV. لا يطلب RepoCare كلمة مرور CareLink أبدًا.';
+
+  @override
+  String careLinkGuideStepLabel(int number) {
+    return 'الخطوة $number';
+  }
+
+  @override
+  String get careLinkGuideStep1 =>
+      'افتح CareLink Personal وسجّل الدخول بحساب Medtronic الخاص بك.';
+
+  @override
+  String get careLinkGuideStep2 => 'افتح التقارير (Reports).';
+
+  @override
+  String get careLinkGuideStep3 =>
+      'اختر التواريخ التي تريدها (مثل آخر 30 يومًا) ثم اختر Data Export (CSV).';
+
+  @override
+  String get careLinkGuideStep4 =>
+      'احفظ ملف CSV، ثم عُد إلى RepoCare واختر استيراد CareLink CSV.';
+
+  @override
+  String get careLinkGuideOpenCareLink => 'افتح CareLink Personal';
 }

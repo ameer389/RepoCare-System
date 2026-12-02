@@ -11,6 +11,7 @@ import 'package:mobile/features/devices/data/repositories/devices_repository.dar
 import 'package:mobile/features/devices/presentation/pages/glucose_insights_page.dart';
 import 'package:mobile/features/devices/presentation/pages/nightscout_setup_guide_page.dart';
 import 'package:mobile/features/devices/presentation/providers/devices_providers.dart';
+import 'package:mobile/features/devices/presentation/providers/glucose_data_providers.dart';
 import 'package:mobile/features/devices/presentation/providers/nightscout_providers.dart';
 import 'package:mobile/features/devices/presentation/widgets/glucose_chart.dart';
 import 'package:mobile/features/devices/presentation/widgets/nightscout_connect_form.dart';
@@ -20,6 +21,7 @@ import 'package:mobile/l10n/app_localizations.dart';
 import 'package:mobile/l10n/app_localizations_ar.dart';
 import 'package:mobile/l10n/app_localizations_en.dart';
 
+import '../glucose_data_fakes.dart';
 import '../nightscout_fakes.dart';
 
 // All readings, sites and keys here are synthetic.
@@ -236,13 +238,14 @@ void main() {
       await tester.pumpWidget(_app(repository));
       await tester.pumpAndSettle();
 
-      expect(
-        find.text('Glucose Insights is not available yet.'),
-        findsOneWidget,
-      );
+      // Nightscout is off on this backend; the CSV import stays offered.
       expect(
         find.byKey(const ValueKey('nightscout-connect-form')),
         findsNothing,
+      );
+      expect(
+        find.byKey(const ValueKey('carelink-import-entry')),
+        findsOneWidget,
       );
       expect(find.text('Retry'), findsNothing);
       expect(find.text('Not connected'), findsOneWidget);
@@ -336,7 +339,8 @@ void main() {
       for (final word in ['Average', 'average', 'Time in range', '%']) {
         expect(find.textContaining(word), findsNothing, reason: word);
       }
-      expect(repository.calls, ['status', 'glucose:24h']);
+      // The chart comes from the shared, source-aware history.
+      expect(repository.calls, ['status']);
     });
 
     testWidgets('period choices reload the history', (tester) async {
@@ -351,11 +355,14 @@ void main() {
       for (final label in ['3 h', '6 h', '12 h', '24 h']) {
         expect(find.text(label), findsOneWidget);
       }
-      await tester.tap(find.byKey(const ValueKey('nightscout-period-6h')));
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('glucose-period-6h')),
+      );
+      await tester.tap(find.byKey(const ValueKey('glucose-period-6h')));
       await tester.pumpAndSettle();
-      expect(repository.calls.last, 'glucose:6h');
+      expect(_lastGlucose!.calls.last, 'history:6h');
       final chip = tester.widget<ChoiceChip>(
-        find.byKey(const ValueKey('nightscout-period-6h')),
+        find.byKey(const ValueKey('glucose-period-6h')),
       );
       expect(chip.selected, isTrue);
     });
@@ -427,12 +434,13 @@ void main() {
           FakeNightscoutRepository(
             statusJson: nightscoutStatus(state: 'NO_DATA', readingAt: null),
           ),
+          glucose: FakeGlucoseDataRepository(),
         ),
       );
       await tester.pumpAndSettle();
 
       expect(find.byKey(const ValueKey('nightscout-no-data')), findsOneWidget);
-      expect(find.text('No readings in this period.'), findsOneWidget);
+      expect(find.text('No glucose readings in this period.'), findsOneWidget);
       // No value is shown or defaulted.
       expect(
         find.byKey(const ValueKey('nightscout-latest-value')),
@@ -675,10 +683,47 @@ Future<void> _setSurface(WidgetTester tester) async {
   addTearDown(tester.view.resetDevicePixelRatio);
 }
 
-Widget _scope(FakeNightscoutRepository repository, Widget child) {
+FakeGlucoseDataRepository? _lastGlucose;
+
+// Synthetic Nightscout readings of the last hour, through the shared history.
+FakeGlucoseDataRepository _nightscoutHistory() => FakeGlucoseDataRepository(
+  sourcesJson: {
+    'sources': [
+      {
+        'provider': 'NIGHTSCOUT',
+        'sourceId': 'site-1',
+        'kind': 'SYNC',
+        'readings': {
+          'coverageFrom': _now
+              .subtract(const Duration(hours: 1))
+              .toIso8601String(),
+          'coverageTo': _now
+              .subtract(const Duration(minutes: 6))
+              .toIso8601String(),
+          'lastSuccessAt': '2026-12-01T09:55:10Z',
+        },
+      },
+    ],
+  },
+  readings: [
+    for (var i = 12; i >= 1; i--)
+      (_now.subtract(Duration(minutes: 5 * i)), 110.0 + i, 'NIGHTSCOUT'),
+  ],
+  dataFrom: _now.subtract(const Duration(hours: 1)),
+  dataTo: _now.subtract(const Duration(minutes: 5)),
+);
+
+Widget _scope(
+  FakeNightscoutRepository repository,
+  Widget child, {
+  FakeGlucoseDataRepository? glucose,
+}) {
+  final glucoseRepository = glucose ?? _nightscoutHistory();
+  _lastGlucose = glucoseRepository;
   return ProviderScope(
     overrides: [
       nightscoutRepositoryProvider.overrideWith((ref) => repository),
+      glucoseDataRepositoryProvider.overrideWith((ref) => glucoseRepository),
       nightscoutUserIdProvider.overrideWith((ref) => 'user-1'),
       nightscoutClockProvider.overrideWith(
         (ref) =>
@@ -697,9 +742,11 @@ Widget _app(
   FakeNightscoutRepository repository, {
   Locale? locale,
   double textScale = 1,
+  FakeGlucoseDataRepository? glucose,
 }) {
   return _scope(
     repository,
+    glucose: glucose,
     MaterialApp(
       locale: locale,
       localizationsDelegates: AppLocalizations.localizationsDelegates,

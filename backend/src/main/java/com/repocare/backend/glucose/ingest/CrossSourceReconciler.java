@@ -12,6 +12,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.BiPredicate;
 import java.util.function.Function;
 import java.util.function.Predicate;
 
@@ -25,7 +26,8 @@ import java.util.function.Predicate;
  * may carry both; a CSV export may list the bolus and the carbohydrate entry as two rows).
  *
  * <ul>
- *   <li>Only facts of the same kind, from different sources, both counted within their own source, and within the
+ *   <li>Only facts of the same kind (and, for glucose, the same measurement type: CGM with CGM, meter with meter),
+ *       from different sources, both counted within their own source, and within the
  *       time tolerance are candidates. Facts of one source are never paired with each other.</li>
  *   <li>Pairing is one-to-one: each fact joins at most one pair. Equal amounts pair first, then the smallest time gap,
  *       so two distinct equal doses present in both sources stay two doses.</li>
@@ -83,8 +85,9 @@ public final class CrossSourceReconciler {
     /** Chronological, one entry per reading. */
     public List<ReconciledReading> reconcileReadings(List<GlucoseReading> input) {
         List<GlucoseReading> readings = chronological(input);
+        // A meter value is never paired with a CGM value: they are different measurements of different things.
         Map<Integer, Fact> facts = match(readings, reading -> true, GlucoseReading::valueMgDl, policy.glucoseTime(),
-                policy.glucoseValueMgDl());
+                policy.glucoseValueMgDl(), (a, b) -> a.measurementType() == b.measurementType());
         List<ReconciledReading> result = new ArrayList<>(readings.size());
         for (int i = 0; i < readings.size(); i++) {
             result.add(new ReconciledReading(readings.get(i), facts.get(i)));
@@ -96,9 +99,9 @@ public final class CrossSourceReconciler {
     public List<ReconciledTreatment> reconcileTreatments(List<TreatmentEvent> input) {
         List<TreatmentEvent> events = chronological(input);
         Map<Integer, Fact> insulin = match(events, event -> event.insulinUnits() != null, TreatmentEvent::insulinUnits,
-                policy.treatmentTime(), policy.insulinUnits());
+                policy.treatmentTime(), policy.insulinUnits(), (a, b) -> true);
         Map<Integer, Fact> carbs = match(events, event -> event.carbsGrams() != null, TreatmentEvent::carbsGrams,
-                policy.treatmentTime(), policy.carbsGrams());
+                policy.treatmentTime(), policy.carbsGrams(), (a, b) -> true);
         List<ReconciledTreatment> result = new ArrayList<>(events.size());
         for (int i = 0; i < events.size(); i++) {
             result.add(new ReconciledTreatment(events.get(i), insulin.get(i), carbs.get(i)));
@@ -111,7 +114,7 @@ public final class CrossSourceReconciler {
 
     /** One {@link Fact} per record that has the fact ({@code has}), keyed by position. */
     private <T extends CanonicalRecord<T>> Map<Integer, Fact> match(List<T> records, Predicate<T> has,
-            Function<T, Double> amount, Duration tolerance, double amountTolerance) {
+            Function<T, Double> amount, Duration tolerance, double amountTolerance, BiPredicate<T, T> comparable) {
         long toleranceMillis = tolerance.toMillis();
         List<Candidate> candidates = new ArrayList<>();
         for (int i = 0; i < records.size(); i++) {
@@ -125,7 +128,7 @@ public final class CrossSourceReconciler {
                 if (gap > toleranceMillis) {
                     break;
                 }
-                if (has.test(b) && b.countable() && !a.source().equals(b.source())) {
+                if (has.test(b) && b.countable() && !a.source().equals(b.source()) && comparable.test(a, b)) {
                     boolean equal = Math.abs(amount.apply(a) - amount.apply(b)) <= amountTolerance;
                     candidates.add(new Candidate(i, j, equal, gap));
                 }

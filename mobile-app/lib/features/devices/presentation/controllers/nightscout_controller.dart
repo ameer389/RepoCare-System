@@ -1,8 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../data/models/glucose_models.dart';
 import '../../data/models/nightscout_models.dart';
 import '../../data/nightscout_exception.dart';
+import '../providers/glucose_data_providers.dart';
 import '../providers/nightscout_providers.dart';
 
 // Outcome of the last manual sync, shown under the Sync now button.
@@ -23,13 +23,11 @@ class NightscoutSyncFeedback {
 
 enum NightscoutNotice { connected, disconnected, disconnectFailed }
 
+// Connection state of Nightscout. The glucose history is shared by every
+// source and lives in GlucoseHistoryController.
 class NightscoutState {
   const NightscoutState({
     required this.status,
-    this.period = GlucosePeriod.defaultPeriod,
-    this.history,
-    this.historyFailed = false,
-    this.loadingHistory = false,
     this.syncing = false,
     this.connecting = false,
     this.disconnecting = false,
@@ -39,11 +37,6 @@ class NightscoutState {
   });
 
   final NightscoutStatus status;
-  final GlucosePeriod period;
-  // Stored readings of [period]; null when not loaded.
-  final GlucoseHistory? history;
-  final bool historyFailed;
-  final bool loadingHistory;
   final bool syncing;
   final bool connecting;
   final bool disconnecting;
@@ -56,11 +49,6 @@ class NightscoutState {
 
   NightscoutState copyWith({
     NightscoutStatus? status,
-    GlucosePeriod? period,
-    GlucoseHistory? history,
-    bool clearHistory = false,
-    bool? historyFailed,
-    bool? loadingHistory,
     bool? syncing,
     bool? connecting,
     bool? disconnecting,
@@ -73,10 +61,6 @@ class NightscoutState {
   }) {
     return NightscoutState(
       status: status ?? this.status,
-      period: period ?? this.period,
-      history: clearHistory ? null : history ?? this.history,
-      historyFailed: historyFailed ?? this.historyFailed,
-      loadingHistory: loadingHistory ?? this.loadingHistory,
       syncing: syncing ?? this.syncing,
       connecting: connecting ?? this.connecting,
       disconnecting: disconnecting ?? this.disconnecting,
@@ -100,16 +84,15 @@ class NightscoutController extends AsyncNotifier<NightscoutState> {
     ref.watch(nightscoutUserIdProvider);
     _generation++;
     _refreshInFlight = false;
-    return _load(GlucosePeriod.defaultPeriod);
+    return _load();
   }
 
   bool _isCurrent(int generation) => ref.mounted && generation == _generation;
 
   Future<void> retry() async {
     final generation = _generation;
-    final period = state.asData?.value.period ?? GlucosePeriod.defaultPeriod;
     state = const AsyncLoading();
-    final next = await AsyncValue.guard(() => _load(period));
+    final next = await AsyncValue.guard(_load);
     if (_isCurrent(generation)) {
       state = next;
     }
@@ -130,7 +113,7 @@ class NightscoutController extends AsyncNotifier<NightscoutState> {
     final generation = _generation;
     _refreshInFlight = true;
     try {
-      final loaded = await _load(current.period);
+      final loaded = await _load();
       if (!_isCurrent(generation)) {
         return;
       }
@@ -205,13 +188,14 @@ class NightscoutController extends AsyncNotifier<NightscoutState> {
 
     NightscoutState next;
     try {
-      next = await _load(current.period);
+      next = await _load();
     } catch (_) {
-      next = NightscoutState(status: connected, period: current.period);
+      next = NightscoutState(status: connected);
     }
     if (_isCurrent(generation)) {
       state = AsyncData(next.copyWith(notice: NightscoutNotice.connected));
       ref.invalidate(nightscoutStatusProvider);
+      _refreshSharedHistory();
     }
     return true;
   }
@@ -247,13 +231,14 @@ class NightscoutController extends AsyncNotifier<NightscoutState> {
 
     NightscoutState next;
     try {
-      next = await _load(current.period);
+      next = await _load();
     } catch (_) {
       next = current;
     }
     if (_isCurrent(generation)) {
       state = AsyncData(next.copyWith(syncing: false, feedback: feedback));
       ref.invalidate(nightscoutStatusProvider);
+      _refreshSharedHistory();
     }
   }
 
@@ -290,80 +275,23 @@ class NightscoutController extends AsyncNotifier<NightscoutState> {
       state = AsyncData(
         NightscoutState(
           status: disconnected,
-          period: current.period,
           notice: NightscoutNotice.disconnected,
         ),
       );
       ref.invalidate(nightscoutStatusProvider);
+      // Stored data stays visible in the shared history.
+      _refreshSharedHistory();
     }
   }
 
-  Future<void> selectPeriod(GlucosePeriod period) async {
-    final current = state.asData?.value;
-    if (current == null || current.period == period) {
-      return;
-    }
-    final generation = _generation;
-    state = AsyncData(
-      current.copyWith(
-        period: period,
-        loadingHistory: true,
-        historyFailed: false,
-        clearHistory: true,
-      ),
-    );
-    final (history, failed) = await _history(period);
-    if (!_isCurrent(generation)) {
-      return;
-    }
-    final latest = state.asData?.value;
-    // A later period choice wins.
-    if (latest == null || latest.period != period) {
-      return;
-    }
-    state = AsyncData(
-      latest.copyWith(
-        history: history,
-        clearHistory: history == null,
-        historyFailed: failed,
-        loadingHistory: false,
-      ),
-    );
-  }
-
-  Future<NightscoutState> _load(GlucosePeriod period) async {
+  Future<NightscoutState> _load() async {
     final status = await ref.read(nightscoutRepositoryProvider).getStatus();
-    if (!status.state.isLinked) {
-      return NightscoutState(status: status, period: period);
-    }
-    final (history, failed) = await _history(period);
-    return NightscoutState(
-      status: status,
-      period: period,
-      history: history,
-      historyFailed: failed,
-    );
+    return NightscoutState(status: status);
   }
 
-  Future<(GlucoseHistory?, bool)> _history(GlucosePeriod period) async {
-    final now = ref.read(nightscoutClockProvider)().toUtc();
-    try {
-      final data = await ref
-          .read(nightscoutRepositoryProvider)
-          .getGlucose(
-            from: now.subtract(period.duration),
-            to: now,
-            period: period,
-          );
-      return (data.history, false);
-    } on NightscoutException catch (error) {
-      // No source yet: nothing to show, not a failure.
-      if (error.kind == NightscoutErrorKind.notConnected) {
-        return (null, false);
-      }
-      return (null, true);
-    } catch (_) {
-      return (null, true);
-    }
+  // New Nightscout data (or a disconnect) changes the shared history.
+  void _refreshSharedHistory() {
+    ref.invalidate(glucoseSourcesProvider);
+    ref.invalidate(glucoseHistoryControllerProvider);
   }
 }

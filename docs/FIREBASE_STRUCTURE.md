@@ -1210,6 +1210,10 @@ Rules:
 - Recommended console setting: single-field index exemption for `records` on both bucket collections (cost only).
 - Size: at most 1,000 records and 850,000 bytes of records per bucket; documents over 1,000,000 bytes are never written.
 - TTL: none. No document is ever deleted by ingestion.
+- Sources: `NIGHTSCOUT` (connection id `site-<hash of the site host>`, Phase 3) and `CARELINK_CSV` (connection id
+  `d<24 hex>`, a per-user SHA-256 pseudonym of the pump serial, one per pump across all imports, Phase 4). CSV imports
+  never move a checkpoint; their records keep the user-confirmed `originalTimeZone`. See
+  [GLUCOSE_INTELLIGENCE_PHASE4.md](GLUCOSE_INTELLIGENCE_PHASE4.md).
 
 ---
 

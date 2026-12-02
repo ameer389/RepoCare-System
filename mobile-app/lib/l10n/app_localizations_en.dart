@@ -2467,4 +2467,333 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get nightscoutGuideLinkFailed => 'Couldn\'t open the link.';
+
+  @override
+  String get glucoseHistoryTitle => 'Glucose history';
+
+  @override
+  String glucoseHistoryWindow(String from, String to) {
+    return 'Showing $from – $to';
+  }
+
+  @override
+  String get glucoseHistoryEarlier => 'Earlier';
+
+  @override
+  String get glucoseHistoryLater => 'Later';
+
+  @override
+  String get glucoseHistoryEmpty => 'No glucose readings in this period.';
+
+  @override
+  String get glucoseHistoryFailed =>
+      'Couldn\'t load the glucose history. Pull down to try again.';
+
+  @override
+  String glucoseHistorySources(String sources) {
+    return 'Data from: $sources';
+  }
+
+  @override
+  String get glucoseSourceNightscout => 'Nightscout';
+
+  @override
+  String get glucoseSourceCareLinkImport => 'CareLink CSV import';
+
+  @override
+  String glucoseHistoryMeterNote(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count fingerstick meter readings in this period are not part of the sensor line.',
+      one:
+          '1 fingerstick meter reading in this period is not part of the sensor line.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String glucoseHistoryUncertainNote(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count values differ between your sources at the same time and are not counted.',
+      one:
+          '1 value differs between your sources at the same time and is not counted.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get glucoseHistoryImportedNote =>
+      'Imported data is a copy of your export. It is not live and changes only when you import again.';
+
+  @override
+  String get glucoseSourcesTitle => 'Your glucose data sources';
+
+  @override
+  String glucoseSourceLastImport(String date) {
+    return 'Last import: $date';
+  }
+
+  @override
+  String glucoseSourceLastSync(String date) {
+    return 'Last successful sync: $date';
+  }
+
+  @override
+  String glucoseSourceCoverage(String from, String to) {
+    return 'Readings from $from to $to';
+  }
+
+  @override
+  String glucoseSourceTimeZone(String zone) {
+    return 'Time zone: $zone';
+  }
+
+  @override
+  String get glucoseSourceImportedNotLive => 'Imported · not live';
+
+  @override
+  String get glucoseSourcesFailed => 'Couldn\'t load your data sources.';
+
+  @override
+  String get glucoseInsightsChooseSource =>
+      'Add your glucose data in one of two ways.';
+
+  @override
+  String get careLinkImportOptionTitle => 'Import a CareLink CSV file';
+
+  @override
+  String get careLinkImportOptionBody =>
+      'No Nightscout account? Export your data from Medtronic CareLink as a CSV file and import it here.';
+
+  @override
+  String get careLinkImportAction => 'Import CareLink CSV';
+
+  @override
+  String get careLinkExportGuideLink => 'How to export your glucose data?';
+
+  @override
+  String get nightscoutOptionTitle => 'Connect Nightscout';
+
+  @override
+  String get careLinkImportTitle => 'Import CareLink CSV';
+
+  @override
+  String get careLinkImportIntro =>
+      'Choose the CSV file you exported from CareLink Personal. RepoCare reads sensor glucose, meter readings, carbohydrate entries and delivered boluses.';
+
+  @override
+  String get careLinkPrivacyNote =>
+      'The file is read on RepoCare\'s server and then discarded; it is not stored. Your file name is not sent.';
+
+  @override
+  String get careLinkChooseFile => 'Choose CSV file';
+
+  @override
+  String get careLinkChangeFile => 'Choose another file';
+
+  @override
+  String careLinkSelectedFile(String name) {
+    return 'Selected file: $name';
+  }
+
+  @override
+  String get careLinkTimeZoneTitle => 'Time zone of the export';
+
+  @override
+  String get careLinkTimeZoneHelp =>
+      'CareLink lists times as your pump showed them. Choose the time zone your pump clock was set to.';
+
+  @override
+  String get careLinkTimeZoneHint => 'Choose a time zone';
+
+  @override
+  String get careLinkTimeZoneConfirm =>
+      'My pump clock was set to this time zone for the whole export.';
+
+  @override
+  String get careLinkImportSubmit => 'Import';
+
+  @override
+  String careLinkUploading(int percent) {
+    return 'Uploading… $percent%';
+  }
+
+  @override
+  String get careLinkProcessing =>
+      'Reading and saving your data… This can take up to a minute.';
+
+  @override
+  String get careLinkSummaryTitle => 'Import summary';
+
+  @override
+  String get careLinkResultSucceeded => 'Import complete.';
+
+  @override
+  String get careLinkResultAlreadyImported =>
+      'This export was already imported. Nothing new was added.';
+
+  @override
+  String get careLinkResultPartial =>
+      'The import could not be saved completely. Try again; nothing will be counted twice.';
+
+  @override
+  String get careLinkRetry => 'Try again';
+
+  @override
+  String careLinkCountAccepted(int count) {
+    return 'New records: $count';
+  }
+
+  @override
+  String careLinkCountUpdated(int count) {
+    return 'Updated records: $count';
+  }
+
+  @override
+  String careLinkCountDuplicate(int count) {
+    return 'Already imported: $count';
+  }
+
+  @override
+  String careLinkCountUnsupported(int count) {
+    return 'Rows not imported (basal, alerts, daily totals and similar): $count';
+  }
+
+  @override
+  String careLinkCountUncertain(int count) {
+    return 'Held back as uncertain: $count';
+  }
+
+  @override
+  String careLinkCountRejected(int count) {
+    return 'Rejected: $count';
+  }
+
+  @override
+  String careLinkCountFailed(int count) {
+    return 'Not saved: $count';
+  }
+
+  @override
+  String careLinkObservedSpan(String from, String to) {
+    return 'Sensor readings from $from to $to';
+  }
+
+  @override
+  String careLinkUsedTimeZone(String zone) {
+    return 'Time zone used: $zone';
+  }
+
+  @override
+  String get careLinkInsulinIncomplete =>
+      'Insulin totals are incomplete: the export lists basal and automatic insulin only as daily totals, which are not imported.';
+
+  @override
+  String get careLinkViewInsights => 'View Glucose Insights';
+
+  @override
+  String get careLinkTimeZoneMismatchTitle => 'Different time zone';
+
+  @override
+  String careLinkTimeZoneMismatchMessage(String previous, String selected) {
+    return 'Earlier imports from this pump used $previous. Import this file with $selected? Its times will be read in $selected.';
+  }
+
+  @override
+  String get careLinkTimeZoneMismatchConfirm => 'Import anyway';
+
+  @override
+  String get careLinkErrorNotAvailable => 'CSV import is not available yet.';
+
+  @override
+  String get careLinkErrorNetwork =>
+      'No connection to RepoCare. Check your internet and try again.';
+
+  @override
+  String get careLinkErrorSession =>
+      'Your session has expired. Please sign in again.';
+
+  @override
+  String get careLinkErrorUnsupportedFile =>
+      'Choose a CareLink CSV file (.csv). Archives, spreadsheets and PDFs can\'t be imported.';
+
+  @override
+  String get careLinkErrorTooLarge =>
+      'This file is larger than 5 MB. Export a shorter period.';
+
+  @override
+  String get careLinkErrorEmpty => 'This file is empty.';
+
+  @override
+  String get careLinkErrorEncoding => 'This file isn\'t a text CSV export.';
+
+  @override
+  String get careLinkErrorNotCareLink =>
+      'This file doesn\'t look like a CareLink Personal CSV export.';
+
+  @override
+  String get careLinkErrorUnit =>
+      'This export uses mmol/L. Only mg/dL exports can be imported for now.';
+
+  @override
+  String get careLinkErrorDateFormat =>
+      'The dates in this export couldn\'t be read.';
+
+  @override
+  String get careLinkErrorClockChanged =>
+      'Your pump clock was changed during this period, so its times can\'t be converted reliably. Export a period without a clock change.';
+
+  @override
+  String get careLinkErrorTooLong =>
+      'This export covers too long a period. Export at most 90 days.';
+
+  @override
+  String get careLinkErrorNoData =>
+      'This export contains no glucose readings, carbohydrate entries or delivered boluses.';
+
+  @override
+  String get careLinkErrorTimeZone => 'Choose a valid time zone.';
+
+  @override
+  String get careLinkErrorInProgress =>
+      'Another import is running. Please wait a moment and try again.';
+
+  @override
+  String get careLinkErrorUnexpected =>
+      'Something went wrong. Please try again.';
+
+  @override
+  String get careLinkGuideTitle => 'Export your CareLink data';
+
+  @override
+  String get careLinkGuideIntro =>
+      'Medtronic CareLink Personal can export your pump and sensor data as a CSV file. RepoCare never asks for your CareLink password.';
+
+  @override
+  String careLinkGuideStepLabel(int number) {
+    return 'Step $number';
+  }
+
+  @override
+  String get careLinkGuideStep1 =>
+      'Open CareLink Personal and sign in with your own Medtronic account.';
+
+  @override
+  String get careLinkGuideStep2 => 'Open Reports.';
+
+  @override
+  String get careLinkGuideStep3 =>
+      'Choose the dates you want (for example the last 30 days) and select Data Export (CSV).';
+
+  @override
+  String get careLinkGuideStep4 =>
+      'Save the CSV file, then come back to RepoCare and choose Import CareLink CSV.';
+
+  @override
+  String get careLinkGuideOpenCareLink => 'Open CareLink Personal';
 }
