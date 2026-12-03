@@ -69,9 +69,11 @@ class DashboardPage extends ConsumerWidget {
               ),
             ),
             PositionedDirectional(
-              start: AppSpacing.lg,
-              end: AppSpacing.lg,
-              bottom: MediaQuery.paddingOf(context).bottom + AppSpacing.md,
+              start: AppSpacing.navHorizontalInset,
+              end: AppSpacing.navHorizontalInset,
+              bottom:
+                  MediaQuery.paddingOf(context).bottom +
+                  AppSpacing.navBottomInset,
               child: const DashboardBottomNavigation(),
             ),
           ],

@@ -84,7 +84,7 @@ class TrendCard extends StatelessWidget {
                               style: Theme.of(context).textTheme.labelMedium
                                   ?.copyWith(
                                     color: color,
-                                    fontWeight: FontWeight.w800,
+                                    fontWeight: FontWeight.w700,
                                   ),
                             ),
                           ),
@@ -102,7 +102,7 @@ class TrendCard extends StatelessWidget {
                         style: Theme.of(context).textTheme.titleMedium
                             ?.copyWith(
                               color: AppColors.ink,
-                              fontWeight: FontWeight.w900,
+                              fontWeight: FontWeight.w700,
                               height: 1.15,
                             ),
                       ),
@@ -155,7 +155,7 @@ class TrendCard extends StatelessWidget {
                                     style: Theme.of(context)
                                         .textTheme
                                         .titleSmall
-                                        ?.copyWith(fontWeight: FontWeight.w900),
+                                        ?.copyWith(fontWeight: FontWeight.w700),
                                   ),
                                 ),
                               ],

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mobile/core/routing/app_router.dart';
+import 'package:mobile/core/theme/app_colors.dart';
 import 'package:mobile/features/authentication/data/models/complete_registration_request_model.dart';
 import 'package:mobile/features/authentication/data/models/complete_registration_response_model.dart';
 import 'package:mobile/features/authentication/data/models/current_user_model.dart';
@@ -143,8 +144,8 @@ void main() {
       ),
     );
 
-    expect(warningText.style?.color, const Color(0xFFBA1A1A));
-    expect(warningText.style?.fontWeight, FontWeight.w800);
+    expect(warningText.style?.color, AppColors.error);
+    expect(warningText.style?.fontWeight, FontWeight.w700);
   });
 
   testWidgets('Missing medications text uses warning styling', (tester) async {
@@ -163,8 +164,8 @@ void main() {
       ),
     );
 
-    expect(warningText.style?.color, const Color(0xFFBA1A1A));
-    expect(warningText.style?.fontWeight, FontWeight.w800);
+    expect(warningText.style?.color, AppColors.error);
+    expect(warningText.style?.fontWeight, FontWeight.w700);
   });
 
   testWidgets('Sign out calls auth repository and navigates to Splash', (
@@ -218,13 +219,34 @@ void main() {
 
     expect(find.text('Home'), findsOneWidget);
     expect(find.text('Reports'), findsOneWidget);
-    expect(find.text('Ask'), findsOneWidget);
+    // Ask is the raised centre button: no visible label, semantics only.
+    expect(find.byKey(const ValueKey('bottom-nav-ask-false')), findsOneWidget);
     expect(find.text('Devices'), findsOneWidget);
     expect(find.text('Profile'), findsOneWidget);
     expect(
       find.byKey(const ValueKey('bottom-nav-profile-true')),
       findsOneWidget,
     );
+  });
+
+  testWidgets('Debug builds show the Design System row in Settings', (
+    tester,
+  ) async {
+    // flutter test runs in debug mode, so kDebugMode is true here; the row is
+    // compiled out of release builds.
+    await _setProfileSurface(tester);
+    await tester.pumpWidget(_profileApp(profile: _profile()));
+    await tester.pumpAndSettle();
+
+    final row = find.byKey(const ValueKey('profile-design-system-dev'));
+    await tester.scrollUntilVisible(row, 200);
+    expect(row, findsOneWidget);
+    expect(find.text('Design System (dev)'), findsOneWidget);
+
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Design system destination'), findsOneWidget);
   });
 }
 
@@ -259,6 +281,10 @@ Widget _profileApp({
         builder: (_, _) => const Text('Edit profile destination'),
       ),
       GoRoute(path: AppRoutes.profile, builder: (_, _) => const ProfilePage()),
+      GoRoute(
+        path: AppRoutes.devDesignSystem,
+        builder: (_, _) => const Text('Design system destination'),
+      ),
     ],
   );
 

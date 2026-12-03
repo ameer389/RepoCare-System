@@ -258,7 +258,7 @@ class _HistoryHeader extends StatelessWidget {
                   style: const TextStyle(
                     color: Colors.white,
                     fontSize: 16,
-                    fontWeight: FontWeight.w900,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
                 Text(
@@ -293,7 +293,7 @@ class _HistoryHeader extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 9),
                 textStyle: const TextStyle(
                   fontSize: 11,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                 ),
                 shape: const StadiumBorder(),
               ),
@@ -389,7 +389,7 @@ class _HistoryCard extends StatelessWidget {
                                         ? const Color(0xFF8399B3)
                                         : AppColors.ink,
                                     fontSize: 13,
-                                    fontWeight: FontWeight.w800,
+                                    fontWeight: FontWeight.w700,
                                   ),
                                 ),
                               ),

@@ -32,7 +32,10 @@ class MedtronicRemoteDatasource {
 
   // Starts a sign-in for the CareLink username (never a password). The
   // backend owns the OAuth state and PKCE verifier.
-  Future<MedtronicAuthorization> connect(String uid, String careLinkUsername) async {
+  Future<MedtronicAuthorization> connect(
+    String uid,
+    String careLinkUsername,
+  ) async {
     final data = await _send(
       () => _dioClient.dio.post<Map<String, dynamic>>(
         '$_base/connect',
@@ -74,7 +77,10 @@ class MedtronicRemoteDatasource {
     return LatestGlucose.fromJson(await _get(uid, '$_base/glucose/latest'));
   }
 
-  Future<GlucoseHistory> getGlucoseHistory(String uid, GlucosePeriod period) async {
+  Future<GlucoseHistory> getGlucoseHistory(
+    String uid,
+    GlucosePeriod period,
+  ) async {
     final data = await _get(
       uid,
       '$_base/glucose',

@@ -4375,6 +4375,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Wrist temperature'**
   String get bodyTemperatureDashboard;
+
+  /// No description provided for @scoreOutOf100.
+  ///
+  /// In en, this message translates to:
+  /// **'of 100'**
+  String get scoreOutOf100;
+
+  /// No description provided for @designSystemDev.
+  ///
+  /// In en, this message translates to:
+  /// **'Design System (dev)'**
+  String get designSystemDev;
 }
 
 class _AppLocalizationsDelegate

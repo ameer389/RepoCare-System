@@ -108,18 +108,17 @@ void main() {
 
     // NO_DATA and UNKNOWN are listed with their own labels, never as values.
     expect(
-      find.byKey(
-        const ValueKey('google-health-availability-body_fat-noData'),
-      ),
+      find.byKey(const ValueKey('google-health-availability-body_fat-noData')),
       findsOneWidget,
     );
     expect(
-      find.byKey(
-        const ValueKey('google-health-availability-vo2_max-unknown'),
-      ),
+      find.byKey(const ValueKey('google-health-availability-vo2_max-unknown')),
       findsOneWidget,
     );
-    expect(find.byKey(const ValueKey('google-health-metric-body_fat')), findsNothing);
+    expect(
+      find.byKey(const ValueKey('google-health-metric-body_fat')),
+      findsNothing,
+    );
 
     // Values are requested only for metrics with data.
     expect(
@@ -148,7 +147,9 @@ void main() {
       _app(
         const GoogleHealthPage(),
         FakeGoogleHealthRepository(
-          statusJson: connectedStatus(metrics: {'heart_rate_samples': 'HAS_DATA'}),
+          statusJson: connectedStatus(
+            metrics: {'heart_rate_samples': 'HAS_DATA'},
+          ),
         ),
       ),
     );
@@ -156,7 +157,9 @@ void main() {
 
     expect(
       find.descendant(
-        of: find.byKey(const ValueKey('google-health-metric-heart_rate_samples')),
+        of: find.byKey(
+          const ValueKey('google-health-metric-heart_rate_samples'),
+        ),
         matching: find.text('No recent value. Sync to update.'),
       ),
       findsOneWidget,
@@ -406,14 +409,7 @@ FakeGoogleHealthRepository _richRepository() {
         _daily('steps', 2026, 11, 12, 9100),
       ],
       'weight': [
-        _daily(
-          'weight',
-          2026,
-          11,
-          10,
-          81.2,
-          origin: HealthDataOrigin.manual,
-        ),
+        _daily('weight', 2026, 11, 10, 81.2, origin: HealthDataOrigin.manual),
       ],
     },
     heartRate: [
@@ -494,7 +490,10 @@ Widget _app(
   return ProviderScope(
     overrides: [
       googleHealthRepositoryProvider.overrideWith((ref) => repository),
-      googleHealthClockProvider.overrideWith((ref) => () => _now),
+      googleHealthClockProvider.overrideWith(
+        (ref) =>
+            () => _now,
+      ),
       devicesRepositoryProvider.overrideWith((ref) => const _NoDevices()),
       profileOptionalDetailsBadgeProvider.overrideWith(
         (ref) => const AsyncValue.data(false),

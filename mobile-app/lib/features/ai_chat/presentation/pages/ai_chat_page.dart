@@ -171,7 +171,7 @@ class _AiChatPageState extends ConsumerState<AiChatPage> {
                             style: const TextStyle(
                               color: Colors.white,
                               fontSize: 17,
-                              fontWeight: FontWeight.w900,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
                           Text(
@@ -277,7 +277,7 @@ class _AiChatPageState extends ConsumerState<AiChatPage> {
             ),
             if (!keyboard)
               Padding(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
                 child: const DashboardBottomNavigation(
                   activeTab: DashboardBottomNavTab.ask,
                 ),
@@ -370,7 +370,7 @@ class _MessageBubble extends StatelessWidget {
                       style: const TextStyle(
                         color: Color(0xFF8399B2),
                         fontSize: 11,
-                        fontWeight: FontWeight.w900,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -496,7 +496,7 @@ class _Suggestions extends StatelessWidget {
           l.chatSuggested.toUpperCase(),
           style: const TextStyle(
             color: Color(0xFF8399B2),
-            fontWeight: FontWeight.w900,
+            fontWeight: FontWeight.w700,
           ),
         ),
       ),

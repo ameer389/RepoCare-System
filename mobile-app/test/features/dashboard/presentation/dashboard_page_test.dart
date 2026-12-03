@@ -135,7 +135,8 @@ void main() {
 
     expect(find.text('Home'), findsOneWidget);
     expect(find.text('Reports'), findsOneWidget);
-    expect(find.text('Ask'), findsOneWidget);
+    // Ask is the raised centre button: no visible label, semantics only.
+    expect(find.byKey(const ValueKey('bottom-nav-ask-false')), findsOneWidget);
     expect(find.text('Devices'), findsOneWidget);
     expect(find.text('Profile'), findsOneWidget);
   });

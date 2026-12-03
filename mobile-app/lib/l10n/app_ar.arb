@@ -748,5 +748,7 @@
   "validationFailed": "يرجى تصحيح الحقول المحددة.",
   "reportNameTooLong": "يجب ألا يتجاوز اسم التقرير 100 حرف.",
   "reportPdfPageGuidance": "تُعالج ملفات PDF حتى 20 صفحة. قد تفشل الملفات الأطول بعد رفعها.",
-  "bodyTemperatureDashboard": "حرارة المعصم"
+  "bodyTemperatureDashboard": "حرارة المعصم",
+  "scoreOutOf100": "من 100",
+  "designSystemDev": "نظام التصميم (للمطوّرين)"
 }

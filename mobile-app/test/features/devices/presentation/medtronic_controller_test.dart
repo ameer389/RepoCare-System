@@ -57,51 +57,67 @@ void main() {
     expect(repository.calls, ['status']);
   });
 
-  test('a connected account loads latest and the default 24h history', () async {
-    repository
-      ..status = medtronicConnectedStatus()
-      ..latest = latestReading()
-      ..history = {
-        GlucosePeriod.hours24: historyWith(GlucosePeriod.hours24, [(10, 120), (5, 125)]),
-      };
-    final state = await (await container()).read(_a.future);
-
-    expect(state.period, GlucosePeriod.hours24);
-    expect(state.latest!.reading!.value, 128);
-    expect(state.history!.readings, hasLength(2));
-    expect(repository.calls, containsAll(['status', 'latest', 'history:24h']));
-    // Every request is bound to the account the controller belongs to.
-    expect(repository.callUids, everyElement('user-a'));
-  });
-
-  test('failed latest or history loads are flagged, never shown as empty', () async {
-    repository
-      ..status = medtronicConnectedStatus()
-      ..latestError = const MedtronicException(MedtronicErrorKind.network)
-      ..failingHistory = {GlucosePeriod.hours24};
-    final state = await (await container()).read(_a.future);
-
-    expect(state.latestFailed, isTrue);
-    expect(state.latest, isNull);
-    expect(state.historyFailed, isTrue);
-    expect(state.history, isNull);
-  });
-
-  test('needs-reauth and disconnected accounts still load stored history', () async {
-    for (final status in [needsReauthStatus, disconnectedStatus]) {
-      repository = FakeMedtronicRepository(status: status);
+  test(
+    'a connected account loads latest and the default 24h history',
+    () async {
+      repository
+        ..status = medtronicConnectedStatus()
+        ..latest = latestReading()
+        ..history = {
+          GlucosePeriod.hours24: historyWith(GlucosePeriod.hours24, [
+            (10, 120),
+            (5, 125),
+          ]),
+        };
       final state = await (await container()).read(_a.future);
-      expect(state.history, isNotNull, reason: status.status.name);
-      expect(repository.calls, contains('history:24h'));
-    }
-  });
+
+      expect(state.period, GlucosePeriod.hours24);
+      expect(state.latest!.reading!.value, 128);
+      expect(state.history!.readings, hasLength(2));
+      expect(
+        repository.calls,
+        containsAll(['status', 'latest', 'history:24h']),
+      );
+      // Every request is bound to the account the controller belongs to.
+      expect(repository.callUids, everyElement('user-a'));
+    },
+  );
+
+  test(
+    'failed latest or history loads are flagged, never shown as empty',
+    () async {
+      repository
+        ..status = medtronicConnectedStatus()
+        ..latestError = const MedtronicException(MedtronicErrorKind.network)
+        ..failingHistory = {GlucosePeriod.hours24};
+      final state = await (await container()).read(_a.future);
+
+      expect(state.latestFailed, isTrue);
+      expect(state.latest, isNull);
+      expect(state.historyFailed, isTrue);
+      expect(state.history, isNull);
+    },
+  );
+
+  test(
+    'needs-reauth and disconnected accounts still load stored history',
+    () async {
+      for (final status in [needsReauthStatus, disconnectedStatus]) {
+        repository = FakeMedtronicRepository(status: status);
+        final state = await (await container()).read(_a.future);
+        expect(state.history, isNotNull, reason: status.status.name);
+        expect(repository.calls, contains('history:24h'));
+      }
+    },
+  );
 
   group('periods', () {
     setUp(() {
       repository
         ..status = medtronicConnectedStatus()
         ..history = {
-          for (final p in GlucosePeriod.values) p: historyWith(p, [(p.duration.inMinutes ~/ 2, 100)]),
+          for (final p in GlucosePeriod.values)
+            p: historyWith(p, [(p.duration.inMinutes ~/ 2, 100)]),
         };
     });
 
@@ -119,7 +135,8 @@ void main() {
     test('a slow answer for a period the user left is dropped', () async {
       final c = await container();
       await c.read(_a.future);
-      final gate = repository.historyGates[GlucosePeriod.hours3] = Completer<void>();
+      final gate = repository.historyGates[GlucosePeriod.hours3] =
+          Completer<void>();
 
       final slow = controllerOf(c).selectPeriod(GlucosePeriod.hours3);
       expect(stateOf(c).historyLoading, isTrue);
@@ -159,19 +176,22 @@ void main() {
   });
 
   group('connect', () {
-    test('opens the Medtronic sign-in page without claiming a connection', () async {
-      final c = await container();
-      await c.read(_a.future);
+    test(
+      'opens the Medtronic sign-in page without claiming a connection',
+      () async {
+        final c = await container();
+        await c.read(_a.future);
 
-      await controllerOf(c).connect('  patient@example.com  ');
+        await controllerOf(c).connect('  patient@example.com  ');
 
-      expect(repository.usernames, ['patient@example.com']);
-      expect(opened, [repository.authorization.url]);
-      final state = stateOf(c);
-      expect(state.notice, MedtronicNotice.signInStarted);
-      expect(state.connecting, isTrue);
-      expect(state.status.status, MedtronicConnectionStatus.notConnected);
-    });
+        expect(repository.usernames, ['patient@example.com']);
+        expect(opened, [repository.authorization.url]);
+        final state = stateOf(c);
+        expect(state.notice, MedtronicNotice.signInStarted);
+        expect(state.connecting, isTrue);
+        expect(state.status.status, MedtronicConnectionStatus.notConnected);
+      },
+    );
 
     test('lookalike and userinfo URLs are never opened', () async {
       for (final url in [
@@ -238,7 +258,8 @@ void main() {
         MedtronicErrorKind.notAvailable: MedtronicNotice.connectFailed,
       };
       for (final MapEntry(:key, :value) in cases.entries) {
-        repository = FakeMedtronicRepository()..connectError = MedtronicException(key);
+        repository = FakeMedtronicRepository()
+          ..connectError = MedtronicException(key);
         final c = await container();
         await c.read(_a.future);
         await controllerOf(c).connect('patient@example.com');
@@ -247,29 +268,38 @@ void main() {
       }
     });
 
-    test('returning from the browser shows connected only when the backend says so', () async {
-      final c = await container();
-      await c.read(_a.future);
-      await controllerOf(c).connect('patient@example.com');
+    test(
+      'returning from the browser shows connected only when the backend says so',
+      () async {
+        final c = await container();
+        await c.read(_a.future);
+        await controllerOf(c).connect('patient@example.com');
 
-      await controllerOf(c).refresh();
-      expect(stateOf(c).status.status, MedtronicConnectionStatus.notConnected);
-      expect(stateOf(c).notice, MedtronicNotice.signInStarted);
+        await controllerOf(c).refresh();
+        expect(
+          stateOf(c).status.status,
+          MedtronicConnectionStatus.notConnected,
+        );
+        expect(stateOf(c).notice, MedtronicNotice.signInStarted);
 
-      await controllerOf(c).connect('patient@example.com');
-      repository.status = medtronicConnectedStatus();
-      await controllerOf(c).refresh();
-      expect(stateOf(c).status.status, MedtronicConnectionStatus.connected);
-      expect(stateOf(c).notice, MedtronicNotice.connected);
-      expect(stateOf(c).connecting, isFalse);
-    });
+        await controllerOf(c).connect('patient@example.com');
+        repository.status = medtronicConnectedStatus();
+        await controllerOf(c).refresh();
+        expect(stateOf(c).status.status, MedtronicConnectionStatus.connected);
+        expect(stateOf(c).notice, MedtronicNotice.connected);
+        expect(stateOf(c).connecting, isFalse);
+      },
+    );
   });
 
   group('sync', () {
     setUp(() => repository.status = medtronicConnectedStatus());
 
     test('a successful sync reloads and reports the result', () async {
-      repository.syncResult = const MedtronicSyncResult(result: 'SUCCESS', added: 3);
+      repository.syncResult = const MedtronicSyncResult(
+        result: 'SUCCESS',
+        added: 3,
+      );
       final c = await container();
       await c.read(_a.future);
       final gate = repository.syncGate = Completer<void>();
@@ -297,7 +327,9 @@ void main() {
       expect(stateOf(c).feedback!.error, MedtronicErrorKind.throttled);
       expect(stateOf(c).feedback!.retryAfter, const Duration(seconds: 30));
 
-      repository.syncError = const MedtronicException(MedtronicErrorKind.syncInProgress);
+      repository.syncError = const MedtronicException(
+        MedtronicErrorKind.syncInProgress,
+      );
       await controllerOf(c).sync();
       expect(stateOf(c).feedback!.error, MedtronicErrorKind.syncInProgress);
       expect(stateOf(c).feedback!.retryAfter, isNull);
@@ -338,7 +370,9 @@ void main() {
   test('a failed disconnect keeps the connection and says so', () async {
     repository
       ..status = medtronicConnectedStatus()
-      ..disconnectError = const MedtronicException(MedtronicErrorKind.providerUnavailable);
+      ..disconnectError = const MedtronicException(
+        MedtronicErrorKind.providerUnavailable,
+      );
     final c = await container();
     await c.read(_a.future);
 
@@ -349,12 +383,20 @@ void main() {
   });
 
   test('a 404 means the feature is disabled', () async {
-    repository.statusError = const MedtronicException(MedtronicErrorKind.notAvailable);
+    repository.statusError = const MedtronicException(
+      MedtronicErrorKind.notAvailable,
+    );
     final c = await container();
 
     await expectLater(
       c.read(_a.future),
-      throwsA(isA<MedtronicException>().having((e) => e.kind, 'kind', MedtronicErrorKind.notAvailable)),
+      throwsA(
+        isA<MedtronicException>().having(
+          (e) => e.kind,
+          'kind',
+          MedtronicErrorKind.notAvailable,
+        ),
+      ),
     );
   });
 
@@ -366,7 +408,9 @@ void main() {
         ..status = medtronicConnectedStatus()
         ..latest = latestReading(value: 211)
         ..history = {
-          GlucosePeriod.hours24: historyWith(GlucosePeriod.hours24, [(10, 211)]),
+          GlucosePeriod.hours24: historyWith(GlucosePeriod.hours24, [
+            (10, 211),
+          ]),
         };
     }
 
@@ -377,69 +421,80 @@ void main() {
         ..history = {};
     }
 
-    test('another account gets its own empty state, never a retained value', () async {
-      final auth = FakeAuth('user-a');
-      addTearDown(auth.dispose);
-      userAData();
-      final c = await container(auth: auth.stream);
-      expect((await c.read(_a.future)).latest, isNotNull);
+    test(
+      'another account gets its own empty state, never a retained value',
+      () async {
+        final auth = FakeAuth('user-a');
+        addTearDown(auth.dispose);
+        userAData();
+        final c = await container(auth: auth.stream);
+        expect((await c.read(_a.future)).latest, isNotNull);
 
-      userBNotConnected();
-      auth.signIn('user-b');
-      await pumpEventQueue();
-      c.listen(b, (_, _) {});
-      final state = await c.read(b.future);
+        userBNotConnected();
+        auth.signIn('user-b');
+        await pumpEventQueue();
+        c.listen(b, (_, _) {});
+        final state = await c.read(b.future);
 
-      expect(c.read(medtronicAccountProvider), 'user-b');
-      expect(state.status.status, MedtronicConnectionStatus.notConnected);
-      expect(state.latest, isNull);
-      expect(state.history, isNull);
-      // Not even inside a loading or error state: user-b's instance has
-      // never held user-a's value.
-      expect(c.read(b).value?.latest, isNull);
-    });
+        expect(c.read(medtronicAccountProvider), 'user-b');
+        expect(state.status.status, MedtronicConnectionStatus.notConnected);
+        expect(state.latest, isNull);
+        expect(state.history, isNull);
+        // Not even inside a loading or error state: user-b's instance has
+        // never held user-a's value.
+        expect(c.read(b).value?.latest, isNull);
+      },
+    );
 
-    test('a signed-out state has no value at all, not even a retained one', () async {
-      final auth = FakeAuth('user-a');
-      addTearDown(auth.dispose);
-      userAData();
-      final c = await container(auth: auth.stream);
-      c.listen(medtronicStatusProvider('user-a'), (_, _) {});
-      await c.read(_a.future);
+    test(
+      'a signed-out state has no value at all, not even a retained one',
+      () async {
+        final auth = FakeAuth('user-a');
+        addTearDown(auth.dispose);
+        userAData();
+        final c = await container(auth: auth.stream);
+        c.listen(medtronicStatusProvider('user-a'), (_, _) {});
+        await c.read(_a.future);
 
-      auth.signOut();
-      await pumpEventQueue();
-      final signedOut = medtronicControllerProvider(null);
-      c.listen(signedOut, (_, _) {});
-      c.listen(medtronicStatusProvider(null), (_, _) {});
-      await pumpEventQueue();
+        auth.signOut();
+        await pumpEventQueue();
+        final signedOut = medtronicControllerProvider(null);
+        c.listen(signedOut, (_, _) {});
+        c.listen(medtronicStatusProvider(null), (_, _) {});
+        await pumpEventQueue();
 
-      expect(c.read(medtronicAccountProvider), isNull);
-      final state = c.read(signedOut);
-      expect(state.hasValue, isFalse);
-      expect(state.error, isA<MedtronicException>());
-      expect(c.read(medtronicStatusProvider(null)).hasValue, isFalse);
-    });
+        expect(c.read(medtronicAccountProvider), isNull);
+        final state = c.read(signedOut);
+        expect(state.hasValue, isFalse);
+        expect(state.error, isA<MedtronicException>());
+        expect(c.read(medtronicStatusProvider(null)).hasValue, isFalse);
+      },
+    );
 
-    test('the previous account state is disposed once nothing watches it', () async {
-      final auth = FakeAuth('user-a');
-      addTearDown(auth.dispose);
-      userAData();
-      final c = ProviderContainer(overrides: medtronicOverrides(repository, auth: auth.stream));
-      addTearDown(c.dispose);
-      c.listen(authStateChangesProvider, (_, _) {});
-      await c.read(authStateChangesProvider.future);
-      final screen = c.listen(_a, (_, _) {});
-      await c.read(_a.future);
-      expect(c.exists(_a), isTrue);
+    test(
+      'the previous account state is disposed once nothing watches it',
+      () async {
+        final auth = FakeAuth('user-a');
+        addTearDown(auth.dispose);
+        userAData();
+        final c = ProviderContainer(
+          overrides: medtronicOverrides(repository, auth: auth.stream),
+        );
+        addTearDown(c.dispose);
+        c.listen(authStateChangesProvider, (_, _) {});
+        await c.read(authStateChangesProvider.future);
+        final screen = c.listen(_a, (_, _) {});
+        await c.read(_a.future);
+        expect(c.exists(_a), isTrue);
 
-      auth.signIn('user-b');
-      await pumpEventQueue();
-      screen.close(); // the screen now watches user-b's instance instead
-      await pumpEventQueue();
+        auth.signIn('user-b');
+        await pumpEventQueue();
+        screen.close(); // the screen now watches user-b's instance instead
+        await pumpEventQueue();
 
-      expect(c.exists(_a), isFalse);
-    });
+        expect(c.exists(_a), isFalse);
+      },
+    );
 
     test('an in-flight answer for user-a never reaches user-b state', () async {
       final auth = FakeAuth('user-a');
@@ -469,47 +524,55 @@ void main() {
       expect(stateOf(c).feedback, isNull);
     });
 
-    test('a load for user-a sends no glucose request after the switch', () async {
-      final auth = FakeAuth('user-a');
-      addTearDown(auth.dispose);
-      userAData();
-      final gate = repository.statusGate = Completer<void>();
-      final c = ProviderContainer(overrides: medtronicOverrides(repository, auth: auth.stream));
-      addTearDown(c.dispose);
-      c.listen(authStateChangesProvider, (_, _) {});
-      await c.read(authStateChangesProvider.future);
-      c.listen(_a, (_, _) {});
-      await pumpEventQueue();
-      expect(repository.calls, ['status']);
+    test(
+      'a load for user-a sends no glucose request after the switch',
+      () async {
+        final auth = FakeAuth('user-a');
+        addTearDown(auth.dispose);
+        userAData();
+        final gate = repository.statusGate = Completer<void>();
+        final c = ProviderContainer(
+          overrides: medtronicOverrides(repository, auth: auth.stream),
+        );
+        addTearDown(c.dispose);
+        c.listen(authStateChangesProvider, (_, _) {});
+        await c.read(authStateChangesProvider.future);
+        c.listen(_a, (_, _) {});
+        await pumpEventQueue();
+        expect(repository.calls, ['status']);
 
-      auth.signIn('user-b');
-      await pumpEventQueue();
-      gate.complete();
-      await pumpEventQueue();
+        auth.signIn('user-b');
+        await pumpEventQueue();
+        gate.complete();
+        await pumpEventQueue();
 
-      expect(repository.calls, ['status']);
-      expect(c.read(_a).hasValue, isFalse);
-    });
+        expect(repository.calls, ['status']);
+        expect(c.read(_a).hasValue, isFalse);
+      },
+    );
 
-    test('actions on the previous account are ignored after the switch', () async {
-      final auth = FakeAuth('user-a');
-      addTearDown(auth.dispose);
-      repository.status = medtronicConnectedStatus();
-      final c = await container(auth: auth.stream);
-      await c.read(_a.future);
+    test(
+      'actions on the previous account are ignored after the switch',
+      () async {
+        final auth = FakeAuth('user-a');
+        addTearDown(auth.dispose);
+        repository.status = medtronicConnectedStatus();
+        final c = await container(auth: auth.stream);
+        await c.read(_a.future);
 
-      auth.signIn('user-b');
-      await pumpEventQueue();
-      final before = repository.calls.length;
-      await controllerOf(c).sync();
-      await controllerOf(c).disconnect();
-      await controllerOf(c).connect('patient@example.com');
-      await controllerOf(c).selectPeriod(GlucosePeriod.hours3);
-      await controllerOf(c).refresh();
+        auth.signIn('user-b');
+        await pumpEventQueue();
+        final before = repository.calls.length;
+        await controllerOf(c).sync();
+        await controllerOf(c).disconnect();
+        await controllerOf(c).connect('patient@example.com');
+        await controllerOf(c).selectPeriod(GlucosePeriod.hours3);
+        await controllerOf(c).refresh();
 
-      expect(repository.calls.length, before);
-      expect(opened, isEmpty);
-    });
+        expect(repository.calls.length, before);
+        expect(opened, isEmpty);
+      },
+    );
 
     test('the hub status is per account too', () async {
       final auth = FakeAuth('user-a');

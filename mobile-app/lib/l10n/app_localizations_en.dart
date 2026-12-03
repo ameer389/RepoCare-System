@@ -2368,4 +2368,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get bodyTemperatureDashboard => 'Wrist temperature';
+
+  @override
+  String get scoreOutOf100 => 'of 100';
+
+  @override
+  String get designSystemDev => 'Design System (dev)';
 }

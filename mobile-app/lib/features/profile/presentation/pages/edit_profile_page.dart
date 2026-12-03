@@ -261,7 +261,7 @@ class _EditHeader extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: Theme.of(context).textTheme.titleMedium?.copyWith(
                 color: Colors.white,
-                fontWeight: FontWeight.w900,
+                fontWeight: FontWeight.w700,
               ),
             ),
           ),
@@ -290,7 +290,7 @@ class _EditAvatar extends StatelessWidget {
             _initialFrom(fullName),
             style: Theme.of(context).textTheme.headlineMedium?.copyWith(
               color: AppColors.blue,
-              fontWeight: FontWeight.w900,
+              fontWeight: FontWeight.w700,
             ),
           ),
         ),
@@ -392,7 +392,7 @@ class _GenderOption extends ConsumerWidget {
             overflow: TextOverflow.ellipsis,
             style: Theme.of(context).textTheme.labelMedium?.copyWith(
               color: isSelected ? AppColors.blue : AppColors.textSecondary,
-              fontWeight: FontWeight.w900,
+              fontWeight: FontWeight.w700,
             ),
           ),
         ),
@@ -431,7 +431,7 @@ class _EditableChipGroup extends StatelessWidget {
           title.toUpperCase(),
           style: Theme.of(context).textTheme.labelMedium?.copyWith(
             color: AppColors.textSecondary,
-            fontWeight: FontWeight.w900,
+            fontWeight: FontWeight.w700,
           ),
         ),
         const SizedBox(height: AppSpacing.sm),
@@ -507,7 +507,7 @@ class _EditableChip extends StatelessWidget {
                   color.withValues(alpha: 0.65),
                   AppColors.ink,
                 ),
-                fontWeight: FontWeight.w900,
+                fontWeight: FontWeight.w700,
               ),
             ),
           ),
@@ -567,7 +567,7 @@ class _AddChipButton extends StatelessWidget {
                 label,
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
                   color: AppColors.blue,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
             ],
@@ -658,7 +658,7 @@ class _EditActionBar extends ConsumerWidget {
                     : Text(
                         l10n.saveChanges,
                         textAlign: TextAlign.center,
-                        style: const TextStyle(fontWeight: FontWeight.w900),
+                        style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
               ),
             ),
@@ -785,7 +785,7 @@ class _SubmitError extends StatelessWidget {
         message,
         style: Theme.of(context).textTheme.bodySmall?.copyWith(
           color: AppColors.error,
-          fontWeight: FontWeight.w800,
+          fontWeight: FontWeight.w700,
         ),
       ),
     );
@@ -827,7 +827,7 @@ class _EditProfileLoadError extends StatelessWidget {
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.titleMedium?.copyWith(
                 color: AppColors.textPrimary,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w700,
               ),
             ),
             const SizedBox(height: AppSpacing.md),
@@ -874,7 +874,7 @@ class _SectionTitle extends StatelessWidget {
       title,
       style: Theme.of(context).textTheme.titleMedium?.copyWith(
         color: AppColors.textPrimary,
-        fontWeight: FontWeight.w900,
+        fontWeight: FontWeight.w700,
       ),
     );
   }

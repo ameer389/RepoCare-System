@@ -61,9 +61,11 @@ class _AlertsPageState extends ConsumerState<AlertsPage> {
               ),
             ),
             PositionedDirectional(
-              start: AppSpacing.lg,
-              end: AppSpacing.lg,
-              bottom: MediaQuery.paddingOf(context).bottom + AppSpacing.md,
+              start: AppSpacing.navHorizontalInset,
+              end: AppSpacing.navHorizontalInset,
+              bottom:
+                  MediaQuery.paddingOf(context).bottom +
+                  AppSpacing.navBottomInset,
               child: const DashboardBottomNavigation(activeTab: null),
             ),
           ],
@@ -190,7 +192,7 @@ class _AlertsError extends StatelessWidget {
           textAlign: TextAlign.center,
           style: Theme.of(context).textTheme.titleMedium?.copyWith(
             color: AppColors.textPrimary,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w700,
           ),
         ),
         const SizedBox(height: AppSpacing.xs),
@@ -264,7 +266,7 @@ class _AlertsHeader extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: Theme.of(context).textTheme.titleMedium?.copyWith(
                 color: Colors.white,
-                fontWeight: FontWeight.w900,
+                fontWeight: FontWeight.w700,
               ),
             ),
           ),
@@ -308,7 +310,7 @@ class _AlertsEmptyState extends StatelessWidget {
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.titleMedium?.copyWith(
               color: AppColors.textPrimary,
-              fontWeight: FontWeight.w900,
+              fontWeight: FontWeight.w700,
             ),
           ),
           const SizedBox(height: AppSpacing.xs),
@@ -390,7 +392,7 @@ class _AlertCard extends ConsumerWidget {
                                   ?.copyWith(
                                     color: AppColors.textPrimary,
                                     fontWeight: isUnread
-                                        ? FontWeight.w900
+                                        ? FontWeight.w700
                                         : FontWeight.w700,
                                   ),
                             ),
@@ -477,7 +479,7 @@ class _AlertCard extends ConsumerWidget {
                               style: Theme.of(context).textTheme.labelLarge
                                   ?.copyWith(
                                     color: AppColors.blue,
-                                    fontWeight: FontWeight.w900,
+                                    fontWeight: FontWeight.w700,
                                   ),
                             ),
                             const SizedBox(width: AppSpacing.xs),
@@ -612,7 +614,7 @@ class _SeverityBadge extends StatelessWidget {
         label,
         style: Theme.of(context).textTheme.labelMedium?.copyWith(
           color: colors.foreground,
-          fontWeight: FontWeight.w900,
+          fontWeight: FontWeight.w700,
         ),
       ),
     );
@@ -635,7 +637,7 @@ class _UnsupportedBadge extends StatelessWidget {
         AppLocalizations.of(context).unsupported,
         style: Theme.of(context).textTheme.labelMedium?.copyWith(
           color: AppColors.textSecondary,
-          fontWeight: FontWeight.w900,
+          fontWeight: FontWeight.w700,
         ),
       ),
     );
@@ -671,7 +673,7 @@ class _StatusBadge extends StatelessWidget {
         label,
         style: Theme.of(context).textTheme.labelMedium?.copyWith(
           color: isUnread ? AppColors.deep : AppColors.textSecondary,
-          fontWeight: FontWeight.w900,
+          fontWeight: FontWeight.w700,
         ),
       ),
     );

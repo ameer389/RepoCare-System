@@ -2354,4 +2354,10 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get bodyTemperatureDashboard => 'حرارة المعصم';
+
+  @override
+  String get scoreOutOf100 => 'من 100';
+
+  @override
+  String get designSystemDev => 'نظام التصميم (للمطوّرين)';
 }

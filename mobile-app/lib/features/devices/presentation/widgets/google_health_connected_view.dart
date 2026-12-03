@@ -130,7 +130,9 @@ class GoogleHealthConnectedView extends ConsumerWidget {
                       const SizedBox(height: AppSpacing.md),
                       _SyncCard(
                         state: state,
-                        onSync: needsReauth || state.connecting ||
+                        onSync:
+                            needsReauth ||
+                                state.connecting ||
                                 state.disconnecting
                             ? null
                             : controller.sync,
@@ -151,9 +153,7 @@ class GoogleHealthConnectedView extends ConsumerWidget {
                           _MetricValueCard(
                             definition: definition,
                             latest: state.latest[definition.key],
-                            failed: state.failedValues.contains(
-                              definition.key,
-                            ),
+                            failed: state.failedValues.contains(definition.key),
                             now: now,
                           ),
                           const SizedBox(height: AppSpacing.sm),
@@ -162,10 +162,7 @@ class GoogleHealthConnectedView extends ConsumerWidget {
                         const SizedBox(height: AppSpacing.md),
                         _SectionTitle(l10n.googleHealthOtherData),
                         const SizedBox(height: AppSpacing.sm),
-                        _OtherMetricsCard(
-                          definitions: others,
-                          status: status,
-                        ),
+                        _OtherMetricsCard(definitions: others, status: status),
                       ],
                       const SizedBox(height: AppSpacing.lg),
                       Text(
@@ -185,9 +182,11 @@ class GoogleHealthConnectedView extends ConsumerWidget {
               ),
             ),
             PositionedDirectional(
-              start: AppSpacing.lg,
-              end: AppSpacing.lg,
-              bottom: MediaQuery.paddingOf(context).bottom + AppSpacing.md,
+              start: AppSpacing.navHorizontalInset,
+              end: AppSpacing.navHorizontalInset,
+              bottom:
+                  MediaQuery.paddingOf(context).bottom +
+                  AppSpacing.navBottomInset,
               child: const DashboardBottomNavigation(
                 activeTab: DashboardBottomNavTab.devices,
               ),
@@ -326,8 +325,7 @@ class _SyncCard extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final status = state.status;
     final lastSync = status.lastSyncAt;
-    final partial =
-        status.lastSyncResult == GoogleHealthSyncResultKind.partial;
+    final partial = status.lastSyncResult == GoogleHealthSyncResultKind.partial;
     final feedback = state.feedback;
     final sync = onSync;
 
@@ -405,7 +403,8 @@ class _SyncCard extends StatelessWidget {
 
   static bool _isWarning(GoogleHealthSyncFeedback feedback) {
     final result = feedback.result;
-    return result == null || result.result == GoogleHealthSyncResultKind.partial;
+    return result == null ||
+        result.result == GoogleHealthSyncResultKind.partial;
   }
 
   static String _feedbackMessage(
@@ -416,7 +415,8 @@ class _SyncCard extends StatelessWidget {
     if (result != null) {
       return switch (result.result) {
         GoogleHealthSyncResultKind.partial => l10n.googleHealthSyncDonePartial,
-        GoogleHealthSyncResultKind.skippedRecent => l10n.googleHealthSyncSkipped,
+        GoogleHealthSyncResultKind.skippedRecent =>
+          l10n.googleHealthSyncSkipped,
         GoogleHealthSyncResultKind.success ||
         GoogleHealthSyncResultKind.unknown => l10n.googleHealthSyncDone,
       };
@@ -489,7 +489,7 @@ class _MetricValueCard extends StatelessWidget {
                   googleHealthMetricLabel(definition.key, l10n),
                   style: textTheme.titleSmall?.copyWith(
                     color: AppColors.textPrimary,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
                 const SizedBox(height: 2),
@@ -501,7 +501,7 @@ class _MetricValueCard extends StatelessWidget {
                           text: display.value,
                           style: textTheme.titleLarge?.copyWith(
                             color: AppColors.textPrimary,
-                            fontWeight: FontWeight.w900,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
                         if (display.unit != null)
@@ -726,7 +726,7 @@ class _Pill extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: Theme.of(context).textTheme.labelMedium?.copyWith(
                 color: foreground,
-                fontWeight: FontWeight.w900,
+                fontWeight: FontWeight.w700,
                 height: 1.1,
               ),
             ),
@@ -768,7 +768,7 @@ class _SectionTitle extends StatelessWidget {
       title,
       style: Theme.of(context).textTheme.titleMedium?.copyWith(
         color: AppColors.textPrimary,
-        fontWeight: FontWeight.w800,
+        fontWeight: FontWeight.w700,
       ),
     );
   }
@@ -777,7 +777,7 @@ class _SectionTitle extends StatelessWidget {
 TextStyle? _titleStyle(BuildContext context) {
   return Theme.of(context).textTheme.titleSmall?.copyWith(
     color: AppColors.textPrimary,
-    fontWeight: FontWeight.w800,
+    fontWeight: FontWeight.w700,
   );
 }
 

@@ -53,9 +53,11 @@ class ReportsPage extends ConsumerWidget {
               ),
             ),
             PositionedDirectional(
-              start: AppSpacing.lg,
-              end: AppSpacing.lg,
-              bottom: MediaQuery.paddingOf(context).bottom + AppSpacing.md,
+              start: AppSpacing.navHorizontalInset,
+              end: AppSpacing.navHorizontalInset,
+              bottom:
+                  MediaQuery.paddingOf(context).bottom +
+                  AppSpacing.navBottomInset,
               child: const DashboardBottomNavigation(
                 activeTab: DashboardBottomNavTab.reports,
               ),
@@ -160,7 +162,7 @@ class _ReportsError extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(
                   color: AppColors.textPrimary,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
               const SizedBox(height: AppSpacing.xs),
@@ -229,7 +231,7 @@ class _ReportsHeader extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: Theme.of(context).textTheme.titleMedium?.copyWith(
                 color: Colors.white,
-                fontWeight: FontWeight.w900,
+                fontWeight: FontWeight.w700,
               ),
             ),
           ),
@@ -262,7 +264,7 @@ class _UploadReportButton extends StatelessWidget {
         icon: const Icon(Icons.add_rounded, size: 24),
         label: Text(
           l10n.uploadReport,
-          style: const TextStyle(fontWeight: FontWeight.w900),
+          style: const TextStyle(fontWeight: FontWeight.w700),
         ),
       ),
     );
@@ -299,7 +301,7 @@ class _ReportsEmptyState extends StatelessWidget {
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.titleMedium?.copyWith(
               color: AppColors.textPrimary,
-              fontWeight: FontWeight.w900,
+              fontWeight: FontWeight.w700,
             ),
           ),
           const SizedBox(height: AppSpacing.xs),
@@ -359,7 +361,7 @@ class _ReportCard extends StatelessWidget {
                     _initialForReport(report, typeLabel),
                     style: Theme.of(context).textTheme.titleLarge?.copyWith(
                       color: AppColors.blue,
-                      fontWeight: FontWeight.w900,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                 ),
@@ -377,7 +379,7 @@ class _ReportCard extends StatelessWidget {
                         style: Theme.of(context).textTheme.titleMedium
                             ?.copyWith(
                               color: AppColors.textPrimary,
-                              fontWeight: FontWeight.w900,
+                              fontWeight: FontWeight.w700,
                               height: 1.05,
                             ),
                       ),
@@ -444,7 +446,7 @@ class _StatusPill extends StatelessWidget {
         _statusLabel(status, l10n),
         style: Theme.of(context).textTheme.labelMedium?.copyWith(
           color: colors.foreground,
-          fontWeight: FontWeight.w900,
+          fontWeight: FontWeight.w700,
           height: 1.1,
         ),
       ),

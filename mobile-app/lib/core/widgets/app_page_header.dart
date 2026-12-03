@@ -1,0 +1,182 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../l10n/app_localizations.dart';
+import '../theme/app_colors.dart';
+import '../theme/app_text_styles.dart';
+
+/// Page header that replaces the old blue pill headers:
+/// `[back] · optional small centred title · [optional trailing action]`,
+/// optionally followed by a large title + subtitle block.
+class AppPageHeader extends StatelessWidget {
+  const AppPageHeader({
+    this.title,
+    this.largeTitle,
+    this.subtitle,
+    this.trailing,
+    this.showBack = true,
+    this.onBack,
+    this.fallbackRoute,
+    super.key,
+  });
+
+  /// Small centred title (Alexandria 15/500, secondary colour).
+  final String? title;
+
+  /// Large title below the bar (`AppTextStyles.display`).
+  final String? largeTitle;
+  final String? subtitle;
+
+  /// Usually an [AppHeaderButton].
+  final Widget? trailing;
+  final bool showBack;
+
+  /// Overrides the default back behaviour.
+  final VoidCallback? onBack;
+
+  /// Where to go when there is nothing to pop.
+  final String? fallbackRoute;
+
+  /// Back icon; auto-mirrors so it always points toward the start edge.
+  static const IconData backIcon = Icons.arrow_back_ios_new_rounded;
+
+  void _handleBack(BuildContext context) {
+    if (onBack != null) {
+      onBack!();
+      return;
+    }
+    final router = GoRouter.maybeOf(context);
+    if (router != null && router.canPop()) {
+      router.pop();
+    } else if (router != null && fallbackRoute != null) {
+      router.go(fallbackRoute!);
+    } else {
+      Navigator.maybePop(context);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    const slot = AppHeaderButton.size;
+
+    final bar = Row(
+      children: [
+        if (showBack)
+          AppHeaderButton(
+            key: const ValueKey('app-page-header-back'),
+            // Start-pointing icon with matchTextDirection: Flutter mirrors
+            // it in RTL, so it points right in Arabic and left in English.
+            // Never swap it manually — that would flip it twice.
+            icon: AppPageHeader.backIcon,
+            semanticLabel: l10n.backTooltip,
+            onPressed: () => _handleBack(context),
+          )
+        else if (title != null)
+          const SizedBox(width: slot),
+        Expanded(
+          child: title == null
+              ? const SizedBox.shrink()
+              : Text(
+                  title!,
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyles.cardTitle.copyWith(
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+        ),
+        if (trailing != null)
+          trailing!
+        else if (title != null)
+          const SizedBox(width: slot),
+      ],
+    );
+
+    if (largeTitle == null && subtitle == null) return bar;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        bar,
+        const SizedBox(height: 16),
+        if (largeTitle != null)
+          Semantics(
+            header: true,
+            child: Text(largeTitle!, style: AppTextStyles.display),
+          ),
+        if (subtitle != null) ...[
+          const SizedBox(height: 4),
+          Text(subtitle!, style: AppTextStyles.bodySecondary),
+        ],
+      ],
+    );
+  }
+}
+
+/// 44×44 white square header button with a border (back, share, filter…).
+class AppHeaderButton extends StatelessWidget {
+  const AppHeaderButton({
+    required this.icon,
+    required this.semanticLabel,
+    required this.onPressed,
+    this.badge = false,
+    super.key,
+  });
+
+  static const double size = 44;
+
+  final IconData icon;
+  final String semanticLabel;
+  final VoidCallback? onPressed;
+
+  /// Small red dot at the top-end corner (e.g. unread alerts).
+  final bool badge;
+
+  @override
+  Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(14);
+    return Semantics(
+      button: true,
+      label: semanticLabel,
+      excludeSemantics: true,
+      onTap: onPressed,
+      child: SizedBox.square(
+        dimension: size,
+        child: Material(
+          color: AppColors.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: radius,
+            side: const BorderSide(color: AppColors.border),
+          ),
+          child: InkWell(
+            onTap: onPressed,
+            borderRadius: radius,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                Icon(icon, size: 20, color: AppColors.ink),
+                if (badge)
+                  PositionedDirectional(
+                    top: 9,
+                    end: 10,
+                    child: Container(
+                      width: 9,
+                      height: 9,
+                      decoration: BoxDecoration(
+                        color: AppColors.high,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: Colors.white, width: 2),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

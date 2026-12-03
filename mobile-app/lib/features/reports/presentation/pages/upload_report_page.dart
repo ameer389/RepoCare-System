@@ -99,9 +99,11 @@ class _UploadReportPageState extends ConsumerState<UploadReportPage> {
             ),
           ),
           PositionedDirectional(
-            start: AppSpacing.lg,
-            end: AppSpacing.lg,
-            bottom: MediaQuery.paddingOf(context).bottom + AppSpacing.md,
+            start: AppSpacing.navHorizontalInset,
+            end: AppSpacing.navHorizontalInset,
+            bottom:
+                MediaQuery.paddingOf(context).bottom +
+                AppSpacing.navBottomInset,
             child: const DashboardBottomNavigation(
               activeTab: DashboardBottomNavTab.reports,
             ),
@@ -278,7 +280,7 @@ class _UploadHeader extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: Theme.of(context).textTheme.titleMedium?.copyWith(
                 color: Colors.white,
-                fontWeight: FontWeight.w900,
+                fontWeight: FontWeight.w700,
               ),
             ),
           ),
@@ -360,7 +362,7 @@ class _EmptyFileSelection extends StatelessWidget {
           textAlign: TextAlign.center,
           style: Theme.of(context).textTheme.titleSmall?.copyWith(
             color: AppColors.textPrimary,
-            fontWeight: FontWeight.w900,
+            fontWeight: FontWeight.w700,
           ),
         ),
         const SizedBox(height: AppSpacing.xs),
@@ -436,7 +438,7 @@ class _SelectedFileSelection extends StatelessWidget {
           textAlign: TextAlign.center,
           style: Theme.of(context).textTheme.titleSmall?.copyWith(
             color: AppColors.textPrimary,
-            fontWeight: FontWeight.w900,
+            fontWeight: FontWeight.w700,
           ),
         ),
         const SizedBox(height: AppSpacing.sm),
@@ -490,7 +492,7 @@ class _FileTypeIndicator extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                 color: AppColors.blue,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w700,
               ),
             ),
           ),
@@ -557,7 +559,7 @@ class _ReportTypeSection extends StatelessWidget {
                     color: selectedType == option.value
                         ? AppColors.blue
                         : AppColors.textPrimary,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
             ],
@@ -786,7 +788,7 @@ class _UploadSubmitButton extends StatelessWidget {
             : const Icon(Icons.upload_rounded, size: 20),
         label: Text(
           l10n.uploadReportButton,
-          style: const TextStyle(fontWeight: FontWeight.w900),
+          style: const TextStyle(fontWeight: FontWeight.w700),
         ),
       ),
     );
@@ -811,7 +813,7 @@ class _OptionalLabel extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: Theme.of(context).textTheme.titleSmall?.copyWith(
               color: AppColors.textPrimary,
-              fontWeight: FontWeight.w900,
+              fontWeight: FontWeight.w700,
             ),
           ),
         ),
@@ -820,7 +822,7 @@ class _OptionalLabel extends StatelessWidget {
           l10n.optionalLabel,
           style: Theme.of(context).textTheme.labelSmall?.copyWith(
             color: AppColors.textSecondary,
-            fontWeight: FontWeight.w900,
+            fontWeight: FontWeight.w700,
           ),
         ),
       ],
@@ -846,7 +848,7 @@ class _RequiredLabel extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: Theme.of(context).textTheme.titleSmall?.copyWith(
               color: AppColors.textPrimary,
-              fontWeight: FontWeight.w900,
+              fontWeight: FontWeight.w700,
             ),
           ),
         ),
@@ -855,7 +857,7 @@ class _RequiredLabel extends StatelessWidget {
           l10n.requiredLabel,
           style: Theme.of(context).textTheme.labelSmall?.copyWith(
             color: const Color(0xFFE91E63),
-            fontWeight: FontWeight.w900,
+            fontWeight: FontWeight.w700,
           ),
         ),
       ],

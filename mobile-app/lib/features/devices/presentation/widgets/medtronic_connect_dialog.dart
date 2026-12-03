@@ -18,7 +18,8 @@ class _MedtronicConnectDialog extends StatefulWidget {
   const _MedtronicConnectDialog();
 
   @override
-  State<_MedtronicConnectDialog> createState() => _MedtronicConnectDialogState();
+  State<_MedtronicConnectDialog> createState() =>
+      _MedtronicConnectDialogState();
 }
 
 class _MedtronicConnectDialogState extends State<_MedtronicConnectDialog> {
@@ -78,7 +79,11 @@ class _MedtronicConnectDialogState extends State<_MedtronicConnectDialog> {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(Icons.lock_outline_rounded, size: 18, color: AppColors.textSecondary),
+              const Icon(
+                Icons.lock_outline_rounded,
+                size: 18,
+                color: AppColors.textSecondary,
+              ),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(

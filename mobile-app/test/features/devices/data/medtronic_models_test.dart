@@ -15,7 +15,10 @@ void main() {
       for (final MapEntry(:key, :value) in cases.entries) {
         expect(MedtronicStatus.fromJson({'status': key}).status, value);
       }
-      expect(MedtronicStatus.fromJson({}).status, MedtronicConnectionStatus.unknown);
+      expect(
+        MedtronicStatus.fromJson({}).status,
+        MedtronicConnectionStatus.unknown,
+      );
     });
 
     test('history exists only for accounts that have or had a link', () {
@@ -40,8 +43,10 @@ void main() {
       expect(status.disconnectedAt, isNull);
       expect(status.lastSyncFailed, isTrue);
       expect(
-        MedtronicStatus.fromJson({'status': 'CONNECTED', 'lastSyncResult': 'SUCCESS'})
-            .lastSyncFailed,
+        MedtronicStatus.fromJson({
+          'status': 'CONNECTED',
+          'lastSyncResult': 'SUCCESS',
+        }).lastSyncFailed,
         isFalse,
       );
     });
@@ -49,32 +54,85 @@ void main() {
 
   group('automatic sync and the first sync', () {
     test('automaticSync is true only when the backend says exactly true', () {
-      expect(MedtronicStatus.fromJson({'status': 'CONNECTED', 'automaticSync': true}).automaticSync, isTrue);
-      expect(MedtronicStatus.fromJson({'status': 'CONNECTED', 'automaticSync': false}).automaticSync, isFalse);
-      expect(MedtronicStatus.fromJson({'status': 'CONNECTED', 'automaticSync': 'true'}).automaticSync, isFalse);
+      expect(
+        MedtronicStatus.fromJson({
+          'status': 'CONNECTED',
+          'automaticSync': true,
+        }).automaticSync,
+        isTrue,
+      );
+      expect(
+        MedtronicStatus.fromJson({
+          'status': 'CONNECTED',
+          'automaticSync': false,
+        }).automaticSync,
+        isFalse,
+      );
+      expect(
+        MedtronicStatus.fromJson({
+          'status': 'CONNECTED',
+          'automaticSync': 'true',
+        }).automaticSync,
+        isFalse,
+      );
       // An older backend without the field does not sync on its own.
-      expect(MedtronicStatus.fromJson({'status': 'CONNECTED'}).automaticSync, isFalse);
+      expect(
+        MedtronicStatus.fromJson({'status': 'CONNECTED'}).automaticSync,
+        isFalse,
+      );
     });
 
-    test('a connection is awaiting its first sync until one completes or fails', () {
-      MedtronicStatus status(String state, {String? lastSyncAt, String? result}) => MedtronicStatus.fromJson(
-            {'status': state, 'lastSyncAt': lastSyncAt, 'lastSyncResult': result},
-          );
-      expect(status('CONNECTED').awaitingFirstSync, isTrue);
-      expect(status('CONNECTED', lastSyncAt: '2026-11-22T12:00:00Z', result: 'SUCCESS').awaitingFirstSync, isFalse);
-      // lastSyncAt is a START time: on its own it does not mean the sync finished.
-      expect(status('CONNECTED', lastSyncAt: '2026-11-22T12:00:00Z').awaitingFirstSync, isTrue);
-      expect(status('CONNECTED', result: 'NO_DATA').awaitingFirstSync, isFalse);
-      expect(status('CONNECTED', result: 'FAILED_CARELINK_UNAVAILABLE').awaitingFirstSync, isFalse);
-      expect(status('NEEDS_REAUTH').awaitingFirstSync, isFalse);
-      expect(status('DISCONNECTED').awaitingFirstSync, isFalse);
-      expect(status('NOT_CONNECTED').awaitingFirstSync, isFalse);
-    });
+    test(
+      'a connection is awaiting its first sync until one completes or fails',
+      () {
+        MedtronicStatus status(
+          String state, {
+          String? lastSyncAt,
+          String? result,
+        }) => MedtronicStatus.fromJson({
+          'status': state,
+          'lastSyncAt': lastSyncAt,
+          'lastSyncResult': result,
+        });
+        expect(status('CONNECTED').awaitingFirstSync, isTrue);
+        expect(
+          status(
+            'CONNECTED',
+            lastSyncAt: '2026-11-22T12:00:00Z',
+            result: 'SUCCESS',
+          ).awaitingFirstSync,
+          isFalse,
+        );
+        // lastSyncAt is a START time: on its own it does not mean the sync finished.
+        expect(
+          status(
+            'CONNECTED',
+            lastSyncAt: '2026-11-22T12:00:00Z',
+          ).awaitingFirstSync,
+          isTrue,
+        );
+        expect(
+          status('CONNECTED', result: 'NO_DATA').awaitingFirstSync,
+          isFalse,
+        );
+        expect(
+          status(
+            'CONNECTED',
+            result: 'FAILED_CARELINK_UNAVAILABLE',
+          ).awaitingFirstSync,
+          isFalse,
+        );
+        expect(status('NEEDS_REAUTH').awaitingFirstSync, isFalse);
+        expect(status('DISCONNECTED').awaitingFirstSync, isFalse);
+        expect(status('NOT_CONNECTED').awaitingFirstSync, isFalse);
+      },
+    );
   });
 
   group('reading freshness', () {
     final now = DateTime.utc(2026, 11, 22, 12);
-    LatestGlucose reading(Duration before, {bool stale = false}) => LatestGlucose(
+    LatestGlucose reading(Duration before, {bool stale = false}) =>
+        LatestGlucose(
           reading: GlucoseReading(recordedAt: now.subtract(before), value: 100),
           stale: stale,
         );
@@ -82,33 +140,49 @@ void main() {
     test('the age is measured against the clock, not frozen at load time', () {
       final latest = reading(const Duration(minutes: 4));
       expect(latest.ageAt(now), const Duration(minutes: 4));
-      expect(latest.ageAt(now.add(const Duration(minutes: 10))), const Duration(minutes: 14));
+      expect(
+        latest.ageAt(now.add(const Duration(minutes: 10))),
+        const Duration(minutes: 14),
+      );
     });
 
-    test('a reading turns stale after 15 minutes while the screen stays open', () {
-      final latest = reading(const Duration(minutes: 4));
-      expect(latest.staleAt(now), isFalse);
-      expect(latest.staleAt(now.add(const Duration(minutes: 11))), isFalse);
-      expect(latest.staleAt(now.add(const Duration(minutes: 12))), isTrue);
-    });
+    test(
+      'a reading turns stale after 15 minutes while the screen stays open',
+      () {
+        final latest = reading(const Duration(minutes: 4));
+        expect(latest.staleAt(now), isFalse);
+        expect(latest.staleAt(now.add(const Duration(minutes: 11))), isFalse);
+        expect(latest.staleAt(now.add(const Duration(minutes: 12))), isTrue);
+      },
+    );
 
-    test('a pump time slightly in the future counts as just now, not negative', () {
-      final latest = reading(const Duration(minutes: -2));
-      expect(latest.ageAt(now), Duration.zero);
-      expect(latest.staleAt(now), isFalse);
-    });
+    test(
+      'a pump time slightly in the future counts as just now, not negative',
+      () {
+        final latest = reading(const Duration(minutes: -2));
+        expect(latest.ageAt(now), Duration.zero);
+        expect(latest.staleAt(now), isFalse);
+      },
+    );
 
-    test('what the backend called stale stays stale; no reading is never current', () {
-      expect(reading(const Duration(minutes: 1), stale: true).staleAt(now), isTrue);
-      expect(const LatestGlucose(stale: false).staleAt(now), isTrue);
-      expect(const LatestGlucose(stale: false).ageAt(now), isNull);
-    });
+    test(
+      'what the backend called stale stays stale; no reading is never current',
+      () {
+        expect(
+          reading(const Duration(minutes: 1), stale: true).staleAt(now),
+          isTrue,
+        );
+        expect(const LatestGlucose(stale: false).staleAt(now), isTrue);
+        expect(const LatestGlucose(stale: false).ageAt(now), isNull);
+      },
+    );
   });
 
   group('MedtronicAuthorization', () {
     bool accepted(String url) =>
-        MedtronicAuthorization.fromJson({'authorizationUrl': url})
-            ?.isMedtronicSignInPage ??
+        MedtronicAuthorization.fromJson({
+          'authorizationUrl': url,
+        })?.isMedtronicSignInPage ??
         false;
 
     test('accepts Medtronic HTTPS sign-in hosts', () {
@@ -230,14 +304,32 @@ void main() {
     });
 
     test('drops entries without a time, a finite value or mg/dL', () {
-      Map<String, dynamic> json(Object? at, Object? value, [Object? unit = 'mg/dL']) =>
-          {'recordedAt': at, 'value': value, 'unit': unit};
-      expect(GlucoseReading.fromJson(json('2026-11-22T10:00:00Z', 120)), isNotNull);
+      Map<String, dynamic> json(
+        Object? at,
+        Object? value, [
+        Object? unit = 'mg/dL',
+      ]) => {'recordedAt': at, 'value': value, 'unit': unit};
+      expect(
+        GlucoseReading.fromJson(json('2026-11-22T10:00:00Z', 120)),
+        isNotNull,
+      );
       expect(GlucoseReading.fromJson(json(null, 120)), isNull);
-      expect(GlucoseReading.fromJson(json('2026-11-22T10:00:00Z', null)), isNull);
-      expect(GlucoseReading.fromJson(json('2026-11-22T10:00:00Z', '120')), isNull);
-      expect(GlucoseReading.fromJson(json('2026-11-22T10:00:00Z', double.nan)), isNull);
-      expect(GlucoseReading.fromJson(json('2026-11-22T10:00:00Z', 6.7, 'mmol/L')), isNull);
+      expect(
+        GlucoseReading.fromJson(json('2026-11-22T10:00:00Z', null)),
+        isNull,
+      );
+      expect(
+        GlucoseReading.fromJson(json('2026-11-22T10:00:00Z', '120')),
+        isNull,
+      );
+      expect(
+        GlucoseReading.fromJson(json('2026-11-22T10:00:00Z', double.nan)),
+        isNull,
+      );
+      expect(
+        GlucoseReading.fromJson(json('2026-11-22T10:00:00Z', 6.7, 'mmol/L')),
+        isNull,
+      );
     });
   });
 
@@ -260,7 +352,10 @@ void main() {
     });
 
     test('missing reading or missing stale flag is treated as stale', () {
-      expect(LatestGlucose.fromJson({'reading': null, 'stale': false}).stale, isTrue);
+      expect(
+        LatestGlucose.fromJson({'reading': null, 'stale': false}).stale,
+        isTrue,
+      );
       expect(
         LatestGlucose.fromJson({
           'reading': {'recordedAt': '2026-11-22T11:56:00Z', 'value': 128},
@@ -299,20 +394,25 @@ void main() {
       expect(history.statistics.count, 2);
       expect(history.statistics.average, 130);
       expect(history.statistics.coveragePercent, 5.6);
-      expect(() => history.readings.add(history.readings.first), throwsUnsupportedError);
+      expect(
+        () => history.readings.add(history.readings.first),
+        throwsUnsupportedError,
+      );
     });
 
     test('an invalid window is rejected; missing statistics are empty', () {
       expect(
-        GlucoseHistory.fromJson({'from': '2026-11-22T12:00:00Z', 'to': '2026-11-22T09:00:00Z'},
-            GlucosePeriod.hours3),
+        GlucoseHistory.fromJson({
+          'from': '2026-11-22T12:00:00Z',
+          'to': '2026-11-22T09:00:00Z',
+        }, GlucosePeriod.hours3),
         isNull,
       );
       expect(GlucoseHistory.fromJson({}, GlucosePeriod.hours3), isNull);
-      final empty = GlucoseHistory.fromJson(
-        {'from': '2026-11-22T09:00:00Z', 'to': '2026-11-22T12:00:00Z'},
-        GlucosePeriod.hours3,
-      )!;
+      final empty = GlucoseHistory.fromJson({
+        'from': '2026-11-22T09:00:00Z',
+        'to': '2026-11-22T12:00:00Z',
+      }, GlucosePeriod.hours3)!;
       expect(empty.readings, isEmpty);
       expect(empty.statistics.count, 0);
       expect(empty.statistics.min, isNull);
@@ -321,7 +421,12 @@ void main() {
     });
 
     test('periods map to the API values with a 24h default', () {
-      expect(GlucosePeriod.values.map((p) => p.apiValue), ['3h', '6h', '12h', '24h']);
+      expect(GlucosePeriod.values.map((p) => p.apiValue), [
+        '3h',
+        '6h',
+        '12h',
+        '24h',
+      ]);
       expect(GlucosePeriod.defaultPeriod, GlucosePeriod.hours24);
     });
   });

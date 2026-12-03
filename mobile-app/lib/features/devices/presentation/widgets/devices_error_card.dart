@@ -48,7 +48,7 @@ class DevicesErrorCard extends StatelessWidget {
                   l10n.unableToLoadDevices,
                   style: Theme.of(context).textTheme.titleSmall?.copyWith(
                     color: AppColors.textPrimary,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
                 const SizedBox(height: AppSpacing.sm),

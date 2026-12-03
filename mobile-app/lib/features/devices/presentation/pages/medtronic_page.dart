@@ -24,7 +24,9 @@ class MedtronicPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     // State is per signed-in account; another account never sees it.
-    final provider = medtronicControllerProvider(ref.watch(medtronicAccountProvider));
+    final provider = medtronicControllerProvider(
+      ref.watch(medtronicAccountProvider),
+    );
     final state = ref.watch(provider);
     final controller = ref.read(provider.notifier);
     final loaded = state.asData?.value;
@@ -37,7 +39,8 @@ class MedtronicPage extends ConsumerWidget {
     final error = state.asError?.error;
     // 404: the integration is not enabled on this backend.
     final featureOff =
-        error is MedtronicException && error.kind == MedtronicErrorKind.notAvailable;
+        error is MedtronicException &&
+        error.kind == MedtronicErrorKind.notAvailable;
     final status = loaded != null
         ? medtronicSourceStatus(loaded.status)
         : featureOff

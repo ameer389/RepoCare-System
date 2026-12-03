@@ -1,5 +1,7 @@
+import 'package:flutter/foundation.dart';
 import 'package:go_router/go_router.dart';
 
+import '../dev/design_system_preview_page.dart';
 import '../lifecycle/route_lifecycle_listener.dart';
 import '../../features/alerts/presentation/pages/alerts_page.dart';
 import '../../features/ai_chat/presentation/pages/ai_chat_page.dart';
@@ -62,6 +64,9 @@ abstract final class AppRoutes {
   static const googleHealthReturnLink = '/google-health';
   static const devicesRepoCareBand = '/devices/repocare-band';
   static const devicesMedtronic = '/devices/medtronic';
+
+  /// Debug-only design-system preview. Not registered in release builds.
+  static const devDesignSystem = '/dev/design-system';
 
   static String reportDetails(String reportId) => '/reports/$reportId';
   static String trendDetails(String trendId) =>
@@ -171,5 +176,12 @@ final GoRouter appRouter = GoRouter(
       path: AppRoutes.devicesMedtronic,
       builder: (_, _) => const MedtronicPage(),
     ),
+    // Debug builds only: kDebugMode is a compile-time constant, so this route
+    // (and the preview page) is tree-shaken out of release builds.
+    if (kDebugMode)
+      GoRoute(
+        path: AppRoutes.devDesignSystem,
+        builder: (_, _) => const DesignSystemPreviewPage(),
+      ),
   ],
 );

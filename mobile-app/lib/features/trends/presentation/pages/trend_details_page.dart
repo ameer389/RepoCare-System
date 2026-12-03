@@ -78,9 +78,11 @@ class TrendDetailsPage extends ConsumerWidget {
               ),
             ),
             PositionedDirectional(
-              start: AppSpacing.lg,
-              end: AppSpacing.lg,
-              bottom: MediaQuery.paddingOf(context).bottom + AppSpacing.md,
+              start: AppSpacing.navHorizontalInset,
+              end: AppSpacing.navHorizontalInset,
+              bottom:
+                  MediaQuery.paddingOf(context).bottom +
+                  AppSpacing.navBottomInset,
               child: const DashboardBottomNavigation(activeTab: null),
             ),
           ],
@@ -122,7 +124,7 @@ class _DetailsHeader extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: Theme.of(context).textTheme.titleMedium?.copyWith(
               color: Colors.white,
-              fontWeight: FontWeight.w900,
+              fontWeight: FontWeight.w700,
             ),
           ),
         ),
@@ -152,7 +154,7 @@ class _DetailsContent extends StatelessWidget {
               const SizedBox(height: 8),
               Text(
                 trendDirection(trend.direction, l10n),
-                style: TextStyle(color: color, fontWeight: FontWeight.w900),
+                style: TextStyle(color: color, fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 8),
               Text(
@@ -160,7 +162,7 @@ class _DetailsContent extends StatelessWidget {
                 textDirection: trendBackendDirection(trend.summary.title),
                 style: Theme.of(
                   context,
-                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900),
+                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 4),
               Text(
@@ -179,7 +181,7 @@ class _DetailsContent extends StatelessWidget {
                 '${trend.points.length} ${l10n.trendDataPoints}',
                 style: Theme.of(
                   context,
-                ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
+                ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
               ),
               if (trend.points.isNotEmpty)
                 Text(
@@ -208,7 +210,7 @@ class _DetailsContent extends StatelessWidget {
           l10n.trendHistory,
           style: Theme.of(
             context,
-          ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900),
+          ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: 10),
         for (final point in trend.points) ...[
@@ -274,7 +276,7 @@ class _HistoryPoint extends StatelessWidget {
                     l10n.localeName,
                   ),
                   textDirection: TextDirection.ltr,
-                  style: const TextStyle(fontWeight: FontWeight.w900),
+                  style: const TextStyle(fontWeight: FontWeight.w700),
                   textAlign: TextAlign.end,
                 ),
               ),

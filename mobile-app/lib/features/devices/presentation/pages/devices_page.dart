@@ -68,9 +68,11 @@ class DevicesPage extends ConsumerWidget {
               ),
             ),
             PositionedDirectional(
-              start: AppSpacing.lg,
-              end: AppSpacing.lg,
-              bottom: MediaQuery.paddingOf(context).bottom + AppSpacing.md,
+              start: AppSpacing.navHorizontalInset,
+              end: AppSpacing.navHorizontalInset,
+              bottom:
+                  MediaQuery.paddingOf(context).bottom +
+                  AppSpacing.navBottomInset,
               child: const DashboardBottomNavigation(
                 activeTab: DashboardBottomNavTab.devices,
               ),
@@ -244,7 +246,7 @@ class _DevicesIntro extends StatelessWidget {
           l10n.devicesHealthSources,
           style: textTheme.titleMedium?.copyWith(
             color: AppColors.textPrimary,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w700,
           ),
         ),
         const SizedBox(height: AppSpacing.xs),

@@ -75,7 +75,7 @@ class HealthScoreRing extends StatelessWidget {
                             style: Theme.of(context).textTheme.headlineMedium
                                 ?.copyWith(
                                   color: Colors.white,
-                                  fontWeight: FontWeight.w900,
+                                  fontWeight: FontWeight.w700,
                                 ),
                           ),
                         ),

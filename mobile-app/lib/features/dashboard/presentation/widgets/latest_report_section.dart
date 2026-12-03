@@ -96,7 +96,7 @@ class LatestReportSection extends ConsumerWidget {
                             style: Theme.of(context).textTheme.titleSmall
                                 ?.copyWith(
                                   color: AppColors.textPrimary,
-                                  fontWeight: FontWeight.w900,
+                                  fontWeight: FontWeight.w700,
                                 ),
                           ),
                           const SizedBox(height: AppSpacing.xs),

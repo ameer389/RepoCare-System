@@ -61,9 +61,10 @@ class _GlucoseChartState extends State<GlucoseChart> {
     var best = 0;
     var bestDistance = double.infinity;
     for (var i = 0; i < history.readings.length; i++) {
-      final distance = (history.readings[i].recordedAt.difference(time).inSeconds)
-          .abs()
-          .toDouble();
+      final distance =
+          (history.readings[i].recordedAt.difference(time).inSeconds)
+              .abs()
+              .toDouble();
       if (distance < bestDistance) {
         bestDistance = distance;
         best = i;
@@ -96,7 +97,7 @@ class _GlucoseChartState extends State<GlucoseChart> {
                   textAlign: TextAlign.center,
                   style: textTheme.labelLarge?.copyWith(
                     color: AppColors.textPrimary,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
         ),
@@ -116,7 +117,8 @@ class _GlucoseChartState extends State<GlucoseChart> {
                   return GestureDetector(
                     key: const ValueKey('glucose-chart'),
                     behavior: HitTestBehavior.opaque,
-                    onTapDown: (details) => _select(details.localPosition.dx, width),
+                    onTapDown: (details) =>
+                        _select(details.localPosition.dx, width),
                     onHorizontalDragUpdate: (details) =>
                         _select(details.localPosition.dx, width),
                     child: CustomPaint(
@@ -126,7 +128,10 @@ class _GlucoseChartState extends State<GlucoseChart> {
                         selected: _selected,
                         localeName: locale,
                         labelStyle: (textTheme.labelSmall ?? const TextStyle())
-                            .copyWith(color: AppColors.textSecondary, fontSize: 11),
+                            .copyWith(
+                              color: AppColors.textSecondary,
+                              fontSize: 11,
+                            ),
                       ),
                     ),
                   );
@@ -143,8 +148,12 @@ class _GlucoseChartState extends State<GlucoseChart> {
 // Maps times and mg/dL values to pixels inside the plot area.
 class _ChartGeometry {
   _ChartGeometry(this.history, double width, double height)
-    : plot = Rect.fromLTRB(_leftAxis, 8, math.max(_leftAxis + 1, width - 8),
-          math.max(9, height - _bottomAxis)) {
+    : plot = Rect.fromLTRB(
+        _leftAxis,
+        8,
+        math.max(_leftAxis + 1, width - 8),
+        math.max(9, height - _bottomAxis),
+      ) {
     final values = history.readings.map((r) => r.value);
     final dataMin = values.isEmpty ? 70.0 : values.reduce(math.min);
     final dataMax = values.isEmpty ? 180.0 : values.reduce(math.max);
@@ -208,21 +217,51 @@ class _GlucoseChartPainter extends CustomPainter {
       ..color = const Color(0xFFE2E8F0)
       ..strokeWidth = 1;
     for (final value in {g.minValue, low, high, g.maxValue}) {
-      canvas.drawLine(Offset(plot.left, g.y(value)), Offset(plot.right, g.y(value)), grid);
-      _label(canvas, formatMgDl(value, localeName), Offset(0, g.y(value) - 7), 32,
-          TextAlign.right);
+      canvas.drawLine(
+        Offset(plot.left, g.y(value)),
+        Offset(plot.right, g.y(value)),
+        grid,
+      );
+      _label(
+        canvas,
+        formatMgDl(value, localeName),
+        Offset(0, g.y(value) - 7),
+        32,
+        TextAlign.right,
+      );
     }
 
     // Time axis: four evenly spaced local times across the window.
     for (var i = 0; i <= 3; i++) {
       final time = history.from.add(
-        Duration(milliseconds: history.to.difference(history.from).inMilliseconds * i ~/ 3),
+        Duration(
+          milliseconds:
+              history.to.difference(history.from).inMilliseconds * i ~/ 3,
+        ),
       );
       final dx = g.x(time);
-      canvas.drawLine(Offset(dx, plot.bottom), Offset(dx, plot.bottom + 3), grid);
-      final align = i == 0 ? TextAlign.left : i == 3 ? TextAlign.right : TextAlign.center;
-      final left = i == 0 ? dx : i == 3 ? dx - 70 : dx - 35;
-      _label(canvas, formatAxisTime(time, localeName), Offset(left, plot.bottom + 5), 70, align);
+      canvas.drawLine(
+        Offset(dx, plot.bottom),
+        Offset(dx, plot.bottom + 3),
+        grid,
+      );
+      final align = i == 0
+          ? TextAlign.left
+          : i == 3
+          ? TextAlign.right
+          : TextAlign.center;
+      final left = i == 0
+          ? dx
+          : i == 3
+          ? dx - 70
+          : dx - 35;
+      _label(
+        canvas,
+        formatAxisTime(time, localeName),
+        Offset(left, plot.bottom + 5),
+        70,
+        align,
+      );
     }
 
     // Real readings only; a gap breaks the line.
@@ -235,7 +274,11 @@ class _GlucoseChartPainter extends CustomPainter {
     final dot = Paint()..color = AppColors.primary;
     for (final segment in glucoseSegments(history.readings)) {
       if (segment.length == 1) {
-        canvas.drawCircle(Offset(g.x(segment.first.recordedAt), g.y(segment.first.value)), 2.8, dot);
+        canvas.drawCircle(
+          Offset(g.x(segment.first.recordedAt), g.y(segment.first.value)),
+          2.8,
+          dot,
+        );
         continue;
       }
       final path = Path()
@@ -250,14 +293,23 @@ class _GlucoseChartPainter extends CustomPainter {
     if (index != null && index < history.readings.length) {
       final reading = history.readings[index];
       final point = Offset(g.x(reading.recordedAt), g.y(reading.value));
-      canvas.drawLine(Offset(point.dx, plot.top), Offset(point.dx, plot.bottom),
-          Paint()..color = AppColors.textSecondary.withValues(alpha: 0.35));
+      canvas.drawLine(
+        Offset(point.dx, plot.top),
+        Offset(point.dx, plot.bottom),
+        Paint()..color = AppColors.textSecondary.withValues(alpha: 0.35),
+      );
       canvas.drawCircle(point, 5, Paint()..color = Colors.white);
       canvas.drawCircle(point, 4, dot);
     }
   }
 
-  void _label(Canvas canvas, String text, Offset at, double width, TextAlign align) {
+  void _label(
+    Canvas canvas,
+    String text,
+    Offset at,
+    double width,
+    TextAlign align,
+  ) {
     final painter = TextPainter(
       text: TextSpan(text: text, style: labelStyle),
       textAlign: align,
@@ -269,5 +321,7 @@ class _GlucoseChartPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_GlucoseChartPainter old) =>
-      old.history != history || old.selected != selected || old.localeName != localeName;
+      old.history != history ||
+      old.selected != selected ||
+      old.localeName != localeName;
 }

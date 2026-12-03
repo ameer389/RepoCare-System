@@ -1,26 +1,65 @@
 import 'package:flutter/material.dart';
 
+import '../theme/app_colors.dart';
 import '../theme/app_radius.dart';
 import '../theme/app_shadows.dart';
 import '../theme/app_spacing.dart';
 
-// Reusable card surface for grouped content.
+/// White card surface for grouped content: 1px [AppColors.border] outline,
+/// [AppRadius.lg] corners and the very subtle [AppShadows.card].
+///
+/// When [onTap] is set the card gets an ink ripple clipped to its radius.
 class AppCard extends StatelessWidget {
-  const AppCard({required this.child, this.padding, super.key});
+  const AppCard({
+    required this.child,
+    this.padding,
+    this.onTap,
+    this.radius,
+    this.color,
+    this.borderColor,
+    super.key,
+  });
 
   final Widget child;
+
+  /// Defaults to [AppSpacing.cardPadding] on all sides.
   final EdgeInsetsGeometry? padding;
+  final VoidCallback? onTap;
+
+  /// Defaults to [AppRadius.lg].
+  final double? radius;
+
+  /// Defaults to [AppColors.surface].
+  final Color? color;
+
+  /// Defaults to [AppColors.border].
+  final Color? borderColor;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: padding ?? const EdgeInsets.all(AppSpacing.md),
+    final borderRadius = BorderRadius.circular(radius ?? AppRadius.lg);
+    final content = Padding(
+      padding: padding ?? const EdgeInsets.all(AppSpacing.cardPadding),
+      child: child,
+    );
+
+    return DecoratedBox(
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
-        borderRadius: BorderRadius.circular(AppRadius.md),
+        borderRadius: borderRadius,
         boxShadow: AppShadows.card,
       ),
-      child: child,
+      child: Material(
+        color: color ?? AppColors.surface,
+        surfaceTintColor: Colors.transparent,
+        clipBehavior: onTap == null ? Clip.none : Clip.antiAlias,
+        shape: RoundedRectangleBorder(
+          borderRadius: borderRadius,
+          side: BorderSide(color: borderColor ?? AppColors.border),
+        ),
+        child: onTap == null
+            ? content
+            : InkWell(onTap: onTap, borderRadius: borderRadius, child: content),
+      ),
     );
   }
 }

@@ -215,7 +215,7 @@ class _RegisterAccountPageState extends ConsumerState<RegisterAccountPage> {
                             color: AppColors.ink,
                             fontSize: 28,
                             height: 1.1,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w700,
                           ),
                     ),
                     const SizedBox(height: 6),
@@ -347,7 +347,7 @@ class _RegisterTopBar extends StatelessWidget {
           l10n.registerStepLabel(1, 3),
           style: Theme.of(context).textTheme.labelLarge?.copyWith(
             color: AppColors.textSecondary,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w700,
             letterSpacing: 0,
           ),
         ),
@@ -427,7 +427,7 @@ class _StepNode extends StatelessWidget {
             style: TextStyle(
               color: isActive ? Colors.white : AppColors.textSecondary,
               fontSize: 15,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
             ),
           ),
         ),
@@ -436,7 +436,7 @@ class _StepNode extends StatelessWidget {
           label,
           style: Theme.of(context).textTheme.labelMedium?.copyWith(
             color: isActive ? AppColors.blue : AppColors.textSecondary,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w700,
           ),
         ),
       ],
@@ -515,7 +515,7 @@ class _SecureAccountCard extends StatelessWidget {
                   l10n.secureAccountTitle,
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
                     color: AppColors.ink,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
                 const SizedBox(height: 3),

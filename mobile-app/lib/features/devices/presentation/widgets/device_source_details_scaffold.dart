@@ -83,7 +83,8 @@ class DeviceSourceDetailsScaffold extends ConsumerWidget {
     final textTheme = Theme.of(context).textTheme;
 
     return RouteLifecycleListener(
-      onVisibleAgain: () => unawaited(onRefresh?.call() ?? controller.refresh()),
+      onVisibleAgain: () =>
+          unawaited(onRefresh?.call() ?? controller.refresh()),
       onResumed: () => unawaited(onRefresh?.call() ?? controller.refresh()),
       child: Scaffold(
         extendBody: true,
@@ -168,9 +169,11 @@ class DeviceSourceDetailsScaffold extends ConsumerWidget {
               ),
             ),
             PositionedDirectional(
-              start: AppSpacing.lg,
-              end: AppSpacing.lg,
-              bottom: MediaQuery.paddingOf(context).bottom + AppSpacing.md,
+              start: AppSpacing.navHorizontalInset,
+              end: AppSpacing.navHorizontalInset,
+              bottom:
+                  MediaQuery.paddingOf(context).bottom +
+                  AppSpacing.navBottomInset,
               child: const DashboardBottomNavigation(
                 activeTab: DashboardBottomNavTab.devices,
               ),
@@ -193,7 +196,7 @@ class _SectionTitle extends StatelessWidget {
       title,
       style: Theme.of(context).textTheme.titleMedium?.copyWith(
         color: AppColors.textPrimary,
-        fontWeight: FontWeight.w800,
+        fontWeight: FontWeight.w700,
       ),
     );
   }
@@ -297,7 +300,7 @@ class _DataTypeChip extends StatelessWidget {
               label,
               style: Theme.of(context).textTheme.labelLarge?.copyWith(
                 color: AppColors.textPrimary,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w700,
               ),
             ),
           ),
@@ -336,7 +339,7 @@ class _StepsCard extends StatelessWidget {
                     '${index + 1}',
                     style: textTheme.labelLarge?.copyWith(
                       color: AppColors.blue,
-                      fontWeight: FontWeight.w900,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                 ),

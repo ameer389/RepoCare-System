@@ -212,7 +212,7 @@ class _RegisterPersonalPageState extends ConsumerState<RegisterPersonalPage> {
                             color: AppColors.ink,
                             fontSize: 28,
                             height: 1.1,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w700,
                           ),
                     ),
                     const SizedBox(height: 6),
@@ -347,7 +347,7 @@ class _RegisterTopBar extends StatelessWidget {
           l10n.registerStepLabel(2, 3),
           style: Theme.of(context).textTheme.labelLarge?.copyWith(
             color: AppColors.textSecondary,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w700,
             letterSpacing: 0,
           ),
         ),
@@ -437,7 +437,7 @@ class _StepNode extends StatelessWidget {
                   style: TextStyle(
                     color: highlighted ? Colors.white : AppColors.textSecondary,
                     fontSize: 15,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
         ),
@@ -446,7 +446,7 @@ class _StepNode extends StatelessWidget {
           label,
           style: Theme.of(context).textTheme.labelMedium?.copyWith(
             color: highlighted ? AppColors.blue : AppColors.textSecondary,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w700,
           ),
         ),
       ],
@@ -525,7 +525,7 @@ class _HealthProfileCard extends StatelessWidget {
                   l10n.healthProfileTitle,
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
                     color: AppColors.ink,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
                 const SizedBox(height: 3),
@@ -720,7 +720,7 @@ class _GenderOption extends StatelessWidget {
                 label,
                 style: Theme.of(context).textTheme.labelLarge?.copyWith(
                   color: isSelected ? AppColors.blue : AppColors.ink,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
             ],

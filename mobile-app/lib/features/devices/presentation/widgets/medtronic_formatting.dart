@@ -11,7 +11,8 @@ import '../controllers/medtronic_controller.dart';
 DeviceSourceStatus medtronicSourceStatus(MedtronicStatus status) {
   return switch (status.status) {
     MedtronicConnectionStatus.connected => DeviceSourceStatus.connected,
-    MedtronicConnectionStatus.needsReauth => DeviceSourceStatus.reconnectRequired,
+    MedtronicConnectionStatus.needsReauth =>
+      DeviceSourceStatus.reconnectRequired,
     MedtronicConnectionStatus.disconnected => DeviceSourceStatus.disconnected,
     MedtronicConnectionStatus.notConnected => DeviceSourceStatus.notConnected,
     MedtronicConnectionStatus.unknown => DeviceSourceStatus.unknown,
@@ -20,9 +21,9 @@ DeviceSourceStatus medtronicSourceStatus(MedtronicStatus status) {
 
 // Whole mg/dL as reported (CareLink values are integers; never rounded up).
 String formatMgDl(double value, String localeName) {
-  return intl.NumberFormat.decimalPattern(localeName).format(
-    value == value.roundToDouble() ? value.toInt() : value,
-  );
+  return intl.NumberFormat.decimalPattern(
+    localeName,
+  ).format(value == value.roundToDouble() ? value.toInt() : value);
 }
 
 String formatPercent(double value, String localeName) {
@@ -33,11 +34,14 @@ String formatPercent(double value, String localeName) {
 String formatReadingTime(DateTime instant, DateTime now, String localeName) {
   final local = instant.toLocal();
   final today = now.toLocal();
-  final sameDay = local.year == today.year &&
+  final sameDay =
+      local.year == today.year &&
       local.month == today.month &&
       local.day == today.day;
   final time = intl.DateFormat.jm(localeName).format(local);
-  return sameDay ? time : '${intl.DateFormat.MMMd(localeName).format(local)}, $time';
+  return sameDay
+      ? time
+      : '${intl.DateFormat.MMMd(localeName).format(local)}, $time';
 }
 
 String formatAxisTime(DateTime instant, String localeName) {
@@ -54,28 +58,29 @@ String formatAge(int minutes, AppLocalizations l10n) {
 // CareLink's reported direction: icon, readable label and screen-reader text.
 IconData trendIcon(GlucoseTrend trend) {
   return switch (trend) {
-    GlucoseTrend.tripleUp || GlucoseTrend.doubleUp =>
-      Icons.keyboard_double_arrow_up_rounded,
+    GlucoseTrend.tripleUp ||
+    GlucoseTrend.doubleUp => Icons.keyboard_double_arrow_up_rounded,
     GlucoseTrend.singleUp => Icons.arrow_upward_rounded,
     GlucoseTrend.fortyFiveUp => Icons.north_east_rounded,
     GlucoseTrend.flat => Icons.arrow_forward_rounded,
     GlucoseTrend.fortyFiveDown => Icons.south_east_rounded,
     GlucoseTrend.singleDown => Icons.arrow_downward_rounded,
-    GlucoseTrend.doubleDown || GlucoseTrend.tripleDown =>
-      Icons.keyboard_double_arrow_down_rounded,
+    GlucoseTrend.doubleDown ||
+    GlucoseTrend.tripleDown => Icons.keyboard_double_arrow_down_rounded,
   };
 }
 
 String trendLabel(GlucoseTrend trend, AppLocalizations l10n) {
   return switch (trend) {
-    GlucoseTrend.tripleUp || GlucoseTrend.doubleUp => l10n.medtronicTrendRisingFast,
+    GlucoseTrend.tripleUp ||
+    GlucoseTrend.doubleUp => l10n.medtronicTrendRisingFast,
     GlucoseTrend.singleUp => l10n.medtronicTrendRising,
     GlucoseTrend.fortyFiveUp => l10n.medtronicTrendRisingSlowly,
     GlucoseTrend.flat => l10n.medtronicTrendSteady,
     GlucoseTrend.fortyFiveDown => l10n.medtronicTrendFallingSlowly,
     GlucoseTrend.singleDown => l10n.medtronicTrendFalling,
-    GlucoseTrend.doubleDown || GlucoseTrend.tripleDown =>
-      l10n.medtronicTrendFallingFast,
+    GlucoseTrend.doubleDown ||
+    GlucoseTrend.tripleDown => l10n.medtronicTrendFallingFast,
   };
 }
 
@@ -117,17 +122,19 @@ String medtronicSyncFeedbackMessage(
   }
   final retryAfter = feedback.retryAfter;
   return switch (feedback.error) {
-    MedtronicErrorKind.throttled => retryAfter == null
-        ? l10n.medtronicSyncThrottledShort
-        : l10n.medtronicSyncThrottled(retryAfter.inSeconds.clamp(1, 3600)),
+    MedtronicErrorKind.throttled =>
+      retryAfter == null
+          ? l10n.medtronicSyncThrottledShort
+          : l10n.medtronicSyncThrottled(retryAfter.inSeconds.clamp(1, 3600)),
     MedtronicErrorKind.syncInProgress => l10n.medtronicSyncInProgress,
     MedtronicErrorKind.syncSuperseded => l10n.medtronicSyncSuperseded,
     MedtronicErrorKind.needsReauth => l10n.medtronicReconnectNotice,
     MedtronicErrorKind.sessionExpired => l10n.medtronicSessionExpired,
     MedtronicErrorKind.accountMismatch => l10n.medtronicAccountChanged,
-    MedtronicErrorKind.network || MedtronicErrorKind.timeout =>
-      l10n.medtronicNetworkError,
-    MedtronicErrorKind.providerUnavailable => l10n.medtronicSyncProviderUnavailable,
+    MedtronicErrorKind.network ||
+    MedtronicErrorKind.timeout => l10n.medtronicNetworkError,
+    MedtronicErrorKind.providerUnavailable =>
+      l10n.medtronicSyncProviderUnavailable,
     _ => l10n.medtronicSyncFailed,
   };
 }

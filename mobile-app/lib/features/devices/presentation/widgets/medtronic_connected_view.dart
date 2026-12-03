@@ -38,7 +38,9 @@ class MedtronicConnectedView extends ConsumerWidget {
     final controller = ref.read(
       medtronicControllerProvider(ref.watch(medtronicAccountProvider)).notifier,
     );
-    final now = ref.watch(medtronicNowProvider).value ?? ref.read(medtronicClockProvider)();
+    final now =
+        ref.watch(medtronicNowProvider).value ??
+        ref.read(medtronicClockProvider)();
     final connection = state.status.status;
     final connected = connection == MedtronicConnectionStatus.connected;
     final needsReauth = connection == MedtronicConnectionStatus.needsReauth;
@@ -95,7 +97,9 @@ class MedtronicConnectedView extends ConsumerWidget {
                         const SizedBox(height: AppSpacing.md),
                         _Banner(
                           key: ValueKey(
-                            needsReauth ? 'medtronic-reauth-banner' : 'medtronic-disconnected-banner',
+                            needsReauth
+                                ? 'medtronic-reauth-banner'
+                                : 'medtronic-disconnected-banner',
                           ),
                           message: needsReauth
                               ? l10n.medtronicReconnectNotice
@@ -108,7 +112,9 @@ class MedtronicConnectedView extends ConsumerWidget {
                           label: l10n.medtronicReconnect,
                           icon: Icons.link_rounded,
                           isLoading: state.connecting,
-                          onPressed: state.busy ? null : () => unawaited(reconnect()),
+                          onPressed: state.busy
+                              ? null
+                              : () => unawaited(reconnect()),
                         ),
                         if (state.connecting) ...[
                           const SizedBox(height: AppSpacing.xs),
@@ -125,8 +131,10 @@ class MedtronicConnectedView extends ConsumerWidget {
                       _HistoryCard(
                         state: state,
                         now: now,
-                        onSelect: (period) => unawaited(controller.selectPeriod(period)),
-                        onRetry: () => unawaited(controller.selectPeriod(state.period)),
+                        onSelect: (period) =>
+                            unawaited(controller.selectPeriod(period)),
+                        onRetry: () =>
+                            unawaited(controller.selectPeriod(state.period)),
                       ),
                       const SizedBox(height: AppSpacing.md),
                       _StatisticsCard(statistics: state.history?.statistics),
@@ -134,7 +142,9 @@ class MedtronicConnectedView extends ConsumerWidget {
                       _SyncCard(
                         state: state,
                         now: now,
-                        onSync: connected && !state.busy ? controller.sync : null,
+                        onSync: connected && !state.busy
+                            ? controller.sync
+                            : null,
                       ),
                       if (connected || needsReauth) ...[
                         const SizedBox(height: AppSpacing.md),
@@ -144,7 +154,9 @@ class MedtronicConnectedView extends ConsumerWidget {
                           disconnecting: state.disconnecting,
                           onDisconnect: state.busy
                               ? null
-                              : () => unawaited(_confirmDisconnect(context, controller)),
+                              : () => unawaited(
+                                  _confirmDisconnect(context, controller),
+                                ),
                         ),
                       ],
                       const SizedBox(height: AppSpacing.lg),
@@ -166,10 +178,14 @@ class MedtronicConnectedView extends ConsumerWidget {
               ),
             ),
             PositionedDirectional(
-              start: AppSpacing.lg,
-              end: AppSpacing.lg,
-              bottom: MediaQuery.paddingOf(context).bottom + AppSpacing.md,
-              child: const DashboardBottomNavigation(activeTab: DashboardBottomNavTab.devices),
+              start: AppSpacing.navHorizontalInset,
+              end: AppSpacing.navHorizontalInset,
+              bottom:
+                  MediaQuery.paddingOf(context).bottom +
+                  AppSpacing.navBottomInset,
+              child: const DashboardBottomNavigation(
+                activeTab: DashboardBottomNavTab.devices,
+              ),
             ),
           ],
         ),
@@ -188,20 +204,30 @@ Widget? _firstSyncBanner(MedtronicState state, AppLocalizations l10n) {
   if (state.firstSyncPending) {
     return _Banner(
       key: const ValueKey('medtronic-first-sync-pending'),
-      message: '${l10n.medtronicFirstSyncPending} ${l10n.medtronicFirstSyncPendingHint}',
+      message:
+          '${l10n.medtronicFirstSyncPending} ${l10n.medtronicFirstSyncPendingHint}',
       warning: false,
       busy: true,
     );
   }
   return _Banner(
-    key: ValueKey(state.firstSyncTimedOut ? 'medtronic-first-sync-slow' : 'medtronic-first-sync-manual'),
-    message: state.firstSyncTimedOut ? l10n.medtronicFirstSyncSlow : l10n.medtronicFirstSyncManual,
+    key: ValueKey(
+      state.firstSyncTimedOut
+          ? 'medtronic-first-sync-slow'
+          : 'medtronic-first-sync-manual',
+    ),
+    message: state.firstSyncTimedOut
+        ? l10n.medtronicFirstSyncSlow
+        : l10n.medtronicFirstSyncManual,
     warning: state.firstSyncTimedOut,
   );
 }
 
 // Disconnect needs explicit confirmation; stored readings are kept.
-Future<void> _confirmDisconnect(BuildContext context, MedtronicController controller) async {
+Future<void> _confirmDisconnect(
+  BuildContext context,
+  MedtronicController controller,
+) async {
   final l10n = AppLocalizations.of(context);
   final confirmed = await showDialog<bool>(
     context: context,
@@ -254,21 +280,32 @@ class _LatestCard extends StatelessWidget {
           _SectionTitle(l10n.medtronicLatestTitle),
           const SizedBox(height: AppSpacing.sm),
           if (state.latestFailed)
-            Text(l10n.medtronicReadingUnavailable,
-                key: const ValueKey('medtronic-latest-failed'), style: _bodyStyle(context))
+            Text(
+              l10n.medtronicReadingUnavailable,
+              key: const ValueKey('medtronic-latest-failed'),
+              style: _bodyStyle(context),
+            )
           else if (reading == null && state.firstSyncPending)
-            Text(l10n.medtronicFirstSyncPending,
-                key: const ValueKey('medtronic-latest-pending'), style: _bodyStyle(context))
+            Text(
+              l10n.medtronicFirstSyncPending,
+              key: const ValueKey('medtronic-latest-pending'),
+              style: _bodyStyle(context),
+            )
           else if (reading == null)
-            Text(l10n.medtronicNoReading,
-                key: const ValueKey('medtronic-latest-empty'), style: _bodyStyle(context))
+            Text(
+              l10n.medtronicNoReading,
+              key: const ValueKey('medtronic-latest-empty'),
+              style: _bodyStyle(context),
+            )
           else ...[
             Semantics(
               container: true,
               label: [
                 l10n.medtronicValueMgDl(formatMgDl(reading.value, locale)),
                 if (reading.trend case final trend?) trendLabel(trend, l10n),
-                l10n.medtronicMeasuredAt(formatReadingTime(reading.recordedAt, now, locale)),
+                l10n.medtronicMeasuredAt(
+                  formatReadingTime(reading.recordedAt, now, locale),
+                ),
                 if (stale) l10n.medtronicStale,
               ].join(', '),
               child: ExcludeSemantics(
@@ -287,17 +324,21 @@ class _LatestCard extends StatelessWidget {
                             Text(
                               formatMgDl(reading.value, locale),
                               key: const ValueKey('medtronic-latest-value'),
-                              style: Theme.of(context).textTheme.displaySmall?.copyWith(
-                                color: stale
-                                    ? AppColors.textSecondary
-                                    : AppColors.textPrimary,
-                                fontWeight: FontWeight.w900,
-                              ),
+                              style: Theme.of(context).textTheme.displaySmall
+                                  ?.copyWith(
+                                    color: stale
+                                        ? AppColors.textSecondary
+                                        : AppColors.textPrimary,
+                                    fontWeight: FontWeight.w700,
+                                  ),
                             ),
                             const SizedBox(width: AppSpacing.xs),
                             Padding(
                               padding: const EdgeInsets.only(bottom: 6),
-                              child: Text('mg/dL', style: _captionStyle(context)),
+                              child: Text(
+                                'mg/dL',
+                                style: _captionStyle(context),
+                              ),
                             ),
                           ],
                         ),
@@ -310,7 +351,11 @@ class _LatestCard extends StatelessWidget {
                           key: ValueKey('medtronic-trend-${trend.name}'),
                           crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
-                            Icon(trendIcon(trend), size: 30, color: AppColors.primary),
+                            Icon(
+                              trendIcon(trend),
+                              size: 30,
+                              color: AppColors.primary,
+                            ),
                             Text(
                               trendLabel(trend, l10n),
                               textAlign: TextAlign.end,
@@ -327,13 +372,18 @@ class _LatestCard extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.xs),
             Text(
-              l10n.medtronicMeasuredAt(formatReadingTime(reading.recordedAt, now, locale)),
+              l10n.medtronicMeasuredAt(
+                formatReadingTime(reading.recordedAt, now, locale),
+              ),
               key: const ValueKey('medtronic-latest-time'),
               style: _bodyStyle(context),
             ),
             if (age != null)
-              Text(formatAge(age.inMinutes, l10n),
-                  key: const ValueKey('medtronic-latest-age'), style: _captionStyle(context)),
+              Text(
+                formatAge(age.inMinutes, l10n),
+                key: const ValueKey('medtronic-latest-age'),
+                style: _captionStyle(context),
+              ),
             if (stale) ...[
               const SizedBox(height: AppSpacing.sm),
               _Pill(
@@ -398,7 +448,9 @@ class _HistoryCard extends StatelessWidget {
       body = SizedBox(
         key: const ValueKey('medtronic-history-empty'),
         height: 120,
-        child: Center(child: Text(l10n.medtronicHistoryEmpty, style: _bodyStyle(context))),
+        child: Center(
+          child: Text(l10n.medtronicHistoryEmpty, style: _bodyStyle(context)),
+        ),
       );
     } else {
       body = Column(
@@ -424,9 +476,13 @@ class _HistoryCard extends StatelessWidget {
               for (final period in GlucosePeriod.values)
                 ChoiceChip(
                   key: ValueKey('medtronic-period-${period.apiValue}'),
-                  label: Text(l10n.medtronicPeriodHours(period.duration.inHours)),
+                  label: Text(
+                    l10n.medtronicPeriodHours(period.duration.inHours),
+                  ),
                   selected: state.period == period,
-                  onSelected: state.historyLoading ? null : (_) => onSelect(period),
+                  onSelected: state.historyLoading
+                      ? null
+                      : (_) => onSelect(period),
                 ),
             ],
           ),
@@ -450,10 +506,12 @@ class _StatisticsCard extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final locale = l10n.localeName;
     final stats = statistics;
-    String mg(double? value) =>
-        value == null ? '—' : l10n.medtronicValueMgDl(formatMgDl(value, locale));
-    String pct(double? value) =>
-        value == null ? '—' : l10n.medtronicPercent(formatPercent(value, locale));
+    String mg(double? value) => value == null
+        ? '—'
+        : l10n.medtronicValueMgDl(formatMgDl(value, locale));
+    String pct(double? value) => value == null
+        ? '—'
+        : l10n.medtronicPercent(formatPercent(value, locale));
 
     return _Card(
       child: Column(
@@ -463,14 +521,29 @@ class _StatisticsCard extends StatelessWidget {
           _SectionTitle(l10n.medtronicStatsTitle),
           const SizedBox(height: AppSpacing.sm),
           if (stats == null || stats.count == 0)
-            Text(l10n.medtronicStatsNone,
-                key: const ValueKey('medtronic-statistics-empty'), style: _bodyStyle(context))
+            Text(
+              l10n.medtronicStatsNone,
+              key: const ValueKey('medtronic-statistics-empty'),
+              style: _bodyStyle(context),
+            )
           else ...[
             Row(
               children: [
-                _Stat(key: const ValueKey('medtronic-stat-min'), label: l10n.medtronicStatsMin, value: mg(stats.min)),
-                _Stat(key: const ValueKey('medtronic-stat-average'), label: l10n.medtronicStatsAverage, value: mg(stats.average)),
-                _Stat(key: const ValueKey('medtronic-stat-max'), label: l10n.medtronicStatsMax, value: mg(stats.max)),
+                _Stat(
+                  key: const ValueKey('medtronic-stat-min'),
+                  label: l10n.medtronicStatsMin,
+                  value: mg(stats.min),
+                ),
+                _Stat(
+                  key: const ValueKey('medtronic-stat-average'),
+                  label: l10n.medtronicStatsAverage,
+                  value: mg(stats.average),
+                ),
+                _Stat(
+                  key: const ValueKey('medtronic-stat-max'),
+                  label: l10n.medtronicStatsMax,
+                  value: mg(stats.max),
+                ),
               ],
             ),
             const SizedBox(height: AppSpacing.md),
@@ -485,7 +558,10 @@ class _StatisticsCard extends StatelessWidget {
                 ),
                 _Stat(
                   key: const ValueKey('medtronic-stat-in-range'),
-                  label: l10n.medtronicStatsInRange(stats.rangeLowMgDl, stats.rangeHighMgDl),
+                  label: l10n.medtronicStatsInRange(
+                    stats.rangeLowMgDl,
+                    stats.rangeHighMgDl,
+                  ),
                   value: pct(stats.inRangePercent),
                 ),
                 _Stat(
@@ -496,8 +572,11 @@ class _StatisticsCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: AppSpacing.sm),
-            Text(l10n.medtronicStatsRangeNote,
-                key: const ValueKey('medtronic-range-note'), style: _captionStyle(context)),
+            Text(
+              l10n.medtronicStatsRangeNote,
+              key: const ValueKey('medtronic-range-note'),
+              style: _captionStyle(context),
+            ),
             if (stats.coveragePercent case final coverage?) ...[
               const SizedBox(height: AppSpacing.xs),
               Text(
@@ -542,7 +621,11 @@ class _Stat extends StatelessWidget {
 // ---- sync and account -------------------------------------------------------------------------------------------
 
 class _SyncCard extends StatelessWidget {
-  const _SyncCard({required this.state, required this.now, required this.onSync});
+  const _SyncCard({
+    required this.state,
+    required this.now,
+    required this.onSync,
+  });
 
   final MedtronicState state;
   final DateTime now;
@@ -561,27 +644,40 @@ class _SyncCard extends StatelessWidget {
           _SectionTitle(l10n.medtronicSyncTitle),
           const SizedBox(height: AppSpacing.xs),
           Text(
-            state.status.automaticSync ? l10n.medtronicSyncAutomatic : l10n.medtronicSyncManualOnly,
-            key: ValueKey(state.status.automaticSync ? 'medtronic-sync-automatic' : 'medtronic-sync-manual-only'),
+            state.status.automaticSync
+                ? l10n.medtronicSyncAutomatic
+                : l10n.medtronicSyncManualOnly,
+            key: ValueKey(
+              state.status.automaticSync
+                  ? 'medtronic-sync-automatic'
+                  : 'medtronic-sync-manual-only',
+            ),
             style: _captionStyle(context),
           ),
           const SizedBox(height: AppSpacing.sm),
           Text(
             lastSync == null
                 ? l10n.medtronicNeverSynced
-                : l10n.medtronicLastSync(formatReadingTime(lastSync, now, l10n.localeName)),
+                : l10n.medtronicLastSync(
+                    formatReadingTime(lastSync, now, l10n.localeName),
+                  ),
             key: const ValueKey('medtronic-last-sync'),
             style: _bodyStyle(context),
           ),
           if (state.status.lastSyncFailed) ...[
             const SizedBox(height: AppSpacing.xs),
-            Text(l10n.medtronicLastSyncFailed,
-                key: const ValueKey('medtronic-last-sync-failed'), style: _captionStyle(context)),
+            Text(
+              l10n.medtronicLastSyncFailed,
+              key: const ValueKey('medtronic-last-sync-failed'),
+              style: _captionStyle(context),
+            ),
           ],
           const SizedBox(height: AppSpacing.md),
           AppButton(
             key: const ValueKey('medtronic-sync-action'),
-            label: state.syncing ? l10n.medtronicSyncing : l10n.medtronicSyncNow,
+            label: state.syncing
+                ? l10n.medtronicSyncing
+                : l10n.medtronicSyncNow,
             icon: Icons.sync_rounded,
             isLoading: state.syncing,
             variant: AppButtonVariant.secondary,
@@ -626,7 +722,9 @@ class _AccountCard extends StatelessWidget {
           if (since != null) ...[
             const SizedBox(height: AppSpacing.xs),
             Text(
-              l10n.medtronicConnectedSince(formatReadingTime(since, now, l10n.localeName)),
+              l10n.medtronicConnectedSince(
+                formatReadingTime(since, now, l10n.localeName),
+              ),
               style: _bodyStyle(context),
             ),
           ],
@@ -648,7 +746,12 @@ class _AccountCard extends StatelessWidget {
 // ---- shared bits (same tokens as the Google Health screen) ------------------------------------------------------
 
 class _Banner extends StatelessWidget {
-  const _Banner({required this.message, required this.warning, this.busy = false, super.key});
+  const _Banner({
+    required this.message,
+    required this.warning,
+    this.busy = false,
+    super.key,
+  });
 
   final String message;
   final bool warning;
@@ -663,7 +766,9 @@ class _Banner extends StatelessWidget {
         width: double.infinity,
         padding: const EdgeInsets.all(AppSpacing.md),
         decoration: BoxDecoration(
-          color: warning ? const Color(0xFFFFF0C2) : AppColors.blue.withValues(alpha: 0.10),
+          color: warning
+              ? const Color(0xFFFFF0C2)
+              : AppColors.blue.withValues(alpha: 0.10),
           borderRadius: BorderRadius.circular(AppRadius.md),
         ),
         child: Row(
@@ -673,11 +778,19 @@ class _Banner extends StatelessWidget {
               SizedBox(
                 width: 20,
                 height: 20,
-                child: CircularProgressIndicator(strokeWidth: 2.4, color: accent),
+                child: CircularProgressIndicator(
+                  strokeWidth: 2.4,
+                  color: accent,
+                ),
               )
             else
-              Icon(warning ? Icons.info_outline_rounded : Icons.check_circle_outline,
-                  color: accent, size: 20),
+              Icon(
+                warning
+                    ? Icons.info_outline_rounded
+                    : Icons.check_circle_outline,
+                color: accent,
+                size: 20,
+              ),
             const SizedBox(width: AppSpacing.sm),
             Expanded(
               child: Text(
@@ -722,7 +835,7 @@ class _Pill extends StatelessWidget {
             label,
             style: Theme.of(context).textTheme.labelMedium?.copyWith(
               color: foreground,
-              fontWeight: FontWeight.w900,
+              fontWeight: FontWeight.w700,
             ),
           ),
         ],
@@ -764,25 +877,25 @@ class _SectionTitle extends StatelessWidget {
         title,
         style: Theme.of(context).textTheme.titleMedium?.copyWith(
           color: AppColors.textPrimary,
-          fontWeight: FontWeight.w800,
+          fontWeight: FontWeight.w700,
         ),
       ),
     );
   }
 }
 
-TextStyle? _titleStyle(BuildContext context) => Theme.of(context).textTheme.titleSmall?.copyWith(
-      color: AppColors.textPrimary,
-      fontWeight: FontWeight.w800,
-    );
+TextStyle? _titleStyle(BuildContext context) => Theme.of(context)
+    .textTheme
+    .titleSmall
+    ?.copyWith(color: AppColors.textPrimary, fontWeight: FontWeight.w700);
 
-TextStyle? _bodyStyle(BuildContext context) => Theme.of(context).textTheme.bodyMedium?.copyWith(
+TextStyle? _bodyStyle(BuildContext context) =>
+    Theme.of(context).textTheme.bodyMedium?.copyWith(
       color: AppColors.textPrimary,
       fontWeight: FontWeight.w600,
       height: 1.3,
     );
 
-TextStyle? _captionStyle(BuildContext context) => Theme.of(context).textTheme.bodySmall?.copyWith(
-      color: AppColors.textSecondary,
-      height: 1.3,
-    );
+TextStyle? _captionStyle(BuildContext context) => Theme.of(
+  context,
+).textTheme.bodySmall?.copyWith(color: AppColors.textSecondary, height: 1.3);

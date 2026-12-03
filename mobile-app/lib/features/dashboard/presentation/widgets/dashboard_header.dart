@@ -50,7 +50,7 @@ class DashboardHeader extends ConsumerWidget {
               _initials(name),
               style: Theme.of(context).textTheme.labelLarge?.copyWith(
                 color: AppColors.primary,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w700,
               ),
             ),
           ),
@@ -73,7 +73,7 @@ class DashboardHeader extends ConsumerWidget {
                   overflow: TextOverflow.ellipsis,
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
                     color: Colors.white,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
               ],

@@ -57,9 +57,8 @@ class MedtronicException implements Exception {
         MedtronicErrorKind.throttled,
         retryAfter: _retryAfter(response.headers.value('retry-after')),
       ),
-      502 || 503 => const MedtronicException(
-        MedtronicErrorKind.providerUnavailable,
-      ),
+      502 ||
+      503 => const MedtronicException(MedtronicErrorKind.providerUnavailable),
       _ => const MedtronicException(MedtronicErrorKind.unexpected),
     };
   }

@@ -47,7 +47,9 @@ void main() {
             return true;
           },
         ),
-        googleHealthRepositoryProvider.overrideWith((ref) => FakeGoogleHealthRepository()),
+        googleHealthRepositoryProvider.overrideWith(
+          (ref) => FakeGoogleHealthRepository(),
+        ),
         devicesRepositoryProvider.overrideWith((ref) => const _NoDevices()),
         profileOptionalDetailsBadgeProvider.overrideWith(
           (ref) => const AsyncValue.data(false),
@@ -59,7 +61,9 @@ void main() {
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(textScale)),
+          data: MediaQuery.of(
+            context,
+          ).copyWith(textScaler: TextScaler.linear(textScale)),
           child: child!,
         ),
         home: page,
@@ -94,7 +98,8 @@ void main() {
       tester.widget<AppButton>(find.byKey(ValueKey(key)));
 
   Finder trendFinder() => find.byWidgetPredicate(
-    (w) => w.key is ValueKey<String> &&
+    (w) =>
+        w.key is ValueKey<String> &&
         (w.key! as ValueKey<String>).value.startsWith('medtronic-trend-'),
   );
 
@@ -104,30 +109,49 @@ void main() {
       ..latest = latest ?? latestReading(trend: GlucoseTrend.flat)
       ..history = {
         for (final p in GlucosePeriod.values)
-          p: historyWith(p, [(60, 92), (55, 101), (50, 120), (10, 214), (5, 180)]),
+          p: historyWith(p, [
+            (60, 92),
+            (55, 101),
+            (50, 120),
+            (10, 214),
+            (5, 180),
+          ]),
       };
   }
 
   group('not connected', () {
-    testWidgets('shows the description and an enabled Link action', (tester) async {
+    testWidgets('shows the description and an enabled Link action', (
+      tester,
+    ) async {
       await tall(tester);
       await tester.pumpWidget(app());
       await tester.pumpAndSettle();
 
       expect(find.text('Not connected'), findsOneWidget);
-      expect(find.byKey(const ValueKey('device-safety-notice')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('device-safety-notice')),
+        findsOneWidget,
+      );
       expect(find.byKey(const ValueKey('medtronic-connected')), findsNothing);
       expect(repository.calls, ['status']);
     });
 
-    testWidgets('Link asks only for the username and opens Medtronic sign-in', (tester) async {
+    testWidgets('Link asks only for the username and opens Medtronic sign-in', (
+      tester,
+    ) async {
       await tall(tester);
       await tester.pumpWidget(app());
       await tester.pumpAndSettle();
 
       await tap(tester, 'device-primary-action');
-      expect(find.byKey(const ValueKey('medtronic-connect-dialog')), findsOneWidget);
-      expect(find.byKey(const ValueKey('medtronic-password-note')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('medtronic-connect-dialog')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('medtronic-password-note')),
+        findsOneWidget,
+      );
       // One field, and it is not a password field.
       final fields = tester.widgetList<EditableText>(find.byType(EditableText));
       expect(fields, hasLength(1));
@@ -146,7 +170,10 @@ void main() {
       expect(repository.usernames, ['patient@example.com']);
       expect(opened, [repository.authorization.url]);
       // Honest: sign-in started, not connected.
-      expect(find.textContaining("Medtronic's sign-in page is open."), findsOneWidget);
+      expect(
+        find.textContaining("Medtronic's sign-in page is open."),
+        findsOneWidget,
+      );
       expect(find.text('Not connected'), findsOneWidget);
       expect(find.text('Connected'), findsNothing);
     });
@@ -163,14 +190,21 @@ void main() {
       expect(opened, isEmpty);
     });
 
-    testWidgets('a disabled feature (404) shows not connected without Link', (tester) async {
+    testWidgets('a disabled feature (404) shows not connected without Link', (
+      tester,
+    ) async {
       await tall(tester);
-      repository.statusError = const MedtronicException(MedtronicErrorKind.notAvailable);
+      repository.statusError = const MedtronicException(
+        MedtronicErrorKind.notAvailable,
+      );
       await tester.pumpWidget(app());
       await tester.pumpAndSettle();
 
       expect(find.text('Not connected'), findsOneWidget);
-      expect(find.text('Medtronic is not available on this server yet.'), findsOneWidget);
+      expect(
+        find.text('Medtronic is not available on this server yet.'),
+        findsOneWidget,
+      );
       final action = tester.widget<FilledButton>(
         find.descendant(
           of: find.byKey(const ValueKey('device-primary-action')),
@@ -180,9 +214,13 @@ void main() {
       expect(action.onPressed, isNull);
     });
 
-    testWidgets('a network failure shows status unavailable and retries', (tester) async {
+    testWidgets('a network failure shows status unavailable and retries', (
+      tester,
+    ) async {
       await tall(tester);
-      repository.statusError = const MedtronicException(MedtronicErrorKind.network);
+      repository.statusError = const MedtronicException(
+        MedtronicErrorKind.network,
+      );
       await tester.pumpWidget(app());
       await tester.pumpAndSettle();
 
@@ -196,7 +234,9 @@ void main() {
   });
 
   group('connected', () {
-    testWidgets('shows latest value, time, age and the reported trend', (tester) async {
+    testWidgets('shows latest value, time, age and the reported trend', (
+      tester,
+    ) async {
       await tall(tester);
       connectedWithData();
       await tester.pumpWidget(app());
@@ -204,14 +244,29 @@ void main() {
 
       expect(find.byKey(const ValueKey('medtronic-connected')), findsOneWidget);
       expect(find.text('Connected'), findsOneWidget);
-      expect(find.byKey(const ValueKey('medtronic-latest-value')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('medtronic-latest-value')),
+        findsOneWidget,
+      );
       expect(find.text('128'), findsOneWidget);
-      expect(find.byKey(const ValueKey('medtronic-latest-time')), findsOneWidget);
-      expect(find.byKey(const ValueKey('medtronic-latest-age')), findsOneWidget);
-      expect(find.byKey(const ValueKey('medtronic-trend-flat')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('medtronic-latest-time')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('medtronic-latest-age')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('medtronic-trend-flat')),
+        findsOneWidget,
+      );
       expect(find.text('Steady'), findsOneWidget);
       expect(find.byKey(const ValueKey('medtronic-stale')), findsNothing);
-      expect(find.byKey(const ValueKey('medtronic-safety-notice')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('medtronic-safety-notice')),
+        findsOneWidget,
+      );
       expect(button(tester, 'medtronic-sync-action').onPressed, isNotNull);
     });
 
@@ -235,19 +290,32 @@ void main() {
       expect(find.text('Not current'), findsOneWidget);
     });
 
-    testWidgets('no reading and a failed load are shown as such, never as 0', (tester) async {
+    testWidgets('no reading and a failed load are shown as such, never as 0', (
+      tester,
+    ) async {
       await tall(tester);
       connectedWithData(latest: const LatestGlucose(stale: true));
       await tester.pumpWidget(app());
       await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('medtronic-latest-empty')), findsOneWidget);
-      expect(find.byKey(const ValueKey('medtronic-latest-value')), findsNothing);
+      expect(
+        find.byKey(const ValueKey('medtronic-latest-empty')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('medtronic-latest-value')),
+        findsNothing,
+      );
 
-      repository.latestError = const MedtronicException(MedtronicErrorKind.network);
+      repository.latestError = const MedtronicException(
+        MedtronicErrorKind.network,
+      );
       await tester.pumpWidget(const SizedBox());
       await tester.pumpWidget(app());
       await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('medtronic-latest-failed')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('medtronic-latest-failed')),
+        findsOneWidget,
+      );
       expect(find.text('0'), findsNothing);
     });
 
@@ -257,8 +325,9 @@ void main() {
       await tester.pumpWidget(app());
       await tester.pumpAndSettle();
 
-      ChoiceChip chip(String period) =>
-          tester.widget<ChoiceChip>(find.byKey(ValueKey('medtronic-period-$period')));
+      ChoiceChip chip(String period) => tester.widget<ChoiceChip>(
+        find.byKey(ValueKey('medtronic-period-$period')),
+      );
       expect(chip('24h').selected, isTrue);
       expect(find.byType(GlucoseChart), findsOneWidget);
 
@@ -269,19 +338,27 @@ void main() {
       expect(repository.calls.last, 'history:3h');
     });
 
-    testWidgets('tapping the chart shows the nearest real reading', (tester) async {
+    testWidgets('tapping the chart shows the nearest real reading', (
+      tester,
+    ) async {
       await tall(tester);
       connectedWithData();
       await tester.pumpWidget(app());
       await tester.pumpAndSettle();
 
-      expect(find.byKey(const ValueKey('glucose-chart-selection')), findsNothing);
+      expect(
+        find.byKey(const ValueKey('glucose-chart-selection')),
+        findsNothing,
+      );
       final chart = find.byKey(const ValueKey('glucose-chart'));
       await tester.ensureVisible(chart);
       await tester.tapAt(tester.getTopRight(chart) + const Offset(-10, 50));
       await tester.pumpAndSettle();
 
-      expect(find.byKey(const ValueKey('glucose-chart-selection')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('glucose-chart-selection')),
+        findsOneWidget,
+      );
       expect(find.textContaining('180 mg/dL'), findsOneWidget);
     });
 
@@ -291,9 +368,15 @@ void main() {
       await tester.pumpWidget(app());
       await tester.pumpAndSettle();
 
-      expect(find.byKey(const ValueKey('medtronic-history-empty')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('medtronic-history-empty')),
+        findsOneWidget,
+      );
       expect(find.byType(GlucoseChart), findsNothing);
-      expect(find.byKey(const ValueKey('medtronic-statistics-empty')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('medtronic-statistics-empty')),
+        findsOneWidget,
+      );
     });
 
     testWidgets('a failed history load offers a retry', (tester) async {
@@ -303,7 +386,10 @@ void main() {
       await tester.pumpWidget(app());
       await tester.pumpAndSettle();
 
-      expect(find.byKey(const ValueKey('medtronic-history-error')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('medtronic-history-error')),
+        findsOneWidget,
+      );
       expect(find.byKey(const ValueKey('medtronic-stat-min')), findsNothing);
 
       repository.failingHistory = {};
@@ -312,7 +398,9 @@ void main() {
       expect(find.byType(GlucoseChart), findsOneWidget);
     });
 
-    testWidgets('statistics show backend values and the estimate notes', (tester) async {
+    testWidgets('statistics show backend values and the estimate notes', (
+      tester,
+    ) async {
       await tall(tester);
       connectedWithData();
       await tester.pumpWidget(app());
@@ -320,7 +408,10 @@ void main() {
 
       String text(String key) => tester
           .widgetList<Text>(
-            find.descendant(of: find.byKey(ValueKey(key)), matching: find.byType(Text)),
+            find.descendant(
+              of: find.byKey(ValueKey(key)),
+              matching: find.byType(Text),
+            ),
           )
           .map((t) => t.data)
           .join(' ');
@@ -330,12 +421,17 @@ void main() {
       expect(text('medtronic-stat-in-range'), contains('75%'));
       expect(text('medtronic-stat-above'), contains('25%'));
       expect(text('medtronic-stat-below'), contains('0%'));
-      expect(find.byKey(const ValueKey('medtronic-range-note')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('medtronic-range-note')),
+        findsOneWidget,
+      );
       expect(find.byKey(const ValueKey('medtronic-coverage')), findsOneWidget);
       expect(find.textContaining('31.3%'), findsOneWidget);
     });
 
-    testWidgets('manual sync reports 429 with the wait and 409 in progress', (tester) async {
+    testWidgets('manual sync reports 429 with the wait and 409 in progress', (
+      tester,
+    ) async {
       await tall(tester);
       connectedWithData();
       repository.syncError = const MedtronicException(
@@ -346,14 +442,24 @@ void main() {
       await tester.pumpAndSettle();
 
       await tap(tester, 'medtronic-sync-action');
-      expect(find.text('Synced moments ago. Try again in 30 s.'), findsOneWidget);
+      expect(
+        find.text('Synced moments ago. Try again in 30 s.'),
+        findsOneWidget,
+      );
 
-      repository.syncError = const MedtronicException(MedtronicErrorKind.syncInProgress);
+      repository.syncError = const MedtronicException(
+        MedtronicErrorKind.syncInProgress,
+      );
       await tap(tester, 'medtronic-sync-action');
-      expect(find.text('A sync is already running. Try again shortly.'), findsOneWidget);
+      expect(
+        find.text('A sync is already running. Try again shortly.'),
+        findsOneWidget,
+      );
     });
 
-    testWidgets('disconnect needs confirmation and keeps history', (tester) async {
+    testWidgets('disconnect needs confirmation and keeps history', (
+      tester,
+    ) async {
       await tall(tester);
       connectedWithData();
       await tester.pumpWidget(app());
@@ -369,39 +475,59 @@ void main() {
 
       expect(repository.calls, contains('disconnect'));
       expect(find.text('Disconnected'), findsWidgets);
-      expect(find.byKey(const ValueKey('medtronic-disconnected-banner')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('medtronic-disconnected-banner')),
+        findsOneWidget,
+      );
       expect(find.byType(GlucoseChart), findsOneWidget);
-      expect(find.byKey(const ValueKey('medtronic-reconnect-action')), findsOneWidget);
-      expect(find.byKey(const ValueKey('medtronic-disconnect-action')), findsNothing);
+      expect(
+        find.byKey(const ValueKey('medtronic-reconnect-action')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('medtronic-disconnect-action')),
+        findsNothing,
+      );
       expect(button(tester, 'medtronic-sync-action').onPressed, isNull);
     });
   });
 
-  testWidgets('needs reauth keeps history and reconnects with the username only', (tester) async {
-    await tall(tester);
-    connectedWithData();
-    repository.status = needsReauthStatus;
-    await tester.pumpWidget(app());
-    await tester.pumpAndSettle();
+  testWidgets(
+    'needs reauth keeps history and reconnects with the username only',
+    (tester) async {
+      await tall(tester);
+      connectedWithData();
+      repository.status = needsReauthStatus;
+      await tester.pumpWidget(app());
+      await tester.pumpAndSettle();
 
-    expect(find.byKey(const ValueKey('medtronic-reauth-banner')), findsOneWidget);
-    expect(find.byType(GlucoseChart), findsOneWidget);
-    expect(button(tester, 'medtronic-sync-action').onPressed, isNull);
+      expect(
+        find.byKey(const ValueKey('medtronic-reauth-banner')),
+        findsOneWidget,
+      );
+      expect(find.byType(GlucoseChart), findsOneWidget);
+      expect(button(tester, 'medtronic-sync-action').onPressed, isNull);
 
-    await tap(tester, 'medtronic-reconnect-action');
-    expect(find.byKey(const ValueKey('medtronic-password-note')), findsOneWidget);
-    await tester.enterText(
-      find.byKey(const ValueKey('medtronic-username-field')),
-      'patient@example.com',
-    );
-    await tapAndPump(tester, 'medtronic-connect-continue');
+      await tap(tester, 'medtronic-reconnect-action');
+      expect(
+        find.byKey(const ValueKey('medtronic-password-note')),
+        findsOneWidget,
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('medtronic-username-field')),
+        'patient@example.com',
+      );
+      await tapAndPump(tester, 'medtronic-connect-continue');
 
-    expect(repository.usernames, ['patient@example.com']);
-    expect(opened, hasLength(1));
-    expect(button(tester, 'medtronic-reconnect-action').onPressed, isNull);
-  });
+      expect(repository.usernames, ['patient@example.com']);
+      expect(opened, hasLength(1));
+      expect(button(tester, 'medtronic-reconnect-action').onPressed, isNull);
+    },
+  );
 
-  testWidgets('an account switch never shows the previous user\'s readings', (tester) async {
+  testWidgets('an account switch never shows the previous user\'s readings', (
+    tester,
+  ) async {
     await tall(tester);
     final auth = FakeAuth('user-a');
     addTearDown(auth.dispose);
@@ -427,7 +553,9 @@ void main() {
     expect(find.byKey(const ValueKey('medtronic-connected')), findsNothing);
   });
 
-  testWidgets('a disconnect confirmed after an account switch does nothing', (tester) async {
+  testWidgets('a disconnect confirmed after an account switch does nothing', (
+    tester,
+  ) async {
     await tall(tester);
     final auth = FakeAuth('user-a');
     addTearDown(auth.dispose);
@@ -436,7 +564,10 @@ void main() {
     await tester.pumpAndSettle();
 
     await tap(tester, 'medtronic-disconnect-action');
-    expect(find.byKey(const ValueKey('medtronic-disconnect-dialog')), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('medtronic-disconnect-dialog')),
+      findsOneWidget,
+    );
 
     // The account changes while the confirmation is still open.
     repository.status = medtronicConnectedStatus();
@@ -447,7 +578,9 @@ void main() {
     expect(repository.calls, isNot(contains('disconnect')));
   });
 
-  testWidgets('Devices hub shows the Medtronic connection status', (tester) async {
+  testWidgets('Devices hub shows the Medtronic connection status', (
+    tester,
+  ) async {
     await tall(tester);
     repository.status = medtronicConnectedStatus();
     await tester.pumpWidget(app(page: const DevicesPage()));
@@ -464,20 +597,32 @@ void main() {
     expect(repository.calls, everyElement('status'));
   });
 
-  testWidgets('Arabic renders and fits a narrow phone with large text', (tester) async {
+  testWidgets('Arabic renders and fits a narrow phone with large text', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(320, 3200);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    for (final status in [medtronicConnectedStatus(), needsReauthStatus, disconnectedStatus]) {
-      connectedWithData(latest: latestReading(trend: GlucoseTrend.doubleUp, stale: true));
+    for (final status in [
+      medtronicConnectedStatus(),
+      needsReauthStatus,
+      disconnectedStatus,
+    ]) {
+      connectedWithData(
+        latest: latestReading(trend: GlucoseTrend.doubleUp, stale: true),
+      );
       repository.status = status;
       for (final locale in const [Locale('ar'), Locale('en')]) {
         await tester.pumpWidget(const SizedBox());
         await tester.pumpWidget(app(locale: locale, textScale: 1.3));
         await tester.pumpAndSettle();
-        expect(tester.takeException(), isNull, reason: '${status.status} $locale');
+        expect(
+          tester.takeException(),
+          isNull,
+          reason: '${status.status} $locale',
+        );
       }
     }
     await tester.pumpWidget(const SizedBox());
@@ -490,9 +635,13 @@ void main() {
   group('first sync and freshness', () {
     // Widget tests run on fake time: fast polling, at most 3 checks.
     final fastPolling = medtronicFirstSyncPollingProvider.overrideWithValue(
-      const MedtronicFirstSyncPolling(interval: Duration(milliseconds: 100), maxAttempts: 3),
+      const MedtronicFirstSyncPolling(
+        interval: Duration(milliseconds: 100),
+        maxAttempts: 3,
+      ),
     );
-    int statusCalls() => repository.calls.where((call) => call == 'status').length;
+    int statusCalls() =>
+        repository.calls.where((call) => call == 'status').length;
 
     Future<void> settleData(WidgetTester tester) async {
       await tester.pump();
@@ -500,113 +649,183 @@ void main() {
     }
 
     MedtronicStatus syncedStatus({required bool automatic}) => MedtronicStatus(
-          status: MedtronicConnectionStatus.connected,
-          connectedAt: medtronicTestNow.subtract(const Duration(days: 1)),
-          lastSyncAt: medtronicTestNow.subtract(const Duration(minutes: 3)),
-          lastSyncResult: 'SUCCESS',
-          automaticSync: automatic,
+      status: MedtronicConnectionStatus.connected,
+      connectedAt: medtronicTestNow.subtract(const Duration(days: 1)),
+      lastSyncAt: medtronicTestNow.subtract(const Duration(minutes: 3)),
+      lastSyncResult: 'SUCCESS',
+      automaticSync: automatic,
+    );
+
+    testWidgets(
+      'a new connection shows "Fetching your first readings" until they arrive',
+      (tester) async {
+        await tall(tester);
+        repository.status = awaitingFirstSyncStatus();
+        await tester.pumpWidget(app(extra: [fastPolling]));
+        await settleData(tester);
+
+        expect(
+          find.byKey(const ValueKey('medtronic-first-sync-pending')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey('medtronic-latest-pending')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey('medtronic-latest-empty')),
+          findsNothing,
+        );
+        expect(button(tester, 'medtronic-sync-action').onPressed, isNotNull);
+
+        // The backend scheduler stores the first readings.
+        connectedWithData(latest: latestReading());
+        repository.status = syncedStatus(automatic: true);
+        await tester.pump(const Duration(milliseconds: 150));
+        await settleData(tester);
+
+        expect(
+          find.byKey(const ValueKey('medtronic-first-sync-pending')),
+          findsNothing,
+        );
+        expect(
+          find.byKey(const ValueKey('medtronic-latest-value')),
+          findsOneWidget,
+        );
+        expect(find.byType(GlucoseChart), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'with automatic sync off: no syncing state, no polling, and a clear manual hint',
+      (tester) async {
+        await tall(tester);
+        repository.status = awaitingFirstSyncStatus(automatic: false);
+        await tester.pumpWidget(app(extra: [fastPolling]));
+        await settleData(tester);
+        final before = statusCalls();
+
+        expect(
+          find.byKey(const ValueKey('medtronic-first-sync-manual')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey('medtronic-first-sync-pending')),
+          findsNothing,
+        );
+        expect(
+          find.byKey(const ValueKey('medtronic-sync-manual-only')),
+          findsOneWidget,
+        );
+        expect(
+          find.text(
+            'Automatic sync is off. Readings update only when you tap Sync now.',
+          ),
+          findsOneWidget,
         );
 
-    testWidgets('a new connection shows "Fetching your first readings" until they arrive', (tester) async {
-      await tall(tester);
-      repository.status = awaitingFirstSyncStatus();
-      await tester.pumpWidget(app(extra: [fastPolling]));
-      await settleData(tester);
+        await tester.pump(const Duration(seconds: 2));
+        expect(statusCalls(), before);
+      },
+    );
 
-      expect(find.byKey(const ValueKey('medtronic-first-sync-pending')), findsOneWidget);
-      expect(find.byKey(const ValueKey('medtronic-latest-pending')), findsOneWidget);
-      expect(find.byKey(const ValueKey('medtronic-latest-empty')), findsNothing);
-      expect(button(tester, 'medtronic-sync-action').onPressed, isNotNull);
+    testWidgets(
+      'a first sync that takes too long says so and keeps Sync now available',
+      (tester) async {
+        await tall(tester);
+        repository.status = awaitingFirstSyncStatus();
+        await tester.pumpWidget(app(extra: [fastPolling]));
+        await settleData(tester);
 
-      // The backend scheduler stores the first readings.
-      connectedWithData(latest: latestReading());
-      repository.status = syncedStatus(automatic: true);
-      await tester.pump(const Duration(milliseconds: 150));
-      await settleData(tester);
+        for (var i = 0; i < 5; i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+        await settleData(tester);
 
-      expect(find.byKey(const ValueKey('medtronic-first-sync-pending')), findsNothing);
-      expect(find.byKey(const ValueKey('medtronic-latest-value')), findsOneWidget);
-      expect(find.byType(GlucoseChart), findsOneWidget);
-    });
+        expect(
+          find.byKey(const ValueKey('medtronic-first-sync-slow')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey('medtronic-first-sync-pending')),
+          findsNothing,
+        );
+        expect(button(tester, 'medtronic-sync-action').onPressed, isNotNull);
+      },
+    );
 
-    testWidgets('with automatic sync off: no syncing state, no polling, and a clear manual hint', (tester) async {
-      await tall(tester);
-      repository.status = awaitingFirstSyncStatus(automatic: false);
-      await tester.pumpWidget(app(extra: [fastPolling]));
-      await settleData(tester);
-      final before = statusCalls();
+    testWidgets(
+      'the automatic-sync message appears only when the backend syncs automatically',
+      (tester) async {
+        await tall(tester);
+        connectedWithData();
+        repository.status = syncedStatus(automatic: true);
+        await tester.pumpWidget(app());
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const ValueKey('medtronic-sync-automatic')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey('medtronic-sync-manual-only')),
+          findsNothing,
+        );
+        expect(
+          find.byKey(const ValueKey('medtronic-first-sync-pending')),
+          findsNothing,
+        );
 
-      expect(find.byKey(const ValueKey('medtronic-first-sync-manual')), findsOneWidget);
-      expect(find.byKey(const ValueKey('medtronic-first-sync-pending')), findsNothing);
-      expect(find.byKey(const ValueKey('medtronic-sync-manual-only')), findsOneWidget);
-      expect(find.text('Automatic sync is off. Readings update only when you tap Sync now.'), findsOneWidget);
+        await tester.pumpWidget(const SizedBox());
+        repository.status = syncedStatus(automatic: false);
+        await tester.pumpWidget(app());
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const ValueKey('medtronic-sync-manual-only')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey('medtronic-sync-automatic')),
+          findsNothing,
+        );
+      },
+    );
 
-      await tester.pump(const Duration(seconds: 2));
-      expect(statusCalls(), before);
-    });
+    testWidgets(
+      'the reading age updates every minute and turns stale while the screen is open',
+      (tester) async {
+        await tall(tester);
+        var now = medtronicTestNow;
+        connectedWithData(latest: latestReading(minutesAgo: 4));
+        await tester.pumpWidget(app(clock: () => now));
+        await tester.pumpAndSettle();
+        expect(find.text('4 minutes ago'), findsOneWidget);
+        expect(find.byKey(const ValueKey('medtronic-stale')), findsNothing);
 
-    testWidgets('a first sync that takes too long says so and keeps Sync now available', (tester) async {
-      await tall(tester);
-      repository.status = awaitingFirstSyncStatus();
-      await tester.pumpWidget(app(extra: [fastPolling]));
-      await settleData(tester);
+        now = now.add(const Duration(minutes: 12));
+        await tester.pump(const Duration(minutes: 1));
+        await tester.pump();
 
-      for (var i = 0; i < 5; i++) {
-        await tester.pump(const Duration(milliseconds: 100));
-      }
-      await settleData(tester);
+        expect(find.text('16 minutes ago'), findsOneWidget);
+        expect(find.byKey(const ValueKey('medtronic-stale')), findsOneWidget);
+      },
+    );
 
-      expect(find.byKey(const ValueKey('medtronic-first-sync-slow')), findsOneWidget);
-      expect(find.byKey(const ValueKey('medtronic-first-sync-pending')), findsNothing);
-      expect(button(tester, 'medtronic-sync-action').onPressed, isNotNull);
-    });
+    testWidgets(
+      'a pump time slightly in the future shows as just now, not stale',
+      (tester) async {
+        await tall(tester);
+        connectedWithData(latest: latestReading(minutesAgo: -2));
+        await tester.pumpWidget(app());
+        await tester.pumpAndSettle();
 
-    testWidgets('the automatic-sync message appears only when the backend syncs automatically', (tester) async {
-      await tall(tester);
-      connectedWithData();
-      repository.status = syncedStatus(automatic: true);
-      await tester.pumpWidget(app());
-      await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('medtronic-sync-automatic')), findsOneWidget);
-      expect(find.byKey(const ValueKey('medtronic-sync-manual-only')), findsNothing);
-      expect(find.byKey(const ValueKey('medtronic-first-sync-pending')), findsNothing);
+        expect(find.text('Just now'), findsOneWidget);
+        expect(find.byKey(const ValueKey('medtronic-stale')), findsNothing);
+      },
+    );
 
-      await tester.pumpWidget(const SizedBox());
-      repository.status = syncedStatus(automatic: false);
-      await tester.pumpWidget(app());
-      await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('medtronic-sync-manual-only')), findsOneWidget);
-      expect(find.byKey(const ValueKey('medtronic-sync-automatic')), findsNothing);
-    });
-
-    testWidgets('the reading age updates every minute and turns stale while the screen is open', (tester) async {
-      await tall(tester);
-      var now = medtronicTestNow;
-      connectedWithData(latest: latestReading(minutesAgo: 4));
-      await tester.pumpWidget(app(clock: () => now));
-      await tester.pumpAndSettle();
-      expect(find.text('4 minutes ago'), findsOneWidget);
-      expect(find.byKey(const ValueKey('medtronic-stale')), findsNothing);
-
-      now = now.add(const Duration(minutes: 12));
-      await tester.pump(const Duration(minutes: 1));
-      await tester.pump();
-
-      expect(find.text('16 minutes ago'), findsOneWidget);
-      expect(find.byKey(const ValueKey('medtronic-stale')), findsOneWidget);
-    });
-
-    testWidgets('a pump time slightly in the future shows as just now, not stale', (tester) async {
-      await tall(tester);
-      connectedWithData(latest: latestReading(minutesAgo: -2));
-      await tester.pumpWidget(app());
-      await tester.pumpAndSettle();
-
-      expect(find.text('Just now'), findsOneWidget);
-      expect(find.byKey(const ValueKey('medtronic-stale')), findsNothing);
-    });
-
-    testWidgets('leaving the screen stops the age timer and the polling', (tester) async {
+    testWidgets('leaving the screen stops the age timer and the polling', (
+      tester,
+    ) async {
       await tall(tester);
       repository.status = awaitingFirstSyncStatus();
       await tester.pumpWidget(app(extra: [fastPolling]));
@@ -621,40 +840,49 @@ void main() {
     });
   });
 
-  testWidgets('after a confirmed sign-in the screen shows Connected and RepoCare returns once', (tester) async {
-    await tall(tester);
-    var returns = 0;
-    final extra = [
-      medtronicSignInWatchProvider.overrideWithValue(
-        const MedtronicSignInWatch(interval: Duration(milliseconds: 100), maxChecks: 20),
-      ),
-      medtronicReturnToAppProvider.overrideWithValue(() async {
-        returns++;
-        return true;
-      }),
-    ];
-    await tester.pumpWidget(app(extra: extra));
-    await tester.pumpAndSettle();
+  testWidgets(
+    'after a confirmed sign-in the screen shows Connected and RepoCare returns once',
+    (tester) async {
+      await tall(tester);
+      var returns = 0;
+      final extra = [
+        medtronicSignInWatchProvider.overrideWithValue(
+          const MedtronicSignInWatch(
+            interval: Duration(milliseconds: 100),
+            maxChecks: 20,
+          ),
+        ),
+        medtronicReturnToAppProvider.overrideWithValue(() async {
+          returns++;
+          return true;
+        }),
+      ];
+      await tester.pumpWidget(app(extra: extra));
+      await tester.pumpAndSettle();
 
-    await tap(tester, 'device-primary-action');
-    await tester.enterText(find.byKey(const ValueKey('medtronic-username-field')), 'patient@example.com');
-    await tapAndPump(tester, 'medtronic-connect-continue');
-    expect(opened, hasLength(1));
-    expect(returns, 0);
-    expect(find.text('Medtronic is connected.'), findsNothing);
+      await tap(tester, 'device-primary-action');
+      await tester.enterText(
+        find.byKey(const ValueKey('medtronic-username-field')),
+        'patient@example.com',
+      );
+      await tapAndPump(tester, 'medtronic-connect-continue');
+      expect(opened, hasLength(1));
+      expect(returns, 0);
+      expect(find.text('Medtronic is connected.'), findsNothing);
 
-    // The backend completes the sign-in (emulator capture) and stores the connection.
-    connectedWithData();
-    for (var i = 0; i < 5; i++) {
-      await tester.pump(const Duration(milliseconds: 100));
-    }
-    await tester.pump();
+      // The backend completes the sign-in (emulator capture) and stores the connection.
+      connectedWithData();
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      await tester.pump();
 
-    expect(find.byKey(const ValueKey('medtronic-connected')), findsOneWidget);
-    expect(find.text('Medtronic is connected.'), findsOneWidget);
-    expect(returns, 1);
-    expect(opened, hasLength(1));
-  });
+      expect(find.byKey(const ValueKey('medtronic-connected')), findsOneWidget);
+      expect(find.text('Medtronic is connected.'), findsOneWidget);
+      expect(returns, 1);
+      expect(opened, hasLength(1));
+    },
+  );
 
   group('chart gaps', () {
     GlucoseReading at(int minute) => GlucoseReading(
@@ -663,7 +891,14 @@ void main() {
     );
 
     test('readings further apart than 15 minutes are not joined', () {
-      final segments = glucoseSegments([at(0), at(5), at(10), at(40), at(45), at(90)]);
+      final segments = glucoseSegments([
+        at(0),
+        at(5),
+        at(10),
+        at(40),
+        at(45),
+        at(90),
+      ]);
       expect(segments.map((s) => s.length), [3, 2, 1]);
     });
 

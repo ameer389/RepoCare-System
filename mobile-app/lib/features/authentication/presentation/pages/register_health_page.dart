@@ -265,7 +265,7 @@ class _RegisterHealthPageState extends ConsumerState<RegisterHealthPage> {
                             color: AppColors.ink,
                             fontSize: 28,
                             height: 1.1,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w700,
                           ),
                     ),
                     const SizedBox(height: 6),
@@ -581,7 +581,7 @@ class _RegisterTopBar extends StatelessWidget {
           l10n.registerStepLabel(3, 3),
           style: Theme.of(context).textTheme.labelLarge?.copyWith(
             color: AppColors.textSecondary,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w700,
             letterSpacing: 0,
           ),
         ),
@@ -671,7 +671,7 @@ class _StepNode extends StatelessWidget {
                   style: TextStyle(
                     color: highlighted ? Colors.white : AppColors.textSecondary,
                     fontSize: 15,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
         ),
@@ -680,7 +680,7 @@ class _StepNode extends StatelessWidget {
           label,
           style: Theme.of(context).textTheme.labelMedium?.copyWith(
             color: highlighted ? AppColors.blue : AppColors.textSecondary,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w700,
           ),
         ),
       ],
@@ -759,7 +759,7 @@ class _InsightsCard extends StatelessWidget {
                   l10n.insightsCardTitle,
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
                     color: AppColors.ink,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
                 const SizedBox(height: 3),
@@ -802,7 +802,7 @@ class _SectionTitle extends StatelessWidget {
           style: Theme.of(context).textTheme.titleSmall?.copyWith(
             color: AppColors.ink,
             fontSize: 16,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w700,
           ),
         ),
         const SizedBox(height: 4),

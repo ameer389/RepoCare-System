@@ -819,5 +819,7 @@
   "validationFailed": "Please correct the highlighted fields.",
   "reportNameTooLong": "Report name must be 100 characters or fewer.",
   "reportPdfPageGuidance": "PDFs are processed up to 20 pages. Longer files may fail after upload.",
-  "bodyTemperatureDashboard": "Wrist temperature"
+  "bodyTemperatureDashboard": "Wrist temperature",
+  "scoreOutOf100": "of 100",
+  "designSystemDev": "Design System (dev)"
 }

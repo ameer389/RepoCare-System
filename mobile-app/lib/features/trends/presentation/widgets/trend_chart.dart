@@ -171,7 +171,7 @@ class _TrendChartState extends State<TrendChart> {
                       '• ${trendValueWithUnit(selectedPoint.value, selectedPoint.unit, l10n.localeName)}',
                       textDirection: TextDirection.ltr,
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                   ],

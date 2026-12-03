@@ -105,7 +105,7 @@ class DashboardTrendsPreview extends StatelessWidget {
                   l10n.dashboardTrendsEmptyTitle,
                   style: Theme.of(
                     context,
-                  ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
+                  ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: AppSpacing.xs),
                 Text(
@@ -187,7 +187,7 @@ class _DashboardTrendCard extends StatelessWidget {
                                 style: Theme.of(context).textTheme.titleSmall
                                     ?.copyWith(
                                       color: AppColors.ink,
-                                      fontWeight: FontWeight.w900,
+                                      fontWeight: FontWeight.w700,
                                     ),
                               ),
                             ),
@@ -216,7 +216,7 @@ class _DashboardTrendCard extends StatelessWidget {
                                         .labelSmall
                                         ?.copyWith(
                                           color: color,
-                                          fontWeight: FontWeight.w800,
+                                          fontWeight: FontWeight.w700,
                                         ),
                                   ),
                                 ),
@@ -249,7 +249,7 @@ class _DashboardTrendCard extends StatelessWidget {
                                   style: Theme.of(context).textTheme.titleSmall
                                       ?.copyWith(
                                         color: AppColors.ink,
-                                        fontWeight: FontWeight.w900,
+                                        fontWeight: FontWeight.w700,
                                       ),
                                 ),
                               ),

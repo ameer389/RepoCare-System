@@ -276,7 +276,7 @@ class _SplashTitle extends StatelessWidget {
           color: AppColors.ink,
           fontSize: 28,
           height: 1.08,
-          fontWeight: FontWeight.w800,
+          fontWeight: FontWeight.w700,
         ),
         children: [
           TextSpan(text: l10n.splashTitleYourHealth),
@@ -448,7 +448,7 @@ class _MetricRow extends StatelessWidget {
             style: TextStyle(
               color: color,
               fontSize: 8,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
             ),
           ),
         ),
@@ -504,7 +504,7 @@ class _HeartRateCard extends StatelessWidget {
                   style: const TextStyle(
                     color: AppColors.ink,
                     fontSize: 10,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
               ),
@@ -528,7 +528,7 @@ class _HeartRateCard extends StatelessWidget {
                   color: AppColors.ink,
                   fontSize: 25,
                   height: 0.9,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
               const SizedBox(width: 4),
@@ -591,7 +591,7 @@ class _SensorLivePill extends StatelessWidget {
             style: const TextStyle(
               color: AppColors.textSecondary,
               fontSize: 10,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
             ),
           ),
         ],

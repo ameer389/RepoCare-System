@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -54,9 +55,11 @@ class ProfilePage extends ConsumerWidget {
               ),
             ),
             PositionedDirectional(
-              start: AppSpacing.lg,
-              end: AppSpacing.lg,
-              bottom: MediaQuery.paddingOf(context).bottom + AppSpacing.md,
+              start: AppSpacing.navHorizontalInset,
+              end: AppSpacing.navHorizontalInset,
+              bottom:
+                  MediaQuery.paddingOf(context).bottom +
+                  AppSpacing.navBottomInset,
               child: DashboardBottomNavigation(
                 activeTab: DashboardBottomNavTab.profile,
                 showProfileBadge: showProfileBadge,
@@ -141,7 +144,7 @@ class _ProfileHeader extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: Theme.of(context).textTheme.titleMedium?.copyWith(
                 color: Colors.white,
-                fontWeight: FontWeight.w900,
+                fontWeight: FontWeight.w700,
               ),
             ),
           ),
@@ -182,7 +185,7 @@ class _IdentitySection extends StatelessWidget {
             _initialFrom(profile.fullName),
             style: Theme.of(context).textTheme.displaySmall?.copyWith(
               color: AppColors.blue,
-              fontWeight: FontWeight.w900,
+              fontWeight: FontWeight.w700,
             ),
           ),
         ),
@@ -192,7 +195,7 @@ class _IdentitySection extends StatelessWidget {
           textAlign: TextAlign.center,
           style: Theme.of(context).textTheme.headlineSmall?.copyWith(
             color: AppColors.textPrimary,
-            fontWeight: FontWeight.w900,
+            fontWeight: FontWeight.w700,
           ),
         ),
         const SizedBox(height: AppSpacing.xs),
@@ -368,7 +371,7 @@ class _CompletionHint extends StatelessWidget {
                   l10n.completeYourHealthProfile,
                   style: Theme.of(context).textTheme.titleSmall?.copyWith(
                     color: AppColors.textPrimary,
-                    fontWeight: FontWeight.w900,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
                 const SizedBox(height: AppSpacing.xs),
@@ -415,6 +418,17 @@ class _SettingsSection extends StatelessWidget {
                 label: l10n.notificationsAndAlerts,
                 onTap: () => _comingSoon(context),
               ),
+              // Debug builds only; kDebugMode is const-false in release, so
+              // this row is compiled out there.
+              if (kDebugMode) ...[
+                const Divider(height: 1, color: Color(0xFFE6EDF5)),
+                _SettingsRow(
+                  key: const ValueKey('profile-design-system-dev'),
+                  icon: Icons.palette_outlined,
+                  label: l10n.designSystemDev,
+                  onTap: () => context.push(AppRoutes.devDesignSystem),
+                ),
+              ],
             ],
           ),
         ),
@@ -428,6 +442,7 @@ class _SettingsRow extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.onTap,
+    super.key,
   });
 
   final IconData icon;
@@ -445,7 +460,7 @@ class _SettingsRow extends StatelessWidget {
           label,
           style: Theme.of(context).textTheme.titleSmall?.copyWith(
             color: AppColors.textPrimary,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w700,
           ),
         ),
         trailing: const Icon(
@@ -533,7 +548,7 @@ class _LanguageChoice extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: Theme.of(context).textTheme.titleSmall?.copyWith(
               color: isSelected ? AppColors.blue : AppColors.textPrimary,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
             ),
           ),
         ),
@@ -578,7 +593,7 @@ class _SignOutButtonState extends ConsumerState<_SignOutButton> {
             : const Icon(Icons.logout_rounded),
         label: Text(
           l10n.signOut,
-          style: const TextStyle(fontWeight: FontWeight.w900),
+          style: const TextStyle(fontWeight: FontWeight.w700),
         ),
       ),
     );
@@ -632,7 +647,7 @@ class _InfoRow extends StatelessWidget {
                   label,
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     color: AppColors.textSecondary,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
               ),
@@ -642,7 +657,7 @@ class _InfoRow extends StatelessWidget {
                   textAlign: TextAlign.end,
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     color: AppColors.textPrimary,
-                    fontWeight: FontWeight.w900,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
               ),
@@ -686,7 +701,7 @@ class _ChipGroup extends StatelessWidget {
           title.toUpperCase(),
           style: Theme.of(context).textTheme.labelMedium?.copyWith(
             color: AppColors.textSecondary,
-            fontWeight: FontWeight.w900,
+            fontWeight: FontWeight.w700,
           ),
         ),
         const SizedBox(height: AppSpacing.sm),
@@ -728,7 +743,7 @@ class _ChipGroupEmptyText extends StatelessWidget {
           ? AppColors.error
           : AppColors.textSecondary,
       fontWeight: style == _ChipGroupEmptyStateStyle.warning
-          ? FontWeight.w800
+          ? FontWeight.w700
           : FontWeight.w600,
     );
 
@@ -771,7 +786,7 @@ class _ProfileChip extends StatelessWidget {
         label,
         style: Theme.of(context).textTheme.bodySmall?.copyWith(
           color: Color.alphaBlend(color.withValues(alpha: 0.65), AppColors.ink),
-          fontWeight: FontWeight.w900,
+          fontWeight: FontWeight.w700,
         ),
       ),
     );
@@ -813,7 +828,7 @@ class _ProfileError extends StatelessWidget {
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.titleMedium?.copyWith(
                 color: AppColors.textPrimary,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w700,
               ),
             ),
             const SizedBox(height: AppSpacing.md),
@@ -864,7 +879,7 @@ class _SectionTitle extends StatelessWidget {
       title,
       style: Theme.of(context).textTheme.titleMedium?.copyWith(
         color: AppColors.textPrimary,
-        fontWeight: FontWeight.w900,
+        fontWeight: FontWeight.w700,
       ),
     );
   }

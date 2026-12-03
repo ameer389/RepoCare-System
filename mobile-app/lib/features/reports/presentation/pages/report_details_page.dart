@@ -12,6 +12,7 @@ import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_shadows.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/app_card.dart';
+import '../../../../core/widgets/app_range_bar.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../ai_chat/presentation/controllers/chat_controller.dart';
 import '../../../dashboard/presentation/widgets/dashboard_bottom_navigation.dart';
@@ -63,9 +64,11 @@ class ReportDetailsPage extends ConsumerWidget {
               ),
             ),
             PositionedDirectional(
-              start: AppSpacing.lg,
-              end: AppSpacing.lg,
-              bottom: MediaQuery.paddingOf(context).bottom + AppSpacing.md,
+              start: AppSpacing.navHorizontalInset,
+              end: AppSpacing.navHorizontalInset,
+              bottom:
+                  MediaQuery.paddingOf(context).bottom +
+                  AppSpacing.navBottomInset,
               child: const DashboardBottomNavigation(
                 activeTab: DashboardBottomNavTab.reports,
               ),
@@ -125,9 +128,11 @@ class BiomarkerDetailsPage extends ConsumerWidget {
               ),
             ),
             PositionedDirectional(
-              start: AppSpacing.lg,
-              end: AppSpacing.lg,
-              bottom: MediaQuery.paddingOf(context).bottom + AppSpacing.md,
+              start: AppSpacing.navHorizontalInset,
+              end: AppSpacing.navHorizontalInset,
+              bottom:
+                  MediaQuery.paddingOf(context).bottom +
+                  AppSpacing.navBottomInset,
               child: const DashboardBottomNavigation(
                 activeTab: DashboardBottomNavTab.reports,
               ),
@@ -222,7 +227,7 @@ class _BiomarkerDetailsMessage extends StatelessWidget {
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
                     color: AppColors.textPrimary,
-                    fontWeight: FontWeight.w900,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
         ),
@@ -318,7 +323,7 @@ class _BiomarkerDetailsHeader extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: Theme.of(context).textTheme.titleMedium?.copyWith(
                 color: Colors.white,
-                fontWeight: FontWeight.w900,
+                fontWeight: FontWeight.w700,
               ),
             ),
           ),
@@ -350,7 +355,7 @@ class _BiomarkerDetailsValueCard extends StatelessWidget {
             key: const ValueKey('biomarker-details-panel'),
             style: Theme.of(context).textTheme.labelLarge?.copyWith(
               color: AppColors.textSecondary,
-              fontWeight: FontWeight.w900,
+              fontWeight: FontWeight.w700,
             ),
           ),
           const SizedBox(height: AppSpacing.md),
@@ -367,7 +372,7 @@ class _BiomarkerDetailsValueCard extends StatelessWidget {
                       key: const ValueKey('biomarker-details-value'),
                       style: Theme.of(context).textTheme.displaySmall?.copyWith(
                         color: flagColor,
-                        fontWeight: FontWeight.w900,
+                        fontWeight: FontWeight.w700,
                         height: 0.95,
                       ),
                     ),
@@ -377,7 +382,7 @@ class _BiomarkerDetailsValueCard extends StatelessWidget {
                         key: const ValueKey('biomarker-details-unit'),
                         style: Theme.of(context).textTheme.titleSmall?.copyWith(
                           color: AppColors.textSecondary,
-                          fontWeight: FontWeight.w900,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                   ],
@@ -438,7 +443,7 @@ class _BiomarkerDetailsStatusPill extends StatelessWidget {
         label,
         style: Theme.of(context).textTheme.labelLarge?.copyWith(
           color: color,
-          fontWeight: FontWeight.w900,
+          fontWeight: FontWeight.w700,
         ),
       ),
     );
@@ -524,7 +529,7 @@ class _LargeBiomarkerRangeIndicator extends StatelessWidget {
                           style: Theme.of(context).textTheme.labelSmall
                               ?.copyWith(
                                 color: Colors.white,
-                                fontWeight: FontWeight.w900,
+                                fontWeight: FontWeight.w700,
                               ),
                         ),
                       ),
@@ -580,7 +585,7 @@ class _RangeLabel extends StatelessWidget {
       label,
       style: Theme.of(context).textTheme.labelSmall?.copyWith(
         color: color,
-        fontWeight: FontWeight.w900,
+        fontWeight: FontWeight.w700,
       ),
     );
   }
@@ -598,7 +603,7 @@ class _BoundaryLabel extends StatelessWidget {
       textAlign: TextAlign.center,
       style: Theme.of(context).textTheme.labelSmall?.copyWith(
         color: AppColors.textSecondary,
-        fontWeight: FontWeight.w800,
+        fontWeight: FontWeight.w700,
       ),
     );
   }
@@ -630,7 +635,7 @@ class _BiomarkerInfoTile extends StatelessWidget {
             title.toUpperCase(),
             style: Theme.of(context).textTheme.labelSmall?.copyWith(
               color: AppColors.textSecondary,
-              fontWeight: FontWeight.w900,
+              fontWeight: FontWeight.w700,
             ),
           ),
           const SizedBox(height: 2),
@@ -641,7 +646,7 @@ class _BiomarkerInfoTile extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: Theme.of(context).textTheme.titleSmall?.copyWith(
               color: AppColors.textPrimary,
-              fontWeight: FontWeight.w900,
+              fontWeight: FontWeight.w700,
             ),
           ),
         ],
@@ -707,7 +712,7 @@ class _WhyThisMattersCardState extends State<_WhyThisMattersCard> {
                   l10n.whyThisMatters,
                   style: Theme.of(context).textTheme.titleSmall?.copyWith(
                     color: AppColors.blue,
-                    fontWeight: FontWeight.w900,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
               ),
@@ -787,7 +792,7 @@ class _WhyThisMattersCardState extends State<_WhyThisMattersCard> {
             icon: const Icon(Icons.chat_bubble_outline_rounded, size: 18),
             label: Text(
               l10n.askAboutThis,
-              style: const TextStyle(fontWeight: FontWeight.w900),
+              style: const TextStyle(fontWeight: FontWeight.w700),
             ),
           ),
         ],
@@ -902,7 +907,7 @@ class _ReportDetailsError extends StatelessWidget {
                 l10n.unableToLoadReport,
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(
                   color: AppColors.textPrimary,
-                  fontWeight: FontWeight.w900,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
               const SizedBox(height: AppSpacing.md),
@@ -955,7 +960,7 @@ class _DetailsHeader extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: Theme.of(context).textTheme.titleMedium?.copyWith(
                 color: Colors.white,
-                fontWeight: FontWeight.w900,
+                fontWeight: FontWeight.w700,
               ),
             ),
           ),
@@ -1041,7 +1046,7 @@ class _ReportInfoCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
                         color: AppColors.textPrimary,
-                        fontWeight: FontWeight.w900,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                     const SizedBox(height: AppSpacing.xs),
@@ -1093,7 +1098,7 @@ class _DetectedPanelsCard extends StatelessWidget {
             l10n.detectedPanels,
             style: Theme.of(context).textTheme.labelLarge?.copyWith(
               color: AppColors.textSecondary,
-              fontWeight: FontWeight.w900,
+              fontWeight: FontWeight.w700,
             ),
           ),
           const SizedBox(height: AppSpacing.xs),
@@ -1101,7 +1106,7 @@ class _DetectedPanelsCard extends StatelessWidget {
             panels,
             style: Theme.of(context).textTheme.titleSmall?.copyWith(
               color: AppColors.textPrimary,
-              fontWeight: FontWeight.w900,
+              fontWeight: FontWeight.w700,
             ),
           ),
           if (report.status.toUpperCase() == 'COMPLETED') ...[
@@ -1211,7 +1216,7 @@ class _FlagCountTile extends StatelessWidget {
             count.toString(),
             style: Theme.of(context).textTheme.titleMedium?.copyWith(
               color: color,
-              fontWeight: FontWeight.w900,
+              fontWeight: FontWeight.w700,
             ),
           ),
           Text(
@@ -1220,7 +1225,7 @@ class _FlagCountTile extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: Theme.of(context).textTheme.labelSmall?.copyWith(
               color: color,
-              fontWeight: FontWeight.w900,
+              fontWeight: FontWeight.w700,
             ),
           ),
         ],
@@ -1314,7 +1319,7 @@ class _StateMessageCard extends StatelessWidget {
                   title,
                   style: Theme.of(context).textTheme.titleSmall?.copyWith(
                     color: AppColors.textPrimary,
-                    fontWeight: FontWeight.w900,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
                 const SizedBox(height: AppSpacing.xs),
@@ -1366,7 +1371,7 @@ class _BiomarkerResults extends StatelessWidget {
           l10n.biomarkerResults,
           style: Theme.of(context).textTheme.titleSmall?.copyWith(
             color: AppColors.textPrimary,
-            fontWeight: FontWeight.w900,
+            fontWeight: FontWeight.w700,
           ),
         ),
         const SizedBox(height: AppSpacing.sm),
@@ -1380,7 +1385,7 @@ class _BiomarkerResults extends StatelessWidget {
               _panelTypeLabel(entry.key, l10n),
               style: Theme.of(context).textTheme.labelLarge?.copyWith(
                 color: AppColors.textSecondary,
-                fontWeight: FontWeight.w900,
+                fontWeight: FontWeight.w700,
               ),
             ),
           ),
@@ -1474,7 +1479,7 @@ class _BiomarkerCard extends StatelessWidget {
                                         .titleSmall
                                         ?.copyWith(
                                           color: AppColors.textPrimary,
-                                          fontWeight: FontWeight.w900,
+                                          fontWeight: FontWeight.w700,
                                         ),
                                   ),
                                   const SizedBox(height: 2),
@@ -1505,7 +1510,7 @@ class _BiomarkerCard extends StatelessWidget {
                                   style: Theme.of(context).textTheme.titleMedium
                                       ?.copyWith(
                                         color: AppColors.textPrimary,
-                                        fontWeight: FontWeight.w900,
+                                        fontWeight: FontWeight.w700,
                                         height: 1,
                                       ),
                                 ),
@@ -1517,7 +1522,7 @@ class _BiomarkerCard extends StatelessWidget {
                                         .labelSmall
                                         ?.copyWith(
                                           color: AppColors.textSecondary,
-                                          fontWeight: FontWeight.w800,
+                                          fontWeight: FontWeight.w700,
                                         ),
                                   ),
                                 const SizedBox(height: AppSpacing.xs),
@@ -1630,10 +1635,11 @@ class BiomarkerRangeIndicatorPainter extends CustomPainter {
   final double barHeight;
 
   double markerCenterX(Size size) {
-    final clampedPosition = normalizedPosition.clamp(0.0, 1.0);
-    final radius = markerSize / 2;
-    final usableWidth = (size.width - markerSize).clamp(0.0, size.width);
-    return radius + (usableWidth * clampedPosition);
+    return AppRangeBarMath.markerCenterX(
+      fraction: normalizedPosition,
+      width: size.width,
+      markerSize: markerSize,
+    );
   }
 
   @override
@@ -1711,7 +1717,7 @@ class _FlagBadge extends StatelessWidget {
         _flagLabel(flag, l10n).toUpperCase(),
         style: Theme.of(context).textTheme.labelSmall?.copyWith(
           color: color,
-          fontWeight: FontWeight.w900,
+          fontWeight: FontWeight.w700,
         ),
       ),
     );
@@ -1759,7 +1765,7 @@ class _InsightSection extends StatelessWidget {
                   l10n.insights,
                   style: Theme.of(context).textTheme.titleSmall?.copyWith(
                     color: AppColors.textPrimary,
-                    fontWeight: FontWeight.w900,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
               ),
@@ -1816,7 +1822,7 @@ class _InsightContent extends StatelessWidget {
             l10n.recommendedFollowUp,
             style: Theme.of(context).textTheme.labelLarge?.copyWith(
               color: AppColors.textSecondary,
-              fontWeight: FontWeight.w900,
+              fontWeight: FontWeight.w700,
             ),
           ),
           const SizedBox(height: AppSpacing.xs),
@@ -1930,7 +1936,7 @@ class _AskRepoCareAiButton extends StatelessWidget {
         icon: const Icon(Icons.chat_bubble_outline_rounded, size: 18),
         label: Text(
           l10n.askRepoCareAi,
-          style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13),
+          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
         ),
       ),
     );
@@ -1964,7 +1970,7 @@ class _StatusBadge extends StatelessWidget {
         _statusLabel(normalized, l10n),
         style: Theme.of(context).textTheme.labelMedium?.copyWith(
           color: color,
-          fontWeight: FontWeight.w900,
+          fontWeight: FontWeight.w700,
         ),
       ),
     );
@@ -2078,16 +2084,13 @@ bool _hasUsableReferenceInfo(BiomarkerResponse biomarker) {
 }
 
 bool _shouldShowRangeIndicator(BiomarkerResponse biomarker) {
-  final min = biomarker.referenceMin;
-  final max = biomarker.referenceMax;
-  final comparator = biomarker.valueComparator?.toUpperCase();
-
-  return biomarker.referenceRule.toUpperCase() == 'RANGE' &&
-      biomarker.value != null &&
-      min != null &&
-      max != null &&
-      max > min &&
-      (comparator == null || comparator == 'EQ');
+  return AppRangeBarMath.canPlaceMarker(
+    value: biomarker.value,
+    referenceMin: biomarker.referenceMin,
+    referenceMax: biomarker.referenceMax,
+    referenceRule: biomarker.referenceRule,
+    valueComparator: biomarker.valueComparator,
+  );
 }
 
 double _markerFraction({
@@ -2095,13 +2098,12 @@ double _markerFraction({
   required double referenceMin,
   required double referenceMax,
 }) {
-  final span = referenceMax - referenceMin;
-  final visualPadding = span / 3;
-  final visualMin = referenceMin - visualPadding;
-  final visualMax = referenceMax + visualPadding;
-
   // Presentation-only positioning; biomarker flags remain backend-owned.
-  return ((value - visualMin) / (visualMax - visualMin)).clamp(0.0, 1.0);
+  return AppRangeBarMath.markerFraction(
+    value: value,
+    referenceMin: referenceMin,
+    referenceMax: referenceMax,
+  );
 }
 
 String _valueText(BiomarkerResponse biomarker, AppLocalizations l10n) {

@@ -9,10 +9,10 @@ class EffectiveAppLocale {
 
   static Locale get current =>
       _builtLocale ??
-      basicLocaleListResolution(
-        ui.PlatformDispatcher.instance.locales,
-        const [Locale('en'), Locale('ar')],
-      );
+      basicLocaleListResolution(ui.PlatformDispatcher.instance.locales, const [
+        Locale('en'),
+        Locale('ar'),
+      ]);
 
   static void setFromContext(BuildContext context) {
     _builtLocale = Localizations.localeOf(context);

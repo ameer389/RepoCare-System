@@ -2,13 +2,178 @@ import 'package:flutter/material.dart';
 
 import 'app_colors.dart';
 
-// Reusable text styles for screens that need common typography.
+/// Bundled font families (declared in `pubspec.yaml` under `flutter: fonts:`
+/// with weights 400/500/600/700). Neither family ships heavier weights, so
+/// avoid `FontWeight.w800`/`w900` — they would be synthesized.
+abstract final class AppFonts {
+  /// Headings, card titles and all numeric values.
+  static const display = 'Alexandria';
+
+  /// Body, labels, buttons, chips.
+  static const body = 'IBMPlexSansArabic';
+
+  static const fallback = <String>[body];
+}
+
+/// Reusable text styles. Sizes come from the approved mockups.
 abstract final class AppTextStyles {
-  static const pageTitle = TextStyle(
-    color: AppColors.textPrimary,
+  // ---- Alexandria: headings ----
+  static const display = TextStyle(
+    fontFamily: AppFonts.display,
+    fontFamilyFallback: AppFonts.fallback,
+    fontSize: 28,
+    fontWeight: FontWeight.w600,
+    height: 1.3,
+    color: AppColors.ink,
+  );
+  static const headline = TextStyle(
+    fontFamily: AppFonts.display,
+    fontFamilyFallback: AppFonts.fallback,
     fontSize: 24,
     fontWeight: FontWeight.w600,
+    height: 1.35,
+    color: AppColors.ink,
   );
-  static const body = TextStyle(color: AppColors.textSecondary, fontSize: 16);
-  static const button = TextStyle(fontSize: 16, fontWeight: FontWeight.w600);
+
+  /// Section headings (16/600).
+  static const title = TextStyle(
+    fontFamily: AppFonts.display,
+    fontFamilyFallback: AppFonts.fallback,
+    fontSize: 16,
+    fontWeight: FontWeight.w600,
+    height: 1.4,
+    color: AppColors.ink,
+  );
+
+  /// Larger title variant (17/600).
+  static const titleLarge = TextStyle(
+    fontFamily: AppFonts.display,
+    fontFamilyFallback: AppFonts.fallback,
+    fontSize: 17,
+    fontWeight: FontWeight.w600,
+    height: 1.4,
+    color: AppColors.ink,
+  );
+  static const cardTitle = TextStyle(
+    fontFamily: AppFonts.display,
+    fontFamilyFallback: AppFonts.fallback,
+    fontSize: 15,
+    fontWeight: FontWeight.w500,
+    height: 1.4,
+    color: AppColors.ink,
+  );
+
+  // ---- IBM Plex Sans Arabic: body ----
+  static const body = TextStyle(
+    fontFamily: AppFonts.body,
+    fontFamilyFallback: AppFonts.fallback,
+    fontSize: 14,
+    fontWeight: FontWeight.w400,
+    height: 1.5,
+    color: AppColors.ink,
+  );
+  static const bodySecondary = TextStyle(
+    fontFamily: AppFonts.body,
+    fontFamilyFallback: AppFonts.fallback,
+    fontSize: 14,
+    fontWeight: FontWeight.w400,
+    height: 1.5,
+    color: AppColors.textSecondary,
+  );
+
+  /// Long explanatory text.
+  static const bodyLong = TextStyle(
+    fontFamily: AppFonts.body,
+    fontFamilyFallback: AppFonts.fallback,
+    fontSize: 13,
+    fontWeight: FontWeight.w400,
+    height: 1.7,
+    color: AppColors.textBody,
+  );
+  static const bodySmall = TextStyle(
+    fontFamily: AppFonts.body,
+    fontFamilyFallback: AppFonts.fallback,
+    fontSize: 13,
+    fontWeight: FontWeight.w400,
+    height: 1.5,
+    color: AppColors.ink,
+  );
+  static const label = TextStyle(
+    fontFamily: AppFonts.body,
+    fontFamilyFallback: AppFonts.fallback,
+    fontSize: 13,
+    fontWeight: FontWeight.w500,
+    height: 1.4,
+    color: AppColors.ink,
+  );
+  static const caption = TextStyle(
+    fontFamily: AppFonts.body,
+    fontFamilyFallback: AppFonts.fallback,
+    fontSize: 12,
+    fontWeight: FontWeight.w400,
+    height: 1.4,
+    color: AppColors.textSecondary,
+  );
+  static const micro = TextStyle(
+    fontFamily: AppFonts.body,
+    fontFamilyFallback: AppFonts.fallback,
+    fontSize: 11,
+    fontWeight: FontWeight.w400,
+    height: 1.3,
+    color: AppColors.textSecondary,
+  );
+  static const button = TextStyle(
+    fontFamily: AppFonts.body,
+    fontFamilyFallback: AppFonts.fallback,
+    fontSize: 15,
+    fontWeight: FontWeight.w600,
+    height: 1.3,
+  );
+
+  // ---- Alexandria: numeric values ----
+  static const metricXL = TextStyle(
+    fontFamily: AppFonts.display,
+    fontFamilyFallback: AppFonts.fallback,
+    fontSize: 34,
+    fontWeight: FontWeight.w600,
+    height: 1,
+    color: AppColors.ink,
+  );
+  static const metricL = TextStyle(
+    fontFamily: AppFonts.display,
+    fontFamilyFallback: AppFonts.fallback,
+    fontSize: 26,
+    fontWeight: FontWeight.w600,
+    height: 1.1,
+    color: AppColors.ink,
+  );
+  static const metricM = TextStyle(
+    fontFamily: AppFonts.display,
+    fontFamilyFallback: AppFonts.fallback,
+    fontSize: 24,
+    fontWeight: FontWeight.w600,
+    height: 1.15,
+    color: AppColors.ink,
+  );
+  static const metricS = TextStyle(
+    fontFamily: AppFonts.display,
+    fontFamilyFallback: AppFonts.fallback,
+    fontSize: 17,
+    fontWeight: FontWeight.w600,
+    height: 1.2,
+    color: AppColors.ink,
+  );
+
+  /// Units next to a metric (`mg/dL`, `bpm`, `%`).
+  static const unit = TextStyle(
+    fontFamily: AppFonts.body,
+    fontFamilyFallback: AppFonts.fallback,
+    fontSize: 11,
+    fontWeight: FontWeight.w400,
+    height: 1.3,
+    color: AppColors.textTertiary,
+  );
+
+  // ---- Backward-compatible names ----
+  static const pageTitle = headline;
 }

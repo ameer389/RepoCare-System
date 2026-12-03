@@ -64,7 +64,7 @@ class SelectableChipGroup extends StatelessWidget {
           selectedColor: AppColors.sky.withValues(alpha: 0.14),
           labelStyle: TextStyle(
             color: isSelected ? AppColors.blue : AppColors.textSecondary,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w700,
           ),
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
           shape: RoundedRectangleBorder(
