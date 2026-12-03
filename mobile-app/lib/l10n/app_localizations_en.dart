@@ -2796,4 +2796,278 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get careLinkGuideOpenCareLink => 'Open CareLink Personal';
+
+  @override
+  String get glucoseAnalyticsTitle => 'Glucose summary';
+
+  @override
+  String glucoseAnalyticsDays(int days) {
+    return '$days days';
+  }
+
+  @override
+  String get glucoseAnalyticsFailed =>
+      'The glucose summary could not be loaded. Pull down to try again.';
+
+  @override
+  String get glucoseAnalyticsEmpty =>
+      'No sensor (CGM) readings in this period.';
+
+  @override
+  String glucoseAnalyticsPeriod(String start, String end) {
+    return '$start – $end';
+  }
+
+  @override
+  String glucoseAnalyticsTimeZone(String zone) {
+    return 'Local days and hours in $zone';
+  }
+
+  @override
+  String glucoseAnalyticsSourceImported(String source) {
+    return 'From $source: imported history, not live';
+  }
+
+  @override
+  String glucoseAnalyticsSourceSynced(String source, String date) {
+    return 'From $source, last synced $date';
+  }
+
+  @override
+  String get glucoseAnalyticsMultipleSources =>
+      'More than one source covers these days. Their readings are never added together: the source with the most readings in the period is used.';
+
+  @override
+  String get glucoseAnalyticsPartial =>
+      'The period is not complete: only time up to the latest reading is counted.';
+
+  @override
+  String glucoseAnalyticsSpan(String first, String last) {
+    return 'Readings from $first to $last';
+  }
+
+  @override
+  String glucoseAnalyticsCoverage(String percent, int count) {
+    return 'Sensor data for $percent of the observed time ($count readings)';
+  }
+
+  @override
+  String glucoseAnalyticsGaps(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count gaps longer than 15 minutes',
+      one: '1 gap longer than 15 minutes',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get glucoseAnalyticsRepresentative =>
+      'Enough data for a representative summary (at least 14 days with 70% sensor data).';
+
+  @override
+  String get glucoseAnalyticsDescriptive =>
+      'These figures describe the available readings only. A representative summary needs at least 14 days with 70% sensor data.';
+
+  @override
+  String get glucoseAnalyticsMean => 'Average glucose';
+
+  @override
+  String get glucoseAnalyticsSd => 'Standard deviation';
+
+  @override
+  String get glucoseAnalyticsCv => 'Variability (CV)';
+
+  @override
+  String get glucoseAnalyticsGmi => 'GMI (estimate)';
+
+  @override
+  String get glucoseAnalyticsGmiNote =>
+      'GMI estimates A1C from average sensor glucose. It is not a laboratory HbA1c result.';
+
+  @override
+  String get glucoseAnalyticsGmiSuppressed =>
+      'GMI is shown only for at least 14 days with 70% sensor data.';
+
+  @override
+  String glucoseAnalyticsMgDl(String value) {
+    return '$value mg/dL';
+  }
+
+  @override
+  String get glucoseAnalyticsRangesTitle => 'Time in ranges';
+
+  @override
+  String get glucoseAnalyticsBandVeryHigh => 'Very high (above 250)';
+
+  @override
+  String get glucoseAnalyticsBandHigh => 'High (181–250)';
+
+  @override
+  String get glucoseAnalyticsBandInRange => 'In range (70–180)';
+
+  @override
+  String get glucoseAnalyticsBandLow => 'Low (54–69)';
+
+  @override
+  String get glucoseAnalyticsBandVeryLow => 'Very low (below 54)';
+
+  @override
+  String get glucoseAnalyticsRangesNote =>
+      'Share of sensor readings, mg/dL. Standard ranges from the 2019 international consensus, not personal targets.';
+
+  @override
+  String get glucoseAnalyticsPatternsTitle => 'Recurring patterns';
+
+  @override
+  String glucoseAnalyticsPatternLow(
+    String start,
+    String end,
+    int days,
+    int eligible,
+  ) {
+    return 'Lows (below 70) starting $start–$end on $days of $eligible days';
+  }
+
+  @override
+  String glucoseAnalyticsPatternHigh(
+    String start,
+    String end,
+    int days,
+    int eligible,
+  ) {
+    return 'Highs (above 250) starting $start–$end on $days of $eligible days';
+  }
+
+  @override
+  String get glucoseAnalyticsPatternsNone =>
+      'No recurring lows or highs were found in this period.';
+
+  @override
+  String get glucoseAnalyticsPatternsInsufficient =>
+      'Not enough data to check every time of day for recurring patterns.';
+
+  @override
+  String get glucoseAnalyticsPatternsNote =>
+      'Patterns describe past data only: episodes of at least 15 minutes that recur on several days. They are not predictions or treatment advice.';
+
+  @override
+  String glucoseAnalyticsComparisonTitle(int days) {
+    return 'Compared with the previous $days days';
+  }
+
+  @override
+  String get glucoseAnalyticsNoPrior => 'No data for the previous period.';
+
+  @override
+  String glucoseAnalyticsDeltaMean(String value) {
+    return 'Average glucose: $value mg/dL';
+  }
+
+  @override
+  String glucoseAnalyticsDeltaTir(String value) {
+    return 'Time in range: $value percentage points';
+  }
+
+  @override
+  String glucoseAnalyticsDeltaTbr(String value) {
+    return 'Time below range: $value percentage points';
+  }
+
+  @override
+  String glucoseAnalyticsDeltaTar(String value) {
+    return 'Time above range: $value percentage points';
+  }
+
+  @override
+  String glucoseAnalyticsPreviousCoverage(String percent) {
+    return 'Previous period sensor data: $percent';
+  }
+
+  @override
+  String get glucoseAnalyticsComparisonLimited =>
+      'At least one period has too little data, so these differences describe the available readings only.';
+
+  @override
+  String get glucoseAnalyticsTreatmentsTitle =>
+      'Insulin and carbohydrates (context)';
+
+  @override
+  String glucoseAnalyticsTreatmentsRow(
+    String source,
+    int boluses,
+    String units,
+    int entries,
+    String grams,
+  ) {
+    return '$source: $boluses boluses, $units U delivered; $entries carbohydrate entries, $grams g';
+  }
+
+  @override
+  String get glucoseAnalyticsTreatmentsSeparate =>
+      'Sources are listed separately because their entries are not confirmed to be the same.';
+
+  @override
+  String get glucoseAnalyticsTreatmentsNote =>
+      'Bolus insulin only. Basal insulin is not included, so this is not a total daily dose.';
+
+  @override
+  String glucoseAnalyticsMeterNote(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count fingerstick meter readings are not part of these sensor figures.',
+      one: '1 fingerstick meter reading is not part of these sensor figures.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get glucoseAnalyticsDaysTitle => 'Day by day';
+
+  @override
+  String glucoseAnalyticsDayRow(String mean, String tir, String coverage) {
+    return 'Average $mean mg/dL · in range $tir · data $coverage';
+  }
+
+  @override
+  String get glucoseAnalyticsPartialDay => 'partial day';
+
+  @override
+  String get glucoseAnalyticsNoData => 'No data';
+
+  @override
+  String get glucoseAnalyticsHoursTitle => 'Time of day';
+
+  @override
+  String glucoseAnalyticsHourRow(String median, String tir) {
+    return 'Median $median mg/dL · in range $tir';
+  }
+
+  @override
+  String get glucoseAnalyticsSourceAuto => 'Automatic';
+
+  @override
+  String glucoseAnalyticsExcludedAfterEnd(String source, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count newer readings',
+      one: '1 newer reading',
+    );
+    return '$source has $_temp0 after this data ends. They are not included; choose $source to see them.';
+  }
+
+  @override
+  String glucoseAnalyticsExcludedInGaps(String source, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count readings',
+      one: '1 reading',
+    );
+    return '$source has $_temp0 during gaps in this data. They are not included; choose $source to see them.';
+  }
 }

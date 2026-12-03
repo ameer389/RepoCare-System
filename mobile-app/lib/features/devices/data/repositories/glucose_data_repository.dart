@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import '../datasources/glucose_data_remote_datasource.dart';
+import '../models/glucose_analytics_models.dart';
 import '../models/glucose_data_models.dart';
 import '../models/glucose_models.dart';
 
@@ -17,6 +18,16 @@ class GlucoseDataRepository {
     required DateTime to,
     required GlucosePeriod period,
   }) => _remoteDatasource.getHistory(from: from, to: to, period: period);
+
+  Future<GlucoseAnalytics> getAnalytics({
+    required int days,
+    required String timeZone,
+    String source = 'AUTO',
+  }) => _remoteDatasource.getAnalytics(
+    days: days,
+    timeZone: timeZone,
+    source: source,
+  );
 
   Future<CareLinkImportResult> importCareLinkCsv({
     required Uint8List bytes,

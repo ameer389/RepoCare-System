@@ -12,6 +12,7 @@ import '../providers/glucose_data_providers.dart';
 import '../providers/nightscout_providers.dart';
 import '../widgets/carelink_import_entry.dart';
 import '../widgets/device_source_details_scaffold.dart';
+import '../widgets/glucose_analytics_section.dart';
 import '../widgets/glucose_history_section.dart';
 import '../widgets/nightscout_connect_form.dart';
 import '../widgets/nightscout_connected_view.dart';
@@ -83,6 +84,8 @@ class GlucoseInsightsPage extends ConsumerWidget {
         children: [
           if (hasStoredData) ...[
             const GlucoseHistorySection(),
+            const SizedBox(height: AppSpacing.lg),
+            const GlucoseAnalyticsSection(),
             const SizedBox(height: AppSpacing.lg),
           ],
           Text(

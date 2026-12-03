@@ -5023,6 +5023,364 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open CareLink Personal'**
   String get careLinkGuideOpenCareLink;
+
+  /// No description provided for @glucoseAnalyticsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Glucose summary'**
+  String get glucoseAnalyticsTitle;
+
+  /// No description provided for @glucoseAnalyticsDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{days} days'**
+  String glucoseAnalyticsDays(int days);
+
+  /// No description provided for @glucoseAnalyticsFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The glucose summary could not be loaded. Pull down to try again.'**
+  String get glucoseAnalyticsFailed;
+
+  /// No description provided for @glucoseAnalyticsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No sensor (CGM) readings in this period.'**
+  String get glucoseAnalyticsEmpty;
+
+  /// No description provided for @glucoseAnalyticsPeriod.
+  ///
+  /// In en, this message translates to:
+  /// **'{start} – {end}'**
+  String glucoseAnalyticsPeriod(String start, String end);
+
+  /// No description provided for @glucoseAnalyticsTimeZone.
+  ///
+  /// In en, this message translates to:
+  /// **'Local days and hours in {zone}'**
+  String glucoseAnalyticsTimeZone(String zone);
+
+  /// No description provided for @glucoseAnalyticsSourceImported.
+  ///
+  /// In en, this message translates to:
+  /// **'From {source}: imported history, not live'**
+  String glucoseAnalyticsSourceImported(String source);
+
+  /// No description provided for @glucoseAnalyticsSourceSynced.
+  ///
+  /// In en, this message translates to:
+  /// **'From {source}, last synced {date}'**
+  String glucoseAnalyticsSourceSynced(String source, String date);
+
+  /// No description provided for @glucoseAnalyticsMultipleSources.
+  ///
+  /// In en, this message translates to:
+  /// **'More than one source covers these days. Their readings are never added together: the source with the most readings in the period is used.'**
+  String get glucoseAnalyticsMultipleSources;
+
+  /// No description provided for @glucoseAnalyticsPartial.
+  ///
+  /// In en, this message translates to:
+  /// **'The period is not complete: only time up to the latest reading is counted.'**
+  String get glucoseAnalyticsPartial;
+
+  /// No description provided for @glucoseAnalyticsSpan.
+  ///
+  /// In en, this message translates to:
+  /// **'Readings from {first} to {last}'**
+  String glucoseAnalyticsSpan(String first, String last);
+
+  /// No description provided for @glucoseAnalyticsCoverage.
+  ///
+  /// In en, this message translates to:
+  /// **'Sensor data for {percent} of the observed time ({count} readings)'**
+  String glucoseAnalyticsCoverage(String percent, int count);
+
+  /// No description provided for @glucoseAnalyticsGaps.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 gap longer than 15 minutes} other{{count} gaps longer than 15 minutes}}'**
+  String glucoseAnalyticsGaps(int count);
+
+  /// No description provided for @glucoseAnalyticsRepresentative.
+  ///
+  /// In en, this message translates to:
+  /// **'Enough data for a representative summary (at least 14 days with 70% sensor data).'**
+  String get glucoseAnalyticsRepresentative;
+
+  /// No description provided for @glucoseAnalyticsDescriptive.
+  ///
+  /// In en, this message translates to:
+  /// **'These figures describe the available readings only. A representative summary needs at least 14 days with 70% sensor data.'**
+  String get glucoseAnalyticsDescriptive;
+
+  /// No description provided for @glucoseAnalyticsMean.
+  ///
+  /// In en, this message translates to:
+  /// **'Average glucose'**
+  String get glucoseAnalyticsMean;
+
+  /// No description provided for @glucoseAnalyticsSd.
+  ///
+  /// In en, this message translates to:
+  /// **'Standard deviation'**
+  String get glucoseAnalyticsSd;
+
+  /// No description provided for @glucoseAnalyticsCv.
+  ///
+  /// In en, this message translates to:
+  /// **'Variability (CV)'**
+  String get glucoseAnalyticsCv;
+
+  /// No description provided for @glucoseAnalyticsGmi.
+  ///
+  /// In en, this message translates to:
+  /// **'GMI (estimate)'**
+  String get glucoseAnalyticsGmi;
+
+  /// No description provided for @glucoseAnalyticsGmiNote.
+  ///
+  /// In en, this message translates to:
+  /// **'GMI estimates A1C from average sensor glucose. It is not a laboratory HbA1c result.'**
+  String get glucoseAnalyticsGmiNote;
+
+  /// No description provided for @glucoseAnalyticsGmiSuppressed.
+  ///
+  /// In en, this message translates to:
+  /// **'GMI is shown only for at least 14 days with 70% sensor data.'**
+  String get glucoseAnalyticsGmiSuppressed;
+
+  /// No description provided for @glucoseAnalyticsMgDl.
+  ///
+  /// In en, this message translates to:
+  /// **'{value} mg/dL'**
+  String glucoseAnalyticsMgDl(String value);
+
+  /// No description provided for @glucoseAnalyticsRangesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Time in ranges'**
+  String get glucoseAnalyticsRangesTitle;
+
+  /// No description provided for @glucoseAnalyticsBandVeryHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'Very high (above 250)'**
+  String get glucoseAnalyticsBandVeryHigh;
+
+  /// No description provided for @glucoseAnalyticsBandHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'High (181–250)'**
+  String get glucoseAnalyticsBandHigh;
+
+  /// No description provided for @glucoseAnalyticsBandInRange.
+  ///
+  /// In en, this message translates to:
+  /// **'In range (70–180)'**
+  String get glucoseAnalyticsBandInRange;
+
+  /// No description provided for @glucoseAnalyticsBandLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Low (54–69)'**
+  String get glucoseAnalyticsBandLow;
+
+  /// No description provided for @glucoseAnalyticsBandVeryLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Very low (below 54)'**
+  String get glucoseAnalyticsBandVeryLow;
+
+  /// No description provided for @glucoseAnalyticsRangesNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Share of sensor readings, mg/dL. Standard ranges from the 2019 international consensus, not personal targets.'**
+  String get glucoseAnalyticsRangesNote;
+
+  /// No description provided for @glucoseAnalyticsPatternsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Recurring patterns'**
+  String get glucoseAnalyticsPatternsTitle;
+
+  /// No description provided for @glucoseAnalyticsPatternLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Lows (below 70) starting {start}–{end} on {days} of {eligible} days'**
+  String glucoseAnalyticsPatternLow(
+    String start,
+    String end,
+    int days,
+    int eligible,
+  );
+
+  /// No description provided for @glucoseAnalyticsPatternHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'Highs (above 250) starting {start}–{end} on {days} of {eligible} days'**
+  String glucoseAnalyticsPatternHigh(
+    String start,
+    String end,
+    int days,
+    int eligible,
+  );
+
+  /// No description provided for @glucoseAnalyticsPatternsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No recurring lows or highs were found in this period.'**
+  String get glucoseAnalyticsPatternsNone;
+
+  /// No description provided for @glucoseAnalyticsPatternsInsufficient.
+  ///
+  /// In en, this message translates to:
+  /// **'Not enough data to check every time of day for recurring patterns.'**
+  String get glucoseAnalyticsPatternsInsufficient;
+
+  /// No description provided for @glucoseAnalyticsPatternsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Patterns describe past data only: episodes of at least 15 minutes that recur on several days. They are not predictions or treatment advice.'**
+  String get glucoseAnalyticsPatternsNote;
+
+  /// No description provided for @glucoseAnalyticsComparisonTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Compared with the previous {days} days'**
+  String glucoseAnalyticsComparisonTitle(int days);
+
+  /// No description provided for @glucoseAnalyticsNoPrior.
+  ///
+  /// In en, this message translates to:
+  /// **'No data for the previous period.'**
+  String get glucoseAnalyticsNoPrior;
+
+  /// No description provided for @glucoseAnalyticsDeltaMean.
+  ///
+  /// In en, this message translates to:
+  /// **'Average glucose: {value} mg/dL'**
+  String glucoseAnalyticsDeltaMean(String value);
+
+  /// No description provided for @glucoseAnalyticsDeltaTir.
+  ///
+  /// In en, this message translates to:
+  /// **'Time in range: {value} percentage points'**
+  String glucoseAnalyticsDeltaTir(String value);
+
+  /// No description provided for @glucoseAnalyticsDeltaTbr.
+  ///
+  /// In en, this message translates to:
+  /// **'Time below range: {value} percentage points'**
+  String glucoseAnalyticsDeltaTbr(String value);
+
+  /// No description provided for @glucoseAnalyticsDeltaTar.
+  ///
+  /// In en, this message translates to:
+  /// **'Time above range: {value} percentage points'**
+  String glucoseAnalyticsDeltaTar(String value);
+
+  /// No description provided for @glucoseAnalyticsPreviousCoverage.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous period sensor data: {percent}'**
+  String glucoseAnalyticsPreviousCoverage(String percent);
+
+  /// No description provided for @glucoseAnalyticsComparisonLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'At least one period has too little data, so these differences describe the available readings only.'**
+  String get glucoseAnalyticsComparisonLimited;
+
+  /// No description provided for @glucoseAnalyticsTreatmentsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Insulin and carbohydrates (context)'**
+  String get glucoseAnalyticsTreatmentsTitle;
+
+  /// No description provided for @glucoseAnalyticsTreatmentsRow.
+  ///
+  /// In en, this message translates to:
+  /// **'{source}: {boluses} boluses, {units} U delivered; {entries} carbohydrate entries, {grams} g'**
+  String glucoseAnalyticsTreatmentsRow(
+    String source,
+    int boluses,
+    String units,
+    int entries,
+    String grams,
+  );
+
+  /// No description provided for @glucoseAnalyticsTreatmentsSeparate.
+  ///
+  /// In en, this message translates to:
+  /// **'Sources are listed separately because their entries are not confirmed to be the same.'**
+  String get glucoseAnalyticsTreatmentsSeparate;
+
+  /// No description provided for @glucoseAnalyticsTreatmentsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Bolus insulin only. Basal insulin is not included, so this is not a total daily dose.'**
+  String get glucoseAnalyticsTreatmentsNote;
+
+  /// No description provided for @glucoseAnalyticsMeterNote.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 fingerstick meter reading is not part of these sensor figures.} other{{count} fingerstick meter readings are not part of these sensor figures.}}'**
+  String glucoseAnalyticsMeterNote(int count);
+
+  /// No description provided for @glucoseAnalyticsDaysTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Day by day'**
+  String get glucoseAnalyticsDaysTitle;
+
+  /// No description provided for @glucoseAnalyticsDayRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Average {mean} mg/dL · in range {tir} · data {coverage}'**
+  String glucoseAnalyticsDayRow(String mean, String tir, String coverage);
+
+  /// No description provided for @glucoseAnalyticsPartialDay.
+  ///
+  /// In en, this message translates to:
+  /// **'partial day'**
+  String get glucoseAnalyticsPartialDay;
+
+  /// No description provided for @glucoseAnalyticsNoData.
+  ///
+  /// In en, this message translates to:
+  /// **'No data'**
+  String get glucoseAnalyticsNoData;
+
+  /// No description provided for @glucoseAnalyticsHoursTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Time of day'**
+  String get glucoseAnalyticsHoursTitle;
+
+  /// No description provided for @glucoseAnalyticsHourRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Median {median} mg/dL · in range {tir}'**
+  String glucoseAnalyticsHourRow(String median, String tir);
+
+  /// No description provided for @glucoseAnalyticsSourceAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic'**
+  String get glucoseAnalyticsSourceAuto;
+
+  /// No description provided for @glucoseAnalyticsExcludedAfterEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'{source} has {count, plural, =1{1 newer reading} other{{count} newer readings}} after this data ends. They are not included; choose {source} to see them.'**
+  String glucoseAnalyticsExcludedAfterEnd(String source, int count);
+
+  /// No description provided for @glucoseAnalyticsExcludedInGaps.
+  ///
+  /// In en, this message translates to:
+  /// **'{source} has {count, plural, =1{1 reading} other{{count} readings}} during gaps in this data. They are not included; choose {source} to see them.'**
+  String glucoseAnalyticsExcludedInGaps(String source, int count);
 }
 
 class _AppLocalizationsDelegate

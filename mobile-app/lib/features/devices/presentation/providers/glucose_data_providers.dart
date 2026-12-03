@@ -6,6 +6,7 @@ import '../../data/datasources/glucose_data_remote_datasource.dart';
 import '../../data/models/glucose_data_models.dart';
 import '../../data/repositories/glucose_data_repository.dart';
 import '../controllers/carelink_import_controller.dart';
+import '../controllers/glucose_analytics_controller.dart';
 import '../controllers/glucose_history_controller.dart';
 import 'nightscout_providers.dart';
 
@@ -29,6 +30,13 @@ final glucoseSourcesProvider = FutureProvider<GlucoseSourcesData>((ref) {
 final glucoseHistoryControllerProvider =
     AsyncNotifierProvider<GlucoseHistoryController, GlucoseHistoryState>(
       GlucoseHistoryController.new,
+      retry: (_, _) => null,
+    );
+
+// Deterministic analytics of the stored data (7 / 14 / 30 days).
+final glucoseAnalyticsControllerProvider =
+    AsyncNotifierProvider<GlucoseAnalyticsController, GlucoseAnalyticsState>(
+      GlucoseAnalyticsController.new,
       retry: (_, _) => null,
     );
 

@@ -2774,4 +2774,278 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get careLinkGuideOpenCareLink => 'افتح CareLink Personal';
+
+  @override
+  String get glucoseAnalyticsTitle => 'ملخص الجلوكوز';
+
+  @override
+  String glucoseAnalyticsDays(int days) {
+    return '$days يومًا';
+  }
+
+  @override
+  String get glucoseAnalyticsFailed =>
+      'تعذّر تحميل ملخص الجلوكوز. اسحب للأسفل للمحاولة مرة أخرى.';
+
+  @override
+  String get glucoseAnalyticsEmpty =>
+      'لا توجد قراءات مستشعر (CGM) في هذه الفترة.';
+
+  @override
+  String glucoseAnalyticsPeriod(String start, String end) {
+    return '$start – $end';
+  }
+
+  @override
+  String glucoseAnalyticsTimeZone(String zone) {
+    return 'الأيام والساعات المحلية حسب $zone';
+  }
+
+  @override
+  String glucoseAnalyticsSourceImported(String source) {
+    return 'من $source: سجل مستورد وليس مباشرًا';
+  }
+
+  @override
+  String glucoseAnalyticsSourceSynced(String source, String date) {
+    return 'من $source، آخر مزامنة $date';
+  }
+
+  @override
+  String get glucoseAnalyticsMultipleSources =>
+      'يغطي أكثر من مصدر هذه الأيام. لا تُجمع قراءاتها معًا أبدًا: يُستخدم المصدر صاحب أكبر عدد من القراءات في الفترة.';
+
+  @override
+  String get glucoseAnalyticsPartial =>
+      'الفترة غير مكتملة: يُحتسب الوقت حتى آخر قراءة فقط.';
+
+  @override
+  String glucoseAnalyticsSpan(String first, String last) {
+    return 'القراءات من $first إلى $last';
+  }
+
+  @override
+  String glucoseAnalyticsCoverage(String percent, int count) {
+    return 'بيانات المستشعر لـ $percent من الوقت المرصود ($count قراءة)';
+  }
+
+  @override
+  String glucoseAnalyticsGaps(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count انقطاعات أطول من 15 دقيقة',
+      one: 'انقطاع واحد أطول من 15 دقيقة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get glucoseAnalyticsRepresentative =>
+      'البيانات كافية لملخص ممثِّل (14 يومًا على الأقل مع 70% من بيانات المستشعر).';
+
+  @override
+  String get glucoseAnalyticsDescriptive =>
+      'تصف هذه الأرقام القراءات المتاحة فقط. يحتاج الملخص الممثِّل إلى 14 يومًا على الأقل مع 70% من بيانات المستشعر.';
+
+  @override
+  String get glucoseAnalyticsMean => 'متوسط الجلوكوز';
+
+  @override
+  String get glucoseAnalyticsSd => 'الانحراف المعياري';
+
+  @override
+  String get glucoseAnalyticsCv => 'التذبذب (CV)';
+
+  @override
+  String get glucoseAnalyticsGmi => 'GMI (تقدير)';
+
+  @override
+  String get glucoseAnalyticsGmiNote =>
+      'يقدّر GMI قيمة A1C من متوسط جلوكوز المستشعر، وهو ليس نتيجة HbA1c مخبرية.';
+
+  @override
+  String get glucoseAnalyticsGmiSuppressed =>
+      'يُعرض GMI فقط عند توفر 14 يومًا على الأقل مع 70% من بيانات المستشعر.';
+
+  @override
+  String glucoseAnalyticsMgDl(String value) {
+    return '$value ملغ/دل';
+  }
+
+  @override
+  String get glucoseAnalyticsRangesTitle => 'الوقت في النطاقات';
+
+  @override
+  String get glucoseAnalyticsBandVeryHigh => 'مرتفع جدًا (أعلى من 250)';
+
+  @override
+  String get glucoseAnalyticsBandHigh => 'مرتفع (181–250)';
+
+  @override
+  String get glucoseAnalyticsBandInRange => 'ضمن النطاق (70–180)';
+
+  @override
+  String get glucoseAnalyticsBandLow => 'منخفض (54–69)';
+
+  @override
+  String get glucoseAnalyticsBandVeryLow => 'منخفض جدًا (أقل من 54)';
+
+  @override
+  String get glucoseAnalyticsRangesNote =>
+      'نسبة قراءات المستشعر بوحدة ملغ/دل. نطاقات قياسية من الإجماع الدولي لعام 2019 وليست أهدافًا شخصية.';
+
+  @override
+  String get glucoseAnalyticsPatternsTitle => 'أنماط متكررة';
+
+  @override
+  String glucoseAnalyticsPatternLow(
+    String start,
+    String end,
+    int days,
+    int eligible,
+  ) {
+    return 'انخفاضات (أقل من 70) تبدأ بين $start و$end في $days من $eligible يومًا';
+  }
+
+  @override
+  String glucoseAnalyticsPatternHigh(
+    String start,
+    String end,
+    int days,
+    int eligible,
+  ) {
+    return 'ارتفاعات (أعلى من 250) تبدأ بين $start و$end في $days من $eligible يومًا';
+  }
+
+  @override
+  String get glucoseAnalyticsPatternsNone =>
+      'لم يُعثر على انخفاضات أو ارتفاعات متكررة في هذه الفترة.';
+
+  @override
+  String get glucoseAnalyticsPatternsInsufficient =>
+      'لا توجد بيانات كافية لفحص كل أوقات اليوم بحثًا عن أنماط متكررة.';
+
+  @override
+  String get glucoseAnalyticsPatternsNote =>
+      'تصف الأنماط البيانات السابقة فقط: نوبات لا تقل عن 15 دقيقة تتكرر في عدة أيام. وهي ليست توقعات ولا نصائح علاجية.';
+
+  @override
+  String glucoseAnalyticsComparisonTitle(int days) {
+    return 'مقارنة بالأيام الـ$days السابقة';
+  }
+
+  @override
+  String get glucoseAnalyticsNoPrior => 'لا توجد بيانات للفترة السابقة.';
+
+  @override
+  String glucoseAnalyticsDeltaMean(String value) {
+    return 'متوسط الجلوكوز: $value ملغ/دل';
+  }
+
+  @override
+  String glucoseAnalyticsDeltaTir(String value) {
+    return 'الوقت ضمن النطاق: $value نقطة مئوية';
+  }
+
+  @override
+  String glucoseAnalyticsDeltaTbr(String value) {
+    return 'الوقت تحت النطاق: $value نقطة مئوية';
+  }
+
+  @override
+  String glucoseAnalyticsDeltaTar(String value) {
+    return 'الوقت فوق النطاق: $value نقطة مئوية';
+  }
+
+  @override
+  String glucoseAnalyticsPreviousCoverage(String percent) {
+    return 'بيانات المستشعر في الفترة السابقة: $percent';
+  }
+
+  @override
+  String get glucoseAnalyticsComparisonLimited =>
+      'إحدى الفترتين على الأقل بياناتها قليلة، لذلك تصف هذه الفروق القراءات المتاحة فقط.';
+
+  @override
+  String get glucoseAnalyticsTreatmentsTitle =>
+      'الإنسولين والكربوهيدرات (للسياق)';
+
+  @override
+  String glucoseAnalyticsTreatmentsRow(
+    String source,
+    int boluses,
+    String units,
+    int entries,
+    String grams,
+  ) {
+    return '$source: $boluses جرعة بولس، $units وحدة مُعطاة؛ $entries إدخال كربوهيدرات، $grams غ';
+  }
+
+  @override
+  String get glucoseAnalyticsTreatmentsSeparate =>
+      'تُعرض المصادر منفصلة لأن تطابق إدخالاتها غير مؤكد.';
+
+  @override
+  String get glucoseAnalyticsTreatmentsNote =>
+      'إنسولين البولس فقط. لا يشمل الإنسولين القاعدي، لذا فهذا ليس إجمالي الجرعة اليومية.';
+
+  @override
+  String glucoseAnalyticsMeterNote(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count قراءات من جهاز وخز الإصبع ليست جزءًا من أرقام المستشعر هذه.',
+      one: 'قراءة واحدة من جهاز وخز الإصبع ليست جزءًا من أرقام المستشعر هذه.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get glucoseAnalyticsDaysTitle => 'يومًا بيوم';
+
+  @override
+  String glucoseAnalyticsDayRow(String mean, String tir, String coverage) {
+    return 'المتوسط $mean ملغ/دل · ضمن النطاق $tir · البيانات $coverage';
+  }
+
+  @override
+  String get glucoseAnalyticsPartialDay => 'يوم جزئي';
+
+  @override
+  String get glucoseAnalyticsNoData => 'لا توجد بيانات';
+
+  @override
+  String get glucoseAnalyticsHoursTitle => 'حسب وقت اليوم';
+
+  @override
+  String glucoseAnalyticsHourRow(String median, String tir) {
+    return 'الوسيط $median ملغ/دل · ضمن النطاق $tir';
+  }
+
+  @override
+  String get glucoseAnalyticsSourceAuto => 'تلقائي';
+
+  @override
+  String glucoseAnalyticsExcludedAfterEnd(String source, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count قراءات أحدث',
+      one: 'قراءة أحدث واحدة',
+    );
+    return 'لدى $source $_temp0 بعد نهاية هذه البيانات. لم تُضمَّن؛ اختر $source لعرضها.';
+  }
+
+  @override
+  String glucoseAnalyticsExcludedInGaps(String source, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count قراءات',
+      one: 'قراءة واحدة',
+    );
+    return 'لدى $source $_temp0 خلال انقطاعات هذه البيانات. لم تُضمَّن؛ اختر $source لعرضها.';
+  }
 }

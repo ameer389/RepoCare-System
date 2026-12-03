@@ -23,6 +23,7 @@ import 'carelink_import_entry.dart';
 import 'device_source_card.dart';
 import 'devices_header.dart';
 import 'glucose_formatting.dart';
+import 'glucose_analytics_section.dart';
 import 'glucose_history_section.dart';
 import 'nightscout_connect_form.dart';
 import 'nightscout_formatting.dart';
@@ -125,6 +126,8 @@ class NightscoutConnectedView extends ConsumerWidget {
                       const SizedBox(height: AppSpacing.lg),
                       // Shared with CSV imports: one source-aware history.
                       const GlucoseHistorySection(),
+                      const SizedBox(height: AppSpacing.lg),
+                      const GlucoseAnalyticsSection(),
                       const SizedBox(height: AppSpacing.md),
                       const CareLinkImportEntry(),
                       const SizedBox(height: AppSpacing.md),

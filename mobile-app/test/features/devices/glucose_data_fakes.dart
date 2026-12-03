@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:mobile/features/devices/data/glucose_data_exception.dart';
+import 'package:mobile/features/devices/data/models/glucose_analytics_models.dart';
 import 'package:mobile/features/devices/data/models/glucose_data_models.dart';
 import 'package:mobile/features/devices/data/models/glucose_models.dart';
 import 'package:mobile/features/devices/data/repositories/glucose_data_repository.dart';
@@ -19,6 +20,8 @@ class FakeGlucoseDataRepository implements GlucoseDataRepository {
     this.historyError,
     this.importResults = const [],
     this.importCompleter,
+    this.analyticsJson,
+    this.analyticsError,
   });
 
   Map<String, dynamic> sourcesJson;
@@ -31,6 +34,9 @@ class FakeGlucoseDataRepository implements GlucoseDataRepository {
   // One entry per import call: a result JSON map or a GlucoseDataException.
   List<Object> importResults;
   Completer<void>? importCompleter;
+  // Analytics response (`data` of the envelope); null: an empty period.
+  Map<String, dynamic>? Function(int days, String timeZone)? analyticsJson;
+  GlucoseDataException? analyticsError;
 
   final List<String> calls = [];
   final List<(DateTime, DateTime)> windows = [];
@@ -40,6 +46,27 @@ class FakeGlucoseDataRepository implements GlucoseDataRepository {
   Future<GlucoseSourcesData> getSources() async {
     calls.add('sources');
     return GlucoseSourcesData.fromJson(sourcesJson);
+  }
+
+  @override
+  Future<GlucoseAnalytics> getAnalytics({
+    required int days,
+    required String timeZone,
+    String source = 'AUTO',
+  }) async {
+    calls.add(
+      source == 'AUTO'
+          ? 'analytics:$days:$timeZone'
+          : 'analytics:$days:$timeZone:$source',
+    );
+    final error = analyticsError;
+    if (error != null) {
+      throw error;
+    }
+    final json =
+        analyticsJson?.call(days, timeZone) ??
+        syntheticAnalyticsJson(days: days, timeZone: timeZone);
+    return GlucoseAnalytics.fromJson(json)!;
   }
 
   @override
@@ -170,3 +197,105 @@ class FakeCareLinkFilePicker implements CareLinkFilePicker {
 // Synthetic file content (not a real export).
 PickedCareLinkFile syntheticCsv({String name = 'export.csv', int size = 64}) =>
     PickedCareLinkFile(name: name, bytes: Uint8List(size));
+
+// A synthetic /glucose/analytics `data` object. Without [readings] it is an
+// empty (NO_DATA) period.
+Map<String, dynamic> syntheticAnalyticsJson({
+  int days = 14,
+  String timeZone = 'Asia/Riyadh',
+  int readings = 0,
+  String sufficiency = 'NO_DATA',
+  String provider = 'CARELINK_CSV',
+  String kind = 'IMPORT',
+  bool live = false,
+  String reason = 'SINGLE_SOURCE',
+  bool partial = false,
+  double? gmi,
+  String patternStatus = 'INSUFFICIENT_EVIDENCE',
+  List<Map<String, dynamic>> findings = const [],
+  Map<String, dynamic>? comparison,
+  List<Map<String, dynamic>> treatmentSources = const [],
+  String? treatmentsUnavailable,
+  int meter = 0,
+  List<Map<String, dynamic>> excluded = const [],
+}) {
+  final any = readings > 0;
+  return {
+    'methodologyVersion': 'glucose-analytics-1',
+    'period': {
+      'startDate': '2026-11-01',
+      'endDate': '2026-11-14',
+      'days': days,
+      'timeZone': timeZone,
+      'partial': partial,
+    },
+    'source': {
+      'provider': any ? provider : null,
+      'kind': any ? kind : null,
+      'live': live,
+      'reason': any ? reason : 'NO_SOURCE',
+      'lastSuccessAt': any ? '2026-11-15T10:00:00Z' : null,
+      'excluded': excluded,
+    },
+    'sufficiency': {
+      'status': any ? sufficiency : 'NO_DATA',
+      'reasons': any && sufficiency != 'REPRESENTATIVE'
+          ? ['PERIOD_TOO_SHORT']
+          : <String>[],
+    },
+    'metrics': {
+      'readings': readings,
+      'firstReadingAt': any ? '2026-11-01T00:00:00Z' : null,
+      'lastReadingAt': any ? '2026-11-14T20:55:00Z' : null,
+      'meanMgDl': any ? 154.4 : null,
+      'sdMgDl': any ? 50.2 : null,
+      'cvPercent': any ? 32.51 : null,
+      'gmiPercent': gmi,
+      'tirPercent': any ? 64.26 : null,
+      'tbrPercent': any ? 2.5 : null,
+      'tarPercent': any ? 33.24 : null,
+      'ranges': [
+        for (final (band, pct) in [
+          ('VERY_LOW', 0.5),
+          ('LOW', 2.0),
+          ('IN_RANGE', 64.26),
+          ('HIGH', 28.0),
+          ('VERY_HIGH', 5.24),
+        ])
+          {
+            'band': band,
+            'readings': any ? 10 : 0,
+            'samplePercent': any ? pct : 0.0,
+          },
+      ],
+      'coverage': {'percent': any ? 96.5 : 0.0, 'gapCount': any ? 2 : 0},
+    },
+    'days': [
+      {
+        'date': '2026-11-01',
+        'status': 'COMPLETE',
+        'readings': any ? 288 : 0,
+        'meanMgDl': any ? 150.0 : null,
+        'tirPercent': any ? 70.0 : 0.0,
+        'coveragePercent': any ? 100.0 : 0.0,
+      },
+    ],
+    'hours': [
+      for (var h = 0; h < 24; h++)
+        {
+          'hour': h,
+          'readings': any ? 12 : 0,
+          'medianMgDl': any ? 140.0 : null,
+          'tirPercent': any ? 70.0 : 0.0,
+        },
+    ],
+    'patterns': {'status': patternStatus, 'findings': findings},
+    'comparison': comparison ?? {'status': 'NO_PRIOR_DATA', 'deltas': null},
+    'treatments': {
+      'insulinComplete': false,
+      'sources': treatmentSources,
+      'combinedUnavailableReason': treatmentsUnavailable,
+    },
+    'meter': {'readings': meter},
+  };
+}

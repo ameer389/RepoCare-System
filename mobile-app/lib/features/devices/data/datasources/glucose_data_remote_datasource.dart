@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 
 import '../../../../core/network/dio_client.dart';
 import '../glucose_data_exception.dart';
+import '../models/glucose_analytics_models.dart';
 import '../models/glucose_data_models.dart';
 import '../models/glucose_models.dart';
 import '../models/google_health_models.dart' show asJsonMap;
@@ -42,6 +43,26 @@ class GlucoseDataRemoteDatasource {
       ),
     );
     final parsed = UnifiedGlucoseHistory.fromJson(data, period);
+    if (parsed == null) {
+      throw const GlucoseDataException(GlucoseDataErrorKind.unexpected);
+    }
+    return parsed;
+  }
+
+  // Deterministic analytics of the newest [days] days of stored data, in
+  // [timeZone] (an IANA id). The backend picks the source and the period end.
+  Future<GlucoseAnalytics> getAnalytics({
+    required int days,
+    required String timeZone,
+    String source = 'AUTO',
+  }) async {
+    final data = await _send(
+      () => _dioClient.dio.get<Map<String, dynamic>>(
+        '/glucose/analytics',
+        queryParameters: {'days': days, 'timeZone': timeZone, 'source': source},
+      ),
+    );
+    final parsed = GlucoseAnalytics.fromJson(data);
     if (parsed == null) {
       throw const GlucoseDataException(GlucoseDataErrorKind.unexpected);
     }
