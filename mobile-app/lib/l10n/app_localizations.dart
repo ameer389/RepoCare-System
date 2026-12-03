@@ -5381,6 +5381,810 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{source} has {count, plural, =1{1 reading} other{{count} readings}} during gaps in this data. They are not included; choose {source} to see them.'**
   String glucoseAnalyticsExcludedInGaps(String source, int count);
+
+  /// No description provided for @mealsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Meals'**
+  String get mealsTitle;
+
+  /// No description provided for @mealsLogMeal.
+  ///
+  /// In en, this message translates to:
+  /// **'Log meal'**
+  String get mealsLogMeal;
+
+  /// No description provided for @mealsMyMeals.
+  ///
+  /// In en, this message translates to:
+  /// **'My meals'**
+  String get mealsMyMeals;
+
+  /// No description provided for @mealsPromptsFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Meal suggestions could not be loaded.'**
+  String get mealsPromptsFailed;
+
+  /// No description provided for @mealsSuggestionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{grams} carbohydrates recorded {ago}. What did you eat?'**
+  String mealsSuggestionTitle(String grams, String ago);
+
+  /// No description provided for @mealsSuggestionNote.
+  ///
+  /// In en, this message translates to:
+  /// **'This is the recorded carbohydrate amount, not verified nutrition. It may not be a meal.'**
+  String get mealsSuggestionNote;
+
+  /// No description provided for @mealsSuggestionLinkQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Is this your logged {meal} at {time}?'**
+  String mealsSuggestionLinkQuestion(String meal, String time);
+
+  /// No description provided for @mealsSuggestionLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes, link it'**
+  String get mealsSuggestionLink;
+
+  /// No description provided for @mealsSuggestionWhatDidYouEat.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose meal'**
+  String get mealsSuggestionWhatDidYouEat;
+
+  /// No description provided for @mealsSuggestionNotAMeal.
+  ///
+  /// In en, this message translates to:
+  /// **'Not a meal'**
+  String get mealsSuggestionNotAMeal;
+
+  /// No description provided for @mealsSuggestionMore.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 more recent entry} other{{count} more recent entries}}'**
+  String mealsSuggestionMore(int count);
+
+  /// No description provided for @mealsSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get mealsSkip;
+
+  /// No description provided for @mealsActionFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'That did not work. Please try again.'**
+  String get mealsActionFailed;
+
+  /// No description provided for @mealsUnnamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Meal'**
+  String get mealsUnnamed;
+
+  /// No description provided for @mealsQuestionHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'We observed higher glucose after {meal} between {from} and {to}. Did you eat anything else during this time?'**
+  String mealsQuestionHigh(String meal, String from, String to);
+
+  /// No description provided for @mealsQuestionLow.
+  ///
+  /// In en, this message translates to:
+  /// **'We observed lower glucose after {meal} between {from} and {to}. Was there other food, activity, insulin or anything else during this time?'**
+  String mealsQuestionLow(String meal, String from, String to);
+
+  /// No description provided for @mealsQuestionAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer'**
+  String get mealsQuestionAnswer;
+
+  /// No description provided for @mealsContextTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Anything else around this meal?'**
+  String get mealsContextTitle;
+
+  /// No description provided for @mealsContextNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional. Your answer describes what happened; it does not prove a cause.'**
+  String get mealsContextNote;
+
+  /// No description provided for @mealsAnswerAdditionalFood.
+  ///
+  /// In en, this message translates to:
+  /// **'I ate something else'**
+  String get mealsAnswerAdditionalFood;
+
+  /// No description provided for @mealsAnswerNoAdditionalFood.
+  ///
+  /// In en, this message translates to:
+  /// **'No additional food or other factor'**
+  String get mealsAnswerNoAdditionalFood;
+
+  /// No description provided for @mealsAnswerOtherFactor.
+  ///
+  /// In en, this message translates to:
+  /// **'Another factor'**
+  String get mealsAnswerOtherFactor;
+
+  /// No description provided for @mealsAnswerNotSure.
+  ///
+  /// In en, this message translates to:
+  /// **'Not sure'**
+  String get mealsAnswerNotSure;
+
+  /// No description provided for @mealsFoodTimeUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Time not known'**
+  String get mealsFoodTimeUnknown;
+
+  /// No description provided for @mealsFoodTimeAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'At about {time}'**
+  String mealsFoodTimeAbout(String time);
+
+  /// No description provided for @mealsFoodTimePick.
+  ///
+  /// In en, this message translates to:
+  /// **'Set approximate time'**
+  String get mealsFoodTimePick;
+
+  /// No description provided for @mealsFoodDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'What was it? (optional)'**
+  String get mealsFoodDescription;
+
+  /// No description provided for @mealsNoteLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Note (optional)'**
+  String get mealsNoteLabel;
+
+  /// No description provided for @mealsFactorActivity.
+  ///
+  /// In en, this message translates to:
+  /// **'Activity'**
+  String get mealsFactorActivity;
+
+  /// No description provided for @mealsFactorInsulin.
+  ///
+  /// In en, this message translates to:
+  /// **'Additional insulin'**
+  String get mealsFactorInsulin;
+
+  /// No description provided for @mealsFactorIllness.
+  ///
+  /// In en, this message translates to:
+  /// **'Illness or stress'**
+  String get mealsFactorIllness;
+
+  /// No description provided for @mealsFactorDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Pump or sensor issue'**
+  String get mealsFactorDevice;
+
+  /// No description provided for @mealsFactorOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get mealsFactorOther;
+
+  /// No description provided for @mealsSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get mealsSave;
+
+  /// No description provided for @mealsCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get mealsCancel;
+
+  /// No description provided for @mealsRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get mealsRetry;
+
+  /// No description provided for @mealsGrams.
+  ///
+  /// In en, this message translates to:
+  /// **'{value} g'**
+  String mealsGrams(String value);
+
+  /// No description provided for @mealsGramsUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'g'**
+  String get mealsGramsUnit;
+
+  /// No description provided for @mealsJustNow.
+  ///
+  /// In en, this message translates to:
+  /// **'just now'**
+  String get mealsJustNow;
+
+  /// No description provided for @mealsMinutesAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes, plural, =1{1 minute ago} other{{minutes} minutes ago}}'**
+  String mealsMinutesAgo(int minutes);
+
+  /// No description provided for @mealsHoursAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours, plural, =1{1 hour ago} other{{hours} hours ago}}'**
+  String mealsHoursAgo(int hours);
+
+  /// No description provided for @mealsRecordedEntry.
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded entry: {grams} carbohydrates at {time}.'**
+  String mealsRecordedEntry(String grams, String time);
+
+  /// No description provided for @mealsWhichMeal.
+  ///
+  /// In en, this message translates to:
+  /// **'Which meal?'**
+  String get mealsWhichMeal;
+
+  /// No description provided for @mealsSearchOrCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Search or type a new meal name'**
+  String get mealsSearchOrCreate;
+
+  /// No description provided for @mealsLibraryFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Your saved meals could not be loaded.'**
+  String get mealsLibraryFailed;
+
+  /// No description provided for @mealsCreateNamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Add “{name}”'**
+  String mealsCreateNamed(String name);
+
+  /// No description provided for @mealsWhenEaten.
+  ///
+  /// In en, this message translates to:
+  /// **'When did you eat?'**
+  String get mealsWhenEaten;
+
+  /// No description provided for @mealsChangeTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get mealsChangeTime;
+
+  /// No description provided for @mealsCarbsOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Carbohydrates (optional)'**
+  String get mealsCarbsOptional;
+
+  /// No description provided for @mealsCarbsUnknownHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave empty if you do not know. It is never counted as zero.'**
+  String get mealsCarbsUnknownHint;
+
+  /// No description provided for @mealsCarbsRecordedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'From the recorded entry'**
+  String get mealsCarbsRecordedHint;
+
+  /// No description provided for @mealsCarbsEditedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Entered by you (the recorded amount is kept separately)'**
+  String get mealsCarbsEditedHint;
+
+  /// No description provided for @mealsCarbsInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an amount between 0 and 500 g, or leave it empty.'**
+  String get mealsCarbsInvalid;
+
+  /// No description provided for @mealsAlreadyLogged.
+  ///
+  /// In en, this message translates to:
+  /// **'This entry already has a decision or a meal log.'**
+  String get mealsAlreadyLogged;
+
+  /// No description provided for @mealsSuggestionExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'This suggestion has expired. You can still log the meal manually.'**
+  String get mealsSuggestionExpired;
+
+  /// No description provided for @mealsTimeInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the meal time: it cannot be in the future or more than a year ago.'**
+  String get mealsTimeInvalid;
+
+  /// No description provided for @mealsPromptsSetting.
+  ///
+  /// In en, this message translates to:
+  /// **'Meal suggestions and questions'**
+  String get mealsPromptsSetting;
+
+  /// No description provided for @mealsPromptsSettingNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Shown only inside Glucose Insights while you use the app.'**
+  String get mealsPromptsSettingNote;
+
+  /// No description provided for @mealsHistoryFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Your meal history could not be loaded.'**
+  String get mealsHistoryFailed;
+
+  /// No description provided for @mealsHistoryEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No meals logged in the last 30 days.'**
+  String get mealsHistoryEmpty;
+
+  /// No description provided for @mealsCarbsNotRecorded.
+  ///
+  /// In en, this message translates to:
+  /// **'Carbohydrates not recorded'**
+  String get mealsCarbsNotRecorded;
+
+  /// No description provided for @mealsDetailTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Meal'**
+  String get mealsDetailTitle;
+
+  /// No description provided for @mealsEditLog.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit carbohydrates'**
+  String get mealsEditLog;
+
+  /// No description provided for @mealsRenameMeal.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename meal'**
+  String get mealsRenameMeal;
+
+  /// No description provided for @mealsDeleteLog.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this log'**
+  String get mealsDeleteLog;
+
+  /// No description provided for @mealsDeleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this meal log? The saved meal and the recorded glucose data stay.'**
+  String get mealsDeleteConfirm;
+
+  /// No description provided for @mealsNameExists.
+  ///
+  /// In en, this message translates to:
+  /// **'You already have a meal with this name.'**
+  String get mealsNameExists;
+
+  /// No description provided for @mealsLogNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'This meal log no longer exists.'**
+  String get mealsLogNotFound;
+
+  /// No description provided for @mealsResponseFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The glucose response could not be loaded.'**
+  String get mealsResponseFailed;
+
+  /// No description provided for @mealsEatenAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Eaten: {time}'**
+  String mealsEatenAt(String time);
+
+  /// No description provided for @mealsRecordedAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Carbohydrate entry recorded: {time}'**
+  String mealsRecordedAt(String time);
+
+  /// No description provided for @mealsCarbsRecorded.
+  ///
+  /// In en, this message translates to:
+  /// **'{grams} carbohydrates (recorded)'**
+  String mealsCarbsRecorded(String grams);
+
+  /// No description provided for @mealsCarbsEntered.
+  ///
+  /// In en, this message translates to:
+  /// **'{grams} carbohydrates (entered by you)'**
+  String mealsCarbsEntered(String grams);
+
+  /// No description provided for @mealsMeasurementAwaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for glucose data after this meal.'**
+  String get mealsMeasurementAwaiting;
+
+  /// No description provided for @mealsMeasurementPartial.
+  ///
+  /// In en, this message translates to:
+  /// **'Partly observed: the 4-hour window is not complete yet.'**
+  String get mealsMeasurementPartial;
+
+  /// No description provided for @mealsMeasurementAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Observed over the 4 hours after the meal.'**
+  String get mealsMeasurementAvailable;
+
+  /// No description provided for @mealsMeasurementInsufficient.
+  ///
+  /// In en, this message translates to:
+  /// **'Not enough glucose data in the 4 hours after this meal.'**
+  String get mealsMeasurementInsufficient;
+
+  /// No description provided for @mealsSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Glucose from {source}'**
+  String mealsSource(String source);
+
+  /// No description provided for @mealsSourceImported.
+  ///
+  /// In en, this message translates to:
+  /// **'Glucose from {source} (imported history, not live)'**
+  String mealsSourceImported(String source);
+
+  /// No description provided for @mealsOtherSourceNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Another source also has readings in this window. Sources are never combined.'**
+  String get mealsOtherSourceNote;
+
+  /// No description provided for @mealsSourceEvidenceChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'The recorded carbohydrate entry was changed or removed at its source. Your log is kept.'**
+  String get mealsSourceEvidenceChanged;
+
+  /// No description provided for @mealsChartLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Glucose readings from 30 minutes before to 4 hours after the meal'**
+  String get mealsChartLabel;
+
+  /// No description provided for @mealsObservedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Observed glucose'**
+  String get mealsObservedTitle;
+
+  /// No description provided for @mealsBaseline.
+  ///
+  /// In en, this message translates to:
+  /// **'Before the meal: {value} mg/dL at {time}'**
+  String mealsBaseline(String value, String time);
+
+  /// No description provided for @mealsNoBaseline.
+  ///
+  /// In en, this message translates to:
+  /// **'No reading within 15 minutes before the meal.'**
+  String get mealsNoBaseline;
+
+  /// No description provided for @mealsHourLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'+{hour} h'**
+  String mealsHourLabel(int hour);
+
+  /// No description provided for @mealsMilestoneValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{value} mg/dL ({delta}) at {time}'**
+  String mealsMilestoneValue(String value, String delta, String time);
+
+  /// No description provided for @mealsMilestoneComparable.
+  ///
+  /// In en, this message translates to:
+  /// **'Comparable'**
+  String get mealsMilestoneComparable;
+
+  /// No description provided for @mealsMilestonePending.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending'**
+  String get mealsMilestonePending;
+
+  /// No description provided for @mealsMilestoneMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'No reading near this time'**
+  String get mealsMilestoneMissing;
+
+  /// No description provided for @mealsMilestoneNoBaseline.
+  ///
+  /// In en, this message translates to:
+  /// **'Shown, not compared: no pre-meal reading'**
+  String get mealsMilestoneNoBaseline;
+
+  /// No description provided for @mealsMilestoneLowCoverage.
+  ///
+  /// In en, this message translates to:
+  /// **'Shown, not compared: too little data'**
+  String get mealsMilestoneLowCoverage;
+
+  /// No description provided for @mealsMilestonePrior.
+  ///
+  /// In en, this message translates to:
+  /// **'Shown, not compared: earlier intake within 4 hours'**
+  String get mealsMilestonePrior;
+
+  /// No description provided for @mealsMilestoneOverlap.
+  ///
+  /// In en, this message translates to:
+  /// **'Shown, not compared: after another intake'**
+  String get mealsMilestoneOverlap;
+
+  /// No description provided for @mealsMilestoneFactor.
+  ///
+  /// In en, this message translates to:
+  /// **'Shown, not compared: another factor reported'**
+  String get mealsMilestoneFactor;
+
+  /// No description provided for @mealsMilestoneUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Shown, not compared: context unclear'**
+  String get mealsMilestoneUnknown;
+
+  /// No description provided for @mealsUsablePeak.
+  ///
+  /// In en, this message translates to:
+  /// **'Before the next intake ({minutes} min): observed peak {value} mg/dL'**
+  String mealsUsablePeak(int minutes, String value);
+
+  /// No description provided for @mealsFullPeakOverlapping.
+  ///
+  /// In en, this message translates to:
+  /// **'Whole observed window: peak {value} mg/dL (includes time after another intake)'**
+  String mealsFullPeakOverlapping(String value);
+
+  /// No description provided for @mealsFullPeak.
+  ///
+  /// In en, this message translates to:
+  /// **'Observed peak {value} mg/dL over {minutes} min'**
+  String mealsFullPeak(String value, int minutes);
+
+  /// No description provided for @mealsInsulinTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded insulin (context)'**
+  String get mealsInsulinTitle;
+
+  /// No description provided for @mealsInsulinRow.
+  ///
+  /// In en, this message translates to:
+  /// **'{source}: {linked, plural, =0{no meal bolus} =1{1 meal bolus} other{{linked} meal boluses}} ({linkedUnits} U); {other, plural, =0{no other bolus} =1{1 other bolus} other{{other} other boluses}} ({otherUnits} U) in the window'**
+  String mealsInsulinRow(
+    String source,
+    int linked,
+    String linkedUnits,
+    int other,
+    String otherUnits,
+  );
+
+  /// No description provided for @mealsInsulinNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivered bolus records only, per source. Basal insulin is not included, so this is not a total dose.'**
+  String get mealsInsulinNote;
+
+  /// No description provided for @mealsAddContext.
+  ///
+  /// In en, this message translates to:
+  /// **'Add context'**
+  String get mealsAddContext;
+
+  /// No description provided for @mealsChangeContext.
+  ///
+  /// In en, this message translates to:
+  /// **'Change context'**
+  String get mealsChangeContext;
+
+  /// No description provided for @mealsSafetyNote.
+  ///
+  /// In en, this message translates to:
+  /// **'For information only. This is not medical advice and does not replace your CGM or pump alerts. You can discuss recurring observations and your recorded carbohydrate and insulin timing with your care team.'**
+  String get mealsSafetyNote;
+
+  /// No description provided for @mealsContextUnknownTime.
+  ///
+  /// In en, this message translates to:
+  /// **'You reported additional food at an unknown time, so values are described but not compared.'**
+  String get mealsContextUnknownTime;
+
+  /// No description provided for @mealsContextPriorMeal.
+  ///
+  /// In en, this message translates to:
+  /// **'Another meal or snack was recorded within 4 hours before this meal.'**
+  String get mealsContextPriorMeal;
+
+  /// No description provided for @mealsContextOverlap.
+  ///
+  /// In en, this message translates to:
+  /// **'Another meal or snack was recorded during this window; later values are shown but not compared.'**
+  String get mealsContextOverlap;
+
+  /// No description provided for @mealsContextUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Other carbohydrate entries or an unclear answer are recorded around this meal, so some values are not compared.'**
+  String get mealsContextUnknown;
+
+  /// No description provided for @mealsContextFactors.
+  ///
+  /// In en, this message translates to:
+  /// **'You reported another factor during this window.'**
+  String get mealsContextFactors;
+
+  /// No description provided for @mealsContextNoFood.
+  ///
+  /// In en, this message translates to:
+  /// **'You reported no additional food. Other factors may still have contributed.'**
+  String get mealsContextNoFood;
+
+  /// No description provided for @mealsContextUnverified.
+  ///
+  /// In en, this message translates to:
+  /// **'No other intake is recorded, but this has not been confirmed.'**
+  String get mealsContextUnverified;
+
+  /// No description provided for @mealsInsightRecorded.
+  ///
+  /// In en, this message translates to:
+  /// **'You recorded {meal}.'**
+  String mealsInsightRecorded(String meal);
+
+  /// No description provided for @mealsInsightRecordedCarbs.
+  ///
+  /// In en, this message translates to:
+  /// **'You recorded {meal} with {grams} carbohydrates.'**
+  String mealsInsightRecordedCarbs(String meal, String grams);
+
+  /// No description provided for @mealsInsightPeak.
+  ///
+  /// In en, this message translates to:
+  /// **'Glucose went from {baseline} to an observed peak of {peak} mg/dL during the monitored {minutes} minutes.'**
+  String mealsInsightPeak(String baseline, String peak, int minutes);
+
+  /// No description provided for @mealsInsightPeakBeforeNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Glucose went from {baseline} to an observed peak of {peak} mg/dL in the {minutes} minutes before the next recorded intake.'**
+  String mealsInsightPeakBeforeNext(String baseline, String peak, int minutes);
+
+  /// No description provided for @mealsInsightMealBolus.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{A delivered meal bolus of {units} U was recorded by {source}.} other{{count} delivered meal boluses ({units} U together) were recorded by {source}.}}'**
+  String mealsInsightMealBolus(int count, String units, String source);
+
+  /// No description provided for @mealsInsightNoFood.
+  ///
+  /// In en, this message translates to:
+  /// **'You reported no additional food. Other factors may still have contributed.'**
+  String get mealsInsightNoFood;
+
+  /// No description provided for @mealsComparisonTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Compared with similar occasions'**
+  String get mealsComparisonTitle;
+
+  /// No description provided for @mealsComparisonSimilarCarbs.
+  ///
+  /// In en, this message translates to:
+  /// **'Same meal with {from}–{to} g recorded carbohydrates: {count, plural, =1{1 occasion} other{{count} occasions}} in the last 180 days. Similar amounts do not prove similar portions.'**
+  String mealsComparisonSimilarCarbs(String from, String to, int count);
+
+  /// No description provided for @mealsComparisonUnknownCarbs.
+  ///
+  /// In en, this message translates to:
+  /// **'Same meal without recorded carbohydrates: {count, plural, =1{1 occasion} other{{count} occasions}} in the last 180 days.'**
+  String mealsComparisonUnknownCarbs(int count);
+
+  /// No description provided for @mealsComparisonInsufficient.
+  ///
+  /// In en, this message translates to:
+  /// **'Not enough comparable occasions yet (at least 2 are needed).'**
+  String get mealsComparisonInsufficient;
+
+  /// No description provided for @mealsComparisonHour.
+  ///
+  /// In en, this message translates to:
+  /// **'+{hour} h: average {mean} mg/dL from {n} comparable occasions ({excluded} not compared)'**
+  String mealsComparisonHour(int hour, String mean, int n, int excluded);
+
+  /// No description provided for @mealsComparisonHourFew.
+  ///
+  /// In en, this message translates to:
+  /// **'+{hour} h: {n} comparable (too few for an average)'**
+  String mealsComparisonHourFew(int hour, int n);
+
+  /// No description provided for @mealsComparisonFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The comparison could not be loaded.'**
+  String get mealsComparisonFailed;
+
+  /// No description provided for @mealsComparisonNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Occasions after another intake or with other reported factors are kept but not compared.'**
+  String get mealsComparisonNote;
+
+  /// No description provided for @mealsRecurringHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'A sustained high was observed in {affected} of {eligible} comparable recorded occasions, each observed for {hours} hours after the meal.'**
+  String mealsRecurringHigh(int affected, int eligible, int hours);
+
+  /// No description provided for @mealsRecurringLow.
+  ///
+  /// In en, this message translates to:
+  /// **'A sustained low was observed in {affected} of {eligible} comparable recorded occasions, each observed for {hours} hours after the meal.'**
+  String mealsRecurringLow(int affected, int eligible, int hours);
+
+  /// No description provided for @mealsRecurringNoFood.
+  ///
+  /// In en, this message translates to:
+  /// **'No additional intake was reported for these occasions.'**
+  String get mealsRecurringNoFood;
+
+  /// No description provided for @mealsNotRecurringHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'No repeated sustained high among {eligible} comparable occasions observed for {hours} hours. This does not mean the meal is safe or unsafe.'**
+  String mealsNotRecurringHigh(int eligible, int hours);
+
+  /// No description provided for @mealsNotRecurringLow.
+  ///
+  /// In en, this message translates to:
+  /// **'No repeated sustained low among {eligible} comparable occasions observed for {hours} hours. This does not mean the meal is safe or unsafe.'**
+  String mealsNotRecurringLow(int eligible, int hours);
+
+  /// No description provided for @mealsRecurrenceInsufficient.
+  ///
+  /// In en, this message translates to:
+  /// **'Not enough comparable occasions yet to look for a repeated pattern (at least 3 are needed).'**
+  String get mealsRecurrenceInsufficient;
+
+  /// No description provided for @mealsRecurrenceNotCounted.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 other occasion was not counted} other{{count} other occasions were not counted}} (another intake, a reported factor, unclear context or incomplete data).'**
+  String mealsRecurrenceNotCounted(int count);
 }
 
 class _AppLocalizationsDelegate

@@ -102,6 +102,10 @@ repocare:
       max-columns: ${REPOCARE_GLUCOSE_CARELINK_CSV_MAX_COLUMNS:100}
       max-field-chars: ${REPOCARE_GLUCOSE_CARELINK_CSV_MAX_FIELD_CHARS:512}
       max-span: ${REPOCARE_GLUCOSE_CARELINK_CSV_MAX_SPAN:92d}
+    # Personalized meal intelligence (Glucose Intelligence Phase 6). Off by default; when off, the meal routes do not
+    # exist. Needs two composite indexes on glucoseMealLogs (docs/GLUCOSE_INTELLIGENCE_PHASE6.md).
+    meals:
+      enabled: ${REPOCARE_GLUCOSE_MEALS_ENABLED:false}
 
 server:
   port: ${PORT:8080}

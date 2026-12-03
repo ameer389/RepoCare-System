@@ -3048,4 +3048,572 @@ class AppLocalizationsAr extends AppLocalizations {
     );
     return 'لدى $source $_temp0 خلال انقطاعات هذه البيانات. لم تُضمَّن؛ اختر $source لعرضها.';
   }
+
+  @override
+  String get mealsTitle => 'الوجبات';
+
+  @override
+  String get mealsLogMeal => 'تسجيل وجبة';
+
+  @override
+  String get mealsMyMeals => 'وجباتي';
+
+  @override
+  String get mealsPromptsFailed => 'تعذّر تحميل اقتراحات الوجبات.';
+
+  @override
+  String mealsSuggestionTitle(String grams, String ago) {
+    return 'سُجّل $grams من الكربوهيدرات $ago. ماذا أكلت؟';
+  }
+
+  @override
+  String get mealsSuggestionNote =>
+      'هذه كمية الكربوهيدرات المسجّلة وليست قيمة غذائية مؤكدة، وقد لا تكون وجبة.';
+
+  @override
+  String mealsSuggestionLinkQuestion(String meal, String time) {
+    return 'هل هذه وجبة $meal التي سجّلتها في $time؟';
+  }
+
+  @override
+  String get mealsSuggestionLink => 'نعم، اربطها';
+
+  @override
+  String get mealsSuggestionWhatDidYouEat => 'اختيار الوجبة';
+
+  @override
+  String get mealsSuggestionNotAMeal => 'ليست وجبة';
+
+  @override
+  String mealsSuggestionMore(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count إدخالات حديثة أخرى',
+      one: 'إدخال حديث آخر',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mealsSkip => 'تخطٍّ';
+
+  @override
+  String get mealsActionFailed => 'لم تنجح العملية. حاول مرة أخرى.';
+
+  @override
+  String get mealsUnnamed => 'وجبة';
+
+  @override
+  String mealsQuestionHigh(String meal, String from, String to) {
+    return 'لاحظنا ارتفاعًا في الجلوكوز بعد $meal بين $from و$to. هل تناولت شيئًا آخر خلال هذا الوقت؟';
+  }
+
+  @override
+  String mealsQuestionLow(String meal, String from, String to) {
+    return 'لاحظنا انخفاضًا في الجلوكوز بعد $meal بين $from و$to. هل كان هناك طعام آخر أو نشاط أو إنسولين أو أي شيء آخر خلال هذا الوقت؟';
+  }
+
+  @override
+  String get mealsQuestionAnswer => 'الإجابة';
+
+  @override
+  String get mealsContextTitle => 'هل حدث شيء آخر حول هذه الوجبة؟';
+
+  @override
+  String get mealsContextNote => 'اختياري. إجابتك تصف ما حدث ولا تُثبت سببًا.';
+
+  @override
+  String get mealsAnswerAdditionalFood => 'تناولت شيئًا آخر';
+
+  @override
+  String get mealsAnswerNoAdditionalFood => 'لا طعام إضافي ولا عامل آخر';
+
+  @override
+  String get mealsAnswerOtherFactor => 'عامل آخر';
+
+  @override
+  String get mealsAnswerNotSure => 'لست متأكدًا';
+
+  @override
+  String get mealsFoodTimeUnknown => 'الوقت غير معروف';
+
+  @override
+  String mealsFoodTimeAbout(String time) {
+    return 'حوالي $time';
+  }
+
+  @override
+  String get mealsFoodTimePick => 'تحديد الوقت التقريبي';
+
+  @override
+  String get mealsFoodDescription => 'ما هو؟ (اختياري)';
+
+  @override
+  String get mealsNoteLabel => 'ملاحظة (اختياري)';
+
+  @override
+  String get mealsFactorActivity => 'نشاط';
+
+  @override
+  String get mealsFactorInsulin => 'إنسولين إضافي';
+
+  @override
+  String get mealsFactorIllness => 'مرض أو توتر';
+
+  @override
+  String get mealsFactorDevice => 'مشكلة في المضخة أو المستشعر';
+
+  @override
+  String get mealsFactorOther => 'أخرى';
+
+  @override
+  String get mealsSave => 'حفظ';
+
+  @override
+  String get mealsCancel => 'إلغاء';
+
+  @override
+  String get mealsRetry => 'إعادة المحاولة';
+
+  @override
+  String mealsGrams(String value) {
+    return '$value غ';
+  }
+
+  @override
+  String get mealsGramsUnit => 'غ';
+
+  @override
+  String get mealsJustNow => 'الآن';
+
+  @override
+  String mealsMinutesAgo(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: 'قبل $minutes دقيقة',
+      one: 'قبل دقيقة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mealsHoursAgo(int hours) {
+    String _temp0 = intl.Intl.pluralLogic(
+      hours,
+      locale: localeName,
+      other: 'قبل $hours ساعات',
+      one: 'قبل ساعة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mealsRecordedEntry(String grams, String time) {
+    return 'الإدخال المسجّل: $grams من الكربوهيدرات في $time.';
+  }
+
+  @override
+  String get mealsWhichMeal => 'أي وجبة؟';
+
+  @override
+  String get mealsSearchOrCreate => 'ابحث أو اكتب اسم وجبة جديدة';
+
+  @override
+  String get mealsLibraryFailed => 'تعذّر تحميل وجباتك المحفوظة.';
+
+  @override
+  String mealsCreateNamed(String name) {
+    return 'إضافة «$name»';
+  }
+
+  @override
+  String get mealsWhenEaten => 'متى أكلت؟';
+
+  @override
+  String get mealsChangeTime => 'تغيير';
+
+  @override
+  String get mealsCarbsOptional => 'الكربوهيدرات (اختياري)';
+
+  @override
+  String get mealsCarbsUnknownHint =>
+      'اتركه فارغًا إن لم تكن تعرف، ولن يُحتسب صفرًا.';
+
+  @override
+  String get mealsCarbsRecordedHint => 'من الإدخال المسجّل';
+
+  @override
+  String get mealsCarbsEditedHint =>
+      'أدخلته أنت (تُحفظ الكمية المسجّلة بشكل منفصل)';
+
+  @override
+  String get mealsCarbsInvalid => 'أدخل كمية بين 0 و500 غ أو اتركها فارغة.';
+
+  @override
+  String get mealsAlreadyLogged =>
+      'هذا الإدخال لديه قرار أو وجبة مسجّلة بالفعل.';
+
+  @override
+  String get mealsSuggestionExpired =>
+      'انتهت صلاحية هذا الاقتراح. ما زال بإمكانك تسجيل الوجبة يدويًا.';
+
+  @override
+  String get mealsTimeInvalid =>
+      'تحقّق من وقت الوجبة: لا يمكن أن يكون في المستقبل أو قبل أكثر من سنة.';
+
+  @override
+  String get mealsPromptsSetting => 'اقتراحات الوجبات والأسئلة';
+
+  @override
+  String get mealsPromptsSettingNote =>
+      'تظهر فقط داخل رؤى الجلوكوز أثناء استخدامك للتطبيق.';
+
+  @override
+  String get mealsHistoryFailed => 'تعذّر تحميل سجل وجباتك.';
+
+  @override
+  String get mealsHistoryEmpty => 'لا توجد وجبات مسجّلة في آخر 30 يومًا.';
+
+  @override
+  String get mealsCarbsNotRecorded => 'الكربوهيدرات غير مسجّلة';
+
+  @override
+  String get mealsDetailTitle => 'الوجبة';
+
+  @override
+  String get mealsEditLog => 'تعديل الكربوهيدرات';
+
+  @override
+  String get mealsRenameMeal => 'إعادة تسمية الوجبة';
+
+  @override
+  String get mealsDeleteLog => 'حذف هذا التسجيل';
+
+  @override
+  String get mealsDeleteConfirm =>
+      'حذف تسجيل هذه الوجبة؟ تبقى الوجبة المحفوظة وبيانات الجلوكوز المسجّلة.';
+
+  @override
+  String get mealsNameExists => 'لديك وجبة بهذا الاسم بالفعل.';
+
+  @override
+  String get mealsLogNotFound => 'لم يعد تسجيل هذه الوجبة موجودًا.';
+
+  @override
+  String get mealsResponseFailed => 'تعذّر تحميل استجابة الجلوكوز.';
+
+  @override
+  String mealsEatenAt(String time) {
+    return 'وقت الأكل: $time';
+  }
+
+  @override
+  String mealsRecordedAt(String time) {
+    return 'وقت إدخال الكربوهيدرات المسجّل: $time';
+  }
+
+  @override
+  String mealsCarbsRecorded(String grams) {
+    return '$grams من الكربوهيدرات (مسجّلة)';
+  }
+
+  @override
+  String mealsCarbsEntered(String grams) {
+    return '$grams من الكربوهيدرات (أدخلتها أنت)';
+  }
+
+  @override
+  String get mealsMeasurementAwaiting =>
+      'بانتظار بيانات الجلوكوز بعد هذه الوجبة.';
+
+  @override
+  String get mealsMeasurementPartial =>
+      'مرصودة جزئيًا: لم تكتمل نافذة الساعات الأربع بعد.';
+
+  @override
+  String get mealsMeasurementAvailable =>
+      'مرصودة خلال الساعات الأربع بعد الوجبة.';
+
+  @override
+  String get mealsMeasurementInsufficient =>
+      'لا توجد بيانات جلوكوز كافية في الساعات الأربع بعد هذه الوجبة.';
+
+  @override
+  String mealsSource(String source) {
+    return 'الجلوكوز من $source';
+  }
+
+  @override
+  String mealsSourceImported(String source) {
+    return 'الجلوكوز من $source (سجل مستورد وليس مباشرًا)';
+  }
+
+  @override
+  String get mealsOtherSourceNote =>
+      'يحتوي مصدر آخر أيضًا على قراءات في هذه النافذة. لا تُدمج المصادر أبدًا.';
+
+  @override
+  String get mealsSourceEvidenceChanged =>
+      'تغيّر إدخال الكربوهيدرات المسجّل أو حُذف من مصدره. يبقى تسجيلك محفوظًا.';
+
+  @override
+  String get mealsChartLabel =>
+      'قراءات الجلوكوز من 30 دقيقة قبل الوجبة حتى 4 ساعات بعدها';
+
+  @override
+  String get mealsObservedTitle => 'الجلوكوز المرصود';
+
+  @override
+  String mealsBaseline(String value, String time) {
+    return 'قبل الوجبة: $value ملغ/دل في $time';
+  }
+
+  @override
+  String get mealsNoBaseline => 'لا توجد قراءة خلال 15 دقيقة قبل الوجبة.';
+
+  @override
+  String mealsHourLabel(int hour) {
+    return '+$hour س';
+  }
+
+  @override
+  String mealsMilestoneValue(String value, String delta, String time) {
+    return '$value ملغ/دل ($delta) في $time';
+  }
+
+  @override
+  String get mealsMilestoneComparable => 'قابلة للمقارنة';
+
+  @override
+  String get mealsMilestonePending => 'قيد الانتظار';
+
+  @override
+  String get mealsMilestoneMissing => 'لا توجد قراءة قرب هذا الوقت';
+
+  @override
+  String get mealsMilestoneNoBaseline =>
+      'معروضة دون مقارنة: لا قراءة قبل الوجبة';
+
+  @override
+  String get mealsMilestoneLowCoverage => 'معروضة دون مقارنة: بيانات قليلة';
+
+  @override
+  String get mealsMilestonePrior =>
+      'معروضة دون مقارنة: تناول سابق خلال 4 ساعات';
+
+  @override
+  String get mealsMilestoneOverlap => 'معروضة دون مقارنة: بعد تناول آخر';
+
+  @override
+  String get mealsMilestoneFactor => 'معروضة دون مقارنة: أُبلغ عن عامل آخر';
+
+  @override
+  String get mealsMilestoneUnknown => 'معروضة دون مقارنة: السياق غير واضح';
+
+  @override
+  String mealsUsablePeak(int minutes, String value) {
+    return 'قبل التناول التالي ($minutes دقيقة): أعلى قيمة مرصودة $value ملغ/دل';
+  }
+
+  @override
+  String mealsFullPeakOverlapping(String value) {
+    return 'النافذة المرصودة كاملة: أعلى قيمة $value ملغ/دل (تشمل وقتًا بعد تناول آخر)';
+  }
+
+  @override
+  String mealsFullPeak(String value, int minutes) {
+    return 'أعلى قيمة مرصودة $value ملغ/دل خلال $minutes دقيقة';
+  }
+
+  @override
+  String get mealsInsulinTitle => 'الإنسولين المسجّل (للسياق)';
+
+  @override
+  String mealsInsulinRow(
+    String source,
+    int linked,
+    String linkedUnits,
+    int other,
+    String otherUnits,
+  ) {
+    String _temp0 = intl.Intl.pluralLogic(
+      linked,
+      locale: localeName,
+      other: '$linked جرعات وجبة',
+      one: 'جرعة وجبة واحدة',
+      zero: 'لا جرعة وجبة',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      other,
+      locale: localeName,
+      other: '$other جرعات أخرى',
+      one: 'جرعة أخرى واحدة',
+      zero: 'لا جرعات أخرى',
+    );
+    return '$source: $_temp0 ($linkedUnits وحدة)؛ $_temp1 ($otherUnits وحدة) في النافذة';
+  }
+
+  @override
+  String get mealsInsulinNote =>
+      'سجلات جرعات البولس المُعطاة فقط ولكل مصدر على حدة. لا يشمل الإنسولين القاعدي، لذا فهذا ليس إجمالي جرعة.';
+
+  @override
+  String get mealsAddContext => 'إضافة سياق';
+
+  @override
+  String get mealsChangeContext => 'تغيير السياق';
+
+  @override
+  String get mealsSafetyNote =>
+      'للمعلومات فقط. هذا ليس نصيحة طبية ولا يغني عن تنبيهات المستشعر أو المضخة. يمكنك مناقشة الملاحظات المتكررة وتوقيت الكربوهيدرات والإنسولين المسجّل مع فريق رعايتك.';
+
+  @override
+  String get mealsContextUnknownTime =>
+      'أبلغت عن طعام إضافي في وقت غير معروف، لذلك تُعرض القيم دون مقارنة.';
+
+  @override
+  String get mealsContextPriorMeal =>
+      'سُجّلت وجبة أو وجبة خفيفة أخرى خلال 4 ساعات قبل هذه الوجبة.';
+
+  @override
+  String get mealsContextOverlap =>
+      'سُجّلت وجبة أو وجبة خفيفة أخرى خلال هذه النافذة؛ تُعرض القيم اللاحقة دون مقارنة.';
+
+  @override
+  String get mealsContextUnknown =>
+      'توجد إدخالات كربوهيدرات أخرى أو إجابة غير واضحة حول هذه الوجبة، لذلك لا تُقارن بعض القيم.';
+
+  @override
+  String get mealsContextFactors => 'أبلغت عن عامل آخر خلال هذه النافذة.';
+
+  @override
+  String get mealsContextNoFood =>
+      'أبلغت بعدم تناول طعام إضافي. قد تكون هناك عوامل أخرى أسهمت مع ذلك.';
+
+  @override
+  String get mealsContextUnverified =>
+      'لا يوجد تناول آخر مسجّل، لكن ذلك غير مؤكد.';
+
+  @override
+  String mealsInsightRecorded(String meal) {
+    return 'سجّلت $meal.';
+  }
+
+  @override
+  String mealsInsightRecordedCarbs(String meal, String grams) {
+    return 'سجّلت $meal مع $grams من الكربوهيدرات.';
+  }
+
+  @override
+  String mealsInsightPeak(String baseline, String peak, int minutes) {
+    return 'انتقل الجلوكوز من $baseline إلى أعلى قيمة مرصودة $peak ملغ/دل خلال $minutes دقيقة من المراقبة.';
+  }
+
+  @override
+  String mealsInsightPeakBeforeNext(String baseline, String peak, int minutes) {
+    return 'انتقل الجلوكوز من $baseline إلى أعلى قيمة مرصودة $peak ملغ/دل خلال $minutes دقيقة قبل التناول المسجّل التالي.';
+  }
+
+  @override
+  String mealsInsightMealBolus(int count, String units, String source) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'سُجّلت $count جرعات وجبة مُعطاة (مجموعها $units وحدة) في $source.',
+      one: 'سُجّلت جرعة وجبة مُعطاة قدرها $units وحدة في $source.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mealsInsightNoFood =>
+      'أبلغت بعدم تناول طعام إضافي. قد تكون هناك عوامل أخرى أسهمت مع ذلك.';
+
+  @override
+  String get mealsComparisonTitle => 'مقارنة بمناسبات مشابهة';
+
+  @override
+  String mealsComparisonSimilarCarbs(String from, String to, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count مناسبات',
+      one: 'مناسبة واحدة',
+    );
+    return 'الوجبة نفسها مع $from–$to غ من الكربوهيدرات المسجّلة: $_temp0 في آخر 180 يومًا. الكميات المتشابهة لا تعني حصصًا متطابقة.';
+  }
+
+  @override
+  String mealsComparisonUnknownCarbs(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count مناسبات',
+      one: 'مناسبة واحدة',
+    );
+    return 'الوجبة نفسها دون كربوهيدرات مسجّلة: $_temp0 في آخر 180 يومًا.';
+  }
+
+  @override
+  String get mealsComparisonInsufficient =>
+      'لا توجد مناسبات كافية للمقارنة بعد (يلزم 2 على الأقل).';
+
+  @override
+  String mealsComparisonHour(int hour, String mean, int n, int excluded) {
+    return '+$hour س: متوسط $mean ملغ/دل من $n مناسبات قابلة للمقارنة ($excluded غير مُقارَنة)';
+  }
+
+  @override
+  String mealsComparisonHourFew(int hour, int n) {
+    return '+$hour س: $n قابلة للمقارنة (أقل من أن يُحسب متوسط)';
+  }
+
+  @override
+  String get mealsComparisonFailed => 'تعذّر تحميل المقارنة.';
+
+  @override
+  String get mealsComparisonNote =>
+      'تُحفظ المناسبات التي تلت تناولًا آخر أو أُبلغ فيها عن عوامل أخرى لكنها لا تُقارن.';
+
+  @override
+  String mealsRecurringHigh(int affected, int eligible, int hours) {
+    return 'لوحظ ارتفاع مستمر في $affected من $eligible مناسبات مسجّلة قابلة للمقارنة، رُصدت كل منها لمدة $hours ساعات بعد الوجبة.';
+  }
+
+  @override
+  String mealsRecurringLow(int affected, int eligible, int hours) {
+    return 'لوحظ انخفاض مستمر في $affected من $eligible مناسبات مسجّلة قابلة للمقارنة، رُصدت كل منها لمدة $hours ساعات بعد الوجبة.';
+  }
+
+  @override
+  String get mealsRecurringNoFood =>
+      'لم يُبلَغ عن تناول إضافي في هذه المناسبات.';
+
+  @override
+  String mealsNotRecurringHigh(int eligible, int hours) {
+    return 'لا يوجد ارتفاع مستمر متكرر بين $eligible مناسبات قابلة للمقارنة رُصدت لمدة $hours ساعات. هذا لا يعني أن الوجبة آمنة أو غير آمنة.';
+  }
+
+  @override
+  String mealsNotRecurringLow(int eligible, int hours) {
+    return 'لا يوجد انخفاض مستمر متكرر بين $eligible مناسبات قابلة للمقارنة رُصدت لمدة $hours ساعات. هذا لا يعني أن الوجبة آمنة أو غير آمنة.';
+  }
+
+  @override
+  String get mealsRecurrenceInsufficient =>
+      'لا توجد مناسبات كافية للمقارنة بعد للبحث عن نمط متكرر (يلزم 3 على الأقل).';
+
+  @override
+  String mealsRecurrenceNotCounted(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'لم تُحتسب $count مناسبات أخرى',
+      one: 'لم تُحتسب مناسبة أخرى واحدة',
+    );
+    return '$_temp0 (تناول آخر، أو عامل مُبلَغ عنه، أو سياق غير واضح، أو بيانات ناقصة).';
+  }
 }

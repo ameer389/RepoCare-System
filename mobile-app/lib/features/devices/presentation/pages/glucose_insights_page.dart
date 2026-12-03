@@ -9,11 +9,13 @@ import '../../../../l10n/app_localizations.dart';
 import '../../data/nightscout_exception.dart';
 import '../../domain/device_source.dart';
 import '../providers/glucose_data_providers.dart';
+import '../providers/glucose_meal_providers.dart';
 import '../providers/nightscout_providers.dart';
 import '../widgets/carelink_import_entry.dart';
 import '../widgets/device_source_details_scaffold.dart';
 import '../widgets/glucose_analytics_section.dart';
 import '../widgets/glucose_history_section.dart';
+import '../widgets/glucose_meals_section.dart';
 import '../widgets/nightscout_connect_form.dart';
 import '../widgets/nightscout_connected_view.dart';
 import '../widgets/nightscout_formatting.dart';
@@ -56,6 +58,7 @@ class GlucoseInsightsPage extends ConsumerWidget {
 
     Future<void> refreshAll() async {
       ref.invalidate(glucoseSourcesProvider);
+      ref.invalidate(mealPromptsProvider);
       await Future.wait([
         controller.refresh(),
         ref.read(glucoseHistoryControllerProvider.notifier).reload(),
@@ -88,6 +91,9 @@ class GlucoseInsightsPage extends ConsumerWidget {
             const GlucoseAnalyticsSection(),
             const SizedBox(height: AppSpacing.lg),
           ],
+          // Meals can be logged without Nightscout and before any data exists.
+          const GlucoseMealsSection(),
+          const SizedBox(height: AppSpacing.lg),
           Text(
             l10n.glucoseInsightsChooseSource,
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(

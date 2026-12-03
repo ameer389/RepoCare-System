@@ -3070,4 +3070,579 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$source has $_temp0 during gaps in this data. They are not included; choose $source to see them.';
   }
+
+  @override
+  String get mealsTitle => 'Meals';
+
+  @override
+  String get mealsLogMeal => 'Log meal';
+
+  @override
+  String get mealsMyMeals => 'My meals';
+
+  @override
+  String get mealsPromptsFailed => 'Meal suggestions could not be loaded.';
+
+  @override
+  String mealsSuggestionTitle(String grams, String ago) {
+    return '$grams carbohydrates recorded $ago. What did you eat?';
+  }
+
+  @override
+  String get mealsSuggestionNote =>
+      'This is the recorded carbohydrate amount, not verified nutrition. It may not be a meal.';
+
+  @override
+  String mealsSuggestionLinkQuestion(String meal, String time) {
+    return 'Is this your logged $meal at $time?';
+  }
+
+  @override
+  String get mealsSuggestionLink => 'Yes, link it';
+
+  @override
+  String get mealsSuggestionWhatDidYouEat => 'Choose meal';
+
+  @override
+  String get mealsSuggestionNotAMeal => 'Not a meal';
+
+  @override
+  String mealsSuggestionMore(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count more recent entries',
+      one: '1 more recent entry',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mealsSkip => 'Skip';
+
+  @override
+  String get mealsActionFailed => 'That did not work. Please try again.';
+
+  @override
+  String get mealsUnnamed => 'Meal';
+
+  @override
+  String mealsQuestionHigh(String meal, String from, String to) {
+    return 'We observed higher glucose after $meal between $from and $to. Did you eat anything else during this time?';
+  }
+
+  @override
+  String mealsQuestionLow(String meal, String from, String to) {
+    return 'We observed lower glucose after $meal between $from and $to. Was there other food, activity, insulin or anything else during this time?';
+  }
+
+  @override
+  String get mealsQuestionAnswer => 'Answer';
+
+  @override
+  String get mealsContextTitle => 'Anything else around this meal?';
+
+  @override
+  String get mealsContextNote =>
+      'Optional. Your answer describes what happened; it does not prove a cause.';
+
+  @override
+  String get mealsAnswerAdditionalFood => 'I ate something else';
+
+  @override
+  String get mealsAnswerNoAdditionalFood =>
+      'No additional food or other factor';
+
+  @override
+  String get mealsAnswerOtherFactor => 'Another factor';
+
+  @override
+  String get mealsAnswerNotSure => 'Not sure';
+
+  @override
+  String get mealsFoodTimeUnknown => 'Time not known';
+
+  @override
+  String mealsFoodTimeAbout(String time) {
+    return 'At about $time';
+  }
+
+  @override
+  String get mealsFoodTimePick => 'Set approximate time';
+
+  @override
+  String get mealsFoodDescription => 'What was it? (optional)';
+
+  @override
+  String get mealsNoteLabel => 'Note (optional)';
+
+  @override
+  String get mealsFactorActivity => 'Activity';
+
+  @override
+  String get mealsFactorInsulin => 'Additional insulin';
+
+  @override
+  String get mealsFactorIllness => 'Illness or stress';
+
+  @override
+  String get mealsFactorDevice => 'Pump or sensor issue';
+
+  @override
+  String get mealsFactorOther => 'Other';
+
+  @override
+  String get mealsSave => 'Save';
+
+  @override
+  String get mealsCancel => 'Cancel';
+
+  @override
+  String get mealsRetry => 'Try again';
+
+  @override
+  String mealsGrams(String value) {
+    return '$value g';
+  }
+
+  @override
+  String get mealsGramsUnit => 'g';
+
+  @override
+  String get mealsJustNow => 'just now';
+
+  @override
+  String mealsMinutesAgo(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: '$minutes minutes ago',
+      one: '1 minute ago',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mealsHoursAgo(int hours) {
+    String _temp0 = intl.Intl.pluralLogic(
+      hours,
+      locale: localeName,
+      other: '$hours hours ago',
+      one: '1 hour ago',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mealsRecordedEntry(String grams, String time) {
+    return 'Recorded entry: $grams carbohydrates at $time.';
+  }
+
+  @override
+  String get mealsWhichMeal => 'Which meal?';
+
+  @override
+  String get mealsSearchOrCreate => 'Search or type a new meal name';
+
+  @override
+  String get mealsLibraryFailed => 'Your saved meals could not be loaded.';
+
+  @override
+  String mealsCreateNamed(String name) {
+    return 'Add “$name”';
+  }
+
+  @override
+  String get mealsWhenEaten => 'When did you eat?';
+
+  @override
+  String get mealsChangeTime => 'Change';
+
+  @override
+  String get mealsCarbsOptional => 'Carbohydrates (optional)';
+
+  @override
+  String get mealsCarbsUnknownHint =>
+      'Leave empty if you do not know. It is never counted as zero.';
+
+  @override
+  String get mealsCarbsRecordedHint => 'From the recorded entry';
+
+  @override
+  String get mealsCarbsEditedHint =>
+      'Entered by you (the recorded amount is kept separately)';
+
+  @override
+  String get mealsCarbsInvalid =>
+      'Enter an amount between 0 and 500 g, or leave it empty.';
+
+  @override
+  String get mealsAlreadyLogged =>
+      'This entry already has a decision or a meal log.';
+
+  @override
+  String get mealsSuggestionExpired =>
+      'This suggestion has expired. You can still log the meal manually.';
+
+  @override
+  String get mealsTimeInvalid =>
+      'Check the meal time: it cannot be in the future or more than a year ago.';
+
+  @override
+  String get mealsPromptsSetting => 'Meal suggestions and questions';
+
+  @override
+  String get mealsPromptsSettingNote =>
+      'Shown only inside Glucose Insights while you use the app.';
+
+  @override
+  String get mealsHistoryFailed => 'Your meal history could not be loaded.';
+
+  @override
+  String get mealsHistoryEmpty => 'No meals logged in the last 30 days.';
+
+  @override
+  String get mealsCarbsNotRecorded => 'Carbohydrates not recorded';
+
+  @override
+  String get mealsDetailTitle => 'Meal';
+
+  @override
+  String get mealsEditLog => 'Edit carbohydrates';
+
+  @override
+  String get mealsRenameMeal => 'Rename meal';
+
+  @override
+  String get mealsDeleteLog => 'Remove this log';
+
+  @override
+  String get mealsDeleteConfirm =>
+      'Remove this meal log? The saved meal and the recorded glucose data stay.';
+
+  @override
+  String get mealsNameExists => 'You already have a meal with this name.';
+
+  @override
+  String get mealsLogNotFound => 'This meal log no longer exists.';
+
+  @override
+  String get mealsResponseFailed => 'The glucose response could not be loaded.';
+
+  @override
+  String mealsEatenAt(String time) {
+    return 'Eaten: $time';
+  }
+
+  @override
+  String mealsRecordedAt(String time) {
+    return 'Carbohydrate entry recorded: $time';
+  }
+
+  @override
+  String mealsCarbsRecorded(String grams) {
+    return '$grams carbohydrates (recorded)';
+  }
+
+  @override
+  String mealsCarbsEntered(String grams) {
+    return '$grams carbohydrates (entered by you)';
+  }
+
+  @override
+  String get mealsMeasurementAwaiting =>
+      'Waiting for glucose data after this meal.';
+
+  @override
+  String get mealsMeasurementPartial =>
+      'Partly observed: the 4-hour window is not complete yet.';
+
+  @override
+  String get mealsMeasurementAvailable =>
+      'Observed over the 4 hours after the meal.';
+
+  @override
+  String get mealsMeasurementInsufficient =>
+      'Not enough glucose data in the 4 hours after this meal.';
+
+  @override
+  String mealsSource(String source) {
+    return 'Glucose from $source';
+  }
+
+  @override
+  String mealsSourceImported(String source) {
+    return 'Glucose from $source (imported history, not live)';
+  }
+
+  @override
+  String get mealsOtherSourceNote =>
+      'Another source also has readings in this window. Sources are never combined.';
+
+  @override
+  String get mealsSourceEvidenceChanged =>
+      'The recorded carbohydrate entry was changed or removed at its source. Your log is kept.';
+
+  @override
+  String get mealsChartLabel =>
+      'Glucose readings from 30 minutes before to 4 hours after the meal';
+
+  @override
+  String get mealsObservedTitle => 'Observed glucose';
+
+  @override
+  String mealsBaseline(String value, String time) {
+    return 'Before the meal: $value mg/dL at $time';
+  }
+
+  @override
+  String get mealsNoBaseline => 'No reading within 15 minutes before the meal.';
+
+  @override
+  String mealsHourLabel(int hour) {
+    return '+$hour h';
+  }
+
+  @override
+  String mealsMilestoneValue(String value, String delta, String time) {
+    return '$value mg/dL ($delta) at $time';
+  }
+
+  @override
+  String get mealsMilestoneComparable => 'Comparable';
+
+  @override
+  String get mealsMilestonePending => 'Pending';
+
+  @override
+  String get mealsMilestoneMissing => 'No reading near this time';
+
+  @override
+  String get mealsMilestoneNoBaseline =>
+      'Shown, not compared: no pre-meal reading';
+
+  @override
+  String get mealsMilestoneLowCoverage =>
+      'Shown, not compared: too little data';
+
+  @override
+  String get mealsMilestonePrior =>
+      'Shown, not compared: earlier intake within 4 hours';
+
+  @override
+  String get mealsMilestoneOverlap =>
+      'Shown, not compared: after another intake';
+
+  @override
+  String get mealsMilestoneFactor =>
+      'Shown, not compared: another factor reported';
+
+  @override
+  String get mealsMilestoneUnknown => 'Shown, not compared: context unclear';
+
+  @override
+  String mealsUsablePeak(int minutes, String value) {
+    return 'Before the next intake ($minutes min): observed peak $value mg/dL';
+  }
+
+  @override
+  String mealsFullPeakOverlapping(String value) {
+    return 'Whole observed window: peak $value mg/dL (includes time after another intake)';
+  }
+
+  @override
+  String mealsFullPeak(String value, int minutes) {
+    return 'Observed peak $value mg/dL over $minutes min';
+  }
+
+  @override
+  String get mealsInsulinTitle => 'Recorded insulin (context)';
+
+  @override
+  String mealsInsulinRow(
+    String source,
+    int linked,
+    String linkedUnits,
+    int other,
+    String otherUnits,
+  ) {
+    String _temp0 = intl.Intl.pluralLogic(
+      linked,
+      locale: localeName,
+      other: '$linked meal boluses',
+      one: '1 meal bolus',
+      zero: 'no meal bolus',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      other,
+      locale: localeName,
+      other: '$other other boluses',
+      one: '1 other bolus',
+      zero: 'no other bolus',
+    );
+    return '$source: $_temp0 ($linkedUnits U); $_temp1 ($otherUnits U) in the window';
+  }
+
+  @override
+  String get mealsInsulinNote =>
+      'Delivered bolus records only, per source. Basal insulin is not included, so this is not a total dose.';
+
+  @override
+  String get mealsAddContext => 'Add context';
+
+  @override
+  String get mealsChangeContext => 'Change context';
+
+  @override
+  String get mealsSafetyNote =>
+      'For information only. This is not medical advice and does not replace your CGM or pump alerts. You can discuss recurring observations and your recorded carbohydrate and insulin timing with your care team.';
+
+  @override
+  String get mealsContextUnknownTime =>
+      'You reported additional food at an unknown time, so values are described but not compared.';
+
+  @override
+  String get mealsContextPriorMeal =>
+      'Another meal or snack was recorded within 4 hours before this meal.';
+
+  @override
+  String get mealsContextOverlap =>
+      'Another meal or snack was recorded during this window; later values are shown but not compared.';
+
+  @override
+  String get mealsContextUnknown =>
+      'Other carbohydrate entries or an unclear answer are recorded around this meal, so some values are not compared.';
+
+  @override
+  String get mealsContextFactors =>
+      'You reported another factor during this window.';
+
+  @override
+  String get mealsContextNoFood =>
+      'You reported no additional food. Other factors may still have contributed.';
+
+  @override
+  String get mealsContextUnverified =>
+      'No other intake is recorded, but this has not been confirmed.';
+
+  @override
+  String mealsInsightRecorded(String meal) {
+    return 'You recorded $meal.';
+  }
+
+  @override
+  String mealsInsightRecordedCarbs(String meal, String grams) {
+    return 'You recorded $meal with $grams carbohydrates.';
+  }
+
+  @override
+  String mealsInsightPeak(String baseline, String peak, int minutes) {
+    return 'Glucose went from $baseline to an observed peak of $peak mg/dL during the monitored $minutes minutes.';
+  }
+
+  @override
+  String mealsInsightPeakBeforeNext(String baseline, String peak, int minutes) {
+    return 'Glucose went from $baseline to an observed peak of $peak mg/dL in the $minutes minutes before the next recorded intake.';
+  }
+
+  @override
+  String mealsInsightMealBolus(int count, String units, String source) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count delivered meal boluses ($units U together) were recorded by $source.',
+      one: 'A delivered meal bolus of $units U was recorded by $source.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mealsInsightNoFood =>
+      'You reported no additional food. Other factors may still have contributed.';
+
+  @override
+  String get mealsComparisonTitle => 'Compared with similar occasions';
+
+  @override
+  String mealsComparisonSimilarCarbs(String from, String to, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count occasions',
+      one: '1 occasion',
+    );
+    return 'Same meal with $from–$to g recorded carbohydrates: $_temp0 in the last 180 days. Similar amounts do not prove similar portions.';
+  }
+
+  @override
+  String mealsComparisonUnknownCarbs(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count occasions',
+      one: '1 occasion',
+    );
+    return 'Same meal without recorded carbohydrates: $_temp0 in the last 180 days.';
+  }
+
+  @override
+  String get mealsComparisonInsufficient =>
+      'Not enough comparable occasions yet (at least 2 are needed).';
+
+  @override
+  String mealsComparisonHour(int hour, String mean, int n, int excluded) {
+    return '+$hour h: average $mean mg/dL from $n comparable occasions ($excluded not compared)';
+  }
+
+  @override
+  String mealsComparisonHourFew(int hour, int n) {
+    return '+$hour h: $n comparable (too few for an average)';
+  }
+
+  @override
+  String get mealsComparisonFailed => 'The comparison could not be loaded.';
+
+  @override
+  String get mealsComparisonNote =>
+      'Occasions after another intake or with other reported factors are kept but not compared.';
+
+  @override
+  String mealsRecurringHigh(int affected, int eligible, int hours) {
+    return 'A sustained high was observed in $affected of $eligible comparable recorded occasions, each observed for $hours hours after the meal.';
+  }
+
+  @override
+  String mealsRecurringLow(int affected, int eligible, int hours) {
+    return 'A sustained low was observed in $affected of $eligible comparable recorded occasions, each observed for $hours hours after the meal.';
+  }
+
+  @override
+  String get mealsRecurringNoFood =>
+      'No additional intake was reported for these occasions.';
+
+  @override
+  String mealsNotRecurringHigh(int eligible, int hours) {
+    return 'No repeated sustained high among $eligible comparable occasions observed for $hours hours. This does not mean the meal is safe or unsafe.';
+  }
+
+  @override
+  String mealsNotRecurringLow(int eligible, int hours) {
+    return 'No repeated sustained low among $eligible comparable occasions observed for $hours hours. This does not mean the meal is safe or unsafe.';
+  }
+
+  @override
+  String get mealsRecurrenceInsufficient =>
+      'Not enough comparable occasions yet to look for a repeated pattern (at least 3 are needed).';
+
+  @override
+  String mealsRecurrenceNotCounted(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count other occasions were not counted',
+      one: '1 other occasion was not counted',
+    );
+    return '$_temp0 (another intake, a reported factor, unclear context or incomplete data).';
+  }
 }

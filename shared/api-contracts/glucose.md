@@ -8,6 +8,8 @@
   `REPOCARE_GLUCOSE_CARELINK_CSV_ENABLED` (default `false`). When off, the route returns `404`.
 - Nightscout routes: `shared/api-contracts/nightscout.md` (unchanged).
 - `GET /api/v1/glucose/analytics`: `IMPLEMENTED` (Phase 5). Always registered; read-only over the user's own data.
+- Meal intelligence `/api/v1/glucose/meals/**`: `IMPLEMENTED` (Phase 6), behind `REPOCARE_GLUCOSE_MEALS_ENABLED`
+  (default `false`). Contract: `shared/api-contracts/glucose-meals.md`.
 - PDF report parsing: `NOT PLANNED`. The official CareLink report is only an external validation reference
   (`docs/GLUCOSE_INTELLIGENCE_PHASE5.md` §9.3).
 

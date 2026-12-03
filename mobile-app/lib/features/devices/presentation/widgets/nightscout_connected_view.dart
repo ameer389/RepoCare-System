@@ -19,12 +19,14 @@ import '../../domain/device_source.dart';
 import '../controllers/nightscout_controller.dart';
 import '../providers/nightscout_providers.dart';
 import '../providers/glucose_data_providers.dart';
+import '../providers/glucose_meal_providers.dart';
 import 'carelink_import_entry.dart';
 import 'device_source_card.dart';
 import 'devices_header.dart';
 import 'glucose_formatting.dart';
 import 'glucose_analytics_section.dart';
 import 'glucose_history_section.dart';
+import 'glucose_meals_section.dart';
 import 'nightscout_connect_form.dart';
 import 'nightscout_formatting.dart';
 
@@ -128,6 +130,8 @@ class NightscoutConnectedView extends ConsumerWidget {
                       const GlucoseHistorySection(),
                       const SizedBox(height: AppSpacing.lg),
                       const GlucoseAnalyticsSection(),
+                      const SizedBox(height: AppSpacing.lg),
+                      const GlucoseMealsSection(),
                       const SizedBox(height: AppSpacing.md),
                       const CareLinkImportEntry(),
                       const SizedBox(height: AppSpacing.md),
@@ -182,6 +186,7 @@ class NightscoutConnectedView extends ConsumerWidget {
 // Pull to refresh: the connection and the shared history together.
 Future<void> _refreshAll(WidgetRef ref, NightscoutController controller) async {
   ref.invalidate(glucoseSourcesProvider);
+  ref.invalidate(mealPromptsProvider);
   await Future.wait([
     controller.refresh(),
     ref.read(glucoseHistoryControllerProvider.notifier).reload(),
