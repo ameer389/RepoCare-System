@@ -2374,4 +2374,66 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get designSystemDev => 'Design System (dev)';
+
+  @override
+  String get dashboardHeroTitle => 'Heart health';
+
+  @override
+  String dashboardHeroFactorCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count factors',
+      one: '1 factor',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String dashboardHeroAskLowest(String factor) {
+    return '$factor is affecting your score the most. Want to understand why?';
+  }
+
+  @override
+  String get dashboardHeroAskGeneral =>
+      'Want to understand your heart health score?';
+
+  @override
+  String dashboardHeroQuestionLowest(String factor) {
+    return 'Please explain why $factor is affecting my health score the most.';
+  }
+
+  @override
+  String get dashboardHeroQuestionGeneral =>
+      'Please explain my health score and the factors behind it.';
+
+  @override
+  String get dashboardAttentionTitle => 'From your reports · needs attention';
+
+  @override
+  String get dashboardAttentionAll => 'All';
+
+  @override
+  String get dashboardWhatDoesItMean => 'What does it mean?';
+
+  @override
+  String get dashboardAllInRange =>
+      'All results in your latest report are within range';
+
+  @override
+  String get dashboardUploadTitle => 'Upload a report';
+
+  @override
+  String get dashboardUploadSubtitle => 'PDF or photo';
+
+  @override
+  String get dashboardMealTitle => 'Snap your meal';
+
+  @override
+  String get dashboardMealSubtitle => 'Analyze a meal photo';
+
+  @override
+  String dashboardMealLastCalories(String kcal) {
+    return 'Last meal ≈ $kcal kcal';
+  }
 }

@@ -68,6 +68,9 @@ abstract final class AppColors {
   static const onDarkMuted = Color(0xFFA9C1E2);
   static const onDarkBody = Color(0xFFE3ECF9);
 
+  /// Warm accent on navy (e.g. the score factor pulling the score down).
+  static const onDarkWarning = Color(0xFFFFB4A8);
+
   static const error = Color(0xFFC2311F);
 
   // ---- Backward-compatible aliases (used across existing screens) ----

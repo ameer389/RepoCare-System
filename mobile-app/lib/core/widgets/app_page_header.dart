@@ -123,10 +123,14 @@ class AppHeaderButton extends StatelessWidget {
     required this.semanticLabel,
     required this.onPressed,
     this.badge = false,
+    this.badgeKey,
     super.key,
   });
 
   static const double size = 44;
+
+  /// Corner radius of the square header buttons.
+  static const double radius = 14;
 
   final IconData icon;
   final String semanticLabel;
@@ -135,9 +139,12 @@ class AppHeaderButton extends StatelessWidget {
   /// Small red dot at the top-end corner (e.g. unread alerts).
   final bool badge;
 
+  /// Optional key on the badge dot, so callers can find it in tests.
+  final Key? badgeKey;
+
   @override
   Widget build(BuildContext context) {
-    final radius = BorderRadius.circular(14);
+    final radius = BorderRadius.circular(AppHeaderButton.radius);
     return Semantics(
       button: true,
       label: semanticLabel,
@@ -163,6 +170,7 @@ class AppHeaderButton extends StatelessWidget {
                     top: 9,
                     end: 10,
                     child: Container(
+                      key: badgeKey,
                       width: 9,
                       height: 9,
                       decoration: BoxDecoration(

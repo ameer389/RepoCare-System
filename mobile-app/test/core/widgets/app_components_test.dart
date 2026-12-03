@@ -384,4 +384,89 @@ void main() {
     expect(asked, 1);
     semantics.dispose();
   });
+
+  testWidgets('AppEmptyState dense variant is more compact', (tester) async {
+    await pumpComponent(
+      tester,
+      Column(
+        children: [
+          AppEmptyState(
+            key: const ValueKey('regular'),
+            title: 'Empty',
+            message: 'Nothing yet',
+            actionLabel: 'Act',
+            onAction: () {},
+          ),
+          AppEmptyState(
+            key: const ValueKey('dense'),
+            dense: true,
+            title: 'Empty',
+            message: 'Nothing yet',
+            actionLabel: 'Act',
+            onAction: () {},
+          ),
+        ],
+      ),
+    );
+    final regular = tester.getSize(find.byKey(const ValueKey('regular')));
+    final dense = tester.getSize(find.byKey(const ValueKey('dense')));
+    expect(dense.width, regular.width);
+    expect(dense.height, lessThan(regular.height));
+    final tiles = tester.widgetList<AppIconTile>(find.byType(AppIconTile));
+    expect(tiles.map((t) => t.size), [56, 44]);
+  });
+
+  testWidgets('AppSkeleton.box accepts a custom colour', (tester) async {
+    await pumpComponent(
+      tester,
+      const Column(
+        children: [
+          AppSkeleton.box(
+            key: ValueKey('navy'),
+            width: 80,
+            height: 20,
+            color: AppColors.navy,
+          ),
+          AppSkeleton.box(key: ValueKey('plain'), width: 80, height: 20),
+        ],
+      ),
+    );
+    Color? fill(String key) {
+      final box = tester.widget<Container>(
+        find.descendant(
+          of: find.byKey(ValueKey(key)),
+          matching: find.byType(Container),
+        ),
+      );
+      return (box.decoration! as BoxDecoration).color;
+    }
+
+    expect(fill('navy'), AppColors.navy);
+    expect(fill('plain'), AppColors.segmentedTrack);
+  });
+
+  testWidgets('AppHeaderButton badge can carry a key', (tester) async {
+    await pumpComponent(
+      tester,
+      Row(
+        children: [
+          AppHeaderButton(
+            icon: Icons.notifications_none_rounded,
+            semanticLabel: 'Alerts',
+            onPressed: () {},
+            badge: true,
+            badgeKey: const ValueKey('badge'),
+          ),
+          AppHeaderButton(
+            icon: Icons.notifications_none_rounded,
+            semanticLabel: 'Alerts 2',
+            onPressed: () {},
+            badgeKey: const ValueKey('hidden-badge'),
+          ),
+        ],
+      ),
+    );
+    expect(find.byKey(const ValueKey('badge')), findsOneWidget);
+    expect(find.byKey(const ValueKey('hidden-badge')), findsNothing);
+  });
 }

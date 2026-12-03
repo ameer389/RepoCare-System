@@ -22,6 +22,7 @@ class AppEmptyState extends StatelessWidget {
     this.onAction,
     this.actionIcon,
     this.expand = true,
+    this.dense = false,
     super.key,
   });
 
@@ -37,10 +38,16 @@ class AppEmptyState extends StatelessWidget {
   /// Take the full available width (default).
   final bool expand;
 
+  /// Compact variant for use inside a card: smaller icon tile, tighter
+  /// padding and a card-title heading.
+  final bool dense;
+
   @override
   Widget build(BuildContext context) {
     final content = Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+      padding: dense
+          ? const EdgeInsets.symmetric(horizontal: 8, vertical: 12)
+          : const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -48,11 +55,15 @@ class AppEmptyState extends StatelessWidget {
             icon: icon,
             color: iconColor,
             tint: iconTint,
-            size: 56,
-            radius: 18,
+            size: dense ? 44 : 56,
+            radius: dense ? 14 : 18,
           ),
-          const SizedBox(height: 16),
-          Text(title, textAlign: TextAlign.center, style: AppTextStyles.title),
+          SizedBox(height: dense ? 12 : 16),
+          Text(
+            title,
+            textAlign: TextAlign.center,
+            style: dense ? AppTextStyles.cardTitle : AppTextStyles.title,
+          ),
           if (message != null) ...[
             const SizedBox(height: 6),
             Text(
@@ -65,7 +76,7 @@ class AppEmptyState extends StatelessWidget {
             ),
           ],
           if (actionLabel != null && onAction != null) ...[
-            const SizedBox(height: 18),
+            SizedBox(height: dense ? 14 : 18),
             AppButton(
               label: actionLabel!,
               onPressed: onAction,

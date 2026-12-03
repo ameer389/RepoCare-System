@@ -13,12 +13,14 @@ class AppSkeleton extends StatefulWidget {
     required this.width,
     required this.height,
     this.radius = 16,
+    this.color,
     super.key,
   }) : _shape = _SkeletonShape.box;
 
   /// A text line. Width defaults to the available width.
   const AppSkeleton.line({this.width, this.height = 12, super.key})
     : radius = 6,
+      color = null,
       _shape = _SkeletonShape.line;
 
   /// Avatar / ring placeholder.
@@ -26,11 +28,16 @@ class AppSkeleton extends StatefulWidget {
     : width = size,
       height = size,
       radius = size / 2,
+      color = null,
       _shape = _SkeletonShape.circle;
 
   final double? width;
   final double height;
   final double radius;
+
+  /// Fill colour; defaults to [AppColors.segmentedTrack]. Pass e.g.
+  /// [AppColors.navy] for a placeholder standing in for a hero card.
+  final Color? color;
   final _SkeletonShape _shape;
 
   static const pulseDuration = Duration(milliseconds: 900);
@@ -76,7 +83,7 @@ class _AppSkeletonState extends State<AppSkeleton>
           width: widget.width ?? double.infinity,
           height: widget.height,
           decoration: BoxDecoration(
-            color: AppColors.segmentedTrack,
+            color: widget.color ?? AppColors.segmentedTrack,
             shape: widget._shape == _SkeletonShape.circle
                 ? BoxShape.circle
                 : BoxShape.rectangle,

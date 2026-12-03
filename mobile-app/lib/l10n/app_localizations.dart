@@ -4387,6 +4387,96 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Design System (dev)'**
   String get designSystemDev;
+
+  /// No description provided for @dashboardHeroTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Heart health'**
+  String get dashboardHeroTitle;
+
+  /// No description provided for @dashboardHeroFactorCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 factor} other{{count} factors}}'**
+  String dashboardHeroFactorCount(int count);
+
+  /// No description provided for @dashboardHeroAskLowest.
+  ///
+  /// In en, this message translates to:
+  /// **'{factor} is affecting your score the most. Want to understand why?'**
+  String dashboardHeroAskLowest(String factor);
+
+  /// No description provided for @dashboardHeroAskGeneral.
+  ///
+  /// In en, this message translates to:
+  /// **'Want to understand your heart health score?'**
+  String get dashboardHeroAskGeneral;
+
+  /// No description provided for @dashboardHeroQuestionLowest.
+  ///
+  /// In en, this message translates to:
+  /// **'Please explain why {factor} is affecting my health score the most.'**
+  String dashboardHeroQuestionLowest(String factor);
+
+  /// No description provided for @dashboardHeroQuestionGeneral.
+  ///
+  /// In en, this message translates to:
+  /// **'Please explain my health score and the factors behind it.'**
+  String get dashboardHeroQuestionGeneral;
+
+  /// No description provided for @dashboardAttentionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'From your reports · needs attention'**
+  String get dashboardAttentionTitle;
+
+  /// No description provided for @dashboardAttentionAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get dashboardAttentionAll;
+
+  /// No description provided for @dashboardWhatDoesItMean.
+  ///
+  /// In en, this message translates to:
+  /// **'What does it mean?'**
+  String get dashboardWhatDoesItMean;
+
+  /// No description provided for @dashboardAllInRange.
+  ///
+  /// In en, this message translates to:
+  /// **'All results in your latest report are within range'**
+  String get dashboardAllInRange;
+
+  /// No description provided for @dashboardUploadTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload a report'**
+  String get dashboardUploadTitle;
+
+  /// No description provided for @dashboardUploadSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'PDF or photo'**
+  String get dashboardUploadSubtitle;
+
+  /// No description provided for @dashboardMealTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Snap your meal'**
+  String get dashboardMealTitle;
+
+  /// No description provided for @dashboardMealSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Analyze a meal photo'**
+  String get dashboardMealSubtitle;
+
+  /// No description provided for @dashboardMealLastCalories.
+  ///
+  /// In en, this message translates to:
+  /// **'Last meal ≈ {kcal} kcal'**
+  String dashboardMealLastCalories(String kcal);
 }
 
 class _AppLocalizationsDelegate

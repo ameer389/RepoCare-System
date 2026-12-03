@@ -14,7 +14,7 @@ import 'package:mobile/features/alerts/data/repositories/alerts_repository.dart'
 import 'package:mobile/features/alerts/presentation/pages/alerts_page.dart';
 import 'package:mobile/features/alerts/presentation/providers/alerts_providers.dart';
 import 'package:mobile/features/alerts/presentation/services/alerts_polling_scheduler.dart';
-import 'package:mobile/features/dashboard/presentation/widgets/dashboard_header.dart';
+import 'package:mobile/features/dashboard/presentation/widgets/dashboard_home_header.dart';
 import 'package:mobile/features/profile/presentation/providers/profile_providers.dart';
 import 'package:mobile/l10n/app_localizations.dart';
 
@@ -308,7 +308,7 @@ void main() {
         GoRoute(
           path: AppRoutes.dashboard,
           builder: (_, _) =>
-              const Scaffold(body: DashboardHeader(displayName: 'User')),
+              const Scaffold(body: DashboardHomeHeader(displayName: 'User')),
         ),
         GoRoute(
           path: AppRoutes.alerts,
@@ -354,7 +354,7 @@ void main() {
     expect(find.byKey(badgeKey), findsOneWidget);
 
     final container = ProviderScope.containerOf(
-      tester.element(find.byType(DashboardHeader)),
+      tester.element(find.byType(DashboardHomeHeader)),
     );
     final controller = container.read(alertsControllerProvider.notifier);
     await controller.markRead('first');
@@ -385,7 +385,7 @@ void main() {
     loading.completeError(Exception('alerts unavailable'));
     await tester.pumpAndSettle();
     expect(find.byKey(badgeKey), findsNothing);
-    expect(find.byType(DashboardHeader), findsOneWidget);
+    expect(find.byType(DashboardHomeHeader), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -563,7 +563,7 @@ Widget _headerApp(AlertsRepository repository) {
     child: MaterialApp(
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      home: const Scaffold(body: DashboardHeader(displayName: 'User')),
+      home: const Scaffold(body: DashboardHomeHeader(displayName: 'User')),
     ),
   );
 }

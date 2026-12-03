@@ -2360,4 +2360,68 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get designSystemDev => 'نظام التصميم (للمطوّرين)';
+
+  @override
+  String get dashboardHeroTitle => 'صحة قلبك';
+
+  @override
+  String dashboardHeroFactorCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count عامل',
+      many: '$count عاملًا',
+      few: '$count عوامل',
+      two: 'عاملان',
+      one: 'عامل واحد',
+      zero: 'لا توجد عوامل',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String dashboardHeroAskLowest(String factor) {
+    return '$factor هو الأكثر تأثيرًا على نتيجتك. هل تريد أن تفهم السبب؟';
+  }
+
+  @override
+  String get dashboardHeroAskGeneral => 'هل تريد أن تفهم نتيجتك الصحية؟';
+
+  @override
+  String dashboardHeroQuestionLowest(String factor) {
+    return 'اشرح لي لماذا يُعد $factor الأكثر تأثيرًا على نتيجتي الصحية.';
+  }
+
+  @override
+  String get dashboardHeroQuestionGeneral =>
+      'اشرح لي نتيجتي الصحية والعوامل المؤثرة فيها.';
+
+  @override
+  String get dashboardAttentionTitle => 'من تقاريرك · يحتاج انتباهك';
+
+  @override
+  String get dashboardAttentionAll => 'الكل';
+
+  @override
+  String get dashboardWhatDoesItMean => 'ماذا تعني؟';
+
+  @override
+  String get dashboardAllInRange => 'جميع نتائج آخر تقرير ضمن النطاق المرجعي';
+
+  @override
+  String get dashboardUploadTitle => 'ارفع تقريرًا';
+
+  @override
+  String get dashboardUploadSubtitle => 'PDF أو صورة';
+
+  @override
+  String get dashboardMealTitle => 'صوّر وجبتك';
+
+  @override
+  String get dashboardMealSubtitle => 'حلّل وجبتك بصورة';
+
+  @override
+  String dashboardMealLastCalories(String kcal) {
+    return 'آخر وجبة ≈ $kcal سعرة';
+  }
 }

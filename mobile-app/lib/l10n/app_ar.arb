@@ -750,5 +750,20 @@
   "reportPdfPageGuidance": "تُعالج ملفات PDF حتى 20 صفحة. قد تفشل الملفات الأطول بعد رفعها.",
   "bodyTemperatureDashboard": "حرارة المعصم",
   "scoreOutOf100": "من 100",
-  "designSystemDev": "نظام التصميم (للمطوّرين)"
+  "designSystemDev": "نظام التصميم (للمطوّرين)",
+  "dashboardHeroTitle": "صحة قلبك",
+  "dashboardHeroFactorCount": "{count, plural, =0{لا توجد عوامل} =1{عامل واحد} =2{عاملان} few{{count} عوامل} many{{count} عاملًا} other{{count} عامل}}",
+  "dashboardHeroAskLowest": "{factor} هو الأكثر تأثيرًا على نتيجتك. هل تريد أن تفهم السبب؟",
+  "dashboardHeroAskGeneral": "هل تريد أن تفهم نتيجتك الصحية؟",
+  "dashboardHeroQuestionLowest": "اشرح لي لماذا يُعد {factor} الأكثر تأثيرًا على نتيجتي الصحية.",
+  "dashboardHeroQuestionGeneral": "اشرح لي نتيجتي الصحية والعوامل المؤثرة فيها.",
+  "dashboardAttentionTitle": "من تقاريرك · يحتاج انتباهك",
+  "dashboardAttentionAll": "الكل",
+  "dashboardWhatDoesItMean": "ماذا تعني؟",
+  "dashboardAllInRange": "جميع نتائج آخر تقرير ضمن النطاق المرجعي",
+  "dashboardUploadTitle": "ارفع تقريرًا",
+  "dashboardUploadSubtitle": "PDF أو صورة",
+  "dashboardMealTitle": "صوّر وجبتك",
+  "dashboardMealSubtitle": "حلّل وجبتك بصورة",
+  "dashboardMealLastCalories": "آخر وجبة ≈ {kcal} سعرة"
 }

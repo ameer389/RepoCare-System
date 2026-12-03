@@ -18,6 +18,11 @@ abstract final class AppShadows {
     BoxShadow(color: Color(0x470B4FA3), blurRadius: 36, offset: Offset(0, 16)),
   ];
 
+  /// Soft brand glow under the app logo tile.
+  static const logo = [
+    BoxShadow(color: Color(0x470B4FA3), blurRadius: 14, offset: Offset(0, 6)),
+  ];
+
   /// The raised Ask button in the bottom navigation.
   static const askButton = [
     BoxShadow(color: Color(0x660B4FA3), blurRadius: 24, offset: Offset(0, 10)),

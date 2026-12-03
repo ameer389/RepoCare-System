@@ -71,7 +71,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Health Score'), findsOneWidget);
+    expect(find.byKey(const ValueKey('heart-score-card')), findsOneWidget);
   });
 
   testWidgets('Incomplete profile startup routes to onboarding', (
@@ -153,7 +153,7 @@ void main() {
     expect(find.text('Your data, your control'), findsOneWidget);
 
     await tapVisibleText('I agree, continue');
-    expect(find.text('Health Score'), findsOneWidget);
+    expect(find.byKey(const ValueKey('heart-score-card')), findsOneWidget);
     expect(authRepository.completeRegistrationRequest?.fullName, 'Test User');
     expect(authRepository.completeRegistrationRequest?.age, 35);
     expect(authRepository.completeRegistrationRequest?.gender, 'FEMALE');
@@ -199,7 +199,7 @@ void main() {
     expect(authRepository.completeRegistrationRequest, isNull);
     await _tapVisibleText(tester, 'I agree, continue');
 
-    expect(find.text('Health Score'), findsOneWidget);
+    expect(find.byKey(const ValueKey('heart-score-card')), findsOneWidget);
     final request = authRepository.completeRegistrationRequest!;
     expect(request.fullName, 'Second Tester');
     expect(request.age, 29);

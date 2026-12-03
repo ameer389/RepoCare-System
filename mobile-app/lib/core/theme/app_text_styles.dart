@@ -35,6 +35,16 @@ abstract final class AppTextStyles {
     color: AppColors.ink,
   );
 
+  /// Greeting / small headline (20/600).
+  static const headlineSmall = TextStyle(
+    fontFamily: AppFonts.display,
+    fontFamilyFallback: AppFonts.fallback,
+    fontSize: 20,
+    fontWeight: FontWeight.w600,
+    height: 1.3,
+    color: AppColors.ink,
+  );
+
   /// Section headings (16/600).
   static const title = TextStyle(
     fontFamily: AppFonts.display,
@@ -70,6 +80,16 @@ abstract final class AppTextStyles {
     fontSize: 14,
     fontWeight: FontWeight.w400,
     height: 1.5,
+    color: AppColors.ink,
+  );
+
+  /// Emphasised list-item title, e.g. a biomarker name (15/600).
+  static const itemTitle = TextStyle(
+    fontFamily: AppFonts.body,
+    fontFamilyFallback: AppFonts.fallback,
+    fontSize: 15,
+    fontWeight: FontWeight.w600,
+    height: 1.4,
     color: AppColors.ink,
   );
   static const bodySecondary = TextStyle(

@@ -7,7 +7,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mobile/core/routing/app_router.dart';
-import 'package:mobile/features/dashboard/presentation/widgets/quick_actions_section.dart';
+import 'package:mobile/features/dashboard/presentation/widgets/dashboard_quick_actions.dart';
+import 'package:mobile/features/meal_analysis/presentation/providers/meal_providers.dart';
 import 'package:mobile/features/profile/presentation/providers/profile_providers.dart';
 import 'package:mobile/features/reports/data/models/get_medical_report_response.dart';
 import 'package:mobile/features/reports/data/models/get_medical_reports_response.dart';
@@ -111,7 +112,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Upload report'));
+    await tester.tap(find.text('Upload a report'));
     await tester.pumpAndSettle();
 
     expect(find.byType(UploadReportPage), findsOneWidget);
@@ -408,9 +409,11 @@ Widget _testProviderScope({
   required Widget child,
   required ReportsRepository repository,
   required ReportFilePicker picker,
+  bool signedOutMeals = false,
 }) {
   return ProviderScope(
     overrides: [
+      if (signedOutMeals) mealUserIdProvider.overrideWith((ref) => null),
       reportsRepositoryProvider.overrideWith((ref) => repository),
       reportFilePickerProvider.overrideWith((ref) => picker),
       currentDateProvider.overrideWith((ref) => DateTime(2026, 9, 16)),
@@ -461,7 +464,7 @@ Widget _quickActionApp({
     routes: [
       GoRoute(
         path: AppRoutes.dashboard,
-        builder: (_, _) => const Scaffold(body: QuickActionsSection()),
+        builder: (_, _) => const Scaffold(body: DashboardQuickActions()),
       ),
       GoRoute(
         path: AppRoutes.reportsUpload,
@@ -473,6 +476,7 @@ Widget _quickActionApp({
   return _testProviderScope(
     repository: repository,
     picker: picker,
+    signedOutMeals: true,
     child: MaterialApp.router(
       routerConfig: router,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
