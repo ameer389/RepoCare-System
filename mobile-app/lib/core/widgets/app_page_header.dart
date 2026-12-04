@@ -141,10 +141,18 @@ class AppHeaderButton extends StatelessWidget {
     required this.onPressed,
     this.badge = false,
     this.badgeKey,
+    this.dimension = size,
     super.key,
   });
 
+  /// Default edge length.
   static const double size = 44;
+
+  /// Compact edge length (e.g. the two actions of the AI chat header).
+  static const double compactSize = 42;
+
+  /// Edge length of this button; defaults to [size].
+  final double dimension;
 
   /// Corner radius of the square header buttons.
   static const double radius = 14;
@@ -169,7 +177,7 @@ class AppHeaderButton extends StatelessWidget {
       excludeSemantics: true,
       onTap: onPressed,
       child: SizedBox.square(
-        dimension: size,
+        dimension: dimension,
         child: Material(
           color: AppColors.surface,
           shape: RoundedRectangleBorder(

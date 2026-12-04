@@ -182,19 +182,11 @@ class _AskButton extends StatelessWidget {
         decoration: BoxDecoration(
           shape: BoxShape.circle,
           color: AppColors.background,
+          // Active (the AI chat): a faint brand ring around the button's
+          // background-coloured border, as in the chat mockups.
           boxShadow: [
-            if (isActive) ...[
-              BoxShadow(
-                color: Colors.white.withValues(alpha: 0.95),
-                spreadRadius: 3,
-              ),
-              BoxShadow(
-                color: AppColors.brandLight.withValues(alpha: 0.35),
-                blurRadius: 18,
-                spreadRadius: 4,
-              ),
-            ],
             ...AppShadows.askButton,
+            if (isActive) AppShadows.askActiveRing,
           ],
         ),
         padding: const EdgeInsets.all(ring),

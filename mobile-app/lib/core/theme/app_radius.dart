@@ -9,6 +9,12 @@ abstract final class AppRadius {
   /// Buttons, inputs, segmented tracks.
   static const double md = 16;
 
+  /// Chat message bubbles.
+  static const double bubble = 20;
+
+  /// The one tighter corner of a chat bubble, on the speaker's side.
+  static const double bubbleTail = 6;
+
   /// Standard white cards.
   static const double lg = 22;
 

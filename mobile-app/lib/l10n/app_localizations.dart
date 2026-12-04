@@ -1229,7 +1229,7 @@ abstract class AppLocalizations {
   /// No description provided for @askRepoCare.
   ///
   /// In en, this message translates to:
-  /// **'Ask repoCare'**
+  /// **'Ask RepoCare'**
   String get askRepoCare;
 
   /// No description provided for @mealAnalysis.
@@ -3137,13 +3137,13 @@ abstract class AppLocalizations {
   /// No description provided for @chatNew.
   ///
   /// In en, this message translates to:
-  /// **'New Chat'**
+  /// **'New chat'**
   String get chatNew;
 
   /// No description provided for @chatHistory.
   ///
   /// In en, this message translates to:
-  /// **'Chat History'**
+  /// **'Chat history'**
   String get chatHistory;
 
   /// No description provided for @chatHistorySubtitle.
@@ -3155,8 +3155,8 @@ abstract class AppLocalizations {
   /// No description provided for @chatConversationCount.
   ///
   /// In en, this message translates to:
-  /// **'{count} conversations'**
-  String chatConversationCount(String count);
+  /// **'{count, plural, =0{No conversations} =1{1 conversation} other{{count} conversations}}'**
+  String chatConversationCount(int count);
 
   /// No description provided for @chatTimestampToday.
   ///
@@ -3239,7 +3239,7 @@ abstract class AppLocalizations {
   /// No description provided for @chatSuggested.
   ///
   /// In en, this message translates to:
-  /// **'Suggested'**
+  /// **'Try asking'**
   String get chatSuggested;
 
   /// No description provided for @chatSuggestionReport.
@@ -3253,12 +3253,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'What does my Health Score mean?'**
   String get chatSuggestionScore;
-
-  /// No description provided for @chatSuggestionHemoglobin.
-  ///
-  /// In en, this message translates to:
-  /// **'What is hemoglobin?'**
-  String get chatSuggestionHemoglobin;
 
   /// No description provided for @chatCharacters.
   ///
@@ -3349,6 +3343,156 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Please explain the insights in this medical report in more detail.'**
   String get chatReportQuestion;
+
+  /// No description provided for @chatGreeting.
+  ///
+  /// In en, this message translates to:
+  /// **'Hi {name},\nhow can I help you today?'**
+  String chatGreeting(String name);
+
+  /// No description provided for @chatGreetingNoName.
+  ///
+  /// In en, this message translates to:
+  /// **'Hi there,\nhow can I help you today?'**
+  String get chatGreetingNoName;
+
+  /// No description provided for @chatCapabilityReports.
+  ///
+  /// In en, this message translates to:
+  /// **'Your reports'**
+  String get chatCapabilityReports;
+
+  /// No description provided for @chatCapabilityReadings.
+  ///
+  /// In en, this message translates to:
+  /// **'Your readings'**
+  String get chatCapabilityReadings;
+
+  /// No description provided for @chatCapabilitySources.
+  ///
+  /// In en, this message translates to:
+  /// **'Trusted sources'**
+  String get chatCapabilitySources;
+
+  /// No description provided for @chatSuggestionMeal.
+  ///
+  /// In en, this message translates to:
+  /// **'What do you think of my last meal?'**
+  String get chatSuggestionMeal;
+
+  /// No description provided for @chatSuggestionHeartRate.
+  ///
+  /// In en, this message translates to:
+  /// **'How have my heart rate readings been?'**
+  String get chatSuggestionHeartRate;
+
+  /// No description provided for @chatReportName.
+  ///
+  /// In en, this message translates to:
+  /// **'Report {name}'**
+  String chatReportName(String name);
+
+  /// No description provided for @chatHintReportGeneric.
+  ///
+  /// In en, this message translates to:
+  /// **'Your uploaded reports'**
+  String get chatHintReportGeneric;
+
+  /// No description provided for @chatHintScore.
+  ///
+  /// In en, this message translates to:
+  /// **'Heart health · {score} of 100'**
+  String chatHintScore(int score);
+
+  /// No description provided for @chatHintScoreGeneric.
+  ///
+  /// In en, this message translates to:
+  /// **'Heart health'**
+  String get chatHintScoreGeneric;
+
+  /// No description provided for @chatHintMeal.
+  ///
+  /// In en, this message translates to:
+  /// **'Last meal ≈ {calories} kcal'**
+  String chatHintMeal(int calories);
+
+  /// No description provided for @chatHintMealGeneric.
+  ///
+  /// In en, this message translates to:
+  /// **'From your meal analyses'**
+  String get chatHintMealGeneric;
+
+  /// No description provided for @chatHintHeartRate.
+  ///
+  /// In en, this message translates to:
+  /// **'From your wearable readings'**
+  String get chatHintHeartRate;
+
+  /// No description provided for @chatContextBasedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Based on {label}'**
+  String chatContextBasedOn(String label);
+
+  /// No description provided for @chatContextBasedOnReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Based on report {name}'**
+  String chatContextBasedOnReport(String name);
+
+  /// No description provided for @chatContextReportGeneric.
+  ///
+  /// In en, this message translates to:
+  /// **'Based on your report'**
+  String get chatContextReportGeneric;
+
+  /// No description provided for @chatCopyReply.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy reply'**
+  String get chatCopyReply;
+
+  /// No description provided for @chatReplyCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Reply copied'**
+  String get chatReplyCopied;
+
+  /// No description provided for @chatFollowUpSimpler.
+  ///
+  /// In en, this message translates to:
+  /// **'Explain it more simply'**
+  String get chatFollowUpSimpler;
+
+  /// No description provided for @chatFollowUpDoctor.
+  ///
+  /// In en, this message translates to:
+  /// **'What should I ask my doctor?'**
+  String get chatFollowUpDoctor;
+
+  /// No description provided for @chatHistoryToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get chatHistoryToday;
+
+  /// No description provided for @chatHistoryYesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday'**
+  String get chatHistoryYesterday;
+
+  /// No description provided for @chatHistoryPrevious7Days.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous 7 days'**
+  String get chatHistoryPrevious7Days;
+
+  /// No description provided for @chatStartChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Start a chat'**
+  String get chatStartChat;
 
   /// No description provided for @medtronicReconnect.
   ///

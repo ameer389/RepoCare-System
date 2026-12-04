@@ -35,6 +35,16 @@ abstract final class AppTextStyles {
     color: AppColors.ink,
   );
 
+  /// Centred greeting of the AI chat (22/600).
+  static const headlineMedium = TextStyle(
+    fontFamily: AppFonts.display,
+    fontFamilyFallback: AppFonts.fallback,
+    fontSize: 22,
+    fontWeight: FontWeight.w600,
+    height: 1.4,
+    color: AppColors.ink,
+  );
+
   /// Greeting / small headline (20/600).
   static const headlineSmall = TextStyle(
     fontFamily: AppFonts.display,

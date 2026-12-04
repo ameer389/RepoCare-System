@@ -5,6 +5,7 @@ import 'dart:ui' show Tristate;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mobile/core/theme/app_colors.dart';
+import 'package:mobile/core/theme/app_shadows.dart';
 import 'package:mobile/core/widgets/app_ask_bar.dart';
 import 'package:mobile/core/widgets/app_button.dart';
 import 'package:mobile/core/widgets/app_card.dart';
@@ -636,5 +637,102 @@ void main() {
 
     expect(fill('dark'), AppColors.onDarkSkeleton);
     expect(fill('light'), AppColors.segmentedTrack);
+  });
+
+  testWidgets('AppHeaderButton dimension makes a compact button', (
+    tester,
+  ) async {
+    await pumpComponent(
+      tester,
+      Row(
+        children: [
+          AppHeaderButton(
+            key: const ValueKey('default'),
+            icon: Icons.history_rounded,
+            semanticLabel: 'History',
+            onPressed: () {},
+          ),
+          AppHeaderButton(
+            key: const ValueKey('compact'),
+            icon: Icons.add_rounded,
+            semanticLabel: 'New chat',
+            dimension: AppHeaderButton.compactSize,
+            onPressed: () {},
+          ),
+        ],
+      ),
+    );
+    expect(
+      tester.getSize(find.byKey(const ValueKey('default'))),
+      const Size.square(44),
+    );
+    expect(
+      tester.getSize(find.byKey(const ValueKey('compact'))),
+      const Size.square(42),
+    );
+    expect(find.bySemanticsLabel('New chat'), findsOneWidget);
+  });
+
+  testWidgets('AppIconTile shadow is optional', (tester) async {
+    await pumpComponent(
+      tester,
+      const Row(
+        children: [
+          AppIconTile(key: ValueKey('flat'), icon: Icons.description_outlined),
+          AppIconTile(
+            key: ValueKey('lifted'),
+            icon: Icons.description_outlined,
+            tint: AppColors.surface,
+            shadow: AppShadows.tile,
+          ),
+        ],
+      ),
+    );
+    BoxDecoration decoration(String key) =>
+        tester
+                .widget<Container>(
+                  find.descendant(
+                    of: find.byKey(ValueKey(key)),
+                    matching: find.byType(Container),
+                  ),
+                )
+                .decoration!
+            as BoxDecoration;
+    expect(decoration('flat').boxShadow, isNull);
+    expect(decoration('lifted').boxShadow, AppShadows.tile);
+    expect(decoration('lifted').color, AppColors.surface);
+  });
+
+  testWidgets('AppButton destructive is a red fill with white text', (
+    tester,
+  ) async {
+    var pressed = 0;
+    await pumpComponent(
+      tester,
+      AppButton(
+        label: 'Delete',
+        onPressed: () => pressed++,
+        variant: AppButtonVariant.destructive,
+      ),
+    );
+    final style = tester.widget<FilledButton>(find.byType(FilledButton)).style!;
+    expect(style.backgroundColor!.resolve({}), AppColors.high);
+    expect(style.foregroundColor!.resolve({}), Colors.white);
+    await tester.tap(find.text('Delete'));
+    expect(pressed, 1);
+
+    await pumpComponent(
+      tester,
+      AppButton(
+        label: 'Delete',
+        onPressed: () {},
+        isLoading: true,
+        variant: AppButtonVariant.destructive,
+      ),
+    );
+    final spinner = tester.widget<CircularProgressIndicator>(
+      find.byType(CircularProgressIndicator),
+    );
+    expect(spinner.color, Colors.white);
   });
 }

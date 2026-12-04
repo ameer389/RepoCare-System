@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mobile/core/routing/app_router.dart';
+import 'package:mobile/core/theme/app_shadows.dart';
 import 'package:mobile/core/theme/app_spacing.dart';
 import 'package:mobile/features/dashboard/presentation/widgets/dashboard_bottom_navigation.dart';
 import 'package:mobile/l10n/app_localizations.dart';
@@ -148,6 +149,25 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('bottom-nav-ask-true')));
     await tester.pumpAndSettle();
     expect(find.text('chat destination'), findsNothing);
+  });
+
+  testWidgets('active Ask button gets the faint brand ring', (tester) async {
+    List<BoxShadow> shadows(bool active) {
+      final container = tester.widget<Container>(
+        find.byKey(ValueKey('bottom-nav-ask-$active')),
+      );
+      return (container.decoration! as BoxDecoration).boxShadow!;
+    }
+
+    await tester.pumpWidget(_navApp(activeTab: DashboardBottomNavTab.ask));
+    await tester.pumpAndSettle();
+    expect(shadows(true), contains(AppShadows.askActiveRing));
+    expect(AppShadows.askActiveRing.spreadRadius, 6);
+    expect(AppShadows.askActiveRing.blurRadius, 0);
+
+    await tester.pumpWidget(_navApp());
+    await tester.pumpAndSettle();
+    expect(shadows(false), isNot(contains(AppShadows.askActiveRing)));
   });
 
   for (final direction in bothDirections) {

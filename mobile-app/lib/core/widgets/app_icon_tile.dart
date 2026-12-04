@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
+import '../theme/app_shadows.dart';
 
 /// Rounded-square tinted icon container.
 class AppIconTile extends StatelessWidget {
@@ -11,6 +12,7 @@ class AppIconTile extends StatelessWidget {
     this.size = 44,
     this.iconSize,
     this.radius,
+    this.shadow,
     super.key,
   });
 
@@ -25,6 +27,9 @@ class AppIconTile extends StatelessWidget {
   /// Defaults to 12 for ≤40 tiles, 14 otherwise.
   final double? radius;
 
+  /// Optional lift, e.g. [AppShadows.tile] for a white tile on a tinted card.
+  final List<BoxShadow>? shadow;
+
   @override
   Widget build(BuildContext context) {
     return Container(
@@ -33,6 +38,7 @@ class AppIconTile extends StatelessWidget {
       decoration: BoxDecoration(
         color: tint,
         borderRadius: BorderRadius.circular(radius ?? (size <= 40 ? 12 : 14)),
+        boxShadow: shadow,
       ),
       alignment: Alignment.center,
       child: Icon(icon, color: color, size: iconSize ?? size * 0.5),

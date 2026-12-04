@@ -19,6 +19,22 @@ abstract final class AppColors {
   /// Informational notes.
   static const infoTint = Color(0xFFEAF1FC);
 
+  /// Outline of white brand pills and chips (AI capability pills,
+  /// follow-up chips).
+  static const brandOutline = Color(0xFFDCE7F8);
+
+  /// Outline of a focused or filled brand input (the chat composer).
+  static const brandFocus = Color(0xFFCFE0F7);
+
+  /// The soft brand aura at the top of the AI chat.
+  static const brandAura = Color(0xFFDCE9FC);
+
+  // Slightly stronger outlines for cards filled with a status tint.
+  static const brandTintBorder = Color(0xFFD3E3FA);
+  static const highTintBorder = Color(0xFFF9D6D1);
+  static const normalTintBorder = Color(0xFFCBEDE6);
+  static const fluctuatingTintBorder = Color(0xFFDFD9F6);
+
   // Neutrals.
   static const ink = Color(0xFF0A1628);
   static const textSecondary = Color(0xFF5A6B80);

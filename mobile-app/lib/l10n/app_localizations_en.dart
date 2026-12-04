@@ -602,7 +602,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Upload a medical report to see it here.';
 
   @override
-  String get askRepoCare => 'Ask repoCare';
+  String get askRepoCare => 'Ask RepoCare';
 
   @override
   String get mealAnalysis => 'Meal analysis';
@@ -1629,17 +1629,28 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatSubtitle => 'Your health data and trusted medical knowledge';
 
   @override
-  String get chatNew => 'New Chat';
+  String get chatNew => 'New chat';
 
   @override
-  String get chatHistory => 'Chat History';
+  String get chatHistory => 'Chat history';
 
   @override
   String get chatHistorySubtitle => 'Your previous conversations with repoCare';
 
   @override
-  String chatConversationCount(String count) {
-    return '$count conversations';
+  String chatConversationCount(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString conversations',
+      one: '1 conversation',
+      zero: 'No conversations',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -1686,16 +1697,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatSources => 'Sources from your data';
 
   @override
-  String get chatSuggested => 'Suggested';
+  String get chatSuggested => 'Try asking';
 
   @override
   String get chatSuggestionReport => 'Explain my latest report';
 
   @override
   String get chatSuggestionScore => 'What does my Health Score mean?';
-
-  @override
-  String get chatSuggestionHemoglobin => 'What is hemoglobin?';
 
   @override
   String get chatCharacters => 'Characters';
@@ -1753,6 +1761,101 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get chatReportQuestion =>
       'Please explain the insights in this medical report in more detail.';
+
+  @override
+  String chatGreeting(String name) {
+    return 'Hi $name,\nhow can I help you today?';
+  }
+
+  @override
+  String get chatGreetingNoName => 'Hi there,\nhow can I help you today?';
+
+  @override
+  String get chatCapabilityReports => 'Your reports';
+
+  @override
+  String get chatCapabilityReadings => 'Your readings';
+
+  @override
+  String get chatCapabilitySources => 'Trusted sources';
+
+  @override
+  String get chatSuggestionMeal => 'What do you think of my last meal?';
+
+  @override
+  String get chatSuggestionHeartRate => 'How have my heart rate readings been?';
+
+  @override
+  String chatReportName(String name) {
+    return 'Report $name';
+  }
+
+  @override
+  String get chatHintReportGeneric => 'Your uploaded reports';
+
+  @override
+  String chatHintScore(int score) {
+    final intl.NumberFormat scoreNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String scoreString = scoreNumberFormat.format(score);
+
+    return 'Heart health · $scoreString of 100';
+  }
+
+  @override
+  String get chatHintScoreGeneric => 'Heart health';
+
+  @override
+  String chatHintMeal(int calories) {
+    final intl.NumberFormat caloriesNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String caloriesString = caloriesNumberFormat.format(calories);
+
+    return 'Last meal ≈ $caloriesString kcal';
+  }
+
+  @override
+  String get chatHintMealGeneric => 'From your meal analyses';
+
+  @override
+  String get chatHintHeartRate => 'From your wearable readings';
+
+  @override
+  String chatContextBasedOn(String label) {
+    return 'Based on $label';
+  }
+
+  @override
+  String chatContextBasedOnReport(String name) {
+    return 'Based on report $name';
+  }
+
+  @override
+  String get chatContextReportGeneric => 'Based on your report';
+
+  @override
+  String get chatCopyReply => 'Copy reply';
+
+  @override
+  String get chatReplyCopied => 'Reply copied';
+
+  @override
+  String get chatFollowUpSimpler => 'Explain it more simply';
+
+  @override
+  String get chatFollowUpDoctor => 'What should I ask my doctor?';
+
+  @override
+  String get chatHistoryToday => 'Today';
+
+  @override
+  String get chatHistoryYesterday => 'Yesterday';
+
+  @override
+  String get chatHistoryPrevious7Days => 'Previous 7 days';
+
+  @override
+  String get chatStartChat => 'Start a chat';
 
   @override
   String get medtronicReconnect => 'Reconnect Medtronic';

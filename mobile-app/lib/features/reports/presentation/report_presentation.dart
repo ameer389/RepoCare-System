@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../../core/utils/date_grouping.dart';
 import '../../../core/widgets/app_range_bar.dart';
 import '../../../core/widgets/app_status_chip.dart';
 import '../../../core/widgets/bidi_text.dart';
@@ -397,35 +398,10 @@ class ReportMonthGroup {
 /// keep the backend order (so an already sorted list is unchanged).
 /// Reports without a usable date come last, in backend order.
 List<ReportMonthGroup> groupReportsByMonth(List<MedicalReportSummary> reports) {
-  final dated = <({int index, DateTime date, MedicalReportSummary report})>[];
-  final undated = <MedicalReportSummary>[];
-
-  for (var i = 0; i < reports.length; i++) {
-    final date = reportListDate(reports[i]);
-    if (date == null) {
-      undated.add(reports[i]);
-    } else {
-      dated.add((index: i, date: date, report: reports[i]));
-    }
-  }
-
-  dated.sort((a, b) {
-    final byDate = b.date.compareTo(a.date);
-    return byDate != 0 ? byDate : a.index.compareTo(b.index);
-  });
-
-  final groups = <ReportMonthGroup>[];
-  for (final entry in dated) {
-    final month = DateTime(entry.date.year, entry.date.month);
-    if (groups.isEmpty || groups.last.month != month) {
-      groups.add(ReportMonthGroup(month: month, reports: []));
-    }
-    groups.last.reports.add(entry.report);
-  }
-  if (undated.isNotEmpty) {
-    groups.add(ReportMonthGroup(month: null, reports: undated));
-  }
-  return groups;
+  return [
+    for (final group in groupByMonth(reports, reportListDate))
+      ReportMonthGroup(month: group.month, reports: group.items),
+  ];
 }
 
 /// The panels line under a report name in the list: the detected panels,

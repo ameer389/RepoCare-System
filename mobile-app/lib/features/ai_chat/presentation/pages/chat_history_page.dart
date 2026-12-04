@@ -1,44 +1,35 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart' as intl;
 
 import '../../../../core/routing/app_router.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_shadows.dart';
+import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/utils/date_grouping.dart';
+import '../../../../core/utils/markdown_text.dart';
+import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/app_empty_state.dart';
+import '../../../../core/widgets/app_error_state.dart';
+import '../../../../core/widgets/app_icon_tile.dart';
+import '../../../../core/widgets/app_list_group.dart';
+import '../../../../core/widgets/app_page_header.dart';
+import '../../../../core/widgets/app_skeleton.dart';
+import '../../../../core/widgets/bidi_text.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../data/models/chat_models.dart';
+import '../chat_presentation.dart';
 import '../controllers/chat_controller.dart';
+import '../widgets/ai_identity.dart';
 
-TextDirection chatContentDirection(String content, TextDirection fallback) {
-  final arabic = RegExp(r'[\u0600-\u06FF]').firstMatch(content)?.start;
-  final latin = RegExp(r'[A-Za-z]').firstMatch(content)?.start;
-  if (arabic == null && latin == null) return fallback;
-  return arabic != null && (latin == null || arabic < latin)
-      ? TextDirection.rtl
-      : TextDirection.ltr;
-}
-
-String chatHistoryTimestamp(
-  DateTime? updatedAt,
-  DateTime now,
-  AppLocalizations l,
-  String locale,
-) {
-  if (updatedAt == null) return '';
-  final local = updatedAt.toLocal();
-  final localNow = now.toLocal();
-  final today = DateTime.utc(localNow.year, localNow.month, localNow.day);
-  final date = DateTime.utc(local.year, local.month, local.day);
-  final daysAgo = today.difference(date).inDays;
-  final time = intl.DateFormat.jm(locale).format(local);
-  if (daysAgo == 0) return l.chatTimestampToday(time);
-  if (daysAgo == 1) return l.chatTimestampYesterday(time);
-  return intl.DateFormat.MMMd(locale).format(local);
-}
-
+/// The user's previous conversations, grouped Today · Yesterday · Previous
+/// 7 days · by month. Tap opens a conversation; swipe or long-press deletes
+/// it after a confirmation.
 class ChatHistoryPage extends ConsumerStatefulWidget {
-  const ChatHistoryPage({super.key});
+  const ChatHistoryPage({super.key, this.now});
+
+  /// Clock for the recency sections (tests); defaults to the current time.
+  final DateTime? now;
 
   @override
   ConsumerState<ChatHistoryPage> createState() => _ChatHistoryPageState();
@@ -57,25 +48,17 @@ class _ChatHistoryPageState extends ConsumerState<ChatHistoryPage> {
 
   void _newChat() => context.push(AppRoutes.aiChat);
 
+  Future<void> _reload() =>
+      ref.read(chatControllerProvider.notifier).loadHistory();
+
+  /// Asks for confirmation, then deletes [id]. The row stays (with a
+  /// spinner) until the server confirms; a failure shows a snackbar.
   Future<void> _delete(String id) async {
     if (_deletingId != null) return;
-    final l = AppLocalizations.of(context);
+    final l10n = AppLocalizations.of(context);
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (dialog) => AlertDialog(
-        title: Text(l.chatDelete),
-        content: Text(l.chatConfirmDelete),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialog, false),
-            child: Text(l.cancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialog, true),
-            child: Text(l.delete),
-          ),
-        ],
-      ),
+      builder: (dialog) => const _DeleteDialog(),
     );
     if (confirmed != true || !mounted) return;
     setState(() => _deletingId = id);
@@ -85,418 +68,498 @@ class _ChatHistoryPageState extends ConsumerState<ChatHistoryPage> {
     if (!success) {
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text(l.chatDeleteFailed)));
+      ).showSnackBar(SnackBar(content: Text(l10n.chatDeleteFailed)));
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context);
+    final l10n = AppLocalizations.of(context);
     final state = ref.watch(chatControllerProvider);
-    final locale = Localizations.localeOf(context).languageCode;
     return Scaffold(
-      backgroundColor: const Color(0xFFF2F7FD),
+      backgroundColor: AppColors.background,
       body: SafeArea(
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(14, 14, 14, 0),
-              child: _HistoryHeader(l: l, onNewChat: _newChat),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.screenPadding,
+                AppSpacing.md,
+                AppSpacing.screenPadding,
+                AppSpacing.sm,
+              ),
+              child: AppPageHeader(
+                key: const ValueKey('chat-history-header'),
+                title: l10n.chatHistory,
+                fallbackRoute: AppRoutes.aiChat,
+                // Capped so large text ellipsizes the label instead of
+                // pushing the header past the screen edge.
+                trailing: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: MediaQuery.sizeOf(context).width * 0.42,
+                  ),
+                  child: AppButton(
+                    key: const ValueKey('chat-history-new-chat'),
+                    label: l10n.chatNew,
+                    icon: Icons.add_rounded,
+                    variant: AppButtonVariant.soft,
+                    dense: true,
+                    expand: false,
+                    onPressed: _newChat,
+                  ),
+                ),
+              ),
             ),
             if (state.historyLoading && state.sessions.isNotEmpty)
               const LinearProgressIndicator(minHeight: 2),
-            Expanded(child: _buildContent(state, l, locale)),
+            Expanded(child: _buildContent(state, l10n)),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildContent(ChatState state, AppLocalizations l, String locale) {
+  Widget _buildContent(ChatState state, AppLocalizations l10n) {
     if (state.historyLoading && state.sessions.isEmpty) {
-      return const Center(child: CircularProgressIndicator());
+      return const _HistorySkeleton();
     }
     if (state.error != null && state.sessions.isEmpty) {
-      return _HistoryState(
-        icon: Icons.cloud_off_rounded,
-        message: l.chatHistoryError,
-        action: l.retry,
-        onAction: () => ref.read(chatControllerProvider.notifier).loadHistory(),
+      return Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(AppSpacing.screenPadding),
+          child: AppErrorState(
+            key: const ValueKey('chat-history-error'),
+            title: l10n.chatHistoryError,
+            retryKey: const ValueKey('chat-history-retry'),
+            onRetry: _reload,
+          ),
+        ),
       );
     }
     if (state.sessions.isEmpty) {
-      return Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(18, 18, 18, 0),
-            child: _ConversationCount(count: 0, l: l, locale: locale),
+      return Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(AppSpacing.screenPadding),
+          child: AppEmptyState(
+            key: const ValueKey('chat-history-empty'),
+            title: l10n.chatNoHistory,
+            icon: aiSparkleIcon,
+            actionLabel: l10n.chatStartChat,
+            actionIcon: Icons.add_rounded,
+            actionKey: const ValueKey('chat-history-start'),
+            onAction: _newChat,
           ),
-          Expanded(
-            child: _HistoryState(
-              icon: Icons.forum_outlined,
-              message: l.chatNoHistory,
-              action: l.chatNew,
-              onAction: _newChat,
-            ),
-          ),
-        ],
+        ),
       );
     }
-    final now = DateTime.now();
+
+    final now = widget.now ?? DateTime.now();
+    final groups = groupByRecency(state.sessions, chatSessionDate, now: now);
     return RefreshIndicator(
-      onRefresh: () => ref.read(chatControllerProvider.notifier).loadHistory(),
-      child: ListView.builder(
-        padding: const EdgeInsets.fromLTRB(18, 18, 18, 24),
-        itemCount: state.sessions.length + 1,
-        itemBuilder: (context, index) {
-          if (index == 0) {
-            return Padding(
-              padding: const EdgeInsetsDirectional.only(end: 4, bottom: 12),
-              child: _ConversationCount(
-                count: state.sessions.length,
-                l: l,
-                locale: locale,
-              ),
-            );
-          }
-          final session = state.sessions[index - 1];
-          return _HistoryCard(
-            session: session,
-            selected: state.session?.sessionId == session.sessionId,
-            deleting: _deletingId == session.sessionId,
-            timestamp: chatHistoryTimestamp(session.updatedAt, now, l, locale),
-            l: l,
-            onOpen: () =>
-                context.push(AppRoutes.aiChatSession(session.sessionId)),
-            onDelete: () => _delete(session.sessionId),
-          );
-        },
-      ),
-    );
-  }
-}
-
-class _ConversationCount extends StatelessWidget {
-  const _ConversationCount({
-    required this.count,
-    required this.l,
-    required this.locale,
-  });
-  final int count;
-  final AppLocalizations l;
-  final String locale;
-
-  @override
-  Widget build(BuildContext context) => Align(
-    alignment: AlignmentDirectional.centerStart,
-    child: Text(
-      l.chatConversationCount(
-        intl.NumberFormat.decimalPattern(locale).format(count),
-      ),
-      key: const ValueKey('chat-history-count'),
-      style: const TextStyle(
-        color: Color(0xFF8499B2),
-        fontSize: 12,
-        fontWeight: FontWeight.w700,
-      ),
-    ),
-  );
-}
-
-class _HistoryHeader extends StatelessWidget {
-  const _HistoryHeader({required this.l, required this.onNewChat});
-  final AppLocalizations l;
-  final VoidCallback onNewChat;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      constraints: const BoxConstraints(minHeight: 76),
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 9),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(colors: [AppColors.sky, AppColors.blue]),
-        borderRadius: BorderRadius.circular(38),
-        boxShadow: AppShadows.card,
-      ),
-      child: Row(
+      onRefresh: _reload,
+      child: ListView(
+        key: const ValueKey('chat-history-list'),
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.screenPadding,
+          AppSpacing.sm,
+          AppSpacing.screenPadding,
+          AppSpacing.lg,
+        ),
         children: [
-          IconButton(
-            tooltip: l.backTooltip,
-            onPressed: () =>
-                context.canPop() ? context.pop() : context.go(AppRoutes.aiChat),
-            icon: const BackButtonIcon(),
-            style: IconButton.styleFrom(
-              backgroundColor: Colors.white.withValues(alpha: 0.14),
-              foregroundColor: Colors.white,
-              minimumSize: const Size(44, 44),
+          Text(
+            l10n.chatConversationCount(state.sessions.length),
+            key: const ValueKey('chat-history-count'),
+            style: AppTextStyles.bodySmall.copyWith(
+              color: AppColors.textSecondary,
             ),
           ),
-          const SizedBox(width: 5),
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.95),
-              borderRadius: BorderRadius.circular(14),
+          for (final group in groups) ...[
+            const SizedBox(height: 18),
+            Semantics(
+              header: true,
+              child: Text(
+                chatRecencyTitle(group, l10n),
+                key: ValueKey('chat-history-section-${_sectionId(group)}'),
+                style: AppTextStyles.subheading.copyWith(
+                  color: AppColors.textSecondary,
+                ),
+              ),
             ),
-            child: const Icon(
-              Icons.history_rounded,
-              color: AppColors.blue,
-              size: 22,
-            ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
+            const SizedBox(height: AppSpacing.sm),
+            AppListGroup(
               children: [
-                Text(
-                  l.chatHistory,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
+                for (final session in group.items)
+                  _HistoryRow(
+                    session: session,
+                    now: now,
+                    deleting: _deletingId == session.sessionId,
+                    onOpen: () => context.push(
+                      AppRoutes.aiChatSession(session.sessionId),
+                    ),
+                    onDelete: () => _delete(session.sessionId),
                   ),
-                ),
-                Text(
-                  l.chatHistorySubtitle,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 10,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
               ],
             ),
-          ),
-          const SizedBox(width: 4),
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 132),
-            child: FilledButton.icon(
-              key: const ValueKey('chat-history-new-chat'),
-              onPressed: onNewChat,
-              icon: const Icon(Icons.add_rounded, size: 17),
-              label: Text(
-                l.chatNew,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              style: FilledButton.styleFrom(
-                backgroundColor: Colors.white,
-                foregroundColor: AppColors.blue,
-                minimumSize: const Size(44, 44),
-                padding: const EdgeInsets.symmetric(horizontal: 9),
-                textStyle: const TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                ),
-                shape: const StadiumBorder(),
-              ),
-            ),
-          ),
+          ],
         ],
       ),
     );
   }
 }
 
-class _HistoryCard extends StatelessWidget {
-  const _HistoryCard({
+/// Stable id of a section for its key (`today`, `month-2026-11`…).
+String _sectionId(RecencyGroup<Object?> group) {
+  final month = group.month;
+  return month == null
+      ? group.bucket.name
+      : 'month-${month.year}-${month.month.toString().padLeft(2, '0')}';
+}
+
+/// One conversation: chat tile · title and plain-text preview · time.
+/// Swipe toward the start edge or long-press to delete.
+class _HistoryRow extends StatefulWidget {
+  const _HistoryRow({
     required this.session,
-    required this.selected,
+    required this.now,
     required this.deleting,
-    required this.timestamp,
-    required this.l,
     required this.onOpen,
     required this.onDelete,
   });
+
   final ChatSessionSummary session;
-  final bool selected;
+  final DateTime now;
   final bool deleting;
-  final String timestamp;
-  final AppLocalizations l;
   final VoidCallback onOpen;
   final VoidCallback onDelete;
 
   @override
-  Widget build(BuildContext context) {
-    final title = session.title.isEmpty ? l.chatUntitled : session.title;
-    final generic =
-        title.trim().toLowerCase() == 'new chat' ||
-        title.trim() == 'محادثة جديدة';
-    final ambientDirection = Directionality.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 9),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: selected ? const Color(0xFF9BCBFF) : const Color(0xFFE0EAF5),
-          ),
-          boxShadow: AppShadows.card,
-        ),
-        child: Material(
-          color: Colors.transparent,
-          borderRadius: BorderRadius.circular(20),
-          child: InkWell(
-            key: ValueKey('chat-history-session-${session.sessionId}'),
-            borderRadius: BorderRadius.circular(20),
-            onTap: deleting ? null : onOpen,
-            child: Padding(
-              padding: const EdgeInsetsDirectional.fromSTEB(12, 11, 8, 11),
-              child: Row(
-                children: [
-                  Container(
-                    width: 42,
-                    height: 42,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFE7F1FD),
-                      borderRadius: BorderRadius.circular(13),
-                    ),
-                    child: const Icon(
-                      Icons.chat_bubble_outline_rounded,
-                      color: AppColors.blue,
-                      size: 20,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Directionality(
-                                textDirection: chatContentDirection(
-                                  title,
-                                  ambientDirection,
-                                ),
-                                child: Text(
-                                  title,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  textAlign: TextAlign.start,
-                                  style: TextStyle(
-                                    color: generic
-                                        ? const Color(0xFF8399B3)
-                                        : AppColors.ink,
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              ),
-                            ),
-                            if (timestamp.isNotEmpty) ...[
-                              const SizedBox(width: 6),
-                              Flexible(
-                                child: Text(
-                                  timestamp,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    color: Color(0xFF8CA1B9),
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
-                        if (session.lastMessagePreview.isNotEmpty) ...[
-                          const SizedBox(height: 4),
-                          Directionality(
-                            textDirection: chatContentDirection(
-                              session.lastMessagePreview,
-                              ambientDirection,
-                            ),
-                            child: Text(
-                              session.lastMessagePreview,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              textAlign: TextAlign.start,
-                              style: TextStyle(
-                                color: generic
-                                    ? AppColors.ink
-                                    : const Color(0xFF60758A),
-                                fontSize: 13,
-                                height: 1.35,
-                                fontWeight: generic
-                                    ? FontWeight.w700
-                                    : FontWeight.w400,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 4),
-                  SizedBox(
-                    width: 44,
-                    height: 44,
-                    child: deleting
-                        ? const Padding(
-                            padding: EdgeInsets.all(12),
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : IconButton(
-                            key: ValueKey(
-                              'chat-history-delete-${session.sessionId}',
-                            ),
-                            tooltip: l.chatDelete,
-                            onPressed: onDelete,
-                            icon: const Icon(
-                              Icons.delete_outline_rounded,
-                              color: Color(0xFF8BA0BA),
-                              size: 19,
-                            ),
-                          ),
-                  ),
-                ],
+  State<_HistoryRow> createState() => _HistoryRowState();
+}
+
+class _HistoryRowState extends State<_HistoryRow> {
+  Offset? _pressPosition;
+
+  Future<void> _showMenu() async {
+    final l10n = AppLocalizations.of(context);
+    final overlay = Overlay.of(context).context.findRenderObject() as RenderBox;
+    final box = context.findRenderObject() as RenderBox;
+    final at =
+        _pressPosition ?? box.localToGlobal(box.size.center(Offset.zero));
+    final action = await showMenu<String>(
+      context: context,
+      position: RelativeRect.fromRect(
+        at & const Size(1, 1),
+        Offset.zero & overlay.size,
+      ),
+      items: [
+        PopupMenuItem(
+          key: const ValueKey('chat-history-menu-delete'),
+          value: 'delete',
+          child: Row(
+            children: [
+              const Icon(
+                Icons.delete_outline_rounded,
+                size: 20,
+                color: AppColors.highText,
               ),
-            ),
+              const SizedBox(width: 10),
+              Text(
+                l10n.delete,
+                style: AppTextStyles.label.copyWith(color: AppColors.highText),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+    if (action == 'delete' && mounted) widget.onDelete();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final session = widget.session;
+    final preview = bidiIsolateMeasurements(
+      stripMarkdown(session.lastMessagePreview),
+    );
+    final date = chatSessionDate(session);
+
+    final row = Material(
+      color: AppColors.surface,
+      child: InkWell(
+        key: ValueKey('chat-history-session-${session.sessionId}'),
+        onTap: widget.deleting ? null : widget.onOpen,
+        onTapDown: (details) => _pressPosition = details.globalPosition,
+        onLongPress: widget.deleting ? null : _showMenu,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          child: Row(
+            children: [
+              const AppIconTile(
+                icon: Icons.chat_bubble_outline_rounded,
+                size: 40,
+                iconSize: 19,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  mainAxisSize: MainAxisSize.min,
+                  children: isDefaultChatTitle(session.title)
+                      ? [
+                          _PreviewAsTitle(
+                            sessionId: session.sessionId,
+                            preview: preview.isEmpty
+                                ? l10n.chatUntitled
+                                : preview,
+                          ),
+                        ]
+                      : [
+                          BidiNameText(
+                            session.title.trim(),
+                            key: ValueKey(
+                              'chat-history-title-${session.sessionId}',
+                            ),
+                            style: AppTextStyles.itemTitle,
+                          ),
+                          if (preview.isNotEmpty) ...[
+                            const SizedBox(height: 2),
+                            _HistoryPreview(
+                              sessionId: session.sessionId,
+                              text: preview,
+                            ),
+                          ],
+                        ],
+                ),
+              ),
+              const SizedBox(width: 10),
+              if (widget.deleting)
+                const SizedBox.square(
+                  key: ValueKey('chat-history-deleting'),
+                  dimension: 16,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              else if (date != null)
+                Text(
+                  bidiIsolate(
+                    chatHistoryTime(date, widget.now, l10n.localeName),
+                  ),
+                  key: ValueKey('chat-history-time-${session.sessionId}'),
+                  style: AppTextStyles.caption.copyWith(
+                    color: AppColors.textTertiary,
+                  ),
+                ),
+            ],
           ),
         ),
       ),
     );
+
+    return Dismissible(
+      key: ValueKey('chat-history-dismiss-${session.sessionId}'),
+      direction: widget.deleting
+          ? DismissDirection.none
+          : DismissDirection.endToStart,
+      // The dialog decides; the row stays until the server confirms.
+      confirmDismiss: (_) async {
+        widget.onDelete();
+        return false;
+      },
+      background: Container(
+        color: AppColors.high,
+        alignment: AlignmentDirectional.centerEnd,
+        padding: const EdgeInsetsDirectional.only(end: 20),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              Icons.delete_outline_rounded,
+              color: Colors.white,
+              size: 20,
+            ),
+            const SizedBox(width: 6),
+            Text(
+              l10n.delete,
+              style: AppTextStyles.label.copyWith(
+                color: Colors.white,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+      ),
+      child: row,
+    );
   }
 }
 
-class _HistoryState extends StatelessWidget {
-  const _HistoryState({
-    required this.icon,
-    required this.message,
-    required this.action,
-    required this.onAction,
-  });
-  final IconData icon;
-  final String message;
-  final String action;
-  final VoidCallback onAction;
+/// Themed delete confirmation; pops `true` to delete.
+class _DeleteDialog extends StatelessWidget {
+  const _DeleteDialog();
 
   @override
-  Widget build(BuildContext context) => Center(
-    child: Padding(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, color: AppColors.blue, size: 40),
-          const SizedBox(height: 12),
-          Text(message, textAlign: TextAlign.center),
-          const SizedBox(height: 10),
-          TextButton(onPressed: onAction, child: Text(action)),
-        ],
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return AlertDialog(
+      key: const ValueKey('chat-history-delete-dialog'),
+      icon: const AppIconTile(
+        icon: Icons.delete_outline_rounded,
+        color: AppColors.highText,
+        tint: AppColors.highTint,
       ),
-    ),
-  );
+      title: Text(l10n.chatDelete, textAlign: TextAlign.center),
+      content: Text(l10n.chatConfirmDelete, textAlign: TextAlign.center),
+      actionsPadding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+      actions: [
+        Row(
+          children: [
+            Expanded(
+              child: AppButton(
+                key: const ValueKey('chat-history-cancel-delete'),
+                label: l10n.cancel,
+                variant: AppButtonVariant.secondary,
+                onPressed: () => Navigator.pop(context, false),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: AppButton(
+                key: const ValueKey('chat-history-confirm-delete'),
+                label: l10n.delete,
+                variant: AppButtonVariant.destructive,
+                onPressed: () => Navigator.pop(context, true),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// Placeholder rows while the history loads.
+class _HistorySkeleton extends StatelessWidget {
+  const _HistorySkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      key: const ValueKey('chat-history-loading'),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.screenPadding,
+        AppSpacing.md,
+        AppSpacing.screenPadding,
+        AppSpacing.lg,
+      ),
+      children: [
+        const AppSkeleton.line(width: 110, height: 12),
+        const SizedBox(height: 18),
+        AppListGroup(
+          children: [
+            for (var i = 0; i < 4; i++)
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                child: Row(
+                  children: [
+                    AppSkeleton.box(width: 40, height: 40, radius: 12),
+                    SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          FractionallySizedBox(
+                            widthFactor: 0.55,
+                            child: AppSkeleton.line(height: 13),
+                          ),
+                          SizedBox(height: 8),
+                          AppSkeleton.line(height: 10),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// Secondary line of a history row: up to two lines of the last message.
+class _HistoryPreview extends StatelessWidget {
+  const _HistoryPreview({required this.sessionId, required this.text});
+
+  final String sessionId;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      text,
+      key: ValueKey('chat-history-preview-$sessionId'),
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
+      textDirection: bidiContentDirection(
+        text,
+        fallback: Directionality.of(context),
+      ),
+      style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
+    );
+  }
+}
+
+/// Row text of a session without a real title: the last message's first
+/// line is the title (14/600) and the rest of it follows as the preview.
+/// The split is measured, so the two parts read as one continuous text.
+class _PreviewAsTitle extends StatelessWidget {
+  const _PreviewAsTitle({required this.sessionId, required this.preview});
+
+  final String sessionId;
+  final String preview;
+
+  static const titleStyle = TextStyle(fontWeight: FontWeight.w600);
+
+  @override
+  Widget build(BuildContext context) {
+    final direction = bidiContentDirection(
+      preview,
+      fallback: Directionality.of(context),
+    );
+    final style = AppTextStyles.body.merge(titleStyle).copyWith(height: 1.4);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final painter = TextPainter(
+          text: TextSpan(text: preview, style: style),
+          textDirection: direction,
+          textScaler: MediaQuery.textScalerOf(context),
+          locale: Localizations.maybeLocaleOf(context),
+        )..layout(maxWidth: constraints.maxWidth);
+        final lineEnd = painter
+            .getLineBoundary(const TextPosition(offset: 0))
+            .end;
+        painter.dispose();
+        final rest = preview.substring(lineEnd).trim();
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              preview.substring(0, lineEnd).trim(),
+              key: ValueKey('chat-history-title-$sessionId'),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textDirection: direction,
+              style: style,
+            ),
+            if (rest.isNotEmpty) ...[
+              const SizedBox(height: 2),
+              _HistoryPreview(sessionId: sessionId, text: rest),
+            ],
+          ],
+        );
+      },
+    );
+  }
 }

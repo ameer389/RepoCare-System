@@ -598,7 +598,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get uploadMedicalReportToSeeHere => 'ارفع تقريرًا طبيًا ليظهر هنا.';
 
   @override
-  String get askRepoCare => 'اسأل repoCare';
+  String get askRepoCare => 'اسأل RepoCare';
 
   @override
   String get mealAnalysis => 'تحليل الوجبة';
@@ -1633,8 +1633,22 @@ class AppLocalizationsAr extends AppLocalizations {
   String get chatHistorySubtitle => 'محادثاتك السابقة مع repoCare';
 
   @override
-  String chatConversationCount(String count) {
-    return '$count محادثات';
+  String chatConversationCount(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString محادثة',
+      many: '$countString محادثة',
+      few: '$countString محادثات',
+      two: 'محادثتان',
+      one: 'محادثة واحدة',
+      zero: 'لا توجد محادثات',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -1681,16 +1695,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get chatSources => 'مصادر من بياناتك';
 
   @override
-  String get chatSuggested => 'أسئلة مقترحة';
+  String get chatSuggested => 'جرّب أن تسأل';
 
   @override
   String get chatSuggestionReport => 'اشرح لي آخر تقرير';
 
   @override
   String get chatSuggestionScore => 'ماذا تعني نتيجتي الصحية؟';
-
-  @override
-  String get chatSuggestionHemoglobin => 'ما هو الهيموغلوبين؟';
 
   @override
   String get chatCharacters => 'الأحرف';
@@ -1747,6 +1758,101 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get chatReportQuestion => 'اشرح لي نتائج هذا التقرير الطبي بشكل أوسع.';
+
+  @override
+  String chatGreeting(String name) {
+    return 'أهلًا $name،\nكيف يمكنني مساعدتك اليوم؟';
+  }
+
+  @override
+  String get chatGreetingNoName => 'أهلًا بك،\nكيف يمكنني مساعدتك اليوم؟';
+
+  @override
+  String get chatCapabilityReports => 'تقاريرك';
+
+  @override
+  String get chatCapabilityReadings => 'قراءاتك';
+
+  @override
+  String get chatCapabilitySources => 'مصادر موثوقة';
+
+  @override
+  String get chatSuggestionMeal => 'ما رأيك في وجبتي الأخيرة؟';
+
+  @override
+  String get chatSuggestionHeartRate => 'كيف كانت قراءات نبضي؟';
+
+  @override
+  String chatReportName(String name) {
+    return 'تقرير $name';
+  }
+
+  @override
+  String get chatHintReportGeneric => 'تقاريرك المرفوعة';
+
+  @override
+  String chatHintScore(int score) {
+    final intl.NumberFormat scoreNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String scoreString = scoreNumberFormat.format(score);
+
+    return 'صحة القلب · $scoreString من 100';
+  }
+
+  @override
+  String get chatHintScoreGeneric => 'صحة القلب';
+
+  @override
+  String chatHintMeal(int calories) {
+    final intl.NumberFormat caloriesNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String caloriesString = caloriesNumberFormat.format(calories);
+
+    return 'آخر وجبة ≈ $caloriesString سعرة';
+  }
+
+  @override
+  String get chatHintMealGeneric => 'من تحليلات وجباتك';
+
+  @override
+  String get chatHintHeartRate => 'من قراءات سوارك';
+
+  @override
+  String chatContextBasedOn(String label) {
+    return 'يستند إلى $label';
+  }
+
+  @override
+  String chatContextBasedOnReport(String name) {
+    return 'يستند إلى تقرير $name';
+  }
+
+  @override
+  String get chatContextReportGeneric => 'يستند إلى تقريرك';
+
+  @override
+  String get chatCopyReply => 'نسخ الرد';
+
+  @override
+  String get chatReplyCopied => 'تم نسخ الرد';
+
+  @override
+  String get chatFollowUpSimpler => 'اشرح ذلك بشكل أبسط';
+
+  @override
+  String get chatFollowUpDoctor => 'ماذا أسأل طبيبي عن هذا؟';
+
+  @override
+  String get chatHistoryToday => 'اليوم';
+
+  @override
+  String get chatHistoryYesterday => 'أمس';
+
+  @override
+  String get chatHistoryPrevious7Days => 'آخر 7 أيام';
+
+  @override
+  String get chatStartChat => 'ابدأ محادثة';
 
   @override
   String get medtronicReconnect => 'إعادة ربط Medtronic';

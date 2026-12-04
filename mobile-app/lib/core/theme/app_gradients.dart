@@ -28,6 +28,34 @@ abstract final class AppGradients {
     stops: [0, 0.5, 1],
   );
 
+  // CSS 155°: mostly down, slightly towards the right.
+  static const _begin155 = Alignment(-0.423, -0.906);
+  static const _end155 = Alignment(0.423, 0.906);
+
+  /// A card washed with a status [tint] at the top that fades to white:
+  /// CSS `linear-gradient(155deg, tint 0%, #FFF 62%)` (AI suggestion cards).
+  /// Physical like the CSS, so it is not mirrored in RTL.
+  static LinearGradient tintedCard(Color tint) {
+    return LinearGradient(
+      begin: _begin155,
+      end: _end155,
+      colors: [tint, AppColors.surface],
+      stops: const [0, 0.62],
+    );
+  }
+
+  /// The soft brand aura at the top of the AI chat, fading into
+  /// [AppColors.background]: CSS `radial-gradient(120% 55% at 50% 0%,
+  /// #DCE9FC 0%, transparent 70%)`. The radius is relative to the shortest
+  /// side (the width on a phone), so on a portrait screen the circle is close
+  /// to the mockup's 120% × 55% ellipse. Paint it over the page background.
+  static const chatAura = RadialGradient(
+    center: Alignment.topCenter,
+    radius: 1.2,
+    colors: [AppColors.brandAura, Color(0x00DCE9FC)],
+    stops: [0, 0.7],
+  );
+
   /// The navy hero "moment": navy base + a light-blue glow at the top-left
   /// and a blue glow at the bottom-right.
   ///

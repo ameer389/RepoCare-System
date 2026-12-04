@@ -21,6 +21,10 @@ enum AppButtonVariant {
 
   /// White fill with brand-dark text, for actions on the navy hero card.
   onDark,
+
+  /// Red fill with white text, for confirming an irreversible action
+  /// (e.g. "Delete" in a confirmation dialog).
+  destructive,
 }
 
 enum AppButtonIconPosition { leading, trailing }
@@ -91,7 +95,7 @@ class AppButton extends StatelessWidget {
     }
 
     final spinnerColor = switch (variant) {
-      AppButtonVariant.primary => Colors.white,
+      AppButtonVariant.primary || AppButtonVariant.destructive => Colors.white,
       AppButtonVariant.onDark => AppColors.brandDark,
       _ => AppColors.brand,
     };
@@ -159,6 +163,19 @@ class AppButton extends StatelessWidget {
           foregroundColor: AppColors.brandDark,
           disabledBackgroundColor: AppColors.onDarkGlass,
           disabledForegroundColor: AppColors.onDarkSecondary,
+          textStyle: textStyle,
+          padding: padding,
+          shape: shape,
+        ),
+        child: child,
+      ),
+      AppButtonVariant.destructive => FilledButton(
+        onPressed: isLoading ? null : onPressed,
+        style: FilledButton.styleFrom(
+          backgroundColor: AppColors.high,
+          foregroundColor: Colors.white,
+          disabledBackgroundColor: AppColors.neutralTint,
+          shadowColor: Colors.transparent,
           textStyle: textStyle,
           padding: padding,
           shape: shape,
