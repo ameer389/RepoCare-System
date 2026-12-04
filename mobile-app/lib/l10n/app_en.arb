@@ -211,7 +211,7 @@
   "uploadReport": "Upload report",
   "uploadReportButton": "Upload report",
   "choosePdfOrImage": "Choose PDF or image",
-  "supportedReportFileTypes": "PDF, JPG, JPEG, PNG",
+  "supportedReportFileTypes": "PDF · JPG · JPEG · PNG",
   "pdf": "PDF",
   "image": "Image",
   "uploadMedicalReportToSeeHere": "Upload a medical report to see it here.",
@@ -243,6 +243,7 @@
   "selectDate": "Select date",
   "reportName": "Report name",
   "reportNameHint": "e.g. Annual Lab Report",
+  "chooseFile": "Choose a file",
   "changeFile": "Change file",
   "removeFile": "Remove file",
   "reportUploadPrivacyNote": "Your report is securely processed to extract supported health information.",
@@ -859,5 +860,8 @@
   "reportAskAboutReport": "Ask about this report",
   "reportAskAboutResult": "Ask about this result",
   "reportHideExplanation": "Hide",
-  "reportWhatDoesItMean": "What does it mean?"
+  "reportWhatDoesItMean": "What does it mean?",
+  "reportsSubtitle": "All your lab reports in one place",
+  "reportsFilterAll": "All",
+  "reportsNoDate": "No date"
 }

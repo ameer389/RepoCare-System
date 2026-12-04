@@ -589,7 +589,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get choosePdfOrImage => 'Choose PDF or image';
 
   @override
-  String get supportedReportFileTypes => 'PDF, JPG, JPEG, PNG';
+  String get supportedReportFileTypes => 'PDF · JPG · JPEG · PNG';
 
   @override
   String get pdf => 'PDF';
@@ -686,6 +686,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get reportNameHint => 'e.g. Annual Lab Report';
+
+  @override
+  String get chooseFile => 'Choose a file';
 
   @override
   String get changeFile => 'Change file';
@@ -2493,4 +2496,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get reportWhatDoesItMean => 'What does it mean?';
+
+  @override
+  String get reportsSubtitle => 'All your lab reports in one place';
+
+  @override
+  String get reportsFilterAll => 'All';
+
+  @override
+  String get reportsNoDate => 'No date';
 }

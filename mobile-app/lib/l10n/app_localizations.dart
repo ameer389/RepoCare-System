@@ -1205,7 +1205,7 @@ abstract class AppLocalizations {
   /// No description provided for @supportedReportFileTypes.
   ///
   /// In en, this message translates to:
-  /// **'PDF, JPG, JPEG, PNG'**
+  /// **'PDF · JPG · JPEG · PNG'**
   String get supportedReportFileTypes;
 
   /// No description provided for @pdf.
@@ -1393,6 +1393,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'e.g. Annual Lab Report'**
   String get reportNameHint;
+
+  /// No description provided for @chooseFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a file'**
+  String get chooseFile;
 
   /// No description provided for @changeFile.
   ///
@@ -4566,6 +4572,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'What does it mean?'**
   String get reportWhatDoesItMean;
+
+  /// No description provided for @reportsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'All your lab reports in one place'**
+  String get reportsSubtitle;
+
+  /// No description provided for @reportsFilterAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get reportsFilterAll;
+
+  /// No description provided for @reportsNoDate.
+  ///
+  /// In en, this message translates to:
+  /// **'No date'**
+  String get reportsNoDate;
 }
 
 class _AppLocalizationsDelegate

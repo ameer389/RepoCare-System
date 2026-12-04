@@ -1,6 +1,12 @@
 import 'package:flutter/material.dart';
 
-// Reusable text field wrapper for common app input settings.
+import '../theme/app_colors.dart';
+import '../theme/app_spacing.dart';
+import '../theme/app_text_styles.dart';
+import 'bidi_text.dart';
+
+/// Reusable text field wrapper for common app input settings. Borders, fill
+/// and the error style come from the app's `InputDecorationTheme`.
 class AppTextField extends StatelessWidget {
   const AppTextField({
     this.controller,
@@ -10,6 +16,9 @@ class AppTextField extends StatelessWidget {
     this.keyboardType,
     this.textInputAction,
     this.prefixIcon,
+    this.maxLength,
+    this.errorText,
+    this.onChanged,
     super.key,
   });
 
@@ -21,6 +30,17 @@ class AppTextField extends StatelessWidget {
   final TextInputAction? textInputAction;
   final IconData? prefixIcon;
 
+  /// Limits the input and shows a `current/max` counter at the end edge,
+  /// always laid out left to right (`12/100`, also in Arabic).
+  final int? maxLength;
+
+  /// Shown under the field in the error colour; null hides it.
+  final String? errorText;
+  final ValueChanged<String>? onChanged;
+
+  /// Key of the counter text.
+  static const counterKey = ValueKey('app-text-field-counter');
+
   @override
   Widget build(BuildContext context) {
     return TextField(
@@ -28,11 +48,35 @@ class AppTextField extends StatelessWidget {
       obscureText: obscureText,
       keyboardType: keyboardType,
       textInputAction: textInputAction,
+      maxLength: maxLength,
+      onChanged: onChanged,
+      style: AppTextStyles.body,
+      buildCounter: maxLength == null ? null : _buildCounter,
       decoration: InputDecoration(
         labelText: label,
         hintText: hint,
+        errorText: errorText,
+        errorMaxLines: 2,
+        hintStyle: AppTextStyles.body.copyWith(color: AppColors.textTertiary),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.md,
+          vertical: 14,
+        ),
         prefixIcon: prefixIcon == null ? null : Icon(prefixIcon),
       ),
+    );
+  }
+
+  static Widget? _buildCounter(
+    BuildContext context, {
+    required int currentLength,
+    required bool isFocused,
+    required int? maxLength,
+  }) {
+    return Text(
+      bidiLtrIsolate('$currentLength/$maxLength'),
+      key: counterKey,
+      style: AppTextStyles.micro,
     );
   }
 }

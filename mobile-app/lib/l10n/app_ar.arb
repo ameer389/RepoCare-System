@@ -211,7 +211,7 @@
   "uploadReport": "رفع تقرير",
   "uploadReportButton": "رفع التقرير",
   "choosePdfOrImage": "اختر ملف PDF أو صورة",
-  "supportedReportFileTypes": "PDF، JPG، JPEG، PNG",
+  "supportedReportFileTypes": "PDF · JPG · JPEG · PNG",
   "pdf": "PDF",
   "image": "صورة",
   "uploadMedicalReportToSeeHere": "ارفع تقريرًا طبيًا ليظهر هنا.",
@@ -243,6 +243,7 @@
   "selectDate": "اختر التاريخ",
   "reportName": "اسم التقرير",
   "reportNameHint": "مثال: التقرير السنوي للمختبر",
+  "chooseFile": "اختر ملفًا",
   "changeFile": "تغيير الملف",
   "removeFile": "إزالة الملف",
   "reportUploadPrivacyNote": "تتم معالجة تقريرك بأمان لاستخراج المعلومات الصحية المدعومة.",
@@ -780,5 +781,8 @@
   "reportAskAboutReport": "اسأل عن التقرير",
   "reportAskAboutResult": "اسأل عن هذه النتيجة",
   "reportHideExplanation": "إخفاء الشرح",
-  "reportWhatDoesItMean": "ماذا تعني النتيجة؟"
+  "reportWhatDoesItMean": "ماذا تعني النتيجة؟",
+  "reportsSubtitle": "تقاريرك المخبرية في مكان واحد",
+  "reportsFilterAll": "الكل",
+  "reportsNoDate": "بدون تاريخ"
 }

@@ -196,5 +196,31 @@ String formatReportDate(String value, String localeName) {
     return value.trim();
   }
 
-  return intl.DateFormat.yMMMd(localeName).format(parsed);
+  return formatReportDay(parsed, localeName);
+}
+
+/// A date in the locale's medium format (`Sep 16, 2026`), as
+/// [formatReportDate] prints it.
+String formatReportDay(DateTime date, String localeName) {
+  return intl.DateFormat.yMMMd(localeName).format(date);
+}
+
+/// A month heading of the reports list in the locale's format
+/// (`November 2026`, `نوفمبر 2026`).
+String formatReportMonth(DateTime month, String localeName) {
+  return intl.DateFormat.yMMMM(localeName).format(month);
+}
+
+/// A picked file's size as a number and a unit (`245`, `KB`; `1.2`, `MB`),
+/// to render as one LTR run with [BidiValueUnit]. Sizes under 1 KB are
+/// shown as 1 KB.
+({String value, String unit}) formatReportFileSize(int bytes) {
+  const kb = 1024;
+  const mb = kb * 1024;
+  if (bytes >= mb) {
+    final value = (bytes / mb * 10).round() / 10;
+    return (value: formatReportNumber(value), unit: 'MB');
+  }
+  final value = (bytes / kb).ceil().clamp(1, kb);
+  return (value: '$value', unit: 'KB');
 }

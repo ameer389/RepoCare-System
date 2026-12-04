@@ -209,6 +209,7 @@ class _DestructiveIconButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final radius = BorderRadius.circular(AppRadius.md);
     return Semantics(
+      container: true,
       button: true,
       enabled: onPressed != null,
       label: semanticLabel,

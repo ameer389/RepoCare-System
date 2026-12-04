@@ -97,6 +97,21 @@ abstract final class AppTheme {
         titleTextStyle: AppTextStyles.title,
         contentTextStyle: AppTextStyles.bodySecondary,
       ),
+      datePickerTheme: DatePickerThemeData(
+        backgroundColor: AppColors.surface,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.xl),
+        ),
+        headerForegroundColor: AppColors.ink,
+        headerHeadlineStyle: AppTextStyles.headline,
+        headerHelpStyle: AppTextStyles.label.copyWith(
+          color: AppColors.textSecondary,
+        ),
+        dividerColor: AppColors.divider,
+        todayBorder: const BorderSide(color: AppColors.brand),
+      ),
       bottomSheetTheme: const BottomSheetThemeData(
         backgroundColor: AppColors.surface,
         surfaceTintColor: Colors.transparent,

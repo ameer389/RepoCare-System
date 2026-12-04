@@ -7,7 +7,9 @@ import '../theme/app_text_styles.dart';
 
 /// Page header that replaces the old blue pill headers:
 /// `[back] · optional small centred title · [optional trailing action]`,
-/// optionally followed by a large title + subtitle block.
+/// optionally followed by a large title + subtitle block. With no back
+/// button, small title or trailing action, only the large title block is
+/// shown (tab roots such as Reports).
 class AppPageHeader extends StatelessWidget {
   const AppPageHeader({
     this.title,
@@ -108,12 +110,15 @@ class AppPageHeader extends StatelessWidget {
 
     if (largeTitle == null && subtitle == null) return bar;
 
+    // A tab root (no back, no small title, no action) has no bar at all:
+    // the large title block starts at the top.
+    final hasBar = showBack || title != null || trailing != null;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        bar,
-        const SizedBox(height: 16),
+        if (hasBar) ...[bar, const SizedBox(height: 16)],
         if (largeTitle != null)
           Semantics(
             header: true,
@@ -158,6 +163,7 @@ class AppHeaderButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final radius = BorderRadius.circular(AppHeaderButton.radius);
     return Semantics(
+      container: true,
       button: true,
       label: semanticLabel,
       excludeSemantics: true,

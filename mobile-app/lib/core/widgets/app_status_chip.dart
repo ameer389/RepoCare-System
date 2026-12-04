@@ -68,6 +68,7 @@ class AppStatusChip extends StatelessWidget {
     required this.label,
     this.dense = false,
     this.icon,
+    this.busy = false,
     super.key,
   }) : flag = null;
 
@@ -83,6 +84,7 @@ class AppStatusChip extends StatelessWidget {
     String? label,
     this.dense = false,
     this.icon,
+    this.busy = false,
     super.key,
   }) : tone = null,
        label = label ?? '';
@@ -93,6 +95,7 @@ class AppStatusChip extends StatelessWidget {
     this.label = '',
     this.dense = false,
     this.icon,
+    this.busy = false,
     super.key,
   }) : tone = AppStatusTone.fluctuating,
        flag = null;
@@ -101,6 +104,7 @@ class AppStatusChip extends StatelessWidget {
     required this.label,
     this.dense = false,
     this.icon,
+    this.busy = false,
     super.key,
   }) : tone = AppStatusTone.info,
        flag = null;
@@ -109,6 +113,7 @@ class AppStatusChip extends StatelessWidget {
     required this.label,
     this.dense = false,
     this.icon,
+    this.busy = false,
     super.key,
   }) : tone = AppStatusTone.neutral,
        flag = null;
@@ -120,6 +125,13 @@ class AppStatusChip extends StatelessWidget {
   /// Smaller variant used inside list rows (11px, tighter padding).
   final bool dense;
   final IconData? icon;
+
+  /// Shows a small spinning ring in place of [icon] (e.g. a report that is
+  /// still processing). Static when animations are disabled.
+  final bool busy;
+
+  /// Key of the [busy] ring.
+  static const busyIndicatorKey = ValueKey('app-status-chip-busy');
 
   /// Pure mapping from a backend flag to a tone.
   static AppStatusTone toneForFlag(String? flag) {
@@ -171,7 +183,10 @@ class AppStatusChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (icon != null) ...[
+          if (busy) ...[
+            _BusyRing(size: dense ? 10 : 12, color: colors.text),
+            const SizedBox(width: 5),
+          ] else if (icon != null) ...[
             Icon(icon, size: dense ? 12 : 14, color: colors.text),
             const SizedBox(width: 4),
           ],
@@ -184,6 +199,29 @@ class AppStatusChip extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _BusyRing extends StatelessWidget {
+  const _BusyRing({required this.size, required this.color});
+
+  final double size;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    return SizedBox.square(
+      dimension: size,
+      child: CircularProgressIndicator(
+        key: AppStatusChip.busyIndicatorKey,
+        // A fixed three-quarter ring when motion is reduced.
+        value: reduceMotion ? 0.75 : null,
+        strokeWidth: 1.6,
+        color: color,
+        backgroundColor: color.withValues(alpha: 0.18),
       ),
     );
   }

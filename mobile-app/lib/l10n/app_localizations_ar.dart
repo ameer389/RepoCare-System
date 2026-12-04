@@ -586,7 +586,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get choosePdfOrImage => 'اختر ملف PDF أو صورة';
 
   @override
-  String get supportedReportFileTypes => 'PDF، JPG، JPEG، PNG';
+  String get supportedReportFileTypes => 'PDF · JPG · JPEG · PNG';
 
   @override
   String get pdf => 'PDF';
@@ -682,6 +682,9 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get reportNameHint => 'مثال: التقرير السنوي للمختبر';
+
+  @override
+  String get chooseFile => 'اختر ملفًا';
 
   @override
   String get changeFile => 'تغيير الملف';
@@ -2481,4 +2484,13 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get reportWhatDoesItMean => 'ماذا تعني النتيجة؟';
+
+  @override
+  String get reportsSubtitle => 'تقاريرك المخبرية في مكان واحد';
+
+  @override
+  String get reportsFilterAll => 'الكل';
+
+  @override
+  String get reportsNoDate => 'بدون تاريخ';
 }
