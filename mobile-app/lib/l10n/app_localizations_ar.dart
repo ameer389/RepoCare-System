@@ -1728,13 +1728,18 @@ class AppLocalizationsAr extends AppLocalizations {
       'معلومات تعليمية فقط. استشر طبيباً للحصول على نصيحة طبية.';
 
   @override
-  String chatInsightQuestion(String biomarker, String insight) {
-    return 'اشرح لي بشكل أوسع المعلومة التالية عن $biomarker الموجودة في تقريري الطبي: $insight';
+  String chatBiomarkerHighQuestion(String biomarker) {
+    return 'ماذا تعني نتيجة $biomarker المرتفعة في تقريري؟';
   }
 
   @override
-  String chatBiomarkerQuestion(String biomarker) {
-    return 'اشرح لي $biomarker الموجود في تقريري الطبي بشكل أوسع.';
+  String chatBiomarkerLowQuestion(String biomarker) {
+    return 'ماذا تعني نتيجة $biomarker المنخفضة في تقريري؟';
+  }
+
+  @override
+  String chatBiomarkerResultQuestion(String biomarker) {
+    return 'ماذا تعني نتيجة $biomarker في تقريري؟';
   }
 
   @override
@@ -2424,4 +2429,56 @@ class AppLocalizationsAr extends AppLocalizations {
   String dashboardMealLastCalories(String kcal) {
     return 'آخر وجبة ≈ $kcal سعرة';
   }
+
+  @override
+  String get reportDonutResults => 'نتائج';
+
+  @override
+  String reportResultsSummarySemantics(
+    int total,
+    int normal,
+    int high,
+    int low,
+  ) {
+    return 'عدد النتائج $total: طبيعي $normal، مرتفع $high، منخفض $low';
+  }
+
+  @override
+  String reportTabOutOfRange(int count) {
+    return 'خارج النطاق · $count';
+  }
+
+  @override
+  String reportTabNormal(int count) {
+    return 'طبيعي · $count';
+  }
+
+  @override
+  String reportTabAll(int count) {
+    return 'الكل · $count';
+  }
+
+  @override
+  String get reportWithinRange => 'ضمن النطاق';
+
+  @override
+  String get reportOtherResults => 'نتائج أخرى';
+
+  @override
+  String get reportNoOutOfRangeResults => 'لا توجد نتائج خارج النطاق.';
+
+  @override
+  String get reportNoNormalResults => 'لا توجد نتائج ضمن النطاق.';
+
+  @override
+  String get reportAskAboutReport => 'اسأل عن التقرير';
+
+  @override
+  String get reportAskAboutResult => 'اسأل عن هذه النتيجة';
+
+  @override
+  String get reportHideExplanation => 'إخفاء الشرح';
+
+  @override
+  String get reportWhatDoesItMean => 'ماذا تعني النتيجة؟';
 }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart' as intl;
 
 /// Unicode FIRST STRONG ISOLATE.
 const String kFirstStrongIsolate = '\u2068';
@@ -15,6 +16,15 @@ const String kLeftToRightIsolate = '\u2066';
 String bidiIsolate(String text) {
   if (text.isEmpty) return text;
   return '$kFirstStrongIsolate$text$kPopDirectionalIsolate';
+}
+
+/// Wraps [text] in LRI (U+2066) … PDI (U+2069): always left-to-right, also
+/// inside Arabic text. Use for numeric runs without strong letters, such as a
+/// range (`2.9 – 4.2 %`) or a comparator (`≥ 60`), which FSI would otherwise
+/// leave to the surrounding paragraph's direction.
+String bidiLtrIsolate(String text) {
+  if (text.isEmpty) return text;
+  return '$kLeftToRightIsolate$text$kPopDirectionalIsolate';
 }
 
 /// One piece of a [BidiText].
@@ -139,6 +149,95 @@ class BidiValueUnit extends StatelessWidget {
       textAlign: textAlign,
       maxLines: maxLines,
       overflow: overflow,
+    );
+  }
+}
+
+/// Paragraph direction of a standalone name or code: right to left only when
+/// its first strong letter is RTL (an Arabic name), otherwise left to right
+/// (`Mean Corpuscular Hemoglobin`, `HbA1c`).
+TextDirection bidiNameDirection(String text) {
+  return intl.Bidi.startsWithRtl(text) ? TextDirection.rtl : TextDirection.ltr;
+}
+
+/// A name shown as its own paragraph in its own direction
+/// ([bidiNameDirection]), so a long English name is cut at its end
+/// ("Mean Corpuscular Hemoglobin Con…"), also in Arabic. Aligned to the start
+/// of the surrounding layout unless [textAlign] is given.
+class BidiNameText extends StatelessWidget {
+  const BidiNameText(
+    this.text, {
+    this.style,
+    this.maxLines = 1,
+    this.textAlign,
+    super.key,
+  });
+
+  final String text;
+  final TextStyle? style;
+  final int maxLines;
+  final TextAlign? textAlign;
+
+  @override
+  Widget build(BuildContext context) {
+    final rtlLayout = Directionality.of(context) == TextDirection.rtl;
+    return Text(
+      text,
+      textDirection: bidiNameDirection(text),
+      textAlign: textAlign ?? (rtlLayout ? TextAlign.right : TextAlign.left),
+      maxLines: maxLines,
+      overflow: TextOverflow.ellipsis,
+      style: style,
+    );
+  }
+}
+
+/// A label in the paragraph direction followed by a value laid out left to
+/// right in its own [Text], such as a reference range (`81 – 101`) or a
+/// comparator (`≥ 40`). Unlike an isolate inside one string, the value cannot
+/// be reordered by an Arabic label ("النطاق المرجعي: 81 – 101"). The value
+/// moves to the next line when both do not fit on one.
+class BidiLabeledValue extends StatelessWidget {
+  const BidiLabeledValue({
+    required this.label,
+    required this.value,
+    this.style,
+    this.labelMaxLines = 2,
+    this.valueKey,
+    super.key,
+  });
+
+  final String label;
+  final String value;
+  final TextStyle? style;
+  final int labelMaxLines;
+
+  /// Key on the value's [Text].
+  final Key? valueKey;
+
+  /// Gap between the label and the value (about one space).
+  static const double gap = 4;
+
+  @override
+  Widget build(BuildContext context) {
+    return Wrap(
+      spacing: gap,
+      children: [
+        Text(
+          label,
+          maxLines: labelMaxLines,
+          overflow: TextOverflow.ellipsis,
+          style: style,
+        ),
+        Text(
+          value,
+          key: valueKey,
+          textDirection: TextDirection.ltr,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: style,
+        ),
+      ],
     );
   }
 }

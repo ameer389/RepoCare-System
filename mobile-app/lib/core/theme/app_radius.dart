@@ -1,5 +1,8 @@
 /// Shared corner radius values for cards, fields, and buttons.
 abstract final class AppRadius {
+  /// Tiny marks such as chart legend squares.
+  static const double xs = 3;
+
   /// Small tiles, chips, inner pills.
   static const double sm = 12;
 

@@ -71,6 +71,15 @@ abstract final class AppColors {
   /// Warm accent on navy (e.g. the score factor pulling the score down).
   static const onDarkWarning = Color(0xFFFFB4A8);
 
+  /// Frosted "glass" fill of icon circles on navy (white at 14%).
+  static const onDarkGlass = Color(0x24FFFFFF);
+
+  /// Outline of the glass circles on navy (white at 22%).
+  static const onDarkGlassBorder = Color(0x38FFFFFF);
+
+  /// Skeleton placeholder lines on navy (white at 16%).
+  static const onDarkSkeleton = Color(0x29FFFFFF);
+
   static const error = Color(0xFFC2311F);
 
   // ---- Backward-compatible aliases (used across existing screens) ----

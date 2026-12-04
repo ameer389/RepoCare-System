@@ -3320,17 +3320,23 @@ abstract class AppLocalizations {
   /// **'Educational information only. For medical advice, consult a clinician.'**
   String get chatDisclaimer;
 
-  /// No description provided for @chatInsightQuestion.
+  /// No description provided for @chatBiomarkerHighQuestion.
   ///
   /// In en, this message translates to:
-  /// **'Please explain the following information about {biomarker} from my medical report in more detail: {insight}'**
-  String chatInsightQuestion(String biomarker, String insight);
+  /// **'What does my high {biomarker} result mean?'**
+  String chatBiomarkerHighQuestion(String biomarker);
 
-  /// No description provided for @chatBiomarkerQuestion.
+  /// No description provided for @chatBiomarkerLowQuestion.
   ///
   /// In en, this message translates to:
-  /// **'Please explain {biomarker} in my medical report in more detail.'**
-  String chatBiomarkerQuestion(String biomarker);
+  /// **'What does my low {biomarker} result mean?'**
+  String chatBiomarkerLowQuestion(String biomarker);
+
+  /// No description provided for @chatBiomarkerResultQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'What does my {biomarker} result mean?'**
+  String chatBiomarkerResultQuestion(String biomarker);
 
   /// No description provided for @chatReportQuestion.
   ///
@@ -4477,6 +4483,89 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Last meal ≈ {kcal} kcal'**
   String dashboardMealLastCalories(String kcal);
+
+  /// No description provided for @reportDonutResults.
+  ///
+  /// In en, this message translates to:
+  /// **'results'**
+  String get reportDonutResults;
+
+  /// No description provided for @reportResultsSummarySemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'{total} results: {normal} normal, {high} high, {low} low'**
+  String reportResultsSummarySemantics(
+    int total,
+    int normal,
+    int high,
+    int low,
+  );
+
+  /// No description provided for @reportTabOutOfRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Out of range · {count}'**
+  String reportTabOutOfRange(int count);
+
+  /// No description provided for @reportTabNormal.
+  ///
+  /// In en, this message translates to:
+  /// **'Normal · {count}'**
+  String reportTabNormal(int count);
+
+  /// No description provided for @reportTabAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All · {count}'**
+  String reportTabAll(int count);
+
+  /// No description provided for @reportWithinRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Within range'**
+  String get reportWithinRange;
+
+  /// No description provided for @reportOtherResults.
+  ///
+  /// In en, this message translates to:
+  /// **'Other results'**
+  String get reportOtherResults;
+
+  /// No description provided for @reportNoOutOfRangeResults.
+  ///
+  /// In en, this message translates to:
+  /// **'No results are out of range.'**
+  String get reportNoOutOfRangeResults;
+
+  /// No description provided for @reportNoNormalResults.
+  ///
+  /// In en, this message translates to:
+  /// **'No results are within range.'**
+  String get reportNoNormalResults;
+
+  /// No description provided for @reportAskAboutReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask about this report'**
+  String get reportAskAboutReport;
+
+  /// No description provided for @reportAskAboutResult.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask about this result'**
+  String get reportAskAboutResult;
+
+  /// No description provided for @reportHideExplanation.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide'**
+  String get reportHideExplanation;
+
+  /// No description provided for @reportWhatDoesItMean.
+  ///
+  /// In en, this message translates to:
+  /// **'What does it mean?'**
+  String get reportWhatDoesItMean;
 }
 
 class _AppLocalizationsDelegate

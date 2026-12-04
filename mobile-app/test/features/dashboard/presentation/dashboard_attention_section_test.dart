@@ -128,7 +128,43 @@ void main() {
       ),
     );
     expect(find.byType(AppRangeBar), findsNothing);
-    expect(find.text(bidiIsolate('Triglycerides')), findsOneWidget);
+    expect(find.text('Triglycerides'), findsOneWidget);
+  });
+
+  testWidgets('a long English name is LTR in Arabic: two lines, cut at '
+      'its end', (tester) async {
+    await pumpDashboardSection(
+      tester,
+      DashboardAttentionSection(
+        summary: dashboardSummary(
+          latestBiomarkers: [
+            highlight(
+              'MCHC',
+              'HIGH',
+              displayName:
+                  'Mean Corpuscular Hemoglobin Concentration Calculated Value',
+            ),
+          ],
+        ),
+      ),
+      locale: const Locale('ar'),
+      surface: const Size(320, 1400),
+    );
+    final name = tester.widget<Text>(
+      find.descendant(
+        of: find.byKey(const ValueKey('dashboard-attention-name-MCHC')),
+        matching: find.byType(Text),
+      ),
+    );
+    expect(
+      name.data,
+      'Mean Corpuscular Hemoglobin Concentration Calculated Value',
+    );
+    expect(name.textDirection, TextDirection.ltr);
+    expect(name.textAlign, TextAlign.right);
+    expect(name.maxLines, 2);
+    expect(name.overflow, TextOverflow.ellipsis);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('range bar is hidden when the report request fails', (
@@ -143,7 +179,7 @@ void main() {
     );
     expect(find.byType(AppRangeBar), findsNothing);
     // The card itself still shows value and chip.
-    expect(find.text(bidiIsolate('Triglycerides')), findsOneWidget);
+    expect(find.text('Triglycerides'), findsOneWidget);
     expect(find.byType(AppStatusChip), findsOneWidget);
     expect(find.textContaining('Nov 20, 2026'), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -214,8 +250,9 @@ void main() {
     final intent = log.lastExtra! as ChatLaunchIntent;
     expect(
       intent.question,
-      'Please explain Triglycerides in my medical report in more detail.',
+      'What does my high ${bidiIsolate('Triglycerides')} result mean?',
     );
+    expect(intent.insightText, isNull);
     expect(intent.contextType, 'MEDICAL_REPORT');
     expect(intent.contextId, 'rep-1');
     expect(intent.reportId, 'rep-1');
@@ -230,7 +267,7 @@ void main() {
         summary: dashboardSummary(latestBiomarkers: [flagged.first]),
       ),
     );
-    await tester.tap(find.text(bidiIsolate('Triglycerides')));
+    await tester.tap(find.text('Triglycerides'));
     await tester.pumpAndSettle();
     expect(log.last, AppRoutes.reportBiomarkerDetails('rep-1', 'TG'));
   });

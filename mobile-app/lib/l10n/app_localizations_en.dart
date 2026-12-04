@@ -1733,13 +1733,18 @@ class AppLocalizationsEn extends AppLocalizations {
       'Educational information only. For medical advice, consult a clinician.';
 
   @override
-  String chatInsightQuestion(String biomarker, String insight) {
-    return 'Please explain the following information about $biomarker from my medical report in more detail: $insight';
+  String chatBiomarkerHighQuestion(String biomarker) {
+    return 'What does my high $biomarker result mean?';
   }
 
   @override
-  String chatBiomarkerQuestion(String biomarker) {
-    return 'Please explain $biomarker in my medical report in more detail.';
+  String chatBiomarkerLowQuestion(String biomarker) {
+    return 'What does my low $biomarker result mean?';
+  }
+
+  @override
+  String chatBiomarkerResultQuestion(String biomarker) {
+    return 'What does my $biomarker result mean?';
   }
 
   @override
@@ -2436,4 +2441,56 @@ class AppLocalizationsEn extends AppLocalizations {
   String dashboardMealLastCalories(String kcal) {
     return 'Last meal ≈ $kcal kcal';
   }
+
+  @override
+  String get reportDonutResults => 'results';
+
+  @override
+  String reportResultsSummarySemantics(
+    int total,
+    int normal,
+    int high,
+    int low,
+  ) {
+    return '$total results: $normal normal, $high high, $low low';
+  }
+
+  @override
+  String reportTabOutOfRange(int count) {
+    return 'Out of range · $count';
+  }
+
+  @override
+  String reportTabNormal(int count) {
+    return 'Normal · $count';
+  }
+
+  @override
+  String reportTabAll(int count) {
+    return 'All · $count';
+  }
+
+  @override
+  String get reportWithinRange => 'Within range';
+
+  @override
+  String get reportOtherResults => 'Other results';
+
+  @override
+  String get reportNoOutOfRangeResults => 'No results are out of range.';
+
+  @override
+  String get reportNoNormalResults => 'No results are within range.';
+
+  @override
+  String get reportAskAboutReport => 'Ask about this report';
+
+  @override
+  String get reportAskAboutResult => 'Ask about this result';
+
+  @override
+  String get reportHideExplanation => 'Hide';
+
+  @override
+  String get reportWhatDoesItMean => 'What does it mean?';
 }

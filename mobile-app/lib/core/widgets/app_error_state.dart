@@ -13,8 +13,12 @@ class AppErrorState extends StatelessWidget {
     this.retryLabel,
     this.icon = Icons.error_outline_rounded,
     this.expand = true,
+    this.retryKey,
     super.key,
   });
+
+  /// Optional key on the retry button.
+  final Key? retryKey;
 
   final String title;
   final String? message;
@@ -37,6 +41,7 @@ class AppErrorState extends StatelessWidget {
       actionLabel: retryLabel ?? l10n.retry,
       actionIcon: Icons.refresh_rounded,
       onAction: onRetry,
+      actionKey: retryKey,
       expand: expand,
     );
   }

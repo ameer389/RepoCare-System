@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'dart:ui' show Tristate;
 
-import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mobile/core/theme/app_colors.dart';
@@ -468,5 +468,173 @@ void main() {
     );
     expect(find.byKey(const ValueKey('badge')), findsOneWidget);
     expect(find.byKey(const ValueKey('hidden-badge')), findsNothing);
+  });
+
+  testWidgets('AppButton dense is compact and keeps its variant', (
+    tester,
+  ) async {
+    await pumpComponent(
+      tester,
+      Column(
+        children: [
+          AppButton(
+            key: const ValueKey('dense'),
+            label: 'Ask',
+            onPressed: () {},
+            variant: AppButtonVariant.soft,
+            dense: true,
+            expand: false,
+            icon: Icons.auto_awesome,
+          ),
+          AppButton(
+            key: const ValueKey('regular'),
+            label: 'Ask',
+            onPressed: () {},
+            variant: AppButtonVariant.soft,
+          ),
+        ],
+      ),
+    );
+    expect(
+      tester.getSize(find.byKey(const ValueKey('dense'))).height,
+      AppButton.denseHeight,
+    );
+    expect(
+      tester.getSize(find.byKey(const ValueKey('regular'))).height,
+      AppButton.defaultHeight,
+    );
+    final denseIcon = tester.widget<Icon>(
+      find.descendant(
+        of: find.byKey(const ValueKey('dense')),
+        matching: find.byIcon(Icons.auto_awesome),
+      ),
+    );
+    expect(denseIcon.size, 16);
+  });
+
+  testWidgets('AppButton onDark is a white pill with brand-dark text', (
+    tester,
+  ) async {
+    var pressed = 0;
+    await pumpComponent(
+      tester,
+      AppButton(
+        label: 'Ask about this report',
+        onPressed: () => pressed++,
+        variant: AppButtonVariant.onDark,
+        dense: true,
+        expand: false,
+      ),
+    );
+    final button = tester.widget<FilledButton>(find.byType(FilledButton));
+    final style = button.style!;
+    expect(style.backgroundColor!.resolve({}), AppColors.surface);
+    expect(style.foregroundColor!.resolve({}), AppColors.brandDark);
+    await tester.tap(find.text('Ask about this report'));
+    expect(pressed, 1);
+  });
+
+  testWidgets('AppPageHeader titleKey marks the small title', (tester) async {
+    await pumpComponent(
+      tester,
+      const AppPageHeader(
+        title: 'Hemoglobin',
+        titleKey: ValueKey('title'),
+        showBack: false,
+      ),
+    );
+    expect(
+      tester.widget<Text>(find.byKey(const ValueKey('title'))).data,
+      'Hemoglobin',
+    );
+    // Ambient direction unless titleTextDirection is given.
+    expect(
+      tester.widget<Text>(find.byKey(const ValueKey('title'))).textDirection,
+      isNull,
+    );
+  });
+
+  testWidgets('AppPageHeader titleTextDirection: LTR title in RTL is cut at '
+      'its end', (tester) async {
+    await pumpComponent(
+      tester,
+      const AppPageHeader(
+        title: 'Mean Corpuscular Hemoglobin Concentration Calculated',
+        titleKey: ValueKey('title'),
+        titleTextDirection: TextDirection.ltr,
+      ),
+      direction: TextDirection.rtl,
+      surface: const Size(320, 600),
+    );
+    final finder = find.byKey(const ValueKey('title'));
+    final title = tester.widget<Text>(finder);
+    expect(title.textDirection, TextDirection.ltr);
+    expect(title.maxLines, 1);
+    final paragraph = tester.renderObject<RenderParagraph>(finder);
+    expect(paragraph.didExceedMaxLines, isTrue);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('AppEmptyState / AppErrorState action key and loading', (
+    tester,
+  ) async {
+    var retried = 0;
+    await pumpComponent(
+      tester,
+      Column(
+        children: [
+          AppErrorState(
+            title: 'Failed',
+            onRetry: () => retried++,
+            retryKey: const ValueKey('retry'),
+          ),
+          AppEmptyState(
+            title: 'Busy',
+            actionLabel: 'Go',
+            onAction: () {},
+            actionKey: const ValueKey('busy-action'),
+            actionLoading: true,
+          ),
+        ],
+      ),
+    );
+    await tester.tap(find.byKey(const ValueKey('retry')));
+    expect(retried, 1);
+    expect(
+      tester
+          .widget<AppButton>(find.byKey(const ValueKey('busy-action')))
+          .isLoading,
+      isTrue,
+    );
+    expect(find.text('Go'), findsNothing);
+  });
+
+  testWidgets('AppSkeleton.line accepts a colour for navy cards', (
+    tester,
+  ) async {
+    await pumpComponent(
+      tester,
+      const Column(
+        children: [
+          AppSkeleton.line(
+            key: ValueKey('dark'),
+            color: AppColors.onDarkSkeleton,
+          ),
+          AppSkeleton.line(key: ValueKey('light')),
+        ],
+      ),
+    );
+    Color? fill(String key) {
+      final box = tester.widget<Container>(
+        find.descendant(
+          of: find.byKey(ValueKey(key)),
+          matching: find.byType(Container),
+        ),
+      );
+      return (box.decoration! as BoxDecoration).color;
+    }
+
+    expect(fill('dark'), AppColors.onDarkSkeleton);
+    expect(fill('light'), AppColors.segmentedTrack);
   });
 }

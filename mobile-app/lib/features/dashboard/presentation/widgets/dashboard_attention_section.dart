@@ -14,6 +14,7 @@ import '../../../../core/widgets/app_status_chip.dart';
 import '../../../../core/widgets/bidi_text.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../ai_chat/presentation/controllers/chat_controller.dart';
+import '../../../reports/presentation/report_presentation.dart';
 import '../../data/models/health_summary_model.dart';
 import '../providers/dashboard_report_details_provider.dart';
 import 'dashboard_formatting.dart';
@@ -35,23 +36,21 @@ List<BiomarkerHighlightModel> dashboardAttentionItems(
       .toList(growable: false);
 }
 
-/// Chat intent for "What does it mean?" — the same one the report screen
-/// builds for a biomarker without an insight.
+/// Chat intent for "What does it mean?": the same question the report
+/// screens ask about a biomarker. The dashboard never loads the report
+/// insight, so the chat uses the report context.
 ChatLaunchIntent dashboardBiomarkerChatIntent(
   AppLocalizations l10n, {
   required String reportId,
   required BiomarkerHighlightModel biomarker,
 }) {
-  final name = biomarker.displayName.isNotEmpty
-      ? biomarker.displayName
-      : biomarker.code;
-  return ChatLaunchIntent(
-    question: l10n.chatBiomarkerQuestion(name),
-    contextType: 'MEDICAL_REPORT',
-    contextId: reportId,
+  return biomarkerChatIntent(
+    l10n,
     reportId: reportId,
-    biomarkerCode: biomarker.code,
-    biomarkerName: name,
+    code: biomarker.code,
+    displayName: biomarker.displayName,
+    flag: biomarker.flag,
+    insightAvailable: false,
   );
 }
 
@@ -202,10 +201,12 @@ class _AttentionCard extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    BidiText(
-                      [BidiSegment.isolated(name)],
+                    BidiNameText(
+                      name,
+                      key: ValueKey(
+                        'dashboard-attention-name-${biomarker.code}',
+                      ),
                       maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
                       style: AppTextStyles.itemTitle,
                     ),
                     const SizedBox(height: 2),

@@ -21,10 +21,18 @@ class AppEmptyState extends StatelessWidget {
     this.actionLabel,
     this.onAction,
     this.actionIcon,
+    this.actionKey,
+    this.actionLoading = false,
     this.expand = true,
     this.dense = false,
     super.key,
   });
+
+  /// Optional key on the action button (flows and tests find it by key).
+  final Key? actionKey;
+
+  /// Shows the action button's spinner and ignores taps.
+  final bool actionLoading;
 
   final String title;
   final String? message;
@@ -78,8 +86,10 @@ class AppEmptyState extends StatelessWidget {
           if (actionLabel != null && onAction != null) ...[
             SizedBox(height: dense ? 14 : 18),
             AppButton(
+              key: actionKey,
               label: actionLabel!,
               onPressed: onAction,
+              isLoading: actionLoading,
               icon: actionIcon,
               variant: AppButtonVariant.soft,
               expand: false,

@@ -207,4 +207,128 @@ void main() {
     expect(AppRangeBar.markerColorForFlag('CRITICAL_LOW'), AppColors.low);
     expect(AppRangeBar.markerColorForFlag(null), AppColors.neutralMark);
   });
+
+  group('AppRangeBar.large', () {
+    Future<void> pumpLarge(
+      WidgetTester tester, {
+      TextDirection direction = TextDirection.ltr,
+      double value = 15,
+      String? lower = '10',
+      String? upper = '20',
+    }) {
+      return pumpComponent(
+        tester,
+        AppRangeBar.large(
+          value: value,
+          referenceMin: 10,
+          referenceMax: 20,
+          flag: 'HIGH',
+          lowerBoundLabel: lower,
+          upperBoundLabel: upper,
+        ),
+        direction: direction,
+      );
+    }
+
+    testWidgets('uses the thicker bar and the bigger marker', (tester) async {
+      await pumpLarge(tester);
+      final painter = painterOf(tester);
+      expect(painter.markerSize, AppRangeBar.largeMarkerSize);
+      expect(painter.barHeight, AppRangeBar.largeBarHeight);
+      expect(paintSize(tester).height, AppRangeBar.largeMarkerSize);
+      expect(painter.markerColor, AppColors.highText);
+      expect(painter.normalizedPosition, closeTo(0.5, 1e-9));
+    });
+
+    for (final direction in bothDirections) {
+      testWidgets('zone labels and bounds sit under their zones, LTR '
+          '(${direction.name})', (tester) async {
+        await pumpLarge(tester, direction: direction);
+        final bar = tester.getRect(
+          find.byKey(const ValueKey('app-range-bar-paint')),
+        );
+        final low = find.byKey(const ValueKey('app-range-bar-zone-low'));
+        final normal = find.byKey(const ValueKey('app-range-bar-zone-normal'));
+        final high = find.byKey(const ValueKey('app-range-bar-zone-high'));
+        final lower = find.byKey(const ValueKey('app-range-bar-bound-lower'));
+        final upper = find.byKey(const ValueKey('app-range-bar-bound-upper'));
+
+        // Localized labels (Arabic in RTL, English in LTR).
+        final rtl = direction == TextDirection.rtl;
+        expect(tester.widget<Text>(low).data, rtl ? 'منخفض' : 'Low');
+        expect(tester.widget<Text>(normal).data, rtl ? 'طبيعي' : 'Normal');
+        expect(tester.widget<Text>(high).data, rtl ? 'مرتفع' : 'High');
+
+        // Low → high from left to right, also in Arabic.
+        expect(
+          tester.getCenter(low).dx,
+          closeTo(bar.left + bar.width * 0.1, 1),
+        );
+        expect(
+          tester.getCenter(normal).dx,
+          closeTo(bar.left + bar.width * 0.5, 1),
+        );
+        expect(
+          tester.getCenter(high).dx,
+          closeTo(bar.left + bar.width * 0.9, 1),
+        );
+
+        // Bounds centred on the 20% / 80% boundaries.
+        expect(tester.widget<Text>(lower).data, '10');
+        expect(tester.widget<Text>(upper).data, '20');
+        expect(
+          tester.getCenter(lower).dx,
+          closeTo(bar.left + bar.width * AppRangeBarMath.lowZoneEnd, 1),
+        );
+        expect(
+          tester.getCenter(upper).dx,
+          closeTo(bar.left + bar.width * AppRangeBarMath.highZoneStart, 1),
+        );
+        expect(tester.getTopLeft(lower).dy, greaterThan(bar.bottom));
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets('missing bound labels are not drawn', (tester) async {
+      await pumpLarge(tester, lower: null, upper: null);
+      expect(
+        find.byKey(const ValueKey('app-range-bar-bound-lower')),
+        findsNothing,
+      );
+      expect(
+        find.byKey(const ValueKey('app-range-bar-bound-upper')),
+        findsNothing,
+      );
+      expect(
+        find.byKey(const ValueKey('app-range-bar-zone-low')),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('narrow widths do not overflow', (tester) async {
+      await pumpComponent(
+        tester,
+        const SizedBox(
+          width: 100,
+          child: AppRangeBar.large(
+            value: 15,
+            referenceMin: 10,
+            referenceMax: 20,
+            lowerBoundLabel: '10',
+            upperBoundLabel: '20',
+          ),
+        ),
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('the default bar has no labels', (tester) async {
+      await pumpBar(tester, 15);
+      expect(
+        find.byKey(const ValueKey('app-range-bar-zone-low')),
+        findsNothing,
+      );
+      expect(painterOf(tester).markerSize, AppRangeBar.markerSize);
+    });
+  });
 }

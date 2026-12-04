@@ -64,6 +64,16 @@ abstract final class AppTextStyles {
     height: 1.4,
     color: AppColors.ink,
   );
+
+  /// Small sub-heading inside a card (Alexandria 14/600).
+  static const subheading = TextStyle(
+    fontFamily: AppFonts.display,
+    fontFamilyFallback: AppFonts.fallback,
+    fontSize: 14,
+    fontWeight: FontWeight.w600,
+    height: 1.4,
+    color: AppColors.ink,
+  );
   static const cardTitle = TextStyle(
     fontFamily: AppFonts.display,
     fontFamilyFallback: AppFonts.fallback,
@@ -151,6 +161,15 @@ abstract final class AppTextStyles {
   );
 
   // ---- Alexandria: numeric values ----
+  /// The single headline value of a detail screen (40/600).
+  static const metricHero = TextStyle(
+    fontFamily: AppFonts.display,
+    fontFamilyFallback: AppFonts.fallback,
+    fontSize: 40,
+    fontWeight: FontWeight.w600,
+    height: 1,
+    color: AppColors.ink,
+  );
   static const metricXL = TextStyle(
     fontFamily: AppFonts.display,
     fontFamilyFallback: AppFonts.fallback,

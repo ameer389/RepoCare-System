@@ -17,11 +17,21 @@ class AppPageHeader extends StatelessWidget {
     this.showBack = true,
     this.onBack,
     this.fallbackRoute,
+    this.titleKey,
+    this.titleTextDirection,
     super.key,
   });
 
   /// Small centred title (Alexandria 15/500, secondary colour).
   final String? title;
+
+  /// Optional key on the small title's [Text], so screens can find it.
+  final Key? titleKey;
+
+  /// Direction of the small title's own text, e.g. LTR for an English name
+  /// in an Arabic screen so a long title is cut at its end. Defaults to the
+  /// ambient direction.
+  final TextDirection? titleTextDirection;
 
   /// Large title below the bar (`AppTextStyles.display`).
   final String? largeTitle;
@@ -79,6 +89,8 @@ class AppPageHeader extends StatelessWidget {
               ? const SizedBox.shrink()
               : Text(
                   title!,
+                  key: titleKey,
+                  textDirection: titleTextDirection,
                   textAlign: TextAlign.center,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,

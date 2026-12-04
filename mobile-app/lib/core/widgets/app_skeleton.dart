@@ -17,10 +17,10 @@ class AppSkeleton extends StatefulWidget {
     super.key,
   }) : _shape = _SkeletonShape.box;
 
-  /// A text line. Width defaults to the available width.
-  const AppSkeleton.line({this.width, this.height = 12, super.key})
+  /// A text line. Width defaults to the available width. Pass [color] (e.g.
+  /// [AppColors.onDarkSkeleton]) for a line on a navy hero card.
+  const AppSkeleton.line({this.width, this.height = 12, this.color, super.key})
     : radius = 6,
-      color = null,
       _shape = _SkeletonShape.line;
 
   /// Avatar / ring placeholder.

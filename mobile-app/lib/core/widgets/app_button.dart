@@ -18,6 +18,9 @@ enum AppButtonVariant {
   /// White square with a red-tinted border and a red icon. Requires
   /// `icon` and `semanticLabel`; the label is not rendered.
   destructiveIcon,
+
+  /// White fill with brand-dark text, for actions on the navy hero card.
+  onDark,
 }
 
 enum AppButtonIconPosition { leading, trailing }
@@ -34,9 +37,11 @@ class AppButton extends StatelessWidget {
     this.expand = true,
     this.useGradient = false,
     this.semanticLabel,
-    this.height = 52,
+    this.dense = false,
+    double? height,
     super.key,
-  }) : assert(
+  }) : height = height ?? (dense ? denseHeight : defaultHeight),
+       assert(
          variant != AppButtonVariant.destructiveIcon ||
              (icon != null && semanticLabel != null),
          'destructiveIcon needs an icon and a semanticLabel',
@@ -55,14 +60,25 @@ class AppButton extends StatelessWidget {
 
   /// Accessibility label; required for [AppButtonVariant.destructiveIcon].
   final String? semanticLabel;
+
+  /// Compact in-card size: 36 high, 13px label, [AppRadius.sm] corners.
+  final bool dense;
   final double height;
+
+  static const double defaultHeight = 52;
+  static const double denseHeight = 36;
 
   @override
   Widget build(BuildContext context) {
     final enabled = !isLoading && onPressed != null;
+    final radius = dense ? AppRadius.sm : AppRadius.md;
     final shape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(AppRadius.md),
+      borderRadius: BorderRadius.circular(radius),
     );
+    final textStyle = dense
+        ? AppTextStyles.label.copyWith(fontWeight: FontWeight.w600)
+        : AppTextStyles.button;
+    final padding = dense ? const EdgeInsets.symmetric(horizontal: 14) : null;
 
     if (variant == AppButtonVariant.destructiveIcon) {
       return _DestructiveIconButton(
@@ -76,17 +92,23 @@ class AppButton extends StatelessWidget {
 
     final spinnerColor = switch (variant) {
       AppButtonVariant.primary => Colors.white,
+      AppButtonVariant.onDark => AppColors.brandDark,
       _ => AppColors.brand,
     };
     final child = isLoading
         ? SizedBox.square(
-            dimension: 20,
+            dimension: dense ? 16 : 20,
             child: CircularProgressIndicator(
               strokeWidth: 2,
               color: spinnerColor,
             ),
           )
-        : _ButtonLabel(label: label, icon: icon, iconPosition: iconPosition);
+        : _ButtonLabel(
+            label: label,
+            icon: icon,
+            iconPosition: iconPosition,
+            iconSize: dense ? 16 : 20,
+          );
 
     final gradient = variant == AppButtonVariant.primary && useGradient;
 
@@ -100,7 +122,8 @@ class AppButton extends StatelessWidget {
               : AppColors.primary,
           foregroundColor: Colors.white,
           shadowColor: Colors.transparent,
-          textStyle: AppTextStyles.button,
+          textStyle: textStyle,
+          padding: padding,
           shape: shape,
         ),
         child: child,
@@ -111,7 +134,8 @@ class AppButton extends StatelessWidget {
           backgroundColor: AppColors.surface,
           foregroundColor: AppColors.ink,
           side: const BorderSide(color: AppColors.border),
-          textStyle: AppTextStyles.button.copyWith(fontWeight: FontWeight.w500),
+          textStyle: textStyle.copyWith(fontWeight: FontWeight.w500),
+          padding: padding,
           shape: shape,
         ),
         child: child,
@@ -122,7 +146,21 @@ class AppButton extends StatelessWidget {
           backgroundColor: AppColors.brandTint,
           foregroundColor: AppColors.brand,
           disabledBackgroundColor: AppColors.neutralTint,
-          textStyle: AppTextStyles.button,
+          textStyle: textStyle,
+          padding: padding,
+          shape: shape,
+        ),
+        child: child,
+      ),
+      AppButtonVariant.onDark => FilledButton(
+        onPressed: isLoading ? null : onPressed,
+        style: FilledButton.styleFrom(
+          backgroundColor: AppColors.surface,
+          foregroundColor: AppColors.brandDark,
+          disabledBackgroundColor: AppColors.onDarkGlass,
+          disabledForegroundColor: AppColors.onDarkSecondary,
+          textStyle: textStyle,
+          padding: padding,
           shape: shape,
         ),
         child: child,
@@ -134,7 +172,7 @@ class AppButton extends StatelessWidget {
       button = DecoratedBox(
         decoration: BoxDecoration(
           gradient: AppGradients.brandButton,
-          borderRadius: BorderRadius.circular(AppRadius.md),
+          borderRadius: BorderRadius.circular(radius),
         ),
         child: button,
       );
@@ -209,12 +247,14 @@ class _ButtonLabel extends StatelessWidget {
   const _ButtonLabel({
     required this.label,
     required this.iconPosition,
+    required this.iconSize,
     this.icon,
   });
 
   final String label;
   final IconData? icon;
   final AppButtonIconPosition iconPosition;
+  final double iconSize;
 
   @override
   Widget build(BuildContext context) {
@@ -227,8 +267,8 @@ class _ButtonLabel extends StatelessWidget {
       // matchTextDirection, so Flutter mirrors them in RTL: "forward" points
       // toward the end edge (left in Arabic). No manual swapping here, which
       // used to flip them twice.
-      Icon(icon, size: 20),
-      const SizedBox(width: 8),
+      Icon(icon, size: iconSize),
+      SizedBox(width: iconSize <= 16 ? 6 : 8),
       Flexible(child: Text(label, overflow: TextOverflow.ellipsis)),
     ];
 
