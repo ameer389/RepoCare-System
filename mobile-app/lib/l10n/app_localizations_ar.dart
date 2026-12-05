@@ -2608,6 +2608,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get bandDemoSimulateLoss => 'محاكاة فقدان الإشارة';
 
   @override
+  String get bandDemoSimulatedTag => 'مُحاكاة';
+
+  @override
   String get bandIssueBluetoothUnsupported =>
       'البلوتوث غير متاح على هذا الجهاز.';
 

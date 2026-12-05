@@ -963,6 +963,7 @@
   "bandRegistrationFailed": "Could not link the band to your account. Readings are not saved yet.",
   "bandDemoNotice": "Demo band (emulator). Values are simulated and never saved.",
   "bandDemoSimulateLoss": "Simulate signal loss",
+  "bandDemoSimulatedTag": "Simulated",
   "bandIssueBluetoothUnsupported": "Bluetooth is not available on this device.",
   "bandIssueBluetoothOff": "Bluetooth is off. Turn it on and try again.",
   "bandIssuePermissionDenied": "Bluetooth permission was denied. Allow “Nearby devices” for RepoCare in Settings, then try again.",

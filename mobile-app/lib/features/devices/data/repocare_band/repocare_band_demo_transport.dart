@@ -104,16 +104,23 @@ class RepoCareBandDemoSession implements BandSession {
   }
 
   int get _batteryPct {
-    // Same curve as the firmware's BatteryCurve (subset), linear in between.
+    // The firmware's kLipoCurve (power/BatteryCurve.h), linear in between.
     const points = [
       (4200, 100),
+      (4150, 95),
       (4100, 90),
+      (4050, 85),
       (4000, 79),
+      (3950, 72),
       (3900, 64),
+      (3850, 55),
       (3800, 45),
+      (3750, 33),
       (3700, 22),
+      (3650, 14),
       (3600, 8),
       (3500, 4),
+      (3400, 1),
       (3300, 0),
     ];
     final mv = _batteryMv.round();
@@ -237,6 +244,14 @@ class RepoCareBandDemoSession implements BandSession {
         sequence: _sequence,
       );
       _controllers[BandChannel.measurement]!.add(_lastMeasurement);
+      // The firmware publishes one matching diagnostics packet with it
+      // (BandApp.cpp, enterStandby): identity and TempState only.
+      _controllers[BandChannel.diagnostics]!.add(
+        RepoCareBandPacketEncoder.diagnostics(
+          uptimeSec: _uptime,
+          bootId: _bootId,
+        ),
+      );
     } else if (command == BandPowerCommand.wake.code && _sleeping) {
       _sleeping = false;
       _awakeTicks = 0; // fresh session: NO_CONTACT -> SETTLING -> ...

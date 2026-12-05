@@ -2625,6 +2625,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bandDemoSimulateLoss => 'Simulate signal loss';
 
   @override
+  String get bandDemoSimulatedTag => 'Simulated';
+
+  @override
   String get bandIssueBluetoothUnsupported =>
       'Bluetooth is not available on this device.';
 

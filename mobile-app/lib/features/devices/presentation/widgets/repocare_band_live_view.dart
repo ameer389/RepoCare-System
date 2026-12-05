@@ -252,6 +252,7 @@ class _HeaderCard extends StatelessWidget {
                           background: statusBackground,
                           busy: band.isBusy,
                         ),
+                        if (band.isDemo) const _SimulatedTag(),
                         if (live)
                           _Pill(
                             key: const ValueKey('band-battery'),
@@ -421,6 +422,22 @@ class _Notice extends StatelessWidget {
   }
 }
 
+// Marks demo-transport values so they are never mistaken for real readings.
+class _SimulatedTag extends StatelessWidget {
+  const _SimulatedTag();
+
+  @override
+  Widget build(BuildContext context) {
+    return _Pill(
+      key: const ValueKey('band-simulated-tag'),
+      label: AppLocalizations.of(context).bandDemoSimulatedTag,
+      icon: Icons.science_outlined,
+      color: const Color(0xFF8A5A00),
+      background: const Color(0xFFFFF0C2),
+    );
+  }
+}
+
 class _DemoBanner extends StatelessWidget {
   const _DemoBanner({required this.onSimulateLoss});
 
@@ -489,6 +506,7 @@ class _MetricsGrid extends StatelessWidget {
             ? bandConfidenceLabel(m!.hrConfidence, l10n)
             : idle ?? bandFingertipReason(m, l10n),
         stale: band.stale,
+        simulated: band.isDemo,
       ),
       _MetricCard(
         key: const ValueKey('band-metric-spo2'),
@@ -502,6 +520,7 @@ class _MetricsGrid extends StatelessWidget {
             ? l10n.bandSpo2Note
             : idle ?? bandFingertipReason(m, l10n),
         stale: band.stale,
+        simulated: band.isDemo,
       ),
       _MetricCard(
         key: const ValueKey('band-metric-temperature'),
@@ -516,6 +535,7 @@ class _MetricsGrid extends StatelessWidget {
             : idle ?? bandTempStateLabel(band.tempState, l10n),
         footnote: l10n.bandTempNote,
         stale: band.stale,
+        simulated: band.isDemo,
       ),
       _MetricCard(
         key: const ValueKey('band-metric-stress'),
@@ -534,6 +554,7 @@ class _MetricsGrid extends StatelessWidget {
                       : bandStressMessage(stress, l10n)),
         footnote: _lastStress(stress, l10n) ?? l10n.bandStressDisclaimer,
         stale: band.stale,
+        simulated: band.isDemo,
       ),
     ];
 
@@ -575,6 +596,7 @@ class _MetricCard extends StatelessWidget {
     this.detail,
     this.footnote,
     this.stale = false,
+    this.simulated = false,
     super.key,
   });
 
@@ -589,6 +611,8 @@ class _MetricCard extends StatelessWidget {
   final String? detail;
   final String? footnote;
   final bool stale;
+  // Demo transport: every value on the card is simulated.
+  final bool simulated;
 
   @override
   Widget build(BuildContext context) {
@@ -623,6 +647,10 @@ class _MetricCard extends StatelessWidget {
                 ),
               ],
             ),
+            if (simulated) ...[
+              const SizedBox(height: AppSpacing.xs),
+              const _SimulatedTag(),
+            ],
             const SizedBox(height: AppSpacing.sm),
             Wrap(
               crossAxisAlignment: WrapCrossAlignment.end,

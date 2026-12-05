@@ -823,6 +823,7 @@
   "bandRegistrationFailed": "تعذر ربط السوار بحسابك. لا تُحفظ القراءات بعد.",
   "bandDemoNotice": "سوار تجريبي (محاكي). القيم مُحاكاة ولا تُحفظ أبدًا.",
   "bandDemoSimulateLoss": "محاكاة فقدان الإشارة",
+  "bandDemoSimulatedTag": "مُحاكاة",
   "bandIssueBluetoothUnsupported": "البلوتوث غير متاح على هذا الجهاز.",
   "bandIssueBluetoothOff": "البلوتوث مغلق. شغّله ثم حاول مجددًا.",
   "bandIssuePermissionDenied": "تم رفض إذن البلوتوث. اسمح بـ«الأجهزة المجاورة» لتطبيق RepoCare من الإعدادات ثم حاول مجددًا.",

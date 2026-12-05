@@ -228,6 +228,39 @@ void main() {
     );
   });
 
+  test('recalibrating during a check recalibrates instead of failing', () {
+    final t = StressTracker();
+    _session(t, 125);
+    // A check is running (finger still on the sensor) when the user resets.
+    _session(t, 30, offsetSec: 1000, keepFinger: true);
+    t.recalibrate();
+    late StressView v;
+    for (var s = 31; s <= 160; s++) {
+      v = t.update(
+        _pkt(
+          sessionActive: true,
+          sessionSec: s,
+          hr: 64,
+          rmssd: 45,
+          prvFinal: true,
+        ),
+        _t0.add(Duration(seconds: 1000 + s)),
+      );
+    }
+    expect(v.result, isNull);
+    expect(t.calibrated, isTrue); // the same still session became the baseline
+  });
+
+  test('an RMSSD of 0 is never scored', () {
+    final t = StressTracker();
+    _session(t, 125, rmssd: 0);
+    expect(t.calibrated, isFalse);
+    _session(t, 125); // valid calibration
+    final v = _session(t, 65, rmssd: 0, offsetSec: 1000, keepFinger: true);
+    expect(v.result, isNull);
+    expect(v.state, StressState.measuring);
+  });
+
   test('baseline survives a JSON round-trip', () {
     final baseline = StressBaseline(
       rmssd: 41.8,

@@ -4820,6 +4820,12 @@ abstract class AppLocalizations {
   /// **'Simulate signal loss'**
   String get bandDemoSimulateLoss;
 
+  /// No description provided for @bandDemoSimulatedTag.
+  ///
+  /// In en, this message translates to:
+  /// **'Simulated'**
+  String get bandDemoSimulatedTag;
+
   /// No description provided for @bandIssueBluetoothUnsupported.
   ///
   /// In en, this message translates to:

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
@@ -11,10 +12,12 @@ import '../../data/repositories/repocare_band_backend_repository.dart';
 import '../controllers/repocare_band_controller.dart';
 import 'devices_providers.dart';
 
-// Emulator demo switch. Off unless the app is started with
+// Emulator demo switch. Off unless a debug or profile build is started with
 //   flutter run --dart-define=REPOCARE_BAND_DEMO=true
-// so a normal (and every release) build always talks to the real band.
-const repoCareBandDemoMode = bool.fromEnvironment('REPOCARE_BAND_DEMO');
+// A release build ignores the flag (kReleaseMode is a compile-time constant),
+// so a production APK can never ship the simulated band.
+const repoCareBandDemoMode =
+    !kReleaseMode && bool.fromEnvironment('REPOCARE_BAND_DEMO');
 
 final repoCareBandTransportProvider = Provider<BandTransport>((ref) {
   return repoCareBandDemoMode

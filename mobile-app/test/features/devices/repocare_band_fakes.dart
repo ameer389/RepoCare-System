@@ -173,10 +173,13 @@ class FakeBandBackend implements RepoCareBandBackendRepository {
   int registerCalls = 0;
   Object? registerError;
   Object? submitError;
+  // Holds registration open until completed (an in-flight request).
+  Completer<void>? registerGate;
 
   @override
   Future<DeviceModel> ensureRegistered() async {
     registerCalls++;
+    await registerGate?.future;
     final error = registerError;
     if (error != null) throw error;
     return DeviceModel(
@@ -220,6 +223,8 @@ List<Override> bandOverrides({
   StressBaselineStore? baselineStore,
   TestClock? clock,
   String? uid = 'uid-a',
+  // Replaces the fixed [uid] (e.g. an account that changes during a test).
+  Override? account,
   RepoCareBandTimings timings = const RepoCareBandTimings(),
 }) {
   return [
@@ -230,7 +235,7 @@ List<Override> bandOverrides({
     repoCareBandBaselineStoreProvider.overrideWithValue(
       baselineStore ?? MemoryStressBaselineStore(),
     ),
-    repoCareBandAccountProvider.overrideWithValue(uid),
+    account ?? repoCareBandAccountProvider.overrideWithValue(uid),
     repoCareBandClockProvider.overrideWithValue((clock ?? TestClock()).call),
     repoCareBandTimingsProvider.overrideWithValue(timings),
   ];

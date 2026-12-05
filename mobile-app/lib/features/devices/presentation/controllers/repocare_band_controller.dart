@@ -242,6 +242,14 @@ class RepoCareBandController extends Notifier<RepoCareBandState> {
   TempState? _tempShownState;
   bool _registering = false;
   DateTime? _registrationRetryAt;
+  // Incremented on every build (i.e. every account change): async results
+  // started for a previous account are dropped.
+  int _epoch = 0;
+  // While a link is wanted, the controller listens to itself so that a
+  // sign-out or account change rebuilds it (and so disconnects the band)
+  // immediately, even when the band screen is closed. Riverpod defers the
+  // rebuild of a provider without listeners until it is read again.
+  ProviderSubscription<RepoCareBandState>? _linkHold;
 
   @override
   RepoCareBandState build() {
@@ -254,6 +262,12 @@ class RepoCareBandController extends Notifier<RepoCareBandState> {
     _timings = ref.watch(repoCareBandTimingsProvider);
     _clock = ref.watch(repoCareBandClockProvider);
     _disposed = false;
+    _epoch++;
+    // Nothing from the previous account survives: no baseline, no pending
+    // registration.
+    _tracker = StressTracker();
+    _registering = false;
+    _registrationRetryAt = null;
     ref.onDispose(_teardown);
     return RepoCareBandState(
       isDemo: _repository.isDemo,
@@ -267,6 +281,10 @@ class RepoCareBandController extends Notifier<RepoCareBandState> {
     if (state.phase != BandPhase.disconnected) return;
     _userDisconnected = false;
     _reconnectTimer?.cancel();
+    _linkHold ??= ref.container.listen(
+      repoCareBandControllerProvider,
+      (_, _) {},
+    );
     state = state.copyWith(reconnectAttempt: 0);
     await _connectOnce(reconnecting: false);
   }
@@ -309,6 +327,7 @@ class RepoCareBandController extends Notifier<RepoCareBandState> {
       return false;
     } on Object catch (error) {
       debugPrint('RepoCare Band: connect failed: $error');
+      if (connection != null && identical(_connection, connection)) _detach();
       await connection?.disconnect();
       if (!_current(generation)) return false;
       if (!reconnecting) {
@@ -390,6 +409,7 @@ class RepoCareBandController extends Notifier<RepoCareBandState> {
     _userDisconnected = true;
     _generation++;
     _reconnectTimer?.cancel();
+    _releaseLinkHold();
     final connection = _connection;
     _detach();
     state = state
@@ -456,10 +476,17 @@ class RepoCareBandController extends Notifier<RepoCareBandState> {
     });
   }
 
+  void _releaseLinkHold() {
+    final hold = _linkHold;
+    _linkHold = null;
+    hold?.close();
+  }
+
   void _teardown() {
     _disposed = true;
     _generation++;
     _reconnectTimer?.cancel();
+    _releaseLinkHold();
     final connection = _connection;
     _detach();
     if (connection != null) unawaited(connection.disconnect());
@@ -711,8 +738,11 @@ class RepoCareBandController extends Notifier<RepoCareBandState> {
 
   Future<void> _persistBaseline() async {
     final uid = _uid;
+    final epoch = _epoch;
     final ok = uid != null && await _baselineStore.save(uid, _tracker.baseline);
-    if (!_disposed) state = state.copyWith(baselinePersisted: ok);
+    if (!_disposed && epoch == _epoch) {
+      state = state.copyWith(baselinePersisted: ok);
+    }
   }
 
   // ------------------------------------------------------------ demo only
@@ -733,11 +763,12 @@ class RepoCareBandController extends Notifier<RepoCareBandState> {
       return;
     }
     if (_registering || state.deviceId != null || _uid == null) return;
+    final epoch = _epoch;
     _registering = true;
     state = state.copyWith(registration: BandRegistration.registering);
     try {
       final device = await _backend.ensureRegistered();
-      if (_disposed) return;
+      if (_disposed || epoch != _epoch) return;
       state = state.copyWith(
         registration: BandRegistration.registered,
         deviceId: device.deviceId,
@@ -747,11 +778,11 @@ class RepoCareBandController extends Notifier<RepoCareBandState> {
       }
     } on Object catch (error) {
       debugPrint('RepoCare Band: registration failed: $error');
-      if (_disposed) return;
+      if (_disposed || epoch != _epoch) return;
       _registrationRetryAt = _clock().add(_timings.registrationRetry);
       state = state.copyWith(registration: BandRegistration.failed);
     } finally {
-      _registering = false;
+      if (epoch == _epoch) _registering = false;
     }
   }
 
@@ -781,6 +812,7 @@ class RepoCareBandController extends Notifier<RepoCareBandState> {
   // No automatic resend: V1 firmware exposes no stable clientReadingId (see
   // the protocol document), so a retried POST could store a duplicate.
   Future<void> _submit(String deviceId, BandReadingUpload upload) async {
+    final epoch = _epoch;
     try {
       await _backend.submitReading(
         SubmitSensorReadingRequest(
@@ -791,7 +823,7 @@ class RepoCareBandController extends Notifier<RepoCareBandState> {
           recordedAt: upload.recordedAt,
         ),
       );
-      if (_disposed) return;
+      if (_disposed || epoch != _epoch) return;
       state = state.copyWith(
         savedReadings: state.savedReadings + 1,
         lastSavedAt: _clock(),
@@ -799,7 +831,9 @@ class RepoCareBandController extends Notifier<RepoCareBandState> {
       );
     } on Object catch (error) {
       debugPrint('RepoCare Band: ${upload.readingType} not saved: $error');
-      if (!_disposed) state = state.copyWith(uploadFailed: true);
+      if (!_disposed && epoch == _epoch) {
+        state = state.copyWith(uploadFailed: true);
+      }
     }
   }
 

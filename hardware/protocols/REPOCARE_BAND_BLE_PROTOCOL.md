@@ -2,10 +2,11 @@
 
 This is the integration contract between the RepoCare Band firmware and the RepoCare-System Flutter app.
 
-- **Source of truth:** the firmware repository `abdullah-t1d/repocare-band` (V1 tree): `PROTOCOL.md`,
+- **Source of truth:** the RepoCare Band V1 firmware tree: `PROTOCOL.md`,
   `firmware/RepoCareBand/src/ble/BandPacket.h`, `firmware/RepoCareBand/src/ble/BandBle.cpp` and the reference
   decoder `dashboard/js/packet.js`. If this document and the firmware disagree, the firmware wins and this
-  document must be updated.
+  document must be updated. The public repository `abdullah-t1d/repocare-band` (`main`) currently contains only the
+  USB-serial firmware (v2.2 / v3.0, no BLE); the V1 BLE tree described here has not been published there yet.
 - **Firmware ownership stays in the firmware repository.** Nothing here changes firmware behaviour or algorithms.
 - **Flutter implementation:** `mobile-app/lib/features/devices/data/repocare_band/repocare_band_protocol.dart`
   (decoders), `repocare_band_ble_service.dart` (native BLE), `presentation/controllers/repocare_band_controller.dart`
@@ -39,7 +40,8 @@ guessing at its layout.
    Android ≤ 11: `ACCESS_FINE_LOCATION` and Location services on). iOS: `NSBluetoothAlwaysUsageDescription`.
 2. Scan filtered by the primary service UUID (results also accepted by the advertised name), 12 s timeout.
 3. Connect directly (no system pairing), discover services, validate c002.
-4. Subscribe to c002, c003, c004 (ignored), c006 and, only without c006, Battery Level.
+4. Subscribe to every notifying characteristic that is present (c002, c003, c004, c006, Battery Level). c004 is
+   ignored, and Battery Level is ignored whenever c006 is present.
 5. Initial reads in the firmware dashboard's order: diagnostics, **device status first** (so a sleeping band is never
    shown with stale values), then measurement.
 6. Register the band with the backend (section 10), then display live values.
@@ -131,14 +133,16 @@ Device status (version 1):
   ack within 3 s it re-reads c006; if the state still did not change it reports "not confirmed" and restores the
   previous state.
 - **Sleep is a software standby, not power-off.** BLE stays connected. The band publishes one all-invalid c002 packet
-  and stops c002/c003/c004 notifications. The app clears all live values, keeps the battery visible and shows
+  (with one c003 carrying only TempState, uptime, boot ID and curve version) and stops c002/c003/c004 notifications.
+  The app clears all live values, keeps the battery visible and shows
   "Sleeping".
 - **Wake:** after the ack the app shows "Waking…" until the first real c002 packet arrives (timeout 8 s, then a
   warning). The band restarts a fresh fingertip session (NO_CONTACT → SETTLING → …), PRV/stress timing from 0 and skin
   temperature STABILIZING again.
 - **Battery:** an estimate from LiPo terminal voltage (not a fuel gauge), smoothed, changing at most every 20 s. With
   b0 = 0 the app shows "Battery unavailable", never 0 %. While charging the estimate reads high. Battery Level `0x2A19`
-  carries the same percentage and is only used when c006 is absent.
+  carries the same percentage while the battery is available (it has no "unavailable" value: it reads 0 at boot and
+  keeps its last value afterwards) and is only used when c006 is absent.
 
 ## 8. clientReadingId and resend/ACK – mismatch with V1 firmware
 

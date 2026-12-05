@@ -306,6 +306,18 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('device-primary-action')));
     await _settle(tester);
     expect(find.byKey(const ValueKey('band-demo-banner')), findsOneWidget);
+    // Header plus every metric card carries the "Simulated" tag.
+    expect(find.byKey(const ValueKey('band-simulated-tag')), findsNWidgets(5));
+  });
+
+  testWidgets('real band readings carry no simulated tag', (tester) async {
+    await _setSurface(tester);
+    final transport = FakeBandTransport();
+    await tester.pumpWidget(_app(transport));
+    await _connect(tester);
+    transport.session.emitMeasurement(validPacket(sequence: 1));
+    await _settle(tester);
+    expect(find.byKey(const ValueKey('band-simulated-tag')), findsNothing);
   });
 
   testWidgets(

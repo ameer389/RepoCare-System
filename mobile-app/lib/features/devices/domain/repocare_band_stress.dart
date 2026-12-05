@@ -245,7 +245,7 @@ class StressTracker {
     final elapsed = s.sec - s.phaseStartSec;
 
     if (s.phase == _Phase.calibration) {
-      final rmssd = m.prvRmssdMs;
+      final rmssd = _usableRmssd(m.prvRmssdMs);
       if (rmssd != null) {
         s.rmssd = rmssd;
         s.isFinal = m.prvFinal;
@@ -285,7 +285,7 @@ class StressTracker {
     }
 
     // Stress check: only PRV published after >= 60 s of this check counts.
-    final rmssd = m.prvRmssdMs;
+    final rmssd = _usableRmssd(m.prvRmssdMs);
     if (elapsed >= cfg.checkMinSec && rmssd != null) {
       s.rmssd = rmssd;
       s.isFinal = m.prvFinal;
@@ -318,11 +318,20 @@ class StressTracker {
       _view(StressState.unavailable, message);
 
   // Clears the baseline; the next 2-minute still session recalibrates.
+  // The running session is dropped too: a check in progress has no baseline
+  // to compare against any more (stress.js keeps it and then dereferences the
+  // null baseline). The next packet starts a fresh calibration session.
   void recalibrate() {
     _baseline = null;
+    _session = null;
     _lastResult = null;
     baselineChanged = true;
   }
+
+  // ln(RMSSD) is undefined at 0: a zero RMSSD (possible after the band's x10
+  // rounding) is treated as unavailable rather than turned into a score.
+  static double? _usableRmssd(double? rmssd) =>
+      rmssd != null && rmssd > 0 ? rmssd : null;
 
   StressResult _evaluate(_Session s, DateTime now) {
     final hr = s.hrN > 0 ? s.hrSum / s.hrN : null;
