@@ -2,6 +2,8 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
+import '../utils/chart_scale.dart';
+
 /// How an [AppSparkline] draws its points.
 enum AppSparklineMode {
   /// Solid polyline (needs ≥3 points).
@@ -15,7 +17,9 @@ enum AppSparklineMode {
   dotsOnly,
 }
 
-/// Mini trend chart. Always plotted oldest→newest left→right (LTR).
+/// Mini trend chart. Always plotted oldest→newest left→right (LTR). The
+/// vertical axis keeps a minimum span ([chartValueWindow]), so a near-flat
+/// series looks flat.
 ///
 /// Mode resolution: an explicit [mode] is honoured when the data supports it;
 /// otherwise ≥3 points → line, 2 → dashed, 1 → a single dot. One or two
@@ -32,6 +36,8 @@ class AppSparkline extends StatelessWidget {
     this.width,
     this.strokeWidth = 2.2,
     this.highlightFill = Colors.white,
+    this.lastDotColor,
+    this.dotColors,
     super.key,
   });
 
@@ -49,6 +55,16 @@ class AppSparkline extends StatelessWidget {
   final double? width;
   final double strokeWidth;
   final Color highlightFill;
+
+  /// When set, the last dot is drawn filled in this colour with a
+  /// [highlightFill] ring (e.g. the latest point's flag colour) instead of
+  /// hollow in [color].
+  final Color? lastDotColor;
+
+  /// Optional colour per dot (same length as [values]), e.g. each point's
+  /// flag colour; dots use [color] otherwise. The last dot follows
+  /// [lastDotColor] / [highlightLast].
+  final List<Color>? dotColors;
 
   /// The mode actually drawn for [values].
   AppSparklineMode get effectiveMode => resolveMode(values.length, mode);
@@ -79,6 +95,8 @@ class AppSparkline extends StatelessWidget {
             fill: fill,
             strokeWidth: strokeWidth,
             highlightFill: highlightFill,
+            lastDotColor: lastDotColor,
+            dotColors: dotColors,
           ),
         ),
       ),
@@ -96,6 +114,8 @@ class AppSparklinePainter extends CustomPainter {
     this.fill = false,
     this.strokeWidth = 2.2,
     this.highlightFill = Colors.white,
+    this.lastDotColor,
+    this.dotColors,
   });
 
   final List<double> values;
@@ -106,6 +126,8 @@ class AppSparklinePainter extends CustomPainter {
   final bool fill;
   final double strokeWidth;
   final Color highlightFill;
+  final Color? lastDotColor;
+  final List<Color>? dotColors;
 
   static const double dotRadius = 3;
   static const double lastDotRadius = 3.5;
@@ -131,14 +153,11 @@ class AppSparklinePainter extends CustomPainter {
 
     final minV = values.reduce((a, b) => a < b ? a : b);
     final maxV = values.reduce((a, b) => a > b ? a : b);
-    final span = maxV - minV;
     return [
       for (var i = 0; i < values.length; i++)
         Offset(
           left + stepX * i,
-          span == 0
-              ? midY
-              : bottom - ((values[i] - minV) / span) * (bottom - top),
+          bottom - chartValueFraction(values[i], minV, maxV) * (bottom - top),
         ),
     ];
   }
@@ -187,7 +206,18 @@ class AppSparklinePainter extends CustomPainter {
     final alwaysDots = mode == AppSparklineMode.dotsOnly;
     for (var i = 0; i < points.length; i++) {
       final isLast = i == points.length - 1;
-      if (isLast && highlightLast) {
+      if (isLast && lastDotColor != null) {
+        canvas.drawCircle(
+          points[i],
+          lastDotRadius + 1,
+          Paint()..color = highlightFill,
+        );
+        canvas.drawCircle(
+          points[i],
+          lastDotRadius,
+          Paint()..color = lastDotColor!,
+        );
+      } else if (isLast && highlightLast) {
         canvas.drawCircle(
           points[i],
           lastDotRadius,
@@ -202,7 +232,13 @@ class AppSparklinePainter extends CustomPainter {
             ..strokeWidth = 2,
         );
       } else if (showDots || alwaysDots) {
-        canvas.drawCircle(points[i], dotRadius, Paint()..color = color);
+        final colors = dotColors;
+        canvas.drawCircle(
+          points[i],
+          dotRadius,
+          Paint()
+            ..color = colors != null && i < colors.length ? colors[i] : color,
+        );
       }
     }
   }
@@ -229,7 +265,18 @@ class AppSparklinePainter extends CustomPainter {
         oldDelegate.fill != fill ||
         oldDelegate.strokeWidth != strokeWidth ||
         oldDelegate.highlightFill != highlightFill ||
+        oldDelegate.lastDotColor != lastDotColor ||
+        !_sameColors(oldDelegate.dotColors, dotColors) ||
         !_sameValues(oldDelegate.values, values);
+  }
+
+  static bool _sameColors(List<Color>? a, List<Color>? b) {
+    if (identical(a, b)) return true;
+    if (a == null || b == null || a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
   }
 
   static bool _sameValues(List<double> a, List<double> b) {

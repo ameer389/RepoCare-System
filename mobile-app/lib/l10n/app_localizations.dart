@@ -1940,42 +1940,6 @@ abstract class AppLocalizations {
   /// **'View Trends'**
   String get trendViewTrends;
 
-  /// No description provided for @trendExplore.
-  ///
-  /// In en, this message translates to:
-  /// **'Explore'**
-  String get trendExplore;
-
-  /// No description provided for @trendLab.
-  ///
-  /// In en, this message translates to:
-  /// **'Lab'**
-  String get trendLab;
-
-  /// No description provided for @trendSensor.
-  ///
-  /// In en, this message translates to:
-  /// **'Sensor'**
-  String get trendSensor;
-
-  /// No description provided for @trendHealthScore.
-  ///
-  /// In en, this message translates to:
-  /// **'Health Score'**
-  String get trendHealthScore;
-
-  /// No description provided for @trendIncreasing.
-  ///
-  /// In en, this message translates to:
-  /// **'Increasing'**
-  String get trendIncreasing;
-
-  /// No description provided for @trendDecreasing.
-  ///
-  /// In en, this message translates to:
-  /// **'Decreasing'**
-  String get trendDecreasing;
-
   /// No description provided for @trendStable.
   ///
   /// In en, this message translates to:
@@ -1987,18 +1951,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Fluctuating'**
   String get trendFluctuating;
-
-  /// No description provided for @trendDirectionUnavailable.
-  ///
-  /// In en, this message translates to:
-  /// **'Direction unavailable'**
-  String get trendDirectionUnavailable;
-
-  /// No description provided for @trendDataPoints.
-  ///
-  /// In en, this message translates to:
-  /// **'data points'**
-  String get trendDataPoints;
 
   /// No description provided for @trendNoTrendsYet.
   ///
@@ -2024,12 +1976,6 @@ abstract class AppLocalizations {
   /// **'Trend no longer available'**
   String get trendNoLongerAvailable;
 
-  /// No description provided for @trendChartUnavailable.
-  ///
-  /// In en, this message translates to:
-  /// **'Chart unavailable for these points'**
-  String get trendChartUnavailable;
-
   /// No description provided for @trendTapChartPoint.
   ///
   /// In en, this message translates to:
@@ -2039,62 +1985,14 @@ abstract class AppLocalizations {
   /// No description provided for @trendHistory.
   ///
   /// In en, this message translates to:
-  /// **'Point history'**
+  /// **'History'**
   String get trendHistory;
-
-  /// No description provided for @trendReportFlag.
-  ///
-  /// In en, this message translates to:
-  /// **'Report flag'**
-  String get trendReportFlag;
-
-  /// No description provided for @trendQuality.
-  ///
-  /// In en, this message translates to:
-  /// **'Reading quality'**
-  String get trendQuality;
-
-  /// No description provided for @trendSourceId.
-  ///
-  /// In en, this message translates to:
-  /// **'Source ID'**
-  String get trendSourceId;
-
-  /// No description provided for @trendQualityValid.
-  ///
-  /// In en, this message translates to:
-  /// **'Valid'**
-  String get trendQualityValid;
-
-  /// No description provided for @trendQualitySuspect.
-  ///
-  /// In en, this message translates to:
-  /// **'Suspect'**
-  String get trendQualitySuspect;
-
-  /// No description provided for @trendQualityUnknown.
-  ///
-  /// In en, this message translates to:
-  /// **'Unknown'**
-  String get trendQualityUnknown;
 
   /// No description provided for @heartHealthScore.
   ///
   /// In en, this message translates to:
   /// **'Health Score'**
   String get heartHealthScore;
-
-  /// No description provided for @heartScoreSemantic.
-  ///
-  /// In en, this message translates to:
-  /// **'Health Score: {score} out of 100'**
-  String heartScoreSemantic(int score);
-
-  /// No description provided for @heartScoreScope.
-  ///
-  /// In en, this message translates to:
-  /// **'Estimated from available BMI, blood lipid, and glucose factors.'**
-  String get heartScoreScope;
 
   /// No description provided for @heartScoreDisclaimer.
   ///
@@ -2108,23 +2006,11 @@ abstract class AppLocalizations {
   /// **'View Details'**
   String get heartScoreViewDetails;
 
-  /// No description provided for @heartScoreUnavailable.
-  ///
-  /// In en, this message translates to:
-  /// **'Score unavailable'**
-  String get heartScoreUnavailable;
-
   /// No description provided for @heartScoreBreakdown.
   ///
   /// In en, this message translates to:
   /// **'Score breakdown'**
   String get heartScoreBreakdown;
-
-  /// No description provided for @heartScoreOverallStatus.
-  ///
-  /// In en, this message translates to:
-  /// **'Overall status'**
-  String get heartScoreOverallStatus;
 
   /// No description provided for @heartStatusGood.
   ///
@@ -2171,14 +2057,8 @@ abstract class AppLocalizations {
   /// No description provided for @heartScoreUsed.
   ///
   /// In en, this message translates to:
-  /// **'Used'**
+  /// **'Included'**
   String get heartScoreUsed;
-
-  /// No description provided for @heartScorePoints.
-  ///
-  /// In en, this message translates to:
-  /// **'Points: {points}'**
-  String heartScorePoints(String points);
 
   /// No description provided for @heartScoreComponentUnavailable.
   ///
@@ -2222,35 +2102,11 @@ abstract class AppLocalizations {
   /// **'This factor is unavailable for the score.'**
   String get heartScoreReasonUnknown;
 
-  /// No description provided for @heartScoreSource.
-  ///
-  /// In en, this message translates to:
-  /// **'Source'**
-  String get heartScoreSource;
-
-  /// No description provided for @heartScoreSourceProfile.
-  ///
-  /// In en, this message translates to:
-  /// **'Profile'**
-  String get heartScoreSourceProfile;
-
-  /// No description provided for @heartScoreSourceReport.
-  ///
-  /// In en, this message translates to:
-  /// **'Medical report'**
-  String get heartScoreSourceReport;
-
   /// No description provided for @heartScoreAttentionItems.
   ///
   /// In en, this message translates to:
   /// **'Items needing attention'**
   String get heartScoreAttentionItems;
-
-  /// No description provided for @heartScoreProfileAttention.
-  ///
-  /// In en, this message translates to:
-  /// **'Attention evidence is associated with BMI profile data.'**
-  String get heartScoreProfileAttention;
 
   /// No description provided for @heartScoreReportAttention.
   ///
@@ -2263,12 +2119,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Evidence details unavailable'**
   String get heartScoreEvidenceUnavailable;
-
-  /// No description provided for @heartScoreResultCount.
-  ///
-  /// In en, this message translates to:
-  /// **'Results: {count}'**
-  String heartScoreResultCount(int count);
 
   /// No description provided for @heartScoreLatestSummary.
   ///
@@ -4734,6 +4584,264 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No date'**
   String get reportsNoDate;
+
+  /// No description provided for @trendsExplainer.
+  ///
+  /// In en, this message translates to:
+  /// **'See how your lab results and wearable readings change with each new report and reading.'**
+  String get trendsExplainer;
+
+  /// No description provided for @trendsUpdatedAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Updated {time}'**
+  String trendsUpdatedAt(String time);
+
+  /// No description provided for @trendsTabLab.
+  ///
+  /// In en, this message translates to:
+  /// **'Lab tests · {count}'**
+  String trendsTabLab(int count);
+
+  /// No description provided for @trendsTabWearable.
+  ///
+  /// In en, this message translates to:
+  /// **'Wearable · {count}'**
+  String trendsTabWearable(int count);
+
+  /// No description provided for @trendsBiggestChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Biggest change'**
+  String get trendsBiggestChange;
+
+  /// No description provided for @trendsAskQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'What does my {name} trend mean?'**
+  String trendsAskQuestion(String name);
+
+  /// No description provided for @trendsFromWearable.
+  ///
+  /// In en, this message translates to:
+  /// **'From your wearable'**
+  String get trendsFromWearable;
+
+  /// No description provided for @trendsLast7Days.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 7 days'**
+  String get trendsLast7Days;
+
+  /// No description provided for @trendsFromLab.
+  ///
+  /// In en, this message translates to:
+  /// **'From your lab tests'**
+  String get trendsFromLab;
+
+  /// No description provided for @trendsMarkerCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 marker} other{{count} markers}}'**
+  String trendsMarkerCount(int count);
+
+  /// No description provided for @trendsShowMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Show {count} more'**
+  String trendsShowMore(int count);
+
+  /// No description provided for @trendsNotEnoughNote.
+  ///
+  /// In en, this message translates to:
+  /// **'“Not enough readings” means there are still too few readings, or their dates aren\'t clear. Each new report you upload makes the direction clearer.'**
+  String get trendsNotEnoughNote;
+
+  /// No description provided for @trendReadingCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 reading} other{{count} readings}}'**
+  String trendReadingCount(int count);
+
+  /// No description provided for @trendTwoReadingsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'2 readings · one more needed'**
+  String get trendTwoReadingsNote;
+
+  /// No description provided for @trendRising.
+  ///
+  /// In en, this message translates to:
+  /// **'Rising'**
+  String get trendRising;
+
+  /// No description provided for @trendFalling.
+  ///
+  /// In en, this message translates to:
+  /// **'Falling'**
+  String get trendFalling;
+
+  /// No description provided for @trendUpAndDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Up and down'**
+  String get trendUpAndDown;
+
+  /// No description provided for @trendUpAndDownShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Up and down'**
+  String get trendUpAndDownShort;
+
+  /// No description provided for @trendNotEnoughReadings.
+  ///
+  /// In en, this message translates to:
+  /// **'Not enough readings'**
+  String get trendNotEnoughReadings;
+
+  /// No description provided for @trendChangeFromTo.
+  ///
+  /// In en, this message translates to:
+  /// **'From {first} to {last} over {period}'**
+  String trendChangeFromTo(String first, String last, String period);
+
+  /// No description provided for @trendChangeSameDay.
+  ///
+  /// In en, this message translates to:
+  /// **'From {first} to {last} on the same day'**
+  String trendChangeSameDay(String first, String last);
+
+  /// No description provided for @trendOneReading.
+  ///
+  /// In en, this message translates to:
+  /// **'One reading so far: {value}'**
+  String trendOneReading(String value);
+
+  /// No description provided for @trendPeriodDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 day} other{{count} days}}'**
+  String trendPeriodDays(int count);
+
+  /// No description provided for @trendPeriodWeeks.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 week} other{{count} weeks}}'**
+  String trendPeriodWeeks(int count);
+
+  /// No description provided for @trendPeriodMonths.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 month} other{{count} months}}'**
+  String trendPeriodMonths(int count);
+
+  /// No description provided for @trendPeriodYears.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 year} other{{count} years}}'**
+  String trendPeriodYears(int count);
+
+  /// No description provided for @trendLegendNoFlag.
+  ///
+  /// In en, this message translates to:
+  /// **'No flag'**
+  String get trendLegendNoFlag;
+
+  /// No description provided for @trendSourceReport.
+  ///
+  /// In en, this message translates to:
+  /// **'From a lab report'**
+  String get trendSourceReport;
+
+  /// No description provided for @heartScoreHistoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Score over time'**
+  String get heartScoreHistoryTitle;
+
+  /// No description provided for @heartScoreContributes.
+  ///
+  /// In en, this message translates to:
+  /// **'This factor contributes {points} out of 100'**
+  String heartScoreContributes(String points);
+
+  /// No description provided for @heartScoreUnavailableNeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Unavailable — we need {what} to calculate it'**
+  String heartScoreUnavailableNeed(String what);
+
+  /// No description provided for @heartScoreNeedProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'your height and weight in your profile'**
+  String get heartScoreNeedProfile;
+
+  /// No description provided for @heartScoreNeedLipidsTest.
+  ///
+  /// In en, this message translates to:
+  /// **'a blood lipids test'**
+  String get heartScoreNeedLipidsTest;
+
+  /// No description provided for @heartScoreNeedGlucoseTest.
+  ///
+  /// In en, this message translates to:
+  /// **'a blood glucose test'**
+  String get heartScoreNeedGlucoseTest;
+
+  /// No description provided for @heartScoreFromReport.
+  ///
+  /// In en, this message translates to:
+  /// **'From a report · {date}'**
+  String heartScoreFromReport(String date);
+
+  /// No description provided for @heartScoreFromReportNoDate.
+  ///
+  /// In en, this message translates to:
+  /// **'From a report'**
+  String get heartScoreFromReportNoDate;
+
+  /// No description provided for @heartScoreFromProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'From your profile'**
+  String get heartScoreFromProfile;
+
+  /// No description provided for @heartScoreAttentionResults.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 result needs attention} other{{count} results need attention}}'**
+  String heartScoreAttentionResults(int count);
+
+  /// No description provided for @heartScoreCantCalculate.
+  ///
+  /// In en, this message translates to:
+  /// **'Your score can\'t be calculated yet'**
+  String get heartScoreCantCalculate;
+
+  /// No description provided for @heartScoreMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Missing: {missing}'**
+  String heartScoreMissing(String missing);
+
+  /// No description provided for @heartScoreListSeparator.
+  ///
+  /// In en, this message translates to:
+  /// **', '**
+  String get heartScoreListSeparator;
+
+  /// No description provided for @heartScoreUploadAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload a report'**
+  String get heartScoreUploadAction;
+
+  /// No description provided for @heartScoreCompleteProfileAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete profile'**
+  String get heartScoreCompleteProfileAction;
 }
 
 class _AppLocalizationsDelegate

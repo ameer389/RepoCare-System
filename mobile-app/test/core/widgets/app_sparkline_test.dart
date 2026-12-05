@@ -71,6 +71,36 @@ void main() {
       expect(points.map((p) => p.dy).toSet(), {18});
     });
 
+    test('near-flat series stays nearly flat (12.3 → 12 → 12)', () {
+      final points = painter([12.3, 12, 12]).pointsFor(size);
+      final drawable = size.height - 2 * (3.5 + 2.2);
+      expect(points[1].dy - points[0].dy, lessThan(drawable * 0.25));
+      expect(points[1].dy, points[2].dy);
+    });
+
+    test('a clear rise uses most of the height (10.9 → 14.3 → 15 → 15)', () {
+      final points = painter([10.9, 14.3, 15, 15]).pointsFor(size);
+      final drawable = size.height - 2 * (3.5 + 2.2);
+      expect(points[0].dy - points[2].dy, greaterThan(drawable * 0.65));
+      expect(points[1].dy, lessThan(points[0].dy));
+    });
+
+    test('dot colours are used per dot and repaint on change', () {
+      const a = AppSparklinePainter(
+        values: [1, 2, 3],
+        color: Colors.blue,
+        mode: AppSparklineMode.line,
+      );
+      const b = AppSparklinePainter(
+        values: [1, 2, 3],
+        color: Colors.blue,
+        mode: AppSparklineMode.line,
+        dotColors: [Colors.red, Colors.green, Colors.amber],
+      );
+      expect(b.shouldRepaint(a), isTrue);
+      expect(b.shouldRepaint(b), isFalse);
+    });
+
     test('flat series is drawn on the centre line', () {
       final points = painter([5, 5, 5]).pointsFor(size);
       expect(points.map((p) => p.dy).toSet(), {18});

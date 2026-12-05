@@ -965,34 +965,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get trendViewTrends => 'عرض الاتجاهات';
 
   @override
-  String get trendExplore => 'استكشاف';
-
-  @override
-  String get trendLab => 'التحاليل';
-
-  @override
-  String get trendSensor => 'المستشعرات';
-
-  @override
-  String get trendHealthScore => 'التقييم الصحي';
-
-  @override
-  String get trendIncreasing => 'متزايد';
-
-  @override
-  String get trendDecreasing => 'متناقص';
-
-  @override
   String get trendStable => 'مستقر';
 
   @override
   String get trendFluctuating => 'متذبذب';
-
-  @override
-  String get trendDirectionUnavailable => 'الاتجاه غير محدد';
-
-  @override
-  String get trendDataPoints => 'قراءات';
 
   @override
   String get trendNoTrendsYet => 'لا توجد اتجاهات بعد';
@@ -1008,43 +984,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get trendNoLongerAvailable => 'لم يعد هذا الاتجاه متاحًا';
 
   @override
-  String get trendChartUnavailable => 'الرسم البياني غير متاح لهذه القراءات';
-
-  @override
   String get trendTapChartPoint => 'المس نقطة لعرض تاريخها وقيمتها.';
 
   @override
-  String get trendHistory => 'سجل القراءات';
-
-  @override
-  String get trendReportFlag => 'تصنيف التقرير';
-
-  @override
-  String get trendQuality => 'جودة القراءة';
-
-  @override
-  String get trendSourceId => 'معرّف المصدر';
-
-  @override
-  String get trendQualityValid => 'صالحة';
-
-  @override
-  String get trendQualitySuspect => 'مشتبه بها';
-
-  @override
-  String get trendQualityUnknown => 'غير معروفة';
+  String get trendHistory => 'السجل';
 
   @override
   String get heartHealthScore => 'النتيجة الصحية';
-
-  @override
-  String heartScoreSemantic(int score) {
-    return 'النتيجة الصحية: $score من 100';
-  }
-
-  @override
-  String get heartScoreScope =>
-      'درجة تقديرية تستند إلى العوامل المتاحة لمؤشر كتلة الجسم ودهون الدم وسكر الدم.';
 
   @override
   String get heartScoreDisclaimer =>
@@ -1054,13 +1000,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get heartScoreViewDetails => 'عرض التفاصيل';
 
   @override
-  String get heartScoreUnavailable => 'الدرجة غير متاحة';
-
-  @override
   String get heartScoreBreakdown => 'تفصيل الدرجة';
-
-  @override
-  String get heartScoreOverallStatus => 'الحالة العامة';
 
   @override
   String get heartStatusGood => 'لا توجد مؤشرات تستدعي الانتباه';
@@ -1084,12 +1024,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get heartScoreGlucose => 'سكر الدم';
 
   @override
-  String get heartScoreUsed => 'مستخدم';
-
-  @override
-  String heartScorePoints(String points) {
-    return 'النقاط: $points';
-  }
+  String get heartScoreUsed => 'محتسب';
 
   @override
   String get heartScoreComponentUnavailable => 'غير متاح';
@@ -1118,31 +1053,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get heartScoreReasonUnknown => 'هذا العامل غير متاح للدرجة.';
 
   @override
-  String get heartScoreSource => 'المصدر';
-
-  @override
-  String get heartScoreSourceProfile => 'الملف الشخصي';
-
-  @override
-  String get heartScoreSourceReport => 'تقرير طبي';
-
-  @override
   String get heartScoreAttentionItems => 'نتائج تستدعي الانتباه';
-
-  @override
-  String get heartScoreProfileAttention =>
-      'ترتبط مؤشرات الانتباه ببيانات مؤشر كتلة الجسم في الملف الشخصي.';
 
   @override
   String get heartScoreReportAttention => 'نتائج التقرير التي تستدعي الانتباه';
 
   @override
   String get heartScoreEvidenceUnavailable => 'تفاصيل المؤشرات غير متاحة';
-
-  @override
-  String heartScoreResultCount(int count) {
-    return 'عدد النتائج: $count';
-  }
 
   @override
   String get heartScoreLatestSummary => 'الملخص الأخير';
@@ -2599,4 +2516,236 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get reportsNoDate => 'بدون تاريخ';
+
+  @override
+  String get trendsExplainer =>
+      'تتبّع كيف تتغير نتائج تحاليلك وقراءات سوارك مع كل تقرير وقراءة جديدة';
+
+  @override
+  String trendsUpdatedAt(String time) {
+    return 'آخر تحديث $time';
+  }
+
+  @override
+  String trendsTabLab(int count) {
+    return 'التحاليل · $count';
+  }
+
+  @override
+  String trendsTabWearable(int count) {
+    return 'السوار · $count';
+  }
+
+  @override
+  String get trendsBiggestChange => 'أبرز تغيّر';
+
+  @override
+  String trendsAskQuestion(String name) {
+    return 'ماذا يعني اتجاه $name؟';
+  }
+
+  @override
+  String get trendsFromWearable => 'من السوار';
+
+  @override
+  String get trendsLast7Days => 'آخر 7 أيام';
+
+  @override
+  String get trendsFromLab => 'من التحاليل';
+
+  @override
+  String trendsMarkerCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count مؤشر',
+      many: '$count مؤشرًا',
+      few: '$count مؤشرات',
+      two: 'مؤشران',
+      one: 'مؤشر واحد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String trendsShowMore(int count) {
+    return 'عرض $count أخرى';
+  }
+
+  @override
+  String get trendsNotEnoughNote =>
+      '«قراءات غير كافية» يعني أن القراءات ما زالت قليلة أو تواريخها غير واضحة. كل تقرير جديد ترفعه يوضّح الاتجاه أكثر.';
+
+  @override
+  String trendReadingCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count قراءة',
+      many: '$count قراءة',
+      few: '$count قراءات',
+      two: 'قراءتان',
+      one: 'قراءة واحدة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get trendTwoReadingsNote => 'قراءتان · نحتاج قراءة ثالثة';
+
+  @override
+  String get trendRising => 'يرتفع';
+
+  @override
+  String get trendFalling => 'ينخفض';
+
+  @override
+  String get trendUpAndDown => 'يتغير صعودًا ونزولًا';
+
+  @override
+  String get trendUpAndDownShort => 'متقلب';
+
+  @override
+  String get trendNotEnoughReadings => 'قراءات غير كافية';
+
+  @override
+  String trendChangeFromTo(String first, String last, String period) {
+    return 'من $first إلى $last خلال $period';
+  }
+
+  @override
+  String trendChangeSameDay(String first, String last) {
+    return 'من $first إلى $last في اليوم نفسه';
+  }
+
+  @override
+  String trendOneReading(String value) {
+    return 'قراءة واحدة حتى الآن: $value';
+  }
+
+  @override
+  String trendPeriodDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count يوم',
+      many: '$count يومًا',
+      few: '$count أيام',
+      two: 'يومين',
+      one: 'يوم',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String trendPeriodWeeks(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count أسبوع',
+      many: '$count أسبوعًا',
+      few: '$count أسابيع',
+      two: 'أسبوعين',
+      one: 'أسبوع',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String trendPeriodMonths(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count شهر',
+      many: '$count شهرًا',
+      few: '$count أشهر',
+      two: 'شهرين',
+      one: 'شهر',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String trendPeriodYears(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count سنة',
+      many: '$count سنة',
+      few: '$count سنوات',
+      two: 'سنتين',
+      one: 'سنة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get trendLegendNoFlag => 'بدون تصنيف';
+
+  @override
+  String get trendSourceReport => 'من تقرير تحاليل';
+
+  @override
+  String get heartScoreHistoryTitle => 'تطور النتيجة';
+
+  @override
+  String heartScoreContributes(String points) {
+    return 'هذا العامل يساهم بـ $points من 100';
+  }
+
+  @override
+  String heartScoreUnavailableNeed(String what) {
+    return 'غير متاح — نحتاج $what لحسابه';
+  }
+
+  @override
+  String get heartScoreNeedProfile => 'طولك ووزنك في ملفك الشخصي';
+
+  @override
+  String get heartScoreNeedLipidsTest => 'تحليل دهون الدم';
+
+  @override
+  String get heartScoreNeedGlucoseTest => 'تحليل سكر الدم';
+
+  @override
+  String heartScoreFromReport(String date) {
+    return 'من تقرير · $date';
+  }
+
+  @override
+  String get heartScoreFromReportNoDate => 'من تقرير';
+
+  @override
+  String get heartScoreFromProfile => 'من ملفك الشخصي';
+
+  @override
+  String heartScoreAttentionResults(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count نتيجة تستدعي الانتباه',
+      many: '$count نتيجة تستدعي الانتباه',
+      few: '$count نتائج تستدعي الانتباه',
+      two: 'نتيجتان تستدعيان الانتباه',
+      one: 'نتيجة واحدة تستدعي الانتباه',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get heartScoreCantCalculate => 'لا يمكن حساب الدرجة بعد';
+
+  @override
+  String heartScoreMissing(String missing) {
+    return 'ينقصها: $missing';
+  }
+
+  @override
+  String get heartScoreListSeparator => '، ';
+
+  @override
+  String get heartScoreUploadAction => 'ارفع تقريرًا';
+
+  @override
+  String get heartScoreCompleteProfileAction => 'إكمال الملف';
 }

@@ -8,6 +8,7 @@ import 'package:mobile/core/widgets/app_score_rings.dart';
 import 'package:mobile/features/ai_chat/presentation/controllers/chat_controller.dart';
 import 'package:mobile/features/dashboard/data/models/health_summary_model.dart';
 import 'package:mobile/features/dashboard/presentation/widgets/dashboard_score_hero.dart';
+import 'package:mobile/features/dashboard/presentation/widgets/health_score_presentation.dart';
 
 import 'dashboard_test_support.dart';
 
@@ -99,11 +100,81 @@ void main() {
       find.byKey(const ValueKey('dashboard-score-incomplete')),
       findsOneWidget,
     );
-    expect(find.text('Score unavailable'), findsOneWidget);
+    expect(find.text("Your score can't be calculated yet"), findsOneWidget);
+    // Every factor has points: nothing listed as missing, no action.
+    expect(find.byKey(ScoreIncompleteExplanation.missingKey), findsNothing);
+    expect(find.byKey(ScoreIncompleteExplanation.actionKey), findsNothing);
     // No warm highlight in the incomplete state.
     expect(pointsColor(tester, 'LIPIDS'), Colors.white);
     // Hero stays tappable and keeps its key.
     expect(find.byKey(const ValueKey('heart-score-card')), findsOneWidget);
+  });
+
+  testWidgets('null score: why, what is missing and an upload button (ar)', (
+    tester,
+  ) async {
+    final log = await pumpDashboardSection(
+      tester,
+      DashboardScoreHero(
+        summary: dashboardSummary(
+          healthScore: null,
+          overallStatus: 'ATTENTION',
+          scoreBasis: const [
+            ScoreBasisItemModel(component: 'BMI', status: 'USED', points: 100),
+            ScoreBasisItemModel(
+              component: 'LIPIDS',
+              status: 'USED',
+              points: 60,
+            ),
+            ScoreBasisItemModel(
+              component: 'GLUCOSE',
+              status: 'UNAVAILABLE',
+              reason: 'NO_RECENT_RESULT',
+            ),
+          ],
+        ),
+      ),
+      locale: const Locale('ar'),
+    );
+    final block = find.byKey(const ValueKey('dashboard-score-incomplete'));
+    expect(
+      find.descendant(
+        of: block,
+        matching: find.text('لا يمكن حساب الدرجة بعد'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: block, matching: find.text('ينقصها: سكر الدم')),
+      findsOneWidget,
+    );
+    expect(find.text('الدرجة غير متاحة'), findsNothing);
+    final action = find.byKey(ScoreIncompleteExplanation.actionKey);
+    expect(
+      find.descendant(of: action, matching: find.text('ارفع تقريرًا')),
+      findsOneWidget,
+    );
+    await tester.tap(action);
+    await tester.pumpAndSettle();
+    expect(log.last, AppRoutes.reportsUpload);
+  });
+
+  testWidgets('null score with nothing scored lists all factors', (
+    tester,
+  ) async {
+    await pumpDashboardSection(
+      tester,
+      DashboardScoreHero(
+        summary: dashboardSummary(healthScore: null, scoreBasis: const []),
+      ),
+      locale: const Locale('ar'),
+    );
+    expect(
+      find.text('ينقصها: مؤشر كتلة الجسم، دهون الدم، سكر الدم'),
+      findsOneWidget,
+    );
+    expect(find.text('ارفع تقريرًا'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('a null component shows only its track and "—"', (tester) async {

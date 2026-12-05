@@ -180,7 +180,10 @@ class DashboardScoreHero extends StatelessWidget {
           ),
           if (incomplete) ...[
             const SizedBox(height: 14),
-            const _IncompleteExplanation(),
+            ScoreIncompleteExplanation(
+              key: const ValueKey('dashboard-score-incomplete'),
+              basis: summary.scoreBasis,
+            ),
           ],
           const SizedBox(height: 16),
           AppAskBar(
@@ -233,7 +236,7 @@ class _LegendRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final points = component.points;
-    final value = points == null ? '—' : _formatPoints(points);
+    final value = points == null ? '—' : heartScorePointsText(points);
 
     return Column(
       key: ValueKey('dashboard-score-legend-${component.component}'),
@@ -270,53 +273,6 @@ class _LegendRow extends StatelessWidget {
           style: AppTextStyles.title.copyWith(
             fontWeight: FontWeight.w500,
             color: highlighted ? AppColors.onDarkWarning : Colors.white,
-          ),
-        ),
-      ],
-    );
-  }
-
-  static String _formatPoints(num points) {
-    return points == points.roundToDouble()
-        ? points.round().toString()
-        : points.toString();
-  }
-}
-
-/// Shown when the backend returns no score; reuses the existing
-/// "score unavailable" and score-scope copy.
-class _IncompleteExplanation extends StatelessWidget {
-  const _IncompleteExplanation();
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    return Row(
-      key: const ValueKey('dashboard-score-incomplete'),
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Icon(
-          Icons.info_outline_rounded,
-          size: 18,
-          color: AppColors.onDarkMuted,
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                l10n.heartScoreUnavailable,
-                style: AppTextStyles.label.copyWith(color: Colors.white),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                l10n.heartScoreScope,
-                style: AppTextStyles.caption.copyWith(
-                  color: AppColors.onDarkSecondary,
-                ),
-              ),
-            ],
           ),
         ),
       ],

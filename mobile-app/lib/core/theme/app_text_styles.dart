@@ -55,6 +55,16 @@ abstract final class AppTextStyles {
     color: AppColors.ink,
   );
 
+  /// A name on a navy hero card, e.g. the highlighted trend (18/500).
+  static const heroName = TextStyle(
+    fontFamily: AppFonts.display,
+    fontFamilyFallback: AppFonts.fallback,
+    fontSize: 18,
+    fontWeight: FontWeight.w500,
+    height: 1.35,
+    color: AppColors.ink,
+  );
+
   /// Section headings (16/600).
   static const title = TextStyle(
     fontFamily: AppFonts.display,

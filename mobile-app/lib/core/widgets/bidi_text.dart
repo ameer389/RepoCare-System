@@ -90,8 +90,31 @@ class BidiText extends StatelessWidget {
   }
 }
 
+/// Unicode LEFT-TO-RIGHT MARK.
+const String kLeftToRightMark = '‎';
+
+/// Wraps [text] as a left-to-right run for use inside a sentence of either
+/// direction: LRI, LRM, [text], LRM, PDI. The isolate keeps the run apart
+/// from the sentence; the two strong LTR marks keep its order (`12.3%`,
+/// `33 g/dL`) even where a text engine does not honour isolates, so a value
+/// never shows as `%12.3` or `g/dL 33` inside Arabic.
+String bidiLtrRun(String text) {
+  if (text.isEmpty) return text;
+  return '$kLeftToRightIsolate$kLeftToRightMark$text'
+      '$kLeftToRightMark$kPopDirectionalIsolate';
+}
+
 /// Units that attach to the number without a space (`98%`, `33.5°`).
 const _tightUnits = {'%', '°', '°C', '°F'};
+
+/// A value and its unit as plain text, without bidi marks: `98%`,
+/// `36 mg/dL`, or just the value.
+String bidiValueUnitText(String value, String? unit) {
+  final u = unit?.trim();
+  final hasUnit = u != null && u.isNotEmpty;
+  final gap = hasUnit && !_tightUnits.contains(u) ? ' ' : '';
+  return hasUnit ? '$value$gap$u' : value;
+}
 
 /// A measured value and its unit as one LTR-isolated run (LRI … PDI), so it
 /// always reads "36 mg/dL" (value first, then the unit), in Arabic too.
@@ -99,11 +122,8 @@ const _tightUnits = {'%', '°', '°C', '°F'};
 /// Rendering the value and the unit as two separate isolates, or as plain
 /// text in an RTL paragraph, is what produced "mg/dL36".
 String bidiValueUnit(String value, String? unit) {
-  final u = unit?.trim();
-  final hasUnit = u != null && u.isNotEmpty;
-  final gap = hasUnit && !_tightUnits.contains(u) ? ' ' : '';
-  final suffix = hasUnit ? '$gap$u' : '';
-  return '$kLeftToRightIsolate$value$suffix$kPopDirectionalIsolate';
+  return '$kLeftToRightIsolate${bidiValueUnitText(value, unit)}'
+      '$kPopDirectionalIsolate';
 }
 
 /// Widget form of [bidiValueUnit]: the value and the unit keep their own

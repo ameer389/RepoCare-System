@@ -71,6 +71,7 @@ Future<NavLog> pumpDashboardSection(
         AppRoutes.meals,
         AppRoutes.alerts,
         AppRoutes.profile,
+        AppRoutes.profileEdit,
         AppRoutes.reportBiomarkerDetailsPath,
         AppRoutes.reportDetailsPath,
       ])

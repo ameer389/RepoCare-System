@@ -56,6 +56,21 @@ void main() {
     expect(bidiLtrIsolate(''), '');
   });
 
+  test('bidiLtrRun wraps text in LRI LRM … LRM PDI', () {
+    expect(bidiLtrRun('12.3%'), '\u2066\u200E12.3%\u200E\u2069');
+    expect(bidiLtrRun(''), '');
+  });
+
+  test(
+    'bidiValueUnitText joins without marks; tight units without a space',
+    () {
+      expect(bidiValueUnitText('12.3', '%'), '12.3%');
+      expect(bidiValueUnitText('33', 'g/dL'), '33 g/dL');
+      expect(bidiValueUnitText('7', null), '7');
+      expect(bidiValueUnit('33', 'g/dL'), '\u206633 g/dL\u2069');
+    },
+  );
+
   test('bidiIsolate leaves empty strings alone', () {
     expect(bidiIsolate(''), '');
   });

@@ -1,5 +1,5 @@
-import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mobile/core/widgets/bidi_text.dart';
 import 'package:mobile/features/trends/presentation/widgets/trend_display_format.dart';
 
 void main() {
@@ -16,21 +16,22 @@ void main() {
     },
   );
 
-  test('retains small meaningful values and formats units once', () {
+  test('retains small meaningful values', () {
     final tiny = trendValue(0.000000123, 'en');
     expect(tiny, isNot('0'));
     expect(tiny, contains('E'));
-    expect(trendValueWithUnit(37.5, 'g/dL', 'en'), '37.5 g/dL');
-    expect(trendValueWithUnit(40, '%', 'en'), '40%');
-    expect(trendValueWithUnit(15, null, 'en'), '15');
-    expect(trendValueWithUnit(37.5, 'g/dL', 'ar'), endsWith(' g/dL'));
   });
 
-  test('backend text direction follows the actual source language', () {
-    expect(
-      trendBackendDirection('Basophils values moved up and down.'),
-      TextDirection.ltr,
-    );
-    expect(trendBackendDirection('نتائج التحاليل'), TextDirection.rtl);
+  test('wearable averages keep at most one decimal', () {
+    expect(trendSensorValue(72.458333, 'en'), '72.5');
+    expect(trendSensorValue(75, 'en'), '75');
+    expect(trendSensorValue(36.04, 'ar'), '36');
+  });
+
+  test('value and unit form one isolated run, units normalized once', () {
+    expect(trendValueWithUnit('37.5', 'g/dL'), bidiValueUnit('37.5', 'g/dL'));
+    expect(trendValueWithUnit('40', 'percent'), bidiValueUnit('40', '%'));
+    expect(trendValueWithUnit('40', '%'), bidiValueUnit('40', '%'));
+    expect(trendValueWithUnit('15', null), bidiValueUnit('15', null));
   });
 }

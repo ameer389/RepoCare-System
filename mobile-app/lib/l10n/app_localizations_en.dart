@@ -971,34 +971,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get trendViewTrends => 'View Trends';
 
   @override
-  String get trendExplore => 'Explore';
-
-  @override
-  String get trendLab => 'Lab';
-
-  @override
-  String get trendSensor => 'Sensor';
-
-  @override
-  String get trendHealthScore => 'Health Score';
-
-  @override
-  String get trendIncreasing => 'Increasing';
-
-  @override
-  String get trendDecreasing => 'Decreasing';
-
-  @override
   String get trendStable => 'Stable';
 
   @override
   String get trendFluctuating => 'Fluctuating';
-
-  @override
-  String get trendDirectionUnavailable => 'Direction unavailable';
-
-  @override
-  String get trendDataPoints => 'data points';
 
   @override
   String get trendNoTrendsYet => 'No trends yet';
@@ -1014,43 +990,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get trendNoLongerAvailable => 'Trend no longer available';
 
   @override
-  String get trendChartUnavailable => 'Chart unavailable for these points';
-
-  @override
   String get trendTapChartPoint => 'Tap a point to see its date and value.';
 
   @override
-  String get trendHistory => 'Point history';
-
-  @override
-  String get trendReportFlag => 'Report flag';
-
-  @override
-  String get trendQuality => 'Reading quality';
-
-  @override
-  String get trendSourceId => 'Source ID';
-
-  @override
-  String get trendQualityValid => 'Valid';
-
-  @override
-  String get trendQualitySuspect => 'Suspect';
-
-  @override
-  String get trendQualityUnknown => 'Unknown';
+  String get trendHistory => 'History';
 
   @override
   String get heartHealthScore => 'Health Score';
-
-  @override
-  String heartScoreSemantic(int score) {
-    return 'Health Score: $score out of 100';
-  }
-
-  @override
-  String get heartScoreScope =>
-      'Estimated from available BMI, blood lipid, and glucose factors.';
 
   @override
   String get heartScoreDisclaimer =>
@@ -1060,13 +1006,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get heartScoreViewDetails => 'View Details';
 
   @override
-  String get heartScoreUnavailable => 'Score unavailable';
-
-  @override
   String get heartScoreBreakdown => 'Score breakdown';
-
-  @override
-  String get heartScoreOverallStatus => 'Overall status';
 
   @override
   String get heartStatusGood => 'No attention flagged';
@@ -1090,12 +1030,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get heartScoreGlucose => 'Blood Glucose';
 
   @override
-  String get heartScoreUsed => 'Used';
-
-  @override
-  String heartScorePoints(String points) {
-    return 'Points: $points';
-  }
+  String get heartScoreUsed => 'Included';
 
   @override
   String get heartScoreComponentUnavailable => 'Unavailable';
@@ -1124,31 +1059,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'This factor is unavailable for the score.';
 
   @override
-  String get heartScoreSource => 'Source';
-
-  @override
-  String get heartScoreSourceProfile => 'Profile';
-
-  @override
-  String get heartScoreSourceReport => 'Medical report';
-
-  @override
   String get heartScoreAttentionItems => 'Items needing attention';
-
-  @override
-  String get heartScoreProfileAttention =>
-      'Attention evidence is associated with BMI profile data.';
 
   @override
   String get heartScoreReportAttention => 'Report results needing attention';
 
   @override
   String get heartScoreEvidenceUnavailable => 'Evidence details unavailable';
-
-  @override
-  String heartScoreResultCount(int count) {
-    return 'Results: $count';
-  }
 
   @override
   String get heartScoreLatestSummary => 'Latest summary';
@@ -2608,4 +2525,215 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get reportsNoDate => 'No date';
+
+  @override
+  String get trendsExplainer =>
+      'See how your lab results and wearable readings change with each new report and reading.';
+
+  @override
+  String trendsUpdatedAt(String time) {
+    return 'Updated $time';
+  }
+
+  @override
+  String trendsTabLab(int count) {
+    return 'Lab tests · $count';
+  }
+
+  @override
+  String trendsTabWearable(int count) {
+    return 'Wearable · $count';
+  }
+
+  @override
+  String get trendsBiggestChange => 'Biggest change';
+
+  @override
+  String trendsAskQuestion(String name) {
+    return 'What does my $name trend mean?';
+  }
+
+  @override
+  String get trendsFromWearable => 'From your wearable';
+
+  @override
+  String get trendsLast7Days => 'Last 7 days';
+
+  @override
+  String get trendsFromLab => 'From your lab tests';
+
+  @override
+  String trendsMarkerCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count markers',
+      one: '1 marker',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String trendsShowMore(int count) {
+    return 'Show $count more';
+  }
+
+  @override
+  String get trendsNotEnoughNote =>
+      '“Not enough readings” means there are still too few readings, or their dates aren\'t clear. Each new report you upload makes the direction clearer.';
+
+  @override
+  String trendReadingCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count readings',
+      one: '1 reading',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get trendTwoReadingsNote => '2 readings · one more needed';
+
+  @override
+  String get trendRising => 'Rising';
+
+  @override
+  String get trendFalling => 'Falling';
+
+  @override
+  String get trendUpAndDown => 'Up and down';
+
+  @override
+  String get trendUpAndDownShort => 'Up and down';
+
+  @override
+  String get trendNotEnoughReadings => 'Not enough readings';
+
+  @override
+  String trendChangeFromTo(String first, String last, String period) {
+    return 'From $first to $last over $period';
+  }
+
+  @override
+  String trendChangeSameDay(String first, String last) {
+    return 'From $first to $last on the same day';
+  }
+
+  @override
+  String trendOneReading(String value) {
+    return 'One reading so far: $value';
+  }
+
+  @override
+  String trendPeriodDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days',
+      one: '1 day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String trendPeriodWeeks(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count weeks',
+      one: '1 week',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String trendPeriodMonths(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count months',
+      one: '1 month',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String trendPeriodYears(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count years',
+      one: '1 year',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get trendLegendNoFlag => 'No flag';
+
+  @override
+  String get trendSourceReport => 'From a lab report';
+
+  @override
+  String get heartScoreHistoryTitle => 'Score over time';
+
+  @override
+  String heartScoreContributes(String points) {
+    return 'This factor contributes $points out of 100';
+  }
+
+  @override
+  String heartScoreUnavailableNeed(String what) {
+    return 'Unavailable — we need $what to calculate it';
+  }
+
+  @override
+  String get heartScoreNeedProfile => 'your height and weight in your profile';
+
+  @override
+  String get heartScoreNeedLipidsTest => 'a blood lipids test';
+
+  @override
+  String get heartScoreNeedGlucoseTest => 'a blood glucose test';
+
+  @override
+  String heartScoreFromReport(String date) {
+    return 'From a report · $date';
+  }
+
+  @override
+  String get heartScoreFromReportNoDate => 'From a report';
+
+  @override
+  String get heartScoreFromProfile => 'From your profile';
+
+  @override
+  String heartScoreAttentionResults(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count results need attention',
+      one: '1 result needs attention',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get heartScoreCantCalculate => 'Your score can\'t be calculated yet';
+
+  @override
+  String heartScoreMissing(String missing) {
+    return 'Missing: $missing';
+  }
+
+  @override
+  String get heartScoreListSeparator => ', ';
+
+  @override
+  String get heartScoreUploadAction => 'Upload a report';
+
+  @override
+  String get heartScoreCompleteProfileAction => 'Complete profile';
 }
