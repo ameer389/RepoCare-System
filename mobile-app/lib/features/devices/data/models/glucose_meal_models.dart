@@ -645,7 +645,8 @@ class MealComparison {
     );
   }
 
-  // COMPARED or INSUFFICIENT.
+  // COMPARED, INSUFFICIENT or REFERENCE_OUTSIDE_HORIZON (the occasion is older
+  // than the comparison history: nothing is compared).
   final String status;
   final bool similarCarbs;
   final double? carbsFrom;
@@ -655,6 +656,8 @@ class MealComparison {
   final int analyzed;
   final List<MealHourStats> hours;
   final List<MealRecurrence> recurrence;
+
+  bool get outsideHorizon => status == 'REFERENCE_OUTSIDE_HORIZON';
 }
 
 List<Object?> _list(Object? value) => value is List ? value : const [];

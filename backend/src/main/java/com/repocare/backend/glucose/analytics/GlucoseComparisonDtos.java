@@ -9,9 +9,8 @@ import java.time.Instant;
 import java.util.List;
 
 /**
- * Response of {@code GET /api/v1/glucose/analytics/compare} (shared/api-contracts/glucose.md,
- * docs/GLUCOSE_INTELLIGENCE_PHASE7.md). Two equal-length periods of ONE logical CGM source, computed with the same
- * Phase 5 methodology. Differences are always A minus B. Every number is unrounded; nullable values are {@code null}
+ * Response of {@code GET /api/v1/glucose/analytics/compare} (shared/api-contracts/glucose.md). Two equal-length periods
+ * of ONE logical CGM source, computed with the same methodology as {@code GET /api/v1/glucose/analytics}. Differences are always A minus B. Every number is unrounded; nullable values are {@code null}
  * when they cannot be computed honestly, never zero.
  */
 public final class GlucoseComparisonDtos {
@@ -109,7 +108,7 @@ public final class GlucoseComparisonDtos {
     public record ComparisonNote(String code, String period, Double a, Double b, Double difference) {
     }
 
-    /** A recurring pattern (Phase 5 rules) in one time block, found in at least one period. */
+    /** A recurring pattern ({@link PatternDetector} rules) in one time block, found in at least one period. */
     public record PatternChange(String kind, double thresholdMgDl, int blockStartHour, int blockEndHour,
             PatternEvidence a, PatternEvidence b) {
     }

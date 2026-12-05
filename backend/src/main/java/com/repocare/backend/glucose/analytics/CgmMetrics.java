@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Deterministic CGM metrics over one half-open window {@code [from, to)} (docs/GLUCOSE_INTELLIGENCE_PHASE5.md §3).
+ * Deterministic CGM metrics over one half-open window {@code [from, to)}.
  * Pure: no storage, no clock. All values are unrounded; clients round for display only.
  *
  * <ul>

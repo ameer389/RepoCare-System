@@ -8,7 +8,7 @@ import java.util.Locale;
 import java.util.Objects;
 
 /**
- * Stored meal-intelligence state (docs/GLUCOSE_INTELLIGENCE_PHASE6.md §4). Only what the user said and decided is
+ * Stored meal-intelligence state. Only what the user said and decided is
  * stored; glucose, carbohydrate and insulin values stay in the canonical records and are read on demand.
  */
 public final class MealModels {

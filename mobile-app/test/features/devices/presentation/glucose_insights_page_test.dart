@@ -309,7 +309,7 @@ void main() {
       expect(find.byKey(const ValueKey('glucose-overview')), findsOneWidget);
       expect(find.text('128 mg/dL'), findsOneWidget);
       // A direction reported by the uploader is not computed or verified by
-      // RepoCare, so no trend arrow or label is shown (Phase 7).
+      // RepoCare, so no trend arrow or label is shown.
       expect(find.text('Steady'), findsNothing);
       expect(
         find.byKey(const ValueKey('nightscout-reading-current')),

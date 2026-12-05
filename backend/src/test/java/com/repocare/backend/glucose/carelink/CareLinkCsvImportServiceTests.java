@@ -162,7 +162,7 @@ class CareLinkCsvImportServiceTests {
         assertThat(second.records().get("CARBS").duplicate()).isEqualTo(2);
         List<TreatmentEvent> stored = treatments(UID);
         assertThat(stored).hasSize(2);
-        // Same second, same content, no source ids: only one counts (documented Phase 2 rule).
+        // Same second, same content, no source ids: only one counts (canonical duplicate rule).
         assertThat(stored.stream().filter(TreatmentEvent::countable)).hasSize(1);
     }
 

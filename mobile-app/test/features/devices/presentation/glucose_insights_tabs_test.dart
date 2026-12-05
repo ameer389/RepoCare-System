@@ -26,7 +26,7 @@ import '../glucose_data_fakes.dart';
 import '../glucose_meal_fakes.dart';
 import '../nightscout_fakes.dart';
 
-// Phase 7: the three views of Glucose Insights, Data Sources and the period
+// The three views of Glucose Insights, Data Sources and the period
 // comparison. Every value, date and identifier here is synthetic.
 final _now = DateTime.utc(2026, 12, 1, 9, 56);
 

@@ -6105,13 +6105,13 @@ abstract class AppLocalizations {
   /// No description provided for @mealsComparisonSimilarCarbs.
   ///
   /// In en, this message translates to:
-  /// **'Same meal with {from}–{to} g recorded carbohydrates: {count, plural, =1{1 occasion} other{{count} occasions}} in the last 180 days. Similar amounts do not prove similar portions.'**
+  /// **'Same meal with {from}–{to} g recorded carbohydrates: {count, plural, =1{1 occasion} other{{count} occasions}} found in the last 180 days (up to the 500 most recent logs of this meal are searched, so older occasions may be left out). Similar amounts do not prove similar portions.'**
   String mealsComparisonSimilarCarbs(String from, String to, int count);
 
   /// No description provided for @mealsComparisonUnknownCarbs.
   ///
   /// In en, this message translates to:
-  /// **'Same meal without recorded carbohydrates: {count, plural, =1{1 occasion} other{{count} occasions}} in the last 180 days.'**
+  /// **'Same meal without recorded carbohydrates: {count, plural, =1{1 occasion} other{{count} occasions}} found in the last 180 days (up to the 500 most recent logs of this meal are searched, so older occasions may be left out).'**
   String mealsComparisonUnknownCarbs(int count);
 
   /// No description provided for @mealsComparisonInsufficient.
@@ -6119,6 +6119,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Not enough comparable occasions yet (at least 2 are needed).'**
   String get mealsComparisonInsufficient;
+
+  /// No description provided for @mealsComparisonOutsideHorizon.
+  ///
+  /// In en, this message translates to:
+  /// **'This occasion is more than 180 days old, so it is not compared with other occasions. Its own response is still shown.'**
+  String get mealsComparisonOutsideHorizon;
 
   /// No description provided for @mealsComparisonHour.
   ///

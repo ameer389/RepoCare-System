@@ -38,7 +38,7 @@ import org.slf4j.LoggerFactory;
  * <p>A run: take the fenced per-user lease ({@code providerConnections}); re-read the connection so the run works on
  * the session that holds the lease; exchange the access key for a JWT; then, per collection (entries, treatments):
  * page through {@code /history/{lastModified}} from that collection's checkpoint, map, and ingest everything through
- * the Phase 2 service with a {@link GlucoseWriteFence}. The checkpoint moves only when paging completed AND every
+ * the canonical ingestion service with a {@link GlucoseWriteFence}. The checkpoint moves only when paging completed AND every
  * bucket was stored; otherwise it stays and the next run re-reads the same window (merges are idempotent).
  *
  * <p>Paging: history returns changes with server modification time STRICTLY greater than the cursor, oldest first.

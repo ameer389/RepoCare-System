@@ -207,7 +207,7 @@ Map<String, dynamic> syntheticResponseJson({
   bool pending = false,
 }) {
   return {
-    'methodologyVersion': 'meal-response-1',
+    'methodologyVersion': 'meal-response-2',
     'log': {
       'logId': 'log-0001-synthetic',
       'mealId': 'meal-1-0000',
@@ -295,7 +295,7 @@ Map<String, dynamic> syntheticComparisonJson({
   String status = 'COMPARED',
   String recurrence = 'RECURRING',
 }) => {
-  'methodologyVersion': 'meal-response-1',
+  'methodologyVersion': 'meal-response-2',
   'status': status,
   'carbGroup': 'SIMILAR_CARBS',
   'carbsFrom': 50.0,

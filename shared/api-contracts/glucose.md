@@ -2,24 +2,23 @@
 
 ## Implementation status
 
-- `GET /api/v1/glucose/sources`, `GET /api/v1/glucose/history`: `IMPLEMENTED` (Glucose Intelligence Phase 4). Always
+- `GET /api/v1/glucose/sources`, `GET /api/v1/glucose/history`: `IMPLEMENTED`. Always
   registered: they only read the authenticated user's own stored data.
-- `POST /api/v1/glucose/imports/carelink-csv`: `IMPLEMENTED` (Phase 4), behind
+- `POST /api/v1/glucose/imports/carelink-csv`: `IMPLEMENTED`, behind
   `REPOCARE_GLUCOSE_CARELINK_CSV_ENABLED` (default `false`). When off, the route returns `404`.
 - Nightscout routes: `shared/api-contracts/nightscout.md` (unchanged).
-- `GET /api/v1/glucose/analytics`: `IMPLEMENTED` (Phase 5). Always registered; read-only over the user's own data.
-- `GET /api/v1/glucose/analytics/compare`: `IMPLEMENTED` (Phase 7). Always registered; read-only; additive (the
+- `GET /api/v1/glucose/analytics`: `IMPLEMENTED`. Always registered; read-only over the user's own data.
+- `GET /api/v1/glucose/analytics/compare`: `IMPLEMENTED`. Always registered; read-only; additive (the
   `/analytics` response is unchanged).
-- Meal intelligence `/api/v1/glucose/meals/**`: `IMPLEMENTED` (Phase 6), behind `REPOCARE_GLUCOSE_MEALS_ENABLED`
+- Meal intelligence `/api/v1/glucose/meals/**`: `IMPLEMENTED`, behind `REPOCARE_GLUCOSE_MEALS_ENABLED`
   (default `false`). Contract: `shared/api-contracts/glucose-meals.md`.
-- PDF report parsing: `NOT PLANNED`. The official CareLink report is only an external validation reference
-  (`docs/GLUCOSE_INTELLIGENCE_PHASE5.md` §9.3).
+- PDF report parsing: `NOT PLANNED`. The official CareLink report is only an external validation reference.
 
 ## Overview
 
 Glucose Insights shows one history for every source a user has: a Nightscout connection (synchronized) and CareLink
 Personal CSV exports (imported). Each source keeps its own canonical records in `glucoseReadings`,
-`glucoseTreatments` and `glucoseSources` (`docs/GLUCOSE_INTELLIGENCE_PHASE2.md`). Overlapping data of different sources
+`glucoseTreatments` and `glucoseSources` (`docs/FIREBASE_STRUCTURE.md`). Overlapping data of different sources
 is reconciled only when reading (`CrossSourceReconciler`): one real measurement or dose is counted once, and values
 that disagree are not counted. Stored data is never changed by reading. Responses contain no device serial numbers,
 file names, patient details or credentials.
@@ -87,7 +86,7 @@ most 31 days; otherwise `400 INVALID_RANGE`.
 
 ## GET /api/v1/glucose/analytics
 
-Deterministic analytics of the user's stored CGM data, computed on request (`docs/GLUCOSE_INTELLIGENCE_PHASE5.md`).
+Deterministic analytics of the user's stored CGM data, computed on request.
 `Cache-Control: no-store`. All numbers are unrounded; glucose in mg/dL, percentages 0-100, `*Pp` fields in
 percentage points. A value that cannot be computed honestly is `null`, never `0`.
 
@@ -182,8 +181,7 @@ Errors (`400`, `errors[0] = {field: "glucose", message: <code>}`): `INVALID_TIME
 ## GET /api/v1/glucose/analytics/compare
 
 Two periods of the SAME length (7, 14 or 30 local calendar days) of ONE logical CGM source (provider AND source id),
-computed with the Phase 5 methodology. Differences are always **A minus B**. Rationale and rules:
-`docs/GLUCOSE_INTELLIGENCE_PHASE7.md` §3.
+computed with the same methodology as `GET /api/v1/glucose/analytics`. Differences are always **A minus B**.
 
 | Parameter | Required | Meaning |
 | --- | --- | --- |

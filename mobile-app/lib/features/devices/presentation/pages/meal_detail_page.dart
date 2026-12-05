@@ -462,56 +462,79 @@ class _Comparison extends ConsumerWidget {
         ),
         error: (_, _) =>
             Text(l10n.mealsComparisonFailed, style: mealCaptionStyle(context)),
-        data: (comparison) => Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(l10n.mealsComparisonTitle, style: mealTitleStyle(context)),
-            Text(
-              comparison.similarCarbs &&
-                      comparison.carbsFrom != null &&
-                      comparison.carbsTo != null
-                  ? l10n.mealsComparisonSimilarCarbs(
-                      formatMgDl(comparison.carbsFrom!, l10n),
-                      formatMgDl(comparison.carbsTo!, l10n),
-                      comparison.groupSize,
-                    )
-                  : l10n.mealsComparisonUnknownCarbs(comparison.groupSize),
-              style: mealCaptionStyle(context),
-            ),
-            const SizedBox(height: AppSpacing.xs),
-            if (comparison.status != 'COMPARED')
-              Text(
-                l10n.mealsComparisonInsufficient,
-                key: const ValueKey('meal-comparison-insufficient'),
-                style: mealBodyStyle(context),
-              )
-            else
-              for (final hour in comparison.hours)
-                Text(
-                  hour.meanMgDl == null
-                      ? l10n.mealsComparisonHourFew(hour.hour, hour.n)
-                      : l10n.mealsComparisonHour(
-                          hour.hour,
-                          formatMgDl(hour.meanMgDl!, l10n),
-                          hour.n,
-                          hour.excluded,
-                        ),
-                  key: ValueKey('meal-comparison-hour-${hour.hour}'),
-                  style: mealBodyStyle(context),
-                ),
-            const SizedBox(height: AppSpacing.xs),
-            for (final recurrence in comparison.recurrence)
-              if (recurrence.high || recurrence.status == 'RECURRING')
-                Text(
-                  recurrenceSentence(recurrence, l10n),
-                  key: ValueKey(
-                    'meal-recurrence-${recurrence.high ? 'high' : 'low'}',
+        data: (comparison) => comparison.outsideHorizon
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    l10n.mealsComparisonTitle,
+                    style: mealTitleStyle(context),
                   ),
-                  style: mealBodyStyle(context),
-                ),
-            Text(l10n.mealsComparisonNote, style: mealCaptionStyle(context)),
-          ],
-        ),
+                  Text(
+                    l10n.mealsComparisonOutsideHorizon,
+                    key: const ValueKey('meal-comparison-outside-horizon'),
+                    style: mealBodyStyle(context),
+                  ),
+                ],
+              )
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    l10n.mealsComparisonTitle,
+                    style: mealTitleStyle(context),
+                  ),
+                  Text(
+                    comparison.similarCarbs &&
+                            comparison.carbsFrom != null &&
+                            comparison.carbsTo != null
+                        ? l10n.mealsComparisonSimilarCarbs(
+                            formatMgDl(comparison.carbsFrom!, l10n),
+                            formatMgDl(comparison.carbsTo!, l10n),
+                            comparison.groupSize,
+                          )
+                        : l10n.mealsComparisonUnknownCarbs(
+                            comparison.groupSize,
+                          ),
+                    style: mealCaptionStyle(context),
+                  ),
+                  const SizedBox(height: AppSpacing.xs),
+                  if (comparison.status != 'COMPARED')
+                    Text(
+                      l10n.mealsComparisonInsufficient,
+                      key: const ValueKey('meal-comparison-insufficient'),
+                      style: mealBodyStyle(context),
+                    )
+                  else
+                    for (final hour in comparison.hours)
+                      Text(
+                        hour.meanMgDl == null
+                            ? l10n.mealsComparisonHourFew(hour.hour, hour.n)
+                            : l10n.mealsComparisonHour(
+                                hour.hour,
+                                formatMgDl(hour.meanMgDl!, l10n),
+                                hour.n,
+                                hour.excluded,
+                              ),
+                        key: ValueKey('meal-comparison-hour-${hour.hour}'),
+                        style: mealBodyStyle(context),
+                      ),
+                  const SizedBox(height: AppSpacing.xs),
+                  for (final recurrence in comparison.recurrence)
+                    if (recurrence.high || recurrence.status == 'RECURRING')
+                      Text(
+                        recurrenceSentence(recurrence, l10n),
+                        key: ValueKey(
+                          'meal-recurrence-${recurrence.high ? 'high' : 'low'}',
+                        ),
+                        style: mealBodyStyle(context),
+                      ),
+                  Text(
+                    l10n.mealsComparisonNote,
+                    style: mealCaptionStyle(context),
+                  ),
+                ],
+              ),
       ),
     );
   }

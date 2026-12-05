@@ -982,7 +982,7 @@ Common rules for these collections:
 
 Backend-only link between a RepoCare user and an external health-data provider: `GOOGLE_HEALTH` and `NIGHTSCOUT`.
 
-For `NIGHTSCOUT` (Glucose Intelligence Phase 3): `providerUserId` is the site host; `encryptedSession` holds the
+For `NIGHTSCOUT`: `providerUserId` is the site host; `encryptedSession` holds the
 sealed site host and access key (AES-256-GCM, `REPOCARE_NIGHTSCOUT_TOKEN_KEYS`, bound to the uid); the fenced sync
 lease (`syncLease`, `syncLeaseSequence`, `nextSyncAt`, `syncFailureCount`, `lastSyncAttemptAt`) and
 `metrics.glucose` describe synchronization. Background sync needs the composite index
@@ -1190,10 +1190,10 @@ Rules:
 
 # Glucose Intelligence Collections
 
-Canonical, provider-independent glucose data (Glucose Intelligence Phase 2). All three collections are backend-only:
-Flutter never reads or writes them. The full schema, identity rules and trade-offs are in
-[GLUCOSE_INTELLIGENCE_PHASE2.md](GLUCOSE_INTELLIGENCE_PHASE2.md). Records live in `glucose/` (domain) and
-`firebase/document/`, repositories in `firebase/repository/`.
+Canonical, provider-independent glucose data. All Glucose Intelligence collections are backend-only: Flutter never
+reads or writes them, and client security rules must deny every read and write (the backend uses the Admin SDK).
+Records live in `glucose/` (domain) and `firebase/document/`, repositories in `firebase/repository/`. API behaviour:
+`shared/api-contracts/glucose.md`, `glucose-meals.md`, `nightscout.md`.
 
 | Collection | Document ID | Holds |
 | --- | --- | --- |
@@ -1210,10 +1210,26 @@ Rules:
 - Recommended console setting: single-field index exemption for `records` on both bucket collections (cost only).
 - Size: at most 1,000 records and 850,000 bytes of records per bucket; documents over 1,000,000 bytes are never written.
 - TTL: none. No document is ever deleted by ingestion.
-- Sources: `NIGHTSCOUT` (connection id `site-<hash of the site host>`, Phase 3) and `CARELINK_CSV` (connection id
-  `d<24 hex>`, a per-user SHA-256 pseudonym of the pump serial, one per pump across all imports, Phase 4). CSV imports
-  never move a checkpoint; their records keep the user-confirmed `originalTimeZone`. See
-  [GLUCOSE_INTELLIGENCE_PHASE4.md](GLUCOSE_INTELLIGENCE_PHASE4.md).
+- Sources: `NIGHTSCOUT` (connection id `site-<hash of the site host>`) and `CARELINK_CSV` (connection id
+  `d<24 hex>`, a per-user SHA-256 pseudonym of the pump serial, one per pump across all imports). CSV imports never
+  move a checkpoint; their records keep the user-confirmed `originalTimeZone`.
+
+## Meal intelligence collections
+
+Only what the user said and decided is stored; glucose, carbohydrate and insulin values stay in the canonical
+collections above and every response is computed on request.
+
+| Collection | Document ID | Holds |
+| --- | --- | --- |
+| `glucoseMeals` | `{uid}_{mealId}` | A named meal of the user's library (unique active name) |
+| `glucoseMealLogs` | `{uid}_{logId}` | One eaten occasion: time, optional carbohydrate amount and note, optional link to a recorded source event, context answer |
+| `glucoseMealEvents` | `{uid}_{sha256(event key)}` | The user's decision on one recorded carbohydrate event (logged as a meal, not a meal, or skipped) |
+| `glucoseMealPreferences` | `{uid}` | Whether suggestions and questions are shown |
+
+Composite indexes (collection scope), required before `REPOCARE_GLUCOSE_MEALS_ENABLED=true`:
+
+- `glucoseMealLogs`: `uid ASC, eatenAt DESC`
+- `glucoseMealLogs`: `uid ASC, mealId ASC, eatenAt DESC`
 
 ---
 

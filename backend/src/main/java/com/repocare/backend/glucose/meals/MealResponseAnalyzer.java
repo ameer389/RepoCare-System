@@ -14,7 +14,7 @@ import java.util.Comparator;
 import java.util.List;
 
 /**
- * Deterministic four-hour response of one meal occurrence (docs/GLUCOSE_INTELLIGENCE_PHASE6.md §6). Pure: no storage,
+ * Deterministic four-hour response of one meal occurrence (shared/api-contracts/glucose-meals.md). Pure: no storage,
  * no clock. Only CGM samples of ONE selected source are used; nothing is interpolated or spliced across sources.
  * Measurement (what was observed) and context (what else may have happened) are reported separately.
  */
@@ -126,12 +126,24 @@ public final class MealResponseAnalyzer {
      * @param mealAt   the user-confirmed meal time
      * @param now      the current time
      * @param series   every source's samples around the meal
-     * @param intakes  other intakes from {@code mealAt - priorWindow} to the window end (this meal's own linked event
-     *                 excluded by the caller)
+     * @param intakes  other intakes from {@code mealAt - priorWindow} to the window end plus the milestone tolerance
+     *                 (inclusive; this meal's own linked event excluded by the caller)
      * @param answer   the user's context answer for this meal, or {@code null}
      */
     public Result analyze(Instant mealAt, Instant now, List<Series> series, List<Intake> intakes,
             MealModels.ContextAnswer answer) {
+        return analyze(mealAt, now, series, intakes, answer, false);
+    }
+
+    /**
+     * As {@link #analyze(Instant, Instant, List, List, MealModels.ContextAnswer)}.
+     *
+     * @param contextIncomplete {@code true} when the caller could not load every other intake around the meal: the
+     *                          context is then unknown (every milestone {@code UNKNOWN_CONTEXT}), never a verified
+     *                          absence of intake
+     */
+    public Result analyze(Instant mealAt, Instant now, List<Series> series, List<Intake> intakes,
+            MealModels.ContextAnswer answer, boolean contextIncomplete) {
         Instant windowEnd = mealAt.plus(policy.window());
         Series selected = select(series, mealAt, windowEnd);
         List<ExcludedSource> excluded = new ArrayList<>();
@@ -151,6 +163,10 @@ public final class MealResponseAnalyzer {
         Duration cadence = metrics.cadence(between(samples, mealAt.minus(policy.priorWindow()), end)).interval();
 
         // ---- context
+        // The next intake is searched up to the window end plus the milestone tolerance: the +4h milestone may select
+        // a reading up to that late, and such a reading must not be after another intake. The response itself (full
+        // segment, peak) still ends at the window end.
+        Instant searchEnd = windowEnd.plus(policy.milestoneTolerance());
         Instant next = null;
         IntakeKind nextKind = null;
         boolean prior = false;
@@ -179,23 +195,22 @@ public final class MealResponseAnalyzer {
                 prior = true;
                 knownOverlap |= known;
                 unknown |= !known;
-            } else if (at.isAfter(mealAt) && at.isBefore(windowEnd)) {
+            } else if (at.isAfter(mealAt) && !at.isAfter(searchEnd)) {
                 if (next == null || at.isBefore(next)) {
                     next = at;
                     nextKind = intake.kind();
                 }
-                knownOverlap |= known;
-                unknown |= !known;
+                if (at.isBefore(windowEnd)) {
+                    knownOverlap |= known;
+                    unknown |= !known;
+                }
             }
         }
         boolean factors = answer == MealModels.ContextAnswer.OTHER_FACTOR;
-        if (answer == MealModels.ContextAnswer.NOT_SURE) {
+        if (answer == MealModels.ContextAnswer.NOT_SURE || contextIncomplete) {
             unknown = true;
             ambiguous = true;
         }
-        ContextStatus context = knownOverlap ? ContextStatus.KNOWN_OVERLAP
-                : factors ? ContextStatus.USER_REPORTED_FACTORS
-                : unknown ? ContextStatus.UNKNOWN_CONTEXT : ContextStatus.NO_KNOWN_OVERLAP;
 
         // ---- measurement
         Point baseline = closestAtOrBefore(samples, mealAt, policy.baselineTolerance(), mealAt);
@@ -219,6 +234,19 @@ public final class MealResponseAnalyzer {
             milestones.add(milestone(hour, target, samples, observed, mealAt, baseline, cadence, prior, factors,
                     ambiguous || unknownTime, next));
         }
+        if (next != null && !next.isBefore(windowEnd)) {
+            // An intake at or just after the window end only matters when it excluded the +4h milestone.
+            if (milestones.get(hours - 1).exclusion() == Exclusion.AFTER_NEXT_INTAKE) {
+                knownOverlap |= nextKind != IntakeKind.POSSIBLE_CARBS;
+                unknown |= nextKind == IntakeKind.POSSIBLE_CARBS;
+            } else {
+                next = null;
+                nextKind = null;
+            }
+        }
+        ContextStatus context = knownOverlap ? ContextStatus.KNOWN_OVERLAP
+                : factors ? ContextStatus.USER_REPORTED_FACTORS
+                : unknown ? ContextStatus.UNKNOWN_CONTEXT : ContextStatus.NO_KNOWN_OVERLAP;
 
         int after = count(samples, mealAt.plusNanos(1), end.plusNanos(1));
         List<String> reasons = new ArrayList<>();

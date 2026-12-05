@@ -14,7 +14,7 @@ import java.util.Map;
  * Ingestion metadata of one user's glucose source ({@code glucoseSources}), document ID
  * {@code {uid}_{PROVIDER}_{connectionId}}. It holds no health values, credentials or source record ids.
  *
- * <p>Credentials and the fenced sync lease of a live provider stay on {@code providerConnections} (Phase 3); this
+ * <p>Credentials and the fenced sync lease of a live provider stay on {@code providerConnections}; this
  * document records what was ingested, how far, and how the last run went, per collection.
  */
 public record GlucoseSourceDocument(

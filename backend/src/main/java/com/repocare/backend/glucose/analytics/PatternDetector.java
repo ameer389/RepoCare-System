@@ -19,7 +19,7 @@ import java.util.TreeSet;
 
 /**
  * Transparent, rule-based HISTORICAL pattern detection (not prediction). Product heuristics, all from
- * {@link AnalyticsPolicy} (docs/GLUCOSE_INTELLIGENCE_PHASE5.md §5):
+ * {@link AnalyticsPolicy}:
  *
  * <ol>
  *   <li>Episode: consecutive readings beyond the threshold (low: below, high: above), where neighbouring readings are

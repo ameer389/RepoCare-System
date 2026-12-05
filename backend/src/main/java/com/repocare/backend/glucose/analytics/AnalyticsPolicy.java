@@ -3,7 +3,7 @@ package com.repocare.backend.glucose.analytics;
 import java.time.Duration;
 
 /**
- * Thresholds and product heuristics of the deterministic glucose analytics (docs/GLUCOSE_INTELLIGENCE_PHASE5.md).
+ * Thresholds and product heuristics of the deterministic glucose analytics (shared/api-contracts/glucose.md).
  *
  * <p>The glucose ranges (54, 70, 180, 250 mg/dL) and the 14-day / 70% sufficiency recommendation follow the
  * International Consensus on Time in Range (Battelino et al., Diabetes Care 2019, doi:10.2337/dci19-0028). GMI uses

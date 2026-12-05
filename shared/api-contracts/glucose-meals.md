@@ -1,11 +1,12 @@
-# Glucose Meal Intelligence API Contract (Phase 6)
+# Glucose Meal Intelligence API Contract
 
 ## Implementation status
 
-- All routes below: `IMPLEMENTED` (Glucose Intelligence Phase 6), behind `REPOCARE_GLUCOSE_MEALS_ENABLED` (default
+- All routes below: `IMPLEMENTED`, behind `REPOCARE_GLUCOSE_MEALS_ENABLED` (default
   `false`). When off, every route returns `404` and the app hides the meal feature.
 - Separate from the team's Meal Analysis (`/api/v1/meals/**`), which is unchanged and not used here.
-- Design and formulas: `docs/GLUCOSE_INTELLIGENCE_PHASE6.md`.
+- Thresholds live in `MealPolicy` (methodology `meal-response-2`). They are product heuristics, not clinical
+  standards.
 
 ## Conventions
 
@@ -81,7 +82,7 @@ suggested and confirmed again if still recent).
 `GET /api/v1/glucose/meals/logs/{logId}/response` → `ResponseView`:
 
 ```json
-{ "methodologyVersion": "meal-response-1", "log": { "…": "LogView" },
+{ "methodologyVersion": "meal-response-2", "log": { "…": "LogView" },
   "provider": "NIGHTSCOUT", "sourceId": "site-1", "excludedSources": [ { "provider": "CARELINK_CSV", "sourceId": "…", "readings": 40 } ],
   "windowEnd": "2026-03-10T16:00:00Z", "observedThrough": "2026-03-10T16:05:00Z",
   "measurement": "AVAILABLE", "measurementReasons": [],
@@ -106,7 +107,11 @@ suggested and confirmed again if still recent).
   `USER_REPORTED_FACTORS`.
 - Milestone `status`: `PENDING`, `AVAILABLE`, `MISSING`. `exclusion` (null = comparable): `PENDING`, `MISSING`,
   `NO_BASELINE`, `LOW_COVERAGE`, `PRIOR_INTAKE`, `REPORTED_FACTOR`, `UNKNOWN_CONTEXT`, `AFTER_NEXT_INTAKE`. Excluded
-  values are still returned.
+  values are still returned. Intakes are considered up to the +4 h target plus the 10-minute milestone tolerance
+  (inclusive): a milestone whose target **or** selected sample is at or after another intake is `AFTER_NEXT_INTAKE`.
+  An intake at or after +4 h only appears as `nextIntakeAt` when it excluded the +4 h milestone; `full`/`usable` and
+  the peak still end at +4 h. When the user's other logs around the meal could not all be read (more than 200 in the
+  8 h 10 min neighbourhood), `context` is `UNKNOWN_CONTEXT` and every milestone `UNKNOWN_CONTEXT`.
 - `nextIntakeKind`: `CONFIRMED_MEAL`, `POSSIBLE_CARBS`, `REPORTED_FOOD`.
 - `sourceEvidence`: `NONE` (manual), `VALID`, `INVALIDATED` (deleted, superseded or conflicting at the source),
   `NOT_FOUND`. The user's log is never changed by it.
@@ -153,7 +158,7 @@ idempotent (the first decision is kept).
 `GET /api/v1/glucose/meals/{mealId}/comparison?referenceLogId=` (default: newest log of the meal) →
 
 ```json
-{ "methodologyVersion": "meal-response-1", "mealId": "kq3…", "mealName": "Chicken Shawarma",
+{ "methodologyVersion": "meal-response-2", "mealId": "kq3…", "mealName": "Chicken Shawarma",
   "referenceLogId": "log-…", "carbGroup": "SIMILAR_CARBS", "referenceCarbsGrams": 60.0, "carbsFrom": 50.0,
   "carbsTo": 70.0, "historyFrom": "…", "historyTo": "…", "groupSize": 5, "analyzed": 5, "notAnalyzed": 0,
   "outsideGroup": 2, "status": "COMPARED",
@@ -171,9 +176,19 @@ idempotent (the first decision is kept).
 ```
 
 - `carbGroup`: `SIMILAR_CARBS` (reference ±10 g inclusive, not chained) or `CARBS_NOT_RECORDED` (only occurrences
-  without carbohydrates). History: last 180 days; at most 12 occurrences analysed (`notAnalyzed` counts the rest).
+  without carbohydrates). History: last 180 days, searched through at most the 500 most recent logs of the meal (newest first): when a meal
+  has more, older matching occasions inside the 180 days may be omitted and `groupSize` / `outsideGroup` count only the
+  searched logs (the reference is always included). At most 12 occurrences analysed (`notAnalyzed` counts the rest).
+  Occurrences whose window is not yet observed (including logs up to 5 minutes ahead) are analysed but never
+  comparable: their pending milestones are excluded and they are never eligible for recurrence.
 - `hours[].meanMgDl` etc. are `null` with fewer than 2 comparable observations; `status` is `INSUFFICIENT` when no
   hour reaches 2.
+- `status` `REFERENCE_OUTSIDE_HORIZON`: the reference log is older than `historyFrom` (180 days). Nothing is compared
+  (`groupSize`, `analyzed` 0; empty `occurrences`, `curves`; `hours[].n` 0; recurrence `INSUFFICIENT_EVIDENCE`). The
+  log's own response (`GET …/logs/{logId}/response`) is unchanged. Only occurrences with `eatenAt >= historyFrom` ever
+  contribute to statistics or recurrence.
+- Each analysed occurrence's neighbouring intakes are read for that occurrence alone (bounded, truncation detected),
+  never from one capped read across the whole history.
 - `recurrence[].status`: `RECURRING` (≥3 eligible, ≥3 affected and ≥60 % of eligible), `NOT_RECURRING` (no claim of
   safety), `INSUFFICIENT_EVIDENCE`. Eligible = complete 4-hour window, every milestone comparable. `affected` /
   `eligible` are the numerator / denominator, `horizonHours` the observation horizon of every eligible occurrence, and
@@ -186,7 +201,7 @@ idempotent (the first decision is kept).
   (Admin SDK); clients have no access.
 - No meal name, note, description, time, glucose value, uid or token is logged by the meal service or controller.
   The shared request-log line records the URL path (and the uid in its log context): suggestion tokens are therefore
-  one-way since Phase 7 (`s2.` + base64url SHA-256 of user, source, record and time), so a logged path reveals no
+  one-way (`s2.` + base64url SHA-256 of user, source, record and time), so a logged path reveals no
   record or meal time. A token is matched by re-reading the user's own recent Nightscout carbohydrate events (twice
   the 24-hour suggestion window; older → `410 SUGGESTION_EXPIRED`, unknown → `404 EVENT_NOT_FOUND`, malformed →
   `400 INVALID_SUGGESTION`). Earlier `v1` tokens are no longer accepted; clients re-read `/prompts`.

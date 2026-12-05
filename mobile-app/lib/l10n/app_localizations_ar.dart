@@ -3543,7 +3543,7 @@ class AppLocalizationsAr extends AppLocalizations {
       other: '$count مناسبات',
       one: 'مناسبة واحدة',
     );
-    return 'الوجبة نفسها مع $from–$to غ من الكربوهيدرات المسجّلة: $_temp0 في آخر 180 يومًا. الكميات المتشابهة لا تعني حصصًا متطابقة.';
+    return 'الوجبة نفسها مع $from–$to غ من الكربوهيدرات المسجّلة: $_temp0 وُجدت في آخر 180 يومًا (يُبحث في أحدث 500 سجل لهذه الوجبة كحد أقصى، لذا قد تُستبعد مناسبات أقدم). الكميات المتشابهة لا تعني حصصًا متطابقة.';
   }
 
   @override
@@ -3554,12 +3554,16 @@ class AppLocalizationsAr extends AppLocalizations {
       other: '$count مناسبات',
       one: 'مناسبة واحدة',
     );
-    return 'الوجبة نفسها دون كربوهيدرات مسجّلة: $_temp0 في آخر 180 يومًا.';
+    return 'الوجبة نفسها دون كربوهيدرات مسجّلة: $_temp0 وُجدت في آخر 180 يومًا (يُبحث في أحدث 500 سجل لهذه الوجبة كحد أقصى، لذا قد تُستبعد مناسبات أقدم).';
   }
 
   @override
   String get mealsComparisonInsufficient =>
       'لا توجد مناسبات كافية للمقارنة بعد (يلزم 2 على الأقل).';
+
+  @override
+  String get mealsComparisonOutsideHorizon =>
+      'هذه المناسبة أقدم من 180 يومًا، لذلك لا تُقارَن بمناسبات أخرى. ما زالت استجابتها الخاصة معروضة.';
 
   @override
   String mealsComparisonHour(int hour, String mean, int n, int excluded) {

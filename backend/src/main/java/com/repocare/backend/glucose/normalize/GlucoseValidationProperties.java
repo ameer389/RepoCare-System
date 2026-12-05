@@ -7,8 +7,8 @@ import java.util.List;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
- * Validation limits for canonical glucose ingestion. Every value has a documented default
- * (docs/GLUCOSE_INTELLIGENCE_PHASE2.md); none needs to be set in any environment.
+ * Validation limits for canonical glucose ingestion. Every value has a default ({@link #defaults()}); none needs to be
+ * set in any environment.
  *
  * @param minMeasurableMgDl            below this a value is not a measurement and is rejected
  * @param maxDeviceErrorCode           whole mg/dL values from 0 to this are CGM device status codes, not readings

@@ -208,6 +208,84 @@ class MealResponseAnalyzerTests {
         assertThat(sampleAfter.milestones().get(1).exclusion()).isEqualTo(Exclusion.AFTER_NEXT_INTAKE);
     }
 
+    /** Five-minute samples with no reading from +3h50 to +4h05: the +4h milestone selects the +4h10 reading. */
+    private static List<Sample> lateFourHourSample() {
+        return samples(-60, 300, m -> m >= 230 && m <= 245 ? null : curve(m));
+    }
+
+    @Test
+    void anIntakeExactlyAtFourHoursExcludesTheFourHourMilestone() {
+        for (IntakeKind kind : List.of(IntakeKind.CONFIRMED_MEAL, IntakeKind.POSSIBLE_CARBS)) {
+            Result result = complete(List.of(new Intake(at(240), kind)), null);
+
+            assertThat(result.milestones()).extracting(Milestone::exclusion).containsExactly(null, null, null,
+                    Exclusion.AFTER_NEXT_INTAKE);
+            assertThat(result.milestones().get(3).sample().offsetMinutes()).isEqualTo(240.0);
+            assertThat(result.nextIntakeAt()).isEqualTo(at(240));
+            assertThat(result.nextIntakeKind()).isEqualTo(kind);
+            assertThat(result.context()).isEqualTo(kind == IntakeKind.CONFIRMED_MEAL ? ContextStatus.KNOWN_OVERLAP
+                    : ContextStatus.UNKNOWN_CONTEXT);
+            assertThat(result.completeAndClean()).isFalse();
+            // The four-hour response itself is unchanged: no usable cut, same peak.
+            assertThat(result.usable()).isNull();
+            assertThat(result.full().to()).isEqualTo(at(240));
+            assertThat(result.full().peak().mgDl()).isEqualTo(210.0);
+        }
+    }
+
+    @Test
+    void anIntakeInsideTheToleranceExcludesASampleSelectedAfterIt() {
+        for (IntakeKind kind : List.of(IntakeKind.CONFIRMED_MEAL, IntakeKind.POSSIBLE_CARBS)) {
+            Result result = analyze(lateFourHourSample(), at(300), List.of(new Intake(at(245), kind)), null);
+
+            Milestone fourHours = result.milestones().get(3);
+            assertThat(fourHours.target()).isEqualTo(at(240));
+            assertThat(fourHours.sample().offsetMinutes()).isEqualTo(250.0);
+            assertThat(fourHours.exclusion()).isEqualTo(Exclusion.AFTER_NEXT_INTAKE);
+            assertThat(result.milestones().subList(0, 3)).allSatisfy(m -> assertThat(m.comparable()).isTrue());
+            assertThat(result.nextIntakeAt()).isEqualTo(at(245));
+            assertThat(result.context()).isEqualTo(kind == IntakeKind.CONFIRMED_MEAL ? ContextStatus.KNOWN_OVERLAP
+                    : ContextStatus.UNKNOWN_CONTEXT);
+            assertThat(result.completeAndClean()).isFalse();
+            assertThat(result.full().to()).isEqualTo(at(240));
+        }
+    }
+
+    @Test
+    void anIntakeAfterTheSelectedSampleLeavesTheWindowClean() {
+        for (IntakeKind kind : List.of(IntakeKind.CONFIRMED_MEAL, IntakeKind.POSSIBLE_CARBS)) {
+            // Sample at +4h00, intake at +4h05: the target and its sample are both before the intake.
+            Result early = complete(List.of(new Intake(at(245), kind)), null);
+            assertThat(early.milestones()).allSatisfy(m -> assertThat(m.comparable()).isTrue());
+            assertThat(early.context()).isEqualTo(ContextStatus.NO_KNOWN_OVERLAP);
+            assertThat(early.nextIntakeAt()).isNull();
+            assertThat(early.completeAndClean()).isTrue();
+
+            // Sample at +4h10, intake one second later: still clean.
+            Result late = analyze(lateFourHourSample(), at(300),
+                    List.of(new Intake(at(250).plusSeconds(1), kind)), null);
+            assertThat(late.milestones().get(3).sample().offsetMinutes()).isEqualTo(250.0);
+            assertThat(late.milestones()).allSatisfy(m -> assertThat(m.comparable()).isTrue());
+            assertThat(late.context()).isEqualTo(ContextStatus.NO_KNOWN_OVERLAP);
+            assertThat(late.completeAndClean()).isTrue();
+        }
+        // At the tolerance edge itself the selected +4h10 sample is at the intake: excluded.
+        Result edge = analyze(lateFourHourSample(), at(300),
+                List.of(new Intake(at(250), IntakeKind.CONFIRMED_MEAL)), null);
+        assertThat(edge.milestones().get(3).exclusion()).isEqualTo(Exclusion.AFTER_NEXT_INTAKE);
+    }
+
+    @Test
+    void incompleteContextIsUnknownNeverAVerifiedAbsence() {
+        Result result = analyzer.analyze(T0, at(300), List.of(series(NS, samples(-60, 300, m -> curve(m)),
+                at(300))), List.of(), null, true);
+        assertThat(result.measurement()).isEqualTo(MeasurementStatus.AVAILABLE);
+        assertThat(result.context()).isEqualTo(ContextStatus.UNKNOWN_CONTEXT);
+        assertThat(result.milestones()).allSatisfy(m -> assertThat(m.exclusion()).isEqualTo(
+                Exclusion.UNKNOWN_CONTEXT));
+        assertThat(result.completeAndClean()).isFalse();
+    }
+
     @Test
     void anEarlierMealMarksEveryMilestoneAsPriorIntake() {
         Result result = complete(List.of(new Intake(at(-120), IntakeKind.CONFIRMED_MEAL)), null);

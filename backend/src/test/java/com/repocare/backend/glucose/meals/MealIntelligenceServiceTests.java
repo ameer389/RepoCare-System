@@ -15,6 +15,7 @@ import com.repocare.backend.glucose.meals.MealDtos.CreatedLogResponse;
 import com.repocare.backend.glucose.meals.MealDtos.HourStats;
 import com.repocare.backend.glucose.meals.MealDtos.LogView;
 import com.repocare.backend.glucose.meals.MealDtos.MilestoneView;
+import com.repocare.backend.glucose.meals.MealDtos.OccurrenceView;
 import com.repocare.backend.glucose.meals.MealDtos.PromptsResponse;
 import com.repocare.backend.glucose.meals.MealDtos.RecurrenceView;
 import com.repocare.backend.glucose.meals.MealDtos.ResponseView;
@@ -767,5 +768,140 @@ class MealIntelligenceServiceTests {
         assertThat(comparison.carbGroup()).isEqualTo("CARBS_NOT_RECORDED");
         assertThat(comparison.groupSize()).isEqualTo(2);
         assertThat(comparison.outsideGroup()).isEqualTo(1);
+    }
+
+    // ------------------------------------------------------------------ review fixes: context, horizon, +4h boundary
+
+    @Test
+    void moreThanFiveHundredInterveningLogsNeverHideAnOlderOverlap() {
+        String mealId = meal(UID, "Shawarma");
+        String dessert = meal(UID, "Dessert");
+        String snack = meal(UID, "Snack");
+        LogView reference = occurrence(mealId, 1, 60.0, false);
+        occurrence(mealId, 2, 60.0, false);
+        LogView older = occurrence(mealId, 10, 60.0, false);
+        // A known dessert one hour after the older occurrence.
+        log(UID, dessert, at(older.eatenAt(), 60), 30.0);
+        // 600 later logs between the occurrences, outside every analysed window.
+        Instant snacks = at(NOW, -5 * 24 * 60L);
+        for (int i = 0; i < 600; i++) {
+            log(UID, snack, at(snacks, i), 5.0);
+        }
+
+        ComparisonResponse comparison = service.comparison(UID, mealId, reference.logId());
+        assertThat(comparison.analyzed()).isEqualTo(3);
+        assertThat(comparison.occurrences()).filteredOn(o -> o.logId().equals(older.logId())).singleElement()
+                .satisfies(o -> {
+                    assertThat(o.context()).isEqualTo("KNOWN_OVERLAP");
+                    assertThat(o.milestones()).allSatisfy(m -> assertThat(m.exclusion())
+                            .isEqualTo("AFTER_NEXT_INTAKE"));
+                    assertThat(o.eligibleForRecurrence()).isFalse();
+                });
+        assertThat(comparison.occurrences()).filteredOn(o -> !o.logId().equals(older.logId()))
+                .allSatisfy(o -> assertThat(o.eligibleForRecurrence()).isTrue());
+        assertThat(comparison.recurrence().get(0).notEligible()).containsEntry("AFTER_NEXT_INTAKE", 1);
+        assertThat(comparison.hours()).allSatisfy(h -> assertThat(h.n()).isEqualTo(2));
+    }
+
+    @Test
+    void aTruncatedNeighbourhoodIsUnknownContextNeverAbsence() {
+        String mealId = meal(UID, "Shawarma");
+        String other = meal(UID, "Other");
+        LogView logged = occurrence(mealId, 1, 60.0, false);
+        // The oldest neighbour (a known earlier meal) falls outside the capped read of newest-first logs.
+        log(UID, other, at(logged.eatenAt(), -120), 20.0);
+        for (int i = 0; i < MealIntelligenceService.NEIGHBOUR_LOGS_MAX; i++) {
+            Instant at = at(logged.eatenAt(), 180).plusMillis(i);
+            service.createLog(UID, new CreateLogRequest(requestId(), other, at, 5.0, null, null));
+        }
+
+        ResponseView response = service.response(UID, logged.logId());
+        assertThat(response.milestones()).allSatisfy(m -> assertThat(m.exclusion()).isEqualTo("UNKNOWN_CONTEXT"));
+        ComparisonResponse comparison = service.comparison(UID, mealId, logged.logId());
+        assertThat(comparison.occurrences()).singleElement()
+                .satisfies(o -> assertThat(o.eligibleForRecurrence()).isFalse());
+    }
+
+    @Test
+    void aReferenceOutsideTheHorizonIsNotComparedButStaysReadable() {
+        String mealId = meal(UID, "Shawarma");
+        Instant historyFrom = NOW.minus(MealPolicy.DEFAULT.comparisonHistory());
+        LogView old = log(UID, mealId, historyFrom.minusSeconds(1), 60.0);
+        LogView recent = occurrence(mealId, 1, 60.0, true);
+        occurrence(mealId, 2, 60.0, true);
+
+        ComparisonResponse outside = service.comparison(UID, mealId, old.logId());
+        assertThat(outside.status()).isEqualTo("REFERENCE_OUTSIDE_HORIZON");
+        assertThat(outside.referenceLogId()).isEqualTo(old.logId());
+        assertThat(outside.historyFrom()).isEqualTo(historyFrom);
+        assertThat(outside.groupSize()).isZero();
+        assertThat(outside.analyzed()).isZero();
+        assertThat(outside.occurrences()).isEmpty();
+        assertThat(outside.curves()).isEmpty();
+        assertThat(outside.hours()).allSatisfy(h -> assertThat(h.n()).isZero());
+        assertThat(outside.recurrence()).allSatisfy(r -> {
+            assertThat(r.eligible()).isZero();
+            assertThat(r.status()).isEqualTo("INSUFFICIENT_EVIDENCE");
+        });
+        // The historical meal detail is still available.
+        assertThat(service.response(UID, old.logId()).log().logId()).isEqualTo(old.logId());
+
+        // A reference inside the horizon never pulls in the older occurrence.
+        ComparisonResponse inside = service.comparison(UID, mealId, recent.logId());
+        assertThat(inside.status()).isEqualTo("COMPARED");
+        assertThat(inside.groupSize()).isEqualTo(2);
+        assertThat(inside.occurrences()).noneMatch(o -> o.logId().equals(old.logId()));
+    }
+
+    @Test
+    void aReferenceExactlyAtTheHorizonStartIsInside() {
+        String mealId = meal(UID, "Shawarma");
+        Instant historyFrom = NOW.minus(MealPolicy.DEFAULT.comparisonHistory());
+        LogView boundary = log(UID, mealId, historyFrom, 60.0);
+        occurrence(mealId, 1, 60.0, false);
+
+        ComparisonResponse comparison = service.comparison(UID, mealId, boundary.logId());
+        assertThat(comparison.status()).isNotEqualTo("REFERENCE_OUTSIDE_HORIZON");
+        assertThat(comparison.groupSize()).isEqualTo(2);
+        assertThat(comparison.occurrences()).extracting(OccurrenceView::logId).contains(boundary.logId());
+    }
+
+    @Test
+    void aConfirmedMealOrUnlinkedCarbsAtTheFourHourBoundaryAreLoadedAndApplied() {
+        String mealId = meal(UID, "Pasta");
+        String other = meal(UID, "Other");
+
+        // Confirmed meal exactly at +4h.
+        Instant first = at(NOW, -30 * 60);
+        nsReadings(UID, first, -60, 300, MealIntelligenceServiceTests::rise);
+        LogView a = log(UID, mealId, first, 60.0);
+        log(UID, other, at(first, 240), 20.0);
+        ResponseView exact = service.response(UID, a.logId());
+        assertThat(exact.milestones()).extracting(MilestoneView::exclusion).containsExactly(null, null, null,
+                "AFTER_NEXT_INTAKE");
+        assertThat(exact.context()).isEqualTo("KNOWN_OVERLAP");
+        assertThat(exact.nextIntakeAt()).isEqualTo(at(first, 240));
+
+        // Unlinked carbohydrates at +4h05 with the selected +4h sample after them (+4h10).
+        Instant second = at(NOW, -20 * 60);
+        nsReadings(UID, second, -60, 300, m -> m >= 230 && m <= 245 ? null : rise(m));
+        LogView b = log(UID, mealId, second, 60.0);
+        nsCarbs(UID, "late-carbs", at(second, 245), 15);
+        ResponseView late = service.response(UID, b.logId());
+        assertThat(late.milestones().get(3).sample().offsetMinutes()).isEqualTo(250.0);
+        assertThat(late.milestones()).extracting(MilestoneView::exclusion).containsExactly(null, null, null,
+                "AFTER_NEXT_INTAKE");
+        assertThat(late.context()).isEqualTo("UNKNOWN_CONTEXT");
+        assertThat(late.nextIntakeKind()).isEqualTo("POSSIBLE_CARBS");
+
+        // Confirmed meal at +4h05 after a +4h00 sample: nothing is excluded.
+        Instant third = at(NOW, -10 * 60);
+        nsReadings(UID, third, -60, 300, MealIntelligenceServiceTests::rise);
+        LogView c = log(UID, mealId, third, 60.0);
+        log(UID, other, at(third, 245), 20.0);
+        ResponseView clean = service.response(UID, c.logId());
+        assertThat(clean.milestones()).allSatisfy(m -> assertThat(m.exclusion()).isNull());
+        assertThat(clean.context()).isEqualTo("NO_KNOWN_OVERLAP");
+        assertThat(clean.nextIntakeAt()).isNull();
     }
 }

@@ -72,7 +72,7 @@ repocare:
     sync-time-budget: ${REPOCARE_GOOGLE_HEALTH_SYNC_TIME_BUDGET:20s}
     # Off by default (design G16): while false, no Google Health data reaches sensorReadings, the Dashboard, or AI.
     latest-readings-enabled: ${REPOCARE_GOOGLE_HEALTH_LATEST_READINGS_ENABLED:false}
-  # Nightscout (Glucose Intelligence Phase 3). Off by default; when off, no Nightscout bean or route exists.
+  # Nightscout (Glucose Intelligence). Off by default; when off, no Nightscout bean or route exists.
   # Credentials are encrypted with their own key set, independent of Google Health's.
   nightscout:
     enabled: ${REPOCARE_NIGHTSCOUT_ENABLED:false}
@@ -93,7 +93,7 @@ repocare:
   glucose:
     # Deadline of every glucose Firestore call, so a stalled call never blocks synchronization indefinitely.
     firestore-timeout: ${REPOCARE_GLUCOSE_FIRESTORE_TIMEOUT:20s}
-    # CareLink CSV import (Glucose Intelligence Phase 4). Off by default; when off, the import route does not exist.
+    # CareLink CSV import (Glucose Intelligence). Off by default; when off, the import route does not exist.
     # The file is processed in memory and never stored. max-file-bytes must stay below the multipart limit above.
     carelink-csv:
       enabled: ${REPOCARE_GLUCOSE_CARELINK_CSV_ENABLED:false}
@@ -102,8 +102,8 @@ repocare:
       max-columns: ${REPOCARE_GLUCOSE_CARELINK_CSV_MAX_COLUMNS:100}
       max-field-chars: ${REPOCARE_GLUCOSE_CARELINK_CSV_MAX_FIELD_CHARS:512}
       max-span: ${REPOCARE_GLUCOSE_CARELINK_CSV_MAX_SPAN:92d}
-    # Personalized meal intelligence (Glucose Intelligence Phase 6). Off by default; when off, the meal routes do not
-    # exist. Needs two composite indexes on glucoseMealLogs (docs/GLUCOSE_INTELLIGENCE_PHASE6.md).
+    # Personalized meal intelligence (Glucose Intelligence). Off by default; when off, the meal routes do not
+    # exist. Needs two composite indexes on glucoseMealLogs: (uid ASC, eatenAt DESC) and (uid ASC, mealId ASC, eatenAt DESC).
     meals:
       enabled: ${REPOCARE_GLUCOSE_MEALS_ENABLED:false}
 

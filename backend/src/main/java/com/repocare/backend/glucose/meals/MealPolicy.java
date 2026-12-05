@@ -3,9 +3,9 @@ package com.repocare.backend.glucose.meals;
 import java.time.Duration;
 
 /**
- * Thresholds of the meal response analysis (docs/GLUCOSE_INTELLIGENCE_PHASE6.md §6). Every value here is a documented,
+ * Thresholds of the meal response analysis (shared/api-contracts/glucose-meals.md). Every value here is a documented,
  * conservative PRODUCT HEURISTIC, not a clinical standard. The glucose thresholds of sustained excursions reuse the
- * Phase 5 rules (below 70 / above 250 mg/dL for at least 15 minutes, no bridging of gaps).
+ * analytics rules of {@code PatternDetector} (below 70 / above 250 mg/dL for at least 15 minutes, no bridging of gaps).
  *
  * @param window              fixed observation window after the confirmed meal time (all meals)
  * @param priorWindow         look-back for earlier intake that may still affect this meal
@@ -57,7 +57,7 @@ public record MealPolicy(
         Duration minQuestionSegment
 ) {
 
-    public static final String METHODOLOGY_VERSION = "meal-response-1";
+    public static final String METHODOLOGY_VERSION = "meal-response-2";
 
     public static final MealPolicy DEFAULT = new MealPolicy(Duration.ofHours(4), Duration.ofHours(4),
             Duration.ofMinutes(15), Duration.ofMinutes(10), Duration.ofMinutes(30), 70.0, Duration.ofMinutes(30),

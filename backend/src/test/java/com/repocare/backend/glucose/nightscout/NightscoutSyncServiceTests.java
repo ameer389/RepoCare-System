@@ -28,7 +28,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * The Nightscout integration end to end against a synthetic Nightscout ({@link FakeNightscout}), the real client,
- * mapper, credentials cipher, Phase 2 ingestion and the in-memory glucose stores. MOCK/FAKE level: no network, no
+ * mapper, credentials cipher, canonical ingestion and the in-memory glucose stores. MOCK/FAKE level: no network, no
  * Firestore (see FirestoreGlucoseEmulatorIT for Firestore semantics).
  */
 class NightscoutSyncServiceTests {

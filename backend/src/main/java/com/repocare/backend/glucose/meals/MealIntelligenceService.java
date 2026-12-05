@@ -78,7 +78,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Personalized meal intelligence (docs/GLUCOSE_INTELLIGENCE_PHASE6.md): the meal library, meal logs, suggestions from
+ * Personalized meal intelligence (shared/api-contracts/glucose-meals.md): the meal library, meal logs, suggestions from
  * recent recorded carbohydrate events, the four-hour response, context questions and repeated-meal comparisons.
  * Responses are computed on demand from the canonical records; nothing derived is stored. Never recommends doses.
  */
@@ -91,6 +91,8 @@ public class MealIntelligenceService {
     static final Duration MAX_LIST_RANGE = Duration.ofDays(92);
     static final int MAX_LIST = 200;
     static final Duration FUTURE_SLACK = Duration.ofMinutes(5);
+    /** At most this many of the user's logs are read around one meal; more means the context is unknown. */
+    static final int NEIGHBOUR_LOGS_MAX = 200;
     static final Duration MAX_PAST = Duration.ofDays(365);
     static final double MAX_CARBS = 500;
     private static final Pattern ID = Pattern.compile("[A-Za-z0-9-]{8,40}");
@@ -634,6 +636,14 @@ public class MealIntelligenceService {
         Double refCarbs = reference.carbsGrams();
         Double carbsFrom = refCarbs == null ? null : Math.max(0, refCarbs - policy.carbTolerance());
         Double carbsTo = refCarbs == null ? null : refCarbs + policy.carbTolerance();
+        if (reference.eatenAt().isBefore(historyFrom)) {
+            // Only occurrences inside [historyFrom, now] may contribute. An older reference is not compared at all
+            // (its own response stays available); nothing is analysed or read for it.
+            return new ComparisonResponse(MealPolicy.METHODOLOGY_VERSION, mealId, meal.name(), reference.logId(),
+                    refCarbs == null ? "CARBS_NOT_RECORDED" : "SIMILAR_CARBS", refCarbs, carbsFrom, carbsTo,
+                    historyFrom, now, 0, 0, 0, 0, "REFERENCE_OUTSIDE_HORIZON", hourStats(List.of()), List.of(),
+                    List.of(), recurrence(List.of()));
+        }
         List<MealLog> group = new ArrayList<>();
         group.add(reference);
         int outside = 0;
@@ -653,14 +663,11 @@ public class MealIntelligenceService {
         // The reference first, then the most recent members, up to the analysis cap.
         List<MealLog> analyzed = new ArrayList<>(group.subList(0, Math.min(group.size(), policy.comparisonMax())));
         List<GlucoseSourceDocument> documents = sources.findAll(uid);
-        List<MealLog> neighbours = new ArrayList<>();
-        Instant first = analyzed.stream().map(MealLog::eatenAt).min(Instant::compareTo).orElse(now);
-        Instant last = analyzed.stream().map(MealLog::eatenAt).max(Instant::compareTo).orElse(now);
-        neighbours.addAll(store.logs(uid, first.minus(policy.priorWindow()), last.plus(policy.window()), 500));
         List<OccurrenceView> views = new ArrayList<>();
         List<Result> results = new ArrayList<>();
         for (MealLog occurrence : analyzed) {
-            Window window = load(uid, documents, List.of(occurrence), now, neighbours);
+            // Each occurrence reads its own bounded neighbourhood (never one capped read across the whole span).
+            Window window = load(uid, documents, List.of(occurrence), now);
             Result result = analyze(occurrence, window, now);
             results.add(result);
             views.add(new OccurrenceView(occurrence.logId(), occurrence.eatenAt(), occurrence.carbsGrams(),
@@ -772,24 +779,28 @@ public class MealIntelligenceService {
 
     // =================================================================== data loading
 
-    /** Canonical data around one or more meals: CGM series per source, treatments, and the user's other logs. */
-    record Window(List<Series> series, List<TreatmentEvent> treatments, List<MealLog> logs) {
+    /**
+     * Canonical data around one or more meals: CGM series per source, treatments, and the user's other logs.
+     *
+     * @param logsComplete {@code false} when more logs exist in the span than were read: the context is then unknown
+     */
+    record Window(List<Series> series, List<TreatmentEvent> treatments, List<MealLog> logs, boolean logsComplete) {
     }
 
+    /**
+     * One bounded read per source and collection for the span [first meal - 4h, last meal + 4h + milestone tolerance],
+     * and one read of the user's logs in that span, capped at {@link #NEIGHBOUR_LOGS_MAX} and checked for truncation.
+     */
     private Window load(String uid, List<GlucoseSourceDocument> documents, List<MealLog> meals, Instant now) {
         Instant first = meals.stream().map(MealLog::eatenAt).min(Instant::compareTo).orElse(now);
         Instant last = meals.stream().map(MealLog::eatenAt).max(Instant::compareTo).orElse(now);
-        return load(uid, documents, meals, now, store.logs(uid, first.minus(policy.priorWindow()),
-                last.plus(policy.window()).plusSeconds(1), 500));
-    }
-
-    /** One bounded read per source and collection for the span [first meal - 4h, last meal + 4h]. */
-    private Window load(String uid, List<GlucoseSourceDocument> documents, List<MealLog> meals, Instant now,
-            List<MealLog> logs) {
-        Instant first = meals.stream().map(MealLog::eatenAt).min(Instant::compareTo).orElse(now);
-        Instant last = meals.stream().map(MealLog::eatenAt).max(Instant::compareTo).orElse(now);
-        Instant from = first.minus(policy.priorWindow()).minus(policy.baselineTolerance());
         Instant to = last.plus(policy.window()).plus(policy.milestoneTolerance()).plusSeconds(1);
+        List<MealLog> logs = store.logs(uid, first.minus(policy.priorWindow()), to, NEIGHBOUR_LOGS_MAX + 1);
+        boolean logsComplete = logs.size() <= NEIGHBOUR_LOGS_MAX;
+        if (!logsComplete) {
+            logs = logs.subList(0, NEIGHBOUR_LOGS_MAX);
+        }
+        Instant from = first.minus(policy.priorWindow()).minus(policy.baselineTolerance());
         List<Series> series = new ArrayList<>();
         List<TreatmentEvent> treatments = new ArrayList<>();
         for (GlucoseSourceDocument document : documents) {
@@ -804,13 +815,14 @@ public class MealIntelligenceService {
                 treatments.addAll(records.findTreatments(uid, document.source(), from, to));
             }
         }
-        return new Window(series, treatments, logs);
+        return new Window(series, treatments, logs, logsComplete);
     }
 
     private Result analyze(MealLog mealLog, Window window, Instant now) {
         Instant t0 = mealLog.eatenAt();
         Instant from = t0.minus(policy.priorWindow());
-        Instant to = t0.plus(policy.window());
+        // Inclusive: an intake up to the +4h milestone's tolerance can still affect the +4h reading.
+        Instant to = t0.plus(policy.window()).plus(policy.milestoneTolerance());
         List<Intake> intakes = new ArrayList<>();
         Set<String> linked = new HashSet<>();
         for (MealLog other : window.logs()) {
@@ -818,7 +830,7 @@ public class MealIntelligenceService {
                 linked.add(other.sourceEvent().recordKey());
             }
             if (!other.logId().equals(mealLog.logId()) && !other.eatenAt().isBefore(from)
-                    && other.eatenAt().isBefore(to)) {
+                    && !other.eatenAt().isAfter(to)) {
                 intakes.add(new Intake(other.eatenAt(), IntakeKind.CONFIRMED_MEAL));
             }
         }
@@ -829,7 +841,7 @@ public class MealIntelligenceService {
         // of a linked event) is recognized; a declined suggestion still counts as possible intake.
         List<TreatmentEvent> carbs = window.treatments().stream().filter(e -> e.countable()
                 && e.carbsGrams() != null && e.carbsGrams() > 0 && !e.occurredAt().isBefore(from)
-                && e.occurredAt().isBefore(to)).toList();
+                && !e.occurredAt().isAfter(to)).toList();
         Set<Instant> seen = new HashSet<>();
         for (ReconciledTreatment item : reconciler.reconcileTreatments(carbs)) {
             TreatmentEvent event = item.event();
@@ -846,7 +858,8 @@ public class MealIntelligenceService {
         if (context != null && context.answer() == ContextAnswer.ADDITIONAL_FOOD) {
             intakes.add(new Intake(context.foodAt(), IntakeKind.REPORTED_FOOD));
         }
-        return analyzer.analyze(t0, now, window.series(), intakes, context == null ? null : context.answer());
+        return analyzer.analyze(t0, now, window.series(), intakes, context == null ? null : context.answer(),
+                !window.logsComplete());
     }
 
     /** Countable CGM readings, chronological, one per instant (the lowest record key wins a same-instant tie). */
@@ -866,7 +879,7 @@ public class MealIntelligenceService {
         return samples;
     }
 
-    /** Phase 5 rule: an import observed up to its last reading plus one cadence; a sync source also up to its last
+    /** Analytics rule: an import observed up to its last reading plus one cadence; a sync source also up to its last
      * successful synchronization. Never after now. */
     private static Instant observedThrough(GlucoseSourceDocument document, Instant now) {
         CollectionState state = document.state(GlucoseCollection.READINGS);

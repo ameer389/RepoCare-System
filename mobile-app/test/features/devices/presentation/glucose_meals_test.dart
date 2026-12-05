@@ -421,6 +421,50 @@ void main() {
       );
     });
 
+    testWidgets('an occasion older than the comparison history is not '
+        'compared, and its own response stays visible', (tester) async {
+      for (final locale in [const Locale('en'), const Locale('ar')]) {
+        await _pump(
+          tester,
+          FakeGlucoseMealsRepository(
+            responseJson: syntheticResponseJson(),
+            comparisonJson: {
+              ...syntheticComparisonJson(
+                status: 'REFERENCE_OUTSIDE_HORIZON',
+                recurrence: 'INSUFFICIENT_EVIDENCE',
+              ),
+              'groupSize': 0,
+              'analyzed': 0,
+            },
+          ),
+          const MealDetailPage(logId: 'log-0001-synthetic'),
+          locale: locale,
+        );
+        expect(
+          find.byKey(const ValueKey('meal-comparison-outside-horizon')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey('meal-comparison-insufficient')),
+          findsNothing,
+        );
+        expect(
+          find.byKey(const ValueKey('meal-comparison-hour-1')),
+          findsNothing,
+        );
+        expect(
+          find.byKey(const ValueKey('meal-recurrence-high')),
+          findsNothing,
+        );
+        expect(
+          find.byKey(const ValueKey('meal-detail-AVAILABLE')),
+          findsOneWidget,
+        );
+        expect(tester.takeException(), isNull);
+      }
+      expect(find.textContaining('180'), findsWidgets);
+    });
+
     testWidgets('a user who reported no additional food is told other factors '
         'may still have contributed', (tester) async {
       await _pump(

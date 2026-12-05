@@ -14,8 +14,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The small, documented rule set behind the factual period-comparison summary (docs/GLUCOSE_INTELLIGENCE_PHASE7.md
- * §3). It only DESCRIBES differences between two observed periods; it never scores health, never calls a change an
+ * The small, documented rule set behind the factual period-comparison summary
+ * (shared/api-contracts/glucose.md). It only DESCRIBES differences between two observed periods; it never scores health, never calls a change an
  * improvement and never explains a cause. A rise in time below range is always stated, even when time in range rose.
  */
 final class ComparisonNotes {

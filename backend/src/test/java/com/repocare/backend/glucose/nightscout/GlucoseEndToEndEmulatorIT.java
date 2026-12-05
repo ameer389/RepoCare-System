@@ -58,7 +58,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 
 /**
- * Phase 7 end to end on the LOCAL Firestore emulator only (a {@code demo-} project can never reach a real Firebase
+ * Glucose Intelligence end to end on the LOCAL Firestore emulator only (a {@code demo-} project can never reach a real Firebase
  * project), with SYNTHETIC data and a synthetic Nightscout upstream: CSV import, history, analytics, automatic and
  * custom period comparison (with read counts and timings), manual meal log, a recent Nightscout carbohydrate
  * suggestion linked explicitly or kept as a separate meal, context, repeated-meal comparison with overlap exclusions,

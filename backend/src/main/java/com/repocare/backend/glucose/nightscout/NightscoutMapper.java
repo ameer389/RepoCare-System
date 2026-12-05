@@ -18,8 +18,8 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * Maps Nightscout API v3 documents to Phase 2 raw records. It copies source facts; validation, identity and initiation
- * classification stay in the Phase 2 normalizers. Nothing is inferred or invented.
+ * Maps Nightscout API v3 documents to canonical raw records. It copies source facts; validation, identity and initiation
+ * classification stay in the canonical normalizers. Nothing is inferred or invented.
  *
  * <p>Entries: {@code type = sgv} → CGM reading ({@code sgv}, mg/dL as stored by Nightscout); {@code type = mbg} →
  * meter reading ({@code mbg}). Calibrations and other types are counted as unsupported.

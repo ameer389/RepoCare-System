@@ -63,7 +63,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Deterministic glucose analytics over a user's stored canonical records (docs/GLUCOSE_INTELLIGENCE_PHASE5.md).
+ * Deterministic glucose analytics over a user's stored canonical records (shared/api-contracts/glucose.md).
  * Read-only and computed on demand: nothing is stored. This is also the typed seam other backend features (for
  * example the AI team's assistant) may call instead of re-deriving numbers.
  *
@@ -210,7 +210,7 @@ public class GlucoseAnalyticsService {
     // ---------------------------------------------------------------- period comparison
 
     /**
-     * Two equal-length periods of ONE logical CGM source (docs/GLUCOSE_INTELLIGENCE_PHASE7.md §3).
+     * Two equal-length periods of ONE logical CGM source.
      *
      * @param days       7, 14 or 30 ({@code null}: 7)
      * @param aStartDate first local date of period A (custom mode, together with {@code bStartDate})

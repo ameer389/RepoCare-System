@@ -42,7 +42,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Repository;
 
 /**
- * Firestore storage of the meal feature (docs/GLUCOSE_INTELLIGENCE_PHASE6.md §4). Backend-only collections, one small
+ * Firestore storage of the meal feature (shared/api-contracts/glucose-meals.md). Backend-only collections, one small
  * document per meal, log, decided event and user; no arrays that grow. Uniqueness rules run in transactions.
  */
 @Repository

@@ -2,10 +2,11 @@
 
 ## Implementation status
 
-- Connect, status, Sync Now, disconnect, glucose history, coverage: `IMPLEMENTED` (Glucose Intelligence Phase 3).
+- Connect, status, Sync Now, disconnect, glucose history, coverage: `IMPLEMENTED`.
 - Background synchronization: `IMPLEMENTED`, behind `REPOCARE_NIGHTSCOUT_SCHEDULER_ENABLED` (default `false`).
-- Stored-data deletion endpoint: `NOT IMPLEMENTED` (see `docs/GLUCOSE_INTELLIGENCE_PHASE3.md`, data lifecycle).
-- Since Phase 4 the app draws its chart from the source-aware `GET /api/v1/glucose/history`
+- Stored-data deletion endpoint: `NOT IMPLEMENTED`. Disconnect deletes the sealed credentials and sync lease and keeps
+  the stored glucose history.
+- The app draws its chart from the source-aware `GET /api/v1/glucose/history`
   (`shared/api-contracts/glucose.md`), which includes Nightscout data. `GET .../nightscout/glucose` is unchanged.
 
 ## Overview
@@ -16,7 +17,7 @@ Medtronic, Dexcom or Nightscout API-secret credentials.
 
 The backend alone talks to Nightscout. Flutter never receives the access key, a Nightscout JWT or any upstream URL
 containing a token. Canonical data is stored in `glucoseReadings`, `glucoseTreatments` and `glucoseSources`
-(`docs/GLUCOSE_INTELLIGENCE_PHASE2.md`); the sealed credentials and sync lease live on `providerConnections`.
+(`docs/FIREBASE_STRUCTURE.md`); the sealed credentials and sync lease live on `providerConnections`.
 
 # Authentication
 

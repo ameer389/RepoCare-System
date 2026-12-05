@@ -15,7 +15,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /**
- * Wires the provider-independent Glucose Intelligence foundation (Phase 2) its read-only history (Phase 4) and analytics (Phase 5). It
+ * Wires the provider-independent Glucose Intelligence foundation, its read-only history and analytics. It
  * adds no scheduler or network client: nothing is written until a provider adapter (Nightscout sync, CareLink CSV
  * import) calls {@link GlucoseIngestionService}.
  */
@@ -44,14 +44,14 @@ class GlucoseConfiguration {
         return new CrossSourceReconciler(CrossSourceReconciler.Policy.DEFAULT);
     }
 
-    /** Read-only, source-aware history for Glucose Insights (Phase 4). */
+    /** Read-only, source-aware history for Glucose Insights. */
     @Bean
     GlucoseHistoryService glucoseHistoryService(GlucoseRecordRepository records, GlucoseSourceRepository sources,
             CrossSourceReconciler reconciler) {
         return new GlucoseHistoryService(records, sources, reconciler, Clock.systemUTC());
     }
 
-    /** Deterministic, on-demand glucose analytics (Phase 5). Read-only. */
+    /** Deterministic, on-demand glucose analytics. Read-only. */
     @Bean
     GlucoseAnalyticsService glucoseAnalyticsService(GlucoseRecordRepository records,
             GlucoseSourceRepository sources) {

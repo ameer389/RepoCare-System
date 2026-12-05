@@ -50,7 +50,7 @@ public class GlucoseAnalyticsController {
     }
 
     /**
-     * Two equal-length periods of one logical source (docs/GLUCOSE_INTELLIGENCE_PHASE7.md §3). Without
+     * Two equal-length periods of one logical source. Without
      * {@code aStartDate}/{@code bStartDate}: the newest period against the one immediately before it.
      */
     @GetMapping("/analytics/compare")

@@ -3572,7 +3572,7 @@ class AppLocalizationsEn extends AppLocalizations {
       other: '$count occasions',
       one: '1 occasion',
     );
-    return 'Same meal with $from–$to g recorded carbohydrates: $_temp0 in the last 180 days. Similar amounts do not prove similar portions.';
+    return 'Same meal with $from–$to g recorded carbohydrates: $_temp0 found in the last 180 days (up to the 500 most recent logs of this meal are searched, so older occasions may be left out). Similar amounts do not prove similar portions.';
   }
 
   @override
@@ -3583,12 +3583,16 @@ class AppLocalizationsEn extends AppLocalizations {
       other: '$count occasions',
       one: '1 occasion',
     );
-    return 'Same meal without recorded carbohydrates: $_temp0 in the last 180 days.';
+    return 'Same meal without recorded carbohydrates: $_temp0 found in the last 180 days (up to the 500 most recent logs of this meal are searched, so older occasions may be left out).';
   }
 
   @override
   String get mealsComparisonInsufficient =>
       'Not enough comparable occasions yet (at least 2 are needed).';
+
+  @override
+  String get mealsComparisonOutsideHorizon =>
+      'This occasion is more than 180 days old, so it is not compared with other occasions. Its own response is still shown.';
 
   @override
   String mealsComparisonHour(int hour, String mean, int n, int excluded) {

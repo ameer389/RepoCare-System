@@ -56,7 +56,7 @@ import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.slf4j.LoggerFactory;
 
 /**
- * OPT-IN cross-source gate (docs/GLUCOSE_INTELLIGENCE_PHASE5.md §2): the owner's live Nightscout history and their
+ * OPT-IN cross-source gate (validates the cross-source reconciliation rules): the owner's live Nightscout history and their
  * CareLink CSV export, both stored ONLY in the LOCAL Firestore emulator, compared over their real overlap, separately
  * for CGM readings, carbohydrate entries and delivered boluses. Prints aggregates only (counts, durations, offset and
  * difference statistics): no values, record ids, device serials, site address or event times. The read-only key is

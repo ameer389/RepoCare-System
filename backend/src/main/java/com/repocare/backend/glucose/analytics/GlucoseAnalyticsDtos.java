@@ -6,7 +6,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 /**
- * Response of {@code GET /api/v1/glucose/analytics} (shared/api-contracts/glucose.md, docs/GLUCOSE_INTELLIGENCE_PHASE5.md).
+ * Response of {@code GET /api/v1/glucose/analytics} (shared/api-contracts/glucose.md).
  * Every number is unrounded; clients round for display. Glucose is in mg/dL, percentages are 0–100, and
  * percentage-point differences are plain differences of percentages. Nullable fields are {@code null} when the value
  * cannot be computed honestly (no data, too little data), never zero.
