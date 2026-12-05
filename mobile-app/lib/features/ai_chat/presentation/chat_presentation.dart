@@ -3,6 +3,7 @@ import 'package:intl/intl.dart' as intl;
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/date_grouping.dart';
+import '../../../core/utils/recency_labels.dart';
 import '../../../core/widgets/bidi_text.dart';
 import '../../../l10n/app_localizations.dart';
 import '../data/models/chat_models.dart';
@@ -217,17 +218,8 @@ DateTime? chatSessionDate(ChatSessionSummary session) {
 }
 
 /// Title of a history section.
-String chatRecencyTitle(RecencyGroup<Object?> group, AppLocalizations l10n) {
-  return switch (group.bucket) {
-    RecencyBucket.today => l10n.chatHistoryToday,
-    RecencyBucket.yesterday => l10n.chatHistoryYesterday,
-    RecencyBucket.previous7Days => l10n.chatHistoryPrevious7Days,
-    RecencyBucket.month => bidiIsolate(
-      intl.DateFormat.yMMMM(l10n.localeName).format(group.month!),
-    ),
-    RecencyBucket.undated => l10n.reportsNoDate,
-  };
-}
+String chatRecencyTitle(RecencyGroup<Object?> group, AppLocalizations l10n) =>
+    recencyGroupTitle(group, l10n);
 
 extension<T> on Iterable<T> {
   T? firstWhereOrNull(bool Function(T) test) {

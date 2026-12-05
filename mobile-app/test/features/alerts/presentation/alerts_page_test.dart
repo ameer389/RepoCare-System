@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:mobile/core/lifecycle/route_lifecycle_listener.dart';
 import 'package:mobile/core/routing/app_router.dart';
 import 'package:mobile/core/theme/app_colors.dart';
+import 'package:mobile/core/widgets/app_status_chip.dart';
 import 'package:mobile/features/alerts/data/models/alert_response.dart';
 import 'package:mobile/features/alerts/data/models/get_alerts_response.dart';
 import 'package:mobile/features/alerts/data/models/update_alert_status_request.dart';
@@ -14,231 +15,603 @@ import 'package:mobile/features/alerts/data/repositories/alerts_repository.dart'
 import 'package:mobile/features/alerts/presentation/pages/alerts_page.dart';
 import 'package:mobile/features/alerts/presentation/providers/alerts_providers.dart';
 import 'package:mobile/features/alerts/presentation/services/alerts_polling_scheduler.dart';
+import 'package:mobile/features/alerts/presentation/widgets/alert_row.dart';
 import 'package:mobile/features/dashboard/presentation/widgets/dashboard_home_header.dart';
 import 'package:mobile/features/profile/presentation/providers/profile_providers.dart';
 import 'package:mobile/l10n/app_localizations.dart';
 
+/// Fixed local clock of the alerts screen in these tests.
+final _now = DateTime(2026, 10, 1, 15);
+
 void main() {
-  testWidgets('shows loading then empty state', (tester) async {
-    await _setSurface(tester);
-    final completer = Completer<GetAlertsResponse>();
-    final repository = _FakeAlertsRepository(getFuture: completer.future);
+  group('states', () {
+    testWidgets('shows skeleton rows, then the calm empty state', (
+      tester,
+    ) async {
+      await _setSurface(tester);
+      final completer = Completer<GetAlertsResponse>();
+      final repository = _FakeAlertsRepository(getFuture: completer.future);
 
-    await tester.pumpWidget(_app(repository));
-    await tester.pump();
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      await tester.pumpWidget(_app(repository));
+      await tester.pump();
+      expect(find.byKey(const ValueKey('alerts-loading')), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
 
-    completer.complete(const GetAlertsResponse());
-    await tester.pumpAndSettle();
-    expect(find.text('No alerts yet'), findsOneWidget);
-    expect(find.text("You're all caught up."), findsOneWidget);
+      completer.complete(const GetAlertsResponse());
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('alerts-empty')), findsOneWidget);
+      expect(find.text('No alerts yet'), findsOneWidget);
+      expect(
+        find.text("We'll let you know when something needs your attention."),
+        findsOneWidget,
+      );
+      expect(find.byIcon(Icons.notifications_none_rounded), findsOneWidget);
+      expect(find.byKey(const ValueKey('alerts-unread-summary')), findsNothing);
+    });
+
+    testWidgets('empty state is localized in Arabic', (tester) async {
+      await _setSurface(tester);
+      await tester.pumpWidget(
+        _app(_FakeAlertsRepository(), locale: const Locale('ar')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('سنخبرك عندما يظهر ما يستحق انتباهك.'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('error state retries the request', (tester) async {
+      await _setSurface(tester);
+      final completer = Completer<GetAlertsResponse>();
+      final repository = _FakeAlertsRepository(getFuture: completer.future);
+
+      await tester.pumpWidget(_app(repository));
+      await tester.pump();
+      completer.completeError(Exception('failed'));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const ValueKey('alerts-error')), findsOneWidget);
+      expect(find.text('Unable to load alerts'), findsOneWidget);
+
+      repository.getFuture = null;
+      repository.replaceAlerts([_alert()]);
+      await tester.tap(find.byKey(const ValueKey('alerts-retry')));
+      await tester.pumpAndSettle();
+      expect(repository.getCallCount, 2);
+      expect(find.byKey(const ValueKey('alert-card-alert-1')), findsOneWidget);
+    });
   });
 
-  testWidgets('shows error state', (tester) async {
-    await _setSurface(tester);
-    final completer = Completer<GetAlertsResponse>();
-    final repository = _FakeAlertsRepository(getFuture: completer.future);
+  group('copy and language', () {
+    testWidgets('English UI shows English backend title and message', (
+      tester,
+    ) async {
+      await _setSurface(tester);
+      await tester.pumpWidget(_app(_FakeAlertsRepository(alerts: [_alert()])));
+      await tester.pumpAndSettle();
 
-    await tester.pumpWidget(_app(repository));
-    await tester.pump();
-    completer.completeError(Exception('failed'));
-    await tester.pumpAndSettle();
+      expect(find.text('Report results need attention'), findsOneWidget);
+      expect(find.text('Review your completed report.'), findsOneWidget);
+      expect(find.text('Results need your attention'), findsNothing);
+    });
 
-    expect(find.text('Unable to load alerts'), findsOneWidget);
-    expect(find.text('Retry'), findsOneWidget);
+    testWidgets('Arabic UI replaces English backend text per reason code', (
+      tester,
+    ) async {
+      await _setSurface(tester, height: 2400);
+      final reasons = {
+        'ABNORMAL_BIOMARKER': 'نتائج تحتاج انتباهك',
+        'REPORT_PROCESSING_FAILED': 'تعذّرت معالجة التقرير',
+        'REPORT_UNSUPPORTED': 'نوع تقرير غير مدعوم',
+        'PROFILE_INCOMPLETE': 'أكمل ملفك الصحي',
+        'DEVICE_LOW_BATTERY': 'بطارية الجهاز منخفضة',
+        'SENSOR_SYNC_STALE': 'لم تصل قراءات جديدة',
+        'MEAL_HIGH_RISK': 'ملاحظة على وجبتك',
+        'FUTURE_REASON': 'تنبيه جديد',
+      };
+      final repository = _FakeAlertsRepository(
+        alerts: [
+          for (final reason in reasons.keys)
+            _alert(alertId: reason, reasonCode: reason),
+        ],
+      );
+
+      await tester.pumpWidget(_app(repository, locale: const Locale('ar')));
+      await tester.pumpAndSettle();
+
+      for (final MapEntry(key: reason, value: title) in reasons.entries) {
+        final card = find.byKey(ValueKey('alert-card-$reason'));
+        expect(
+          find.descendant(of: card, matching: find.text(title)),
+          findsOneWidget,
+          reason: reason,
+        );
+      }
+      expect(find.text('Report results need attention'), findsNothing);
+      expect(find.text('Review your completed report.'), findsNothing);
+      // An unknown reason has no localized message, so none is shown.
+      expect(
+        find.byKey(const ValueKey('alert-message-FUTURE_REASON')),
+        findsNothing,
+      );
+      expect(
+        find.text('بعض نتائج تقريرك خارج النطاق المرجعي.'),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('Arabic backend text is shown in the Arabic UI', (
+      tester,
+    ) async {
+      await _setSurface(tester);
+      final repository = _FakeAlertsRepository(
+        alerts: [_alert(title: 'عنوان من الخادم', message: 'رسالة الخادم.')],
+      );
+      await tester.pumpWidget(_app(repository, locale: const Locale('ar')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('عنوان من الخادم'), findsOneWidget);
+      expect(find.text('رسالة الخادم.'), findsOneWidget);
+      expect(
+        tester
+            .widget<Directionality>(find.byType(Directionality).first)
+            .textDirection,
+        TextDirection.rtl,
+      );
+      expect(find.text('التنبيهات'), findsWidgets);
+    });
+
+    testWidgets('message is capped at two lines', (tester) async {
+      await _setSurface(tester);
+      await tester.pumpWidget(_app(_FakeAlertsRepository(alerts: [_alert()])));
+      await tester.pumpAndSettle();
+      final message = tester.widget<Text>(
+        find.byKey(const ValueKey('alert-message-alert-1')),
+      );
+      expect(message.maxLines, 2);
+    });
   });
 
-  testWidgets('renders backend order and UNREAD versus READ state', (
-    tester,
-  ) async {
-    await _setSurface(tester);
+  group('severity', () {
+    testWidgets('chips use plain words and tones', (tester) async {
+      await _setSurface(tester);
+      final repository = _FakeAlertsRepository(
+        alerts: [
+          _alert(alertId: 'h', severity: AlertSeverity.high),
+          _alert(alertId: 'm', severity: AlertSeverity.medium),
+          _alert(alertId: 'l', severity: AlertSeverity.low),
+        ],
+      );
+      await tester.pumpWidget(_app(repository));
+      await tester.pumpAndSettle();
+
+      AppStatusChip chip(String severity) => tester.widget<AppStatusChip>(
+        find.byKey(ValueKey('alert-severity-$severity')),
+      );
+      expect(chip('HIGH').tone, AppStatusTone.high);
+      expect(chip('HIGH').label, 'Important');
+      expect(chip('MEDIUM').tone, AppStatusTone.low);
+      expect(chip('MEDIUM').label, 'Medium');
+      expect(chip('LOW').tone, AppStatusTone.neutral);
+      expect(chip('LOW').label, 'Info');
+    });
+
+    testWidgets('Arabic severity labels', (tester) async {
+      await _setSurface(tester);
+      final repository = _FakeAlertsRepository(
+        alerts: [
+          _alert(alertId: 'h', severity: AlertSeverity.high),
+          _alert(alertId: 'm', severity: AlertSeverity.medium),
+          _alert(alertId: 'l', severity: AlertSeverity.low),
+        ],
+      );
+      await tester.pumpWidget(_app(repository, locale: const Locale('ar')));
+      await tester.pumpAndSettle();
+      expect(find.text('مهم'), findsOneWidget);
+      expect(find.text('متوسط'), findsOneWidget);
+      expect(find.text('للعلم'), findsOneWidget);
+    });
+
+    testWidgets(
+      'unsupported report uses a neutral pill while normal alerts keep severity',
+      (tester) async {
+        await _setSurface(tester);
+        final repository = _FakeAlertsRepository(
+          alerts: [
+            _alert(
+              alertId: 'unsupported',
+              reasonCode: 'REPORT_UNSUPPORTED',
+              severity: AlertSeverity.low,
+            ),
+            _alert(
+              alertId: 'normal',
+              reasonCode: 'ABNORMAL_BIOMARKER',
+              severity: AlertSeverity.low,
+            ),
+          ],
+        );
+
+        await tester.pumpWidget(_app(repository));
+        await tester.pumpAndSettle();
+
+        final unsupportedCard = find.byKey(
+          const ValueKey('alert-card-unsupported'),
+        );
+        final normalCard = find.byKey(const ValueKey('alert-card-normal'));
+        expect(
+          find.descendant(
+            of: unsupportedCard,
+            matching: find.byKey(const ValueKey('alert-unsupported-badge')),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: unsupportedCard,
+            matching: find.byKey(const ValueKey('alert-severity-LOW')),
+          ),
+          findsNothing,
+        );
+        expect(
+          find.descendant(
+            of: normalCard,
+            matching: find.byKey(const ValueKey('alert-severity-LOW')),
+          ),
+          findsOneWidget,
+        );
+      },
+    );
+
+    testWidgets('unsupported report pill is localized in Arabic', (
+      tester,
+    ) async {
+      await _setSurface(tester);
+      final repository = _FakeAlertsRepository(
+        alerts: [
+          _alert(reasonCode: 'REPORT_UNSUPPORTED', severity: AlertSeverity.low),
+        ],
+      );
+
+      await tester.pumpWidget(_app(repository, locale: const Locale('ar')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('غير مدعوم'), findsOneWidget);
+      expect(find.byKey(const ValueKey('alert-severity-LOW')), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('read state', () {
+    testWidgets('unread rows get a dot, tint and bolder title; read do not', (
+      tester,
+    ) async {
+      await _setSurface(tester);
+      final repository = _FakeAlertsRepository(
+        alerts: [
+          _alert(alertId: 'new', status: AlertStatus.unread),
+          _alert(alertId: 'old', status: AlertStatus.read),
+        ],
+      );
+      await tester.pumpWidget(_app(repository));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const ValueKey('alert-unread-dot-new')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const ValueKey('alert-unread-dot-old')), findsNothing);
+      expect(_cardColor(tester, 'new'), AlertRow.unreadFill);
+      expect(_cardColor(tester, 'old'), AppColors.surface);
+      expect(
+        tester
+            .widget<Text>(find.byKey(const ValueKey('alert-title-new')))
+            .style
+            ?.fontWeight,
+        FontWeight.w600,
+      );
+      expect(
+        tester
+            .widget<Text>(find.byKey(const ValueKey('alert-title-old')))
+            .style
+            ?.fontWeight,
+        FontWeight.w500,
+      );
+      // Status chips are only for dismissed alerts.
+      expect(find.byKey(const ValueKey('alert-status-UNREAD')), findsNothing);
+      expect(find.byKey(const ValueKey('alert-status-READ')), findsNothing);
+    });
+
+    testWidgets('dismissed alerts carry a status chip', (tester) async {
+      await _setSurface(tester);
+      final repository = _FakeAlertsRepository(
+        alerts: [_alert(status: AlertStatus.dismissed)],
+      );
+      await tester.pumpWidget(_app(repository));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('alert-status-DISMISSED')),
+        findsOneWidget,
+      );
+      expect(find.text('Dismissed'), findsOneWidget);
+    });
+
+    testWidgets('summary counts unread alerts (ICU plural)', (tester) async {
+      await _setSurface(tester);
+      final repository = _FakeAlertsRepository(
+        alerts: [
+          _alert(alertId: 'a'),
+          _alert(alertId: 'b'),
+          _alert(alertId: 'c', status: AlertStatus.read),
+        ],
+      );
+      await tester.pumpWidget(_app(repository));
+      await tester.pumpAndSettle();
+      expect(find.text('2 unread alerts'), findsOneWidget);
+
+      await tester.pumpWidget(_app(repository, locale: const Locale('ar')));
+      await tester.pumpAndSettle();
+      expect(find.text('تنبيهان غير مقروءين'), findsOneWidget);
+    });
+
+    testWidgets('relative time is localized and isolated', (tester) async {
+      await _setSurface(tester);
+      final repository = _FakeAlertsRepository(
+        alerts: [_alert(createdAt: _now.subtract(const Duration(hours: 2)))],
+      );
+      await tester.pumpWidget(_app(repository));
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<Text>(find.byKey(const ValueKey('alert-time-alert-1')))
+            .data,
+        '\u20682 hours ago\u2069',
+      );
+    });
+  });
+
+  testWidgets('alerts are grouped by recency, newest first', (tester) async {
+    await _setSurface(tester, height: 2000);
     final repository = _FakeAlertsRepository(
       alerts: [
-        _alert(alertId: 'newest', title: 'Newest', status: AlertStatus.unread),
-        _alert(alertId: 'older', title: 'Older', status: AlertStatus.read),
+        _alert(alertId: 'older', createdAt: DateTime(2026, 8, 12, 9)),
+        _alert(
+          alertId: 'today',
+          createdAt: _now.subtract(const Duration(hours: 1)),
+        ),
+        _alert(
+          alertId: 'week',
+          createdAt: _now.subtract(const Duration(days: 3)),
+        ),
+        _alert(
+          alertId: 'yesterday',
+          createdAt: _now.subtract(const Duration(days: 1)),
+        ),
       ],
     );
-
     await tester.pumpWidget(_app(repository));
     await tester.pumpAndSettle();
 
-    expect(
-      tester.getTopLeft(find.byKey(const ValueKey('alert-card-newest'))).dy,
-      lessThan(
-        tester.getTopLeft(find.byKey(const ValueKey('alert-card-older'))).dy,
-      ),
-    );
-    expect(find.byKey(const ValueKey('alert-status-UNREAD')), findsOneWidget);
-    expect(find.byKey(const ValueKey('alert-status-READ')), findsOneWidget);
+    final order = [
+      'alerts-section-today',
+      'alert-card-today',
+      'alerts-section-yesterday',
+      'alert-card-yesterday',
+      'alerts-section-previous7Days',
+      'alert-card-week',
+      'alerts-section-month-2026-08',
+      'alert-card-older',
+    ];
+    final tops = [
+      for (final key in order) tester.getTopLeft(find.byKey(ValueKey(key))).dy,
+    ];
+    for (var i = 1; i < tops.length; i++) {
+      expect(tops[i], greaterThan(tops[i - 1]), reason: order[i]);
+    }
+    expect(find.text('Today'), findsOneWidget);
+    expect(find.text('Yesterday'), findsOneWidget);
+    expect(find.text('Previous 7 days'), findsOneWidget);
+    expect(find.text('\u2068August 2026\u2069'), findsOneWidget);
   });
 
-  testWidgets(
-    'unsupported report uses a neutral pill while normal alerts keep severity',
-    (tester) async {
+  group('opening', () {
+    testWidgets('opening an unread alert marks it READ', (tester) async {
       await _setSurface(tester);
       final repository = _FakeAlertsRepository(
         alerts: [
           _alert(
-            alertId: 'unsupported',
-            reasonCode: 'REPORT_UNSUPPORTED',
-            severity: AlertSeverity.low,
-          ),
-          _alert(
-            alertId: 'normal',
-            reasonCode: 'ABNORMAL_BIOMARKER',
-            severity: AlertSeverity.low,
+            sourceType: AlertSourceType.system,
+            sourceId: null,
+            status: AlertStatus.unread,
           ),
         ],
       );
 
       await tester.pumpWidget(_app(repository));
       await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('alert-card-alert-1')));
+      await tester.pumpAndSettle();
 
-      final unsupportedCard = find.byKey(
-        const ValueKey('alert-card-unsupported'),
-      );
-      final normalCard = find.byKey(const ValueKey('alert-card-normal'));
+      expect(repository.lastRequest?.status, AlertStatusUpdate.read);
       expect(
-        find.descendant(
-          of: unsupportedCard,
-          matching: find.byKey(const ValueKey('alert-unsupported-badge')),
-        ),
-        findsOneWidget,
-      );
-      expect(
-        find.descendant(of: unsupportedCard, matching: find.text('Low')),
+        find.byKey(const ValueKey('alert-unread-dot-alert-1')),
         findsNothing,
       );
+      // No target: no action link.
+      expect(find.byKey(const ValueKey('alert-action-alert-1')), findsNothing);
+    });
+
+    final targets = <String, (AlertSourceType, String?, String, String)>{
+      'ABNORMAL_BIOMARKER': (
+        AlertSourceType.medicalReport,
+        'report-9',
+        'View report',
+        'report-report-9',
+      ),
+      'REPORT_PROCESSING_FAILED': (
+        AlertSourceType.medicalReport,
+        'report-5',
+        'View report',
+        'report-report-5',
+      ),
+      'PROFILE_INCOMPLETE': (
+        AlertSourceType.profile,
+        null,
+        'Complete profile',
+        'edit-profile',
+      ),
+      'DEVICE_LOW_BATTERY': (
+        AlertSourceType.device,
+        'device-1',
+        'Devices',
+        'devices',
+      ),
+      'DEVICE_DISCONNECTED': (
+        AlertSourceType.device,
+        'device-1',
+        'Devices',
+        'devices',
+      ),
+      'MEAL_HIGH_RISK': (
+        AlertSourceType.mealAnalysis,
+        'meal-4',
+        'View meal',
+        'meal-meal-4',
+      ),
+    };
+    for (final MapEntry(key: reason, value: target) in targets.entries) {
+      testWidgets('$reason marks READ and opens ${target.$4}', (tester) async {
+        await _setSurface(tester);
+        final repository = _FakeAlertsRepository(
+          alerts: [
+            _alert(
+              reasonCode: reason,
+              sourceType: target.$1,
+              sourceId: target.$2,
+            ),
+          ],
+        );
+        final router = _targetsRouter();
+        addTearDown(router.dispose);
+
+        await tester.pumpWidget(_routerApp(repository, router));
+        await tester.pumpAndSettle();
+        expect(
+          find.descendant(
+            of: find.byKey(const ValueKey('alert-action-alert-1')),
+            matching: find.text(target.$3),
+          ),
+          findsOneWidget,
+        );
+        await tester.tap(find.byKey(const ValueKey('alert-card-alert-1')));
+        await tester.pumpAndSettle();
+
+        expect(repository.lastRequest?.status, AlertStatusUpdate.read);
+        expect(find.text(target.$4), findsOneWidget);
+      });
+    }
+
+    testWidgets('the action link opens the target too', (tester) async {
+      await _setSurface(tester);
+      final repository = _FakeAlertsRepository(
+        alerts: [_alert(sourceId: 'report-2', status: AlertStatus.read)],
+      );
+      final router = _targetsRouter();
+      addTearDown(router.dispose);
+
+      await tester.pumpWidget(_routerApp(repository, router));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('alert-action-alert-1')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('report-report-2'), findsOneWidget);
+      expect(repository.updateCallCount, 0);
+    });
+
+    testWidgets('null and non-navigable sources do not invent navigation', (
+      tester,
+    ) async {
+      await _setSurface(tester);
+      final repository = _FakeAlertsRepository(
+        alerts: [
+          _alert(
+            alertId: 'null-source',
+            sourceId: null,
+            status: AlertStatus.read,
+          ),
+          _alert(
+            alertId: 'device',
+            sourceType: AlertSourceType.device,
+            sourceId: 'device-1',
+            status: AlertStatus.read,
+          ),
+        ],
+      );
+
+      await tester.pumpWidget(_app(repository));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('alert-card-null-source')));
+      await tester.tap(find.byKey(const ValueKey('alert-card-device')));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.byKey(const ValueKey('alerts-header')), findsOneWidget);
+      expect(repository.updateCallCount, 0);
+    });
+  });
+
+  group('dismiss', () {
+    testWidgets('confirmation removes the alert after backend success', (
+      tester,
+    ) async {
+      await _setSurface(tester);
+      final repository = _FakeAlertsRepository(alerts: [_alert()]);
+
+      await tester.pumpWidget(_app(repository));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(const ValueKey('alert-dismiss-menu-alert-1')),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(const ValueKey('alert-dismiss-action-alert-1')),
+      );
+      await tester.pumpAndSettle();
       expect(
-        find.descendant(
-          of: normalCard,
-          matching: find.byKey(const ValueKey('alert-severity-LOW')),
-        ),
+        find.byKey(const ValueKey('alert-dismiss-dialog')),
         findsOneWidget,
       );
-    },
-  );
+      expect(find.text('Dismiss alert?'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('alert-dismiss-confirm')));
+      await tester.pumpAndSettle();
 
-  testWidgets('unsupported report pill is localized in Arabic', (tester) async {
-    await _setSurface(tester);
-    final repository = _FakeAlertsRepository(
-      alerts: [
-        _alert(reasonCode: 'REPORT_UNSUPPORTED', severity: AlertSeverity.low),
-      ],
-    );
+      expect(repository.lastRequest?.status, AlertStatusUpdate.dismissed);
+      expect(find.byKey(const ValueKey('alert-card-alert-1')), findsNothing);
+      expect(find.byKey(const ValueKey('alerts-empty')), findsOneWidget);
+    });
 
-    await tester.pumpWidget(_app(repository, locale: const Locale('ar')));
-    await tester.pumpAndSettle();
+    testWidgets('cancel keeps the alert and sends nothing', (tester) async {
+      await _setSurface(tester);
+      final repository = _FakeAlertsRepository(alerts: [_alert()]);
 
-    expect(find.text('غير مدعوم'), findsOneWidget);
-    expect(find.byKey(const ValueKey('alert-severity-LOW')), findsNothing);
-    expect(tester.takeException(), isNull);
+      await tester.pumpWidget(_app(repository, locale: const Locale('ar')));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(const ValueKey('alert-dismiss-menu-alert-1')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('إخفاء'), findsOneWidget);
+      await tester.tap(find.text('إخفاء'));
+      await tester.pumpAndSettle();
+      expect(find.text('إخفاء التنبيه؟'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('alert-dismiss-cancel')));
+      await tester.pumpAndSettle();
+
+      expect(repository.updateCallCount, 0);
+      expect(find.byKey(const ValueKey('alert-card-alert-1')), findsOneWidget);
+    });
   });
 
-  testWidgets('opening an unread alert marks it READ', (tester) async {
-    await _setSurface(tester);
-    final repository = _FakeAlertsRepository(
-      alerts: [
-        _alert(
-          sourceType: AlertSourceType.system,
-          sourceId: null,
-          status: AlertStatus.unread,
-        ),
-      ],
-    );
-
-    await tester.pumpWidget(_app(repository));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('alert-card-alert-1')));
-    await tester.pumpAndSettle();
-
-    expect(repository.lastRequest?.status, AlertStatusUpdate.read);
-    expect(find.byKey(const ValueKey('alert-status-READ')), findsOneWidget);
-  });
-
-  testWidgets('dismiss confirmation removes alert after backend success', (
-    tester,
-  ) async {
-    await _setSurface(tester);
-    final repository = _FakeAlertsRepository(alerts: [_alert()]);
-
-    await tester.pumpWidget(_app(repository));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('alert-dismiss-menu-alert-1')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Dismiss'));
-    await tester.pumpAndSettle();
-    expect(find.text('Dismiss alert?'), findsOneWidget);
-    await tester.tap(find.text('Dismiss'));
-    await tester.pumpAndSettle();
-
-    expect(repository.lastRequest?.status, AlertStatusUpdate.dismissed);
-    expect(find.byKey(const ValueKey('alert-card-alert-1')), findsNothing);
-    expect(find.text('No alerts yet'), findsOneWidget);
-  });
-
-  testWidgets('medical report alert marks READ and uses report details route', (
-    tester,
-  ) async {
-    await _setSurface(tester);
-    final repository = _FakeAlertsRepository(
-      alerts: [_alert(sourceId: 'report-9')],
-    );
-    final router = GoRouter(
-      initialLocation: AppRoutes.alerts,
-      routes: [
-        GoRoute(path: AppRoutes.alerts, builder: (_, _) => const AlertsPage()),
-        GoRoute(
-          path: AppRoutes.reportDetailsPath,
-          builder: (_, state) => Scaffold(
-            body: Text('report-${state.pathParameters['reportId']}'),
-          ),
-        ),
-      ],
-    );
-    addTearDown(router.dispose);
-
-    await tester.pumpWidget(_routerApp(repository, router));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('alert-card-alert-1')));
-    await tester.pumpAndSettle();
-
-    expect(repository.lastRequest?.status, AlertStatusUpdate.read);
-    expect(find.text('report-report-9'), findsOneWidget);
-  });
-
-  testWidgets('null and non-navigable sources do not invent navigation', (
-    tester,
-  ) async {
-    await _setSurface(tester);
-    final repository = _FakeAlertsRepository(
-      alerts: [
-        _alert(
-          alertId: 'null-source',
-          sourceId: null,
-          status: AlertStatus.read,
-        ),
-        _alert(
-          alertId: 'device',
-          sourceType: AlertSourceType.device,
-          sourceId: 'device-1',
-          status: AlertStatus.read,
-        ),
-      ],
-    );
-
-    await tester.pumpWidget(_app(repository));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('alert-card-null-source')));
-    await tester.tap(find.byKey(const ValueKey('alert-card-device')));
-    await tester.pumpAndSettle();
-
-    expect(tester.takeException(), isNull);
-    expect(find.text('Alerts'), findsOneWidget);
-    expect(repository.updateCallCount, 0);
-  });
-
-  testWidgets('push alert ID highlights only a matching backend alert', (
+  testWidgets('push alert ID outlines only a matching backend alert', (
     tester,
   ) async {
     await _setSurface(tester);
@@ -250,53 +623,52 @@ void main() {
     );
 
     await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          alertsRepositoryProvider.overrideWith((ref) => repository),
-          profileOptionalDetailsBadgeProvider.overrideWith(
-            (ref) => const AsyncValue.data(false),
-          ),
-        ],
-        child: MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: const AlertsPage(highlightAlertId: 'target'),
-        ),
+      _app(
+        repository,
+        page: AlertsPage(highlightAlertId: 'target', now: _now),
       ),
     );
     await tester.pumpAndSettle();
 
-    final target = tester.widget<Container>(
-      find.byKey(const ValueKey('alert-card-target')),
-    );
-    final other = tester.widget<Container>(
-      find.byKey(const ValueKey('alert-card-other')),
-    );
-    expect(
-      (target.decoration! as BoxDecoration).border!.top.color,
-      AppColors.blue,
-    );
-    expect(
-      (other.decoration! as BoxDecoration).border!.top.color,
-      isNot(AppColors.blue),
-    );
+    BorderSide side(String id) {
+      final material = tester.widget<Material>(
+        find
+            .descendant(
+              of: find.byKey(ValueKey('alert-card-$id')),
+              matching: find.byType(Material),
+            )
+            .first,
+      );
+      return (material.shape! as RoundedRectangleBorder).side;
+    }
+
+    expect(side('target').color, AppColors.brand);
+    expect(side('other').color, isNot(AppColors.brand));
   });
 
-  testWidgets('Arabic locale uses RTL without layout errors', (tester) async {
-    await _setSurface(tester);
-    final repository = _FakeAlertsRepository(alerts: [_alert()]);
-
-    await tester.pumpWidget(_app(repository, locale: const Locale('ar')));
-    await tester.pumpAndSettle();
-
-    expect(find.text('التنبيهات'), findsOneWidget);
-    expect(
-      tester
-          .widget<Directionality>(find.byType(Directionality).first)
-          .textDirection,
-      TextDirection.rtl,
-    );
-    expect(tester.takeException(), isNull);
+  testWidgets('LTR and RTL layouts render without overflow', (tester) async {
+    for (final locale in const [Locale('en'), Locale('ar')]) {
+      await _setSurface(tester, width: 320);
+      await tester.pumpWidget(
+        _app(
+          _FakeAlertsRepository(
+            alerts: [
+              _alert(
+                alertId: 'long',
+                reasonCode: 'PROFILE_INCOMPLETE',
+                sourceType: AlertSourceType.profile,
+                sourceId: null,
+                severity: AlertSeverity.high,
+              ),
+              _alert(alertId: 'other', status: AlertStatus.read),
+            ],
+          ),
+          locale: locale,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull, reason: locale.languageCode);
+    }
   });
 
   testWidgets('dashboard notification bell navigates to alerts', (
@@ -501,7 +873,10 @@ void main() {
     await tester.pumpWidget(_app(repository, scheduler: scheduler));
     await tester.pumpAndSettle();
     repository.replaceAlerts([_alert(title: 'After refresh')]);
-    await tester.drag(find.byType(ListView), const Offset(0, 300));
+    await tester.drag(
+      find.byKey(const ValueKey('alerts-list')),
+      const Offset(0, 300),
+    );
     await tester.pumpAndSettle();
 
     expect(repository.getCallCount, 2);
@@ -527,17 +902,63 @@ void main() {
   });
 }
 
-Future<void> _setSurface(WidgetTester tester) async {
-  tester.view.physicalSize = const Size(430, 1200);
+Color? _cardColor(WidgetTester tester, String id) {
+  return tester
+      .widget<Material>(
+        find
+            .descendant(
+              of: find.byKey(ValueKey('alert-card-$id')),
+              matching: find.byType(Material),
+            )
+            .first,
+      )
+      .color;
+}
+
+Future<void> _setSurface(
+  WidgetTester tester, {
+  double width = 430,
+  double height = 1200,
+}) async {
+  tester.view.physicalSize = Size(width, height);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
+}
+
+/// Routes an alert can open, each showing a plain marker text.
+GoRouter _targetsRouter() {
+  Widget marker(String text) => Scaffold(body: Text(text));
+  return GoRouter(
+    initialLocation: AppRoutes.alerts,
+    routes: [
+      GoRoute(
+        path: AppRoutes.alerts,
+        builder: (_, _) => AlertsPage(now: _now),
+      ),
+      GoRoute(
+        path: AppRoutes.reportDetailsPath,
+        builder: (_, state) =>
+            marker('report-${state.pathParameters['reportId']}'),
+      ),
+      GoRoute(
+        path: AppRoutes.profileEdit,
+        builder: (_, _) => marker('edit-profile'),
+      ),
+      GoRoute(path: AppRoutes.devices, builder: (_, _) => marker('devices')),
+      GoRoute(
+        path: AppRoutes.mealDetailsPath,
+        builder: (_, state) => marker('meal-${state.pathParameters['mealId']}'),
+      ),
+    ],
+  );
 }
 
 Widget _app(
   AlertsRepository repository, {
   Locale locale = const Locale('en'),
   _FakeAlertsPollingScheduler? scheduler,
+  Widget? page,
 }) {
   final pollingScheduler = scheduler ?? _FakeAlertsPollingScheduler();
   return ProviderScope(
@@ -552,7 +973,7 @@ Widget _app(
       locale: locale,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      home: const AlertsPage(),
+      home: page ?? AlertsPage(now: _now),
     ),
   );
 }
@@ -591,11 +1012,14 @@ Widget _routerApp(
 }
 
 class _FakeAlertsRepository implements AlertsRepository {
-  _FakeAlertsRepository({List<AlertResponse>? alerts, this._getFuture})
+  _FakeAlertsRepository({List<AlertResponse>? alerts, this.getFuture})
     : _alerts = alerts ?? const [];
 
   List<AlertResponse> _alerts;
-  final Future<GetAlertsResponse>? _getFuture;
+
+  /// When set, every load returns this future (e.g. a pending or failing
+  /// request); null serves the current alerts.
+  Future<GetAlertsResponse>? getFuture;
   Future<GetAlertsResponse>? _nextGetFuture;
   int getCallCount = 0;
   int updateCallCount = 0;
@@ -609,7 +1033,7 @@ class _FakeAlertsRepository implements AlertsRepository {
       _nextGetFuture = null;
       return next;
     }
-    return _getFuture ?? Future.value(GetAlertsResponse(alerts: _alerts));
+    return getFuture ?? Future.value(GetAlertsResponse(alerts: _alerts));
   }
 
   void replaceAlerts(List<AlertResponse> alerts) {
@@ -682,26 +1106,32 @@ AlertResponse _alert({
   String alertId = 'alert-1',
   String reasonCode = 'ABNORMAL_BIOMARKER',
   String title = 'Report results need attention',
+  String message = 'Review your completed report.',
   AlertSeverity severity = AlertSeverity.medium,
   AlertStatus status = AlertStatus.unread,
   AlertSourceType sourceType = AlertSourceType.medicalReport,
   String? sourceId = 'report-1',
+  DateTime? createdAt,
 }) {
+  final created = (createdAt ?? _now.subtract(const Duration(hours: 3)))
+      .toUtc();
   return AlertResponse(
     alertId: alertId,
     reasonCode: reasonCode,
     title: title,
-    message: 'Review your completed report.',
+    message: message,
     severity: severity,
     sourceType: sourceType,
     sourceId: sourceId,
     status: status,
-    createdAt: DateTime.parse('2026-09-30T12:00:00Z'),
+    createdAt: created,
     readAt: status == AlertStatus.read
-        ? DateTime.parse('2026-09-30T12:30:00Z')
+        ? created.add(const Duration(minutes: 30))
         : null,
-    dismissedAt: null,
-    updatedAt: DateTime.parse('2026-09-30T12:30:00Z'),
+    dismissedAt: status == AlertStatus.dismissed
+        ? created.add(const Duration(minutes: 30))
+        : null,
+    updatedAt: created.add(const Duration(minutes: 30)),
   );
 }
 

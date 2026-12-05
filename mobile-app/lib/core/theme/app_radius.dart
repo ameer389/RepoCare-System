@@ -15,6 +15,9 @@ abstract final class AppRadius {
   /// The one tighter corner of a chat bubble, on the speaker's side.
   static const double bubbleTail = 6;
 
+  /// Small cards laid out in a grid (e.g. detected foods).
+  static const double tileCard = 20;
+
   /// Standard white cards.
   static const double lg = 22;
 

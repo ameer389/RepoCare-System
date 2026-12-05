@@ -25,6 +25,10 @@ enum AppButtonVariant {
   /// Red fill with white text, for confirming an irreversible action
   /// (e.g. "Delete" in a confirmation dialog).
   destructive,
+
+  /// Red-tint fill with red text, for offering an irreversible action at the
+  /// bottom of a screen (e.g. "Delete analysis") before its confirmation.
+  destructiveSoft,
 }
 
 enum AppButtonIconPosition { leading, trailing }
@@ -97,6 +101,7 @@ class AppButton extends StatelessWidget {
     final spinnerColor = switch (variant) {
       AppButtonVariant.primary || AppButtonVariant.destructive => Colors.white,
       AppButtonVariant.onDark => AppColors.brandDark,
+      AppButtonVariant.destructiveSoft => AppColors.highText,
       _ => AppColors.brand,
     };
     final child = isLoading
@@ -174,6 +179,19 @@ class AppButton extends StatelessWidget {
         style: FilledButton.styleFrom(
           backgroundColor: AppColors.high,
           foregroundColor: Colors.white,
+          disabledBackgroundColor: AppColors.neutralTint,
+          shadowColor: Colors.transparent,
+          textStyle: textStyle,
+          padding: padding,
+          shape: shape,
+        ),
+        child: child,
+      ),
+      AppButtonVariant.destructiveSoft => FilledButton(
+        onPressed: isLoading ? null : onPressed,
+        style: FilledButton.styleFrom(
+          backgroundColor: AppColors.highTint,
+          foregroundColor: AppColors.highText,
           disabledBackgroundColor: AppColors.neutralTint,
           shadowColor: Colors.transparent,
           textStyle: textStyle,

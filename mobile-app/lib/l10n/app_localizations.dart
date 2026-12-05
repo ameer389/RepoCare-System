@@ -3881,7 +3881,7 @@ abstract class AppLocalizations {
   /// No description provided for @mealExample.
   ///
   /// In en, this message translates to:
-  /// **'EXAMPLE'**
+  /// **'Example'**
   String get mealExample;
 
   /// No description provided for @mealPhotoTip.
@@ -3971,7 +3971,7 @@ abstract class AppLocalizations {
   /// No description provided for @mealAnalyzing.
   ///
   /// In en, this message translates to:
-  /// **'Analyzing your meal...'**
+  /// **'Analyzing your meal…'**
   String get mealAnalyzing;
 
   /// No description provided for @mealComplete.
@@ -4031,7 +4031,7 @@ abstract class AppLocalizations {
   /// No description provided for @mealNutrition.
   ///
   /// In en, this message translates to:
-  /// **'repoCare Nutrition Overview'**
+  /// **'RepoCare\'s nutrition take'**
   String get mealNutrition;
 
   /// No description provided for @mealNoSummary.
@@ -4842,6 +4842,222 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Complete profile'**
   String get heartScoreCompleteProfileAction;
+
+  /// No description provided for @alertsUnreadCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 unread alert} other{{count} unread alerts}}'**
+  String alertsUnreadCount(int count);
+
+  /// No description provided for @alertsEmptyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'We\'ll let you know when something needs your attention.'**
+  String get alertsEmptyMessage;
+
+  /// No description provided for @alertSeverityHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'Important'**
+  String get alertSeverityHigh;
+
+  /// No description provided for @alertSeverityLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Info'**
+  String get alertSeverityLow;
+
+  /// No description provided for @alertAbnormalTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Results need your attention'**
+  String get alertAbnormalTitle;
+
+  /// No description provided for @alertAbnormalMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Some results in your report are outside the reference range.'**
+  String get alertAbnormalMessage;
+
+  /// No description provided for @alertReportFailedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Report couldn\'t be processed'**
+  String get alertReportFailedTitle;
+
+  /// No description provided for @alertReportFailedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Try uploading the report again with a clearer file.'**
+  String get alertReportFailedMessage;
+
+  /// No description provided for @alertUnsupportedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsupported report type'**
+  String get alertUnsupportedTitle;
+
+  /// No description provided for @alertUnsupportedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t find supported tests in this report.'**
+  String get alertUnsupportedMessage;
+
+  /// No description provided for @alertProfileTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete your health profile'**
+  String get alertProfileTitle;
+
+  /// No description provided for @alertProfileMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Some details help us calculate your score accurately.'**
+  String get alertProfileMessage;
+
+  /// No description provided for @alertBatteryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Device battery is low'**
+  String get alertBatteryTitle;
+
+  /// No description provided for @alertBatteryMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Charge your device to keep readings coming.'**
+  String get alertBatteryMessage;
+
+  /// No description provided for @alertNoReadingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No new readings'**
+  String get alertNoReadingsTitle;
+
+  /// No description provided for @alertNoReadingsMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Check that your device is connected.'**
+  String get alertNoReadingsMessage;
+
+  /// No description provided for @alertMealTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A note about your meal'**
+  String get alertMealTitle;
+
+  /// No description provided for @alertMealMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Your meal relates to results in your reports.'**
+  String get alertMealMessage;
+
+  /// No description provided for @alertGenericTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New alert'**
+  String get alertGenericTitle;
+
+  /// No description provided for @alertActionViewMeal.
+  ///
+  /// In en, this message translates to:
+  /// **'View meal'**
+  String get alertActionViewMeal;
+
+  /// No description provided for @mealFromGallery.
+  ///
+  /// In en, this message translates to:
+  /// **'From gallery'**
+  String get mealFromGallery;
+
+  /// No description provided for @mealAnalyzingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'This may take a few seconds.'**
+  String get mealAnalyzingHint;
+
+  /// No description provided for @mealUnnamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Meal'**
+  String get mealUnnamed;
+
+  /// No description provided for @mealDetailsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Meal details'**
+  String get mealDetailsTitle;
+
+  /// No description provided for @mealKcal.
+  ///
+  /// In en, this message translates to:
+  /// **'kcal'**
+  String get mealKcal;
+
+  /// No description provided for @mealCaloriesUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t estimate calories'**
+  String get mealCaloriesUnavailable;
+
+  /// No description provided for @mealFoodCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No foods} =1{1 food} other{{count} foods}}'**
+  String mealFoodCount(int count);
+
+  /// No description provided for @mealLinkedToReports.
+  ///
+  /// In en, this message translates to:
+  /// **'Linked to your reports'**
+  String get mealLinkedToReports;
+
+  /// No description provided for @mealNotRecognized.
+  ///
+  /// In en, this message translates to:
+  /// **'Not recognized'**
+  String get mealNotRecognized;
+
+  /// No description provided for @mealLinkedNotesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Linked to your report results'**
+  String get mealLinkedNotesTitle;
+
+  /// No description provided for @mealLinkedExplain.
+  ///
+  /// In en, this message translates to:
+  /// **'That\'s why this meal is marked “Linked to your reports”.'**
+  String get mealLinkedExplain;
+
+  /// No description provided for @mealNoteFallback.
+  ///
+  /// In en, this message translates to:
+  /// **'This meal relates to your {biomarker} result.'**
+  String mealNoteFallback(String biomarker);
+
+  /// No description provided for @mealNoteSourceLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Source: {source}'**
+  String mealNoteSourceLine(String source);
+
+  /// No description provided for @mealAskAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask about this meal'**
+  String get mealAskAbout;
+
+  /// No description provided for @mealAskQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'What do you think of this meal?'**
+  String get mealAskQuestion;
+
+  /// No description provided for @mealTryAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get mealTryAgain;
 }
 
 class _AppLocalizationsDelegate

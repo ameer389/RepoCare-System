@@ -2127,7 +2127,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get whatYourResultMayMean => 'What your result may mean';
 
   @override
-  String get mealExample => 'EXAMPLE';
+  String get mealExample => 'Example';
 
   @override
   String get mealPhotoTip =>
@@ -2173,7 +2173,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mealAnalyze => 'Analyze meal';
 
   @override
-  String get mealAnalyzing => 'Analyzing your meal...';
+  String get mealAnalyzing => 'Analyzing your meal…';
 
   @override
   String get mealComplete => 'Analysis complete';
@@ -2204,7 +2204,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mealFoodNote => 'Food identification is approximate.';
 
   @override
-  String get mealNutrition => 'repoCare Nutrition Overview';
+  String get mealNutrition => 'RepoCare\'s nutrition take';
 
   @override
   String get mealNoSummary => 'No nutrition overview is available.';
@@ -2736,4 +2736,141 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get heartScoreCompleteProfileAction => 'Complete profile';
+
+  @override
+  String alertsUnreadCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count unread alerts',
+      one: '1 unread alert',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get alertsEmptyMessage =>
+      'We\'ll let you know when something needs your attention.';
+
+  @override
+  String get alertSeverityHigh => 'Important';
+
+  @override
+  String get alertSeverityLow => 'Info';
+
+  @override
+  String get alertAbnormalTitle => 'Results need your attention';
+
+  @override
+  String get alertAbnormalMessage =>
+      'Some results in your report are outside the reference range.';
+
+  @override
+  String get alertReportFailedTitle => 'Report couldn\'t be processed';
+
+  @override
+  String get alertReportFailedMessage =>
+      'Try uploading the report again with a clearer file.';
+
+  @override
+  String get alertUnsupportedTitle => 'Unsupported report type';
+
+  @override
+  String get alertUnsupportedMessage =>
+      'We couldn\'t find supported tests in this report.';
+
+  @override
+  String get alertProfileTitle => 'Complete your health profile';
+
+  @override
+  String get alertProfileMessage =>
+      'Some details help us calculate your score accurately.';
+
+  @override
+  String get alertBatteryTitle => 'Device battery is low';
+
+  @override
+  String get alertBatteryMessage =>
+      'Charge your device to keep readings coming.';
+
+  @override
+  String get alertNoReadingsTitle => 'No new readings';
+
+  @override
+  String get alertNoReadingsMessage => 'Check that your device is connected.';
+
+  @override
+  String get alertMealTitle => 'A note about your meal';
+
+  @override
+  String get alertMealMessage =>
+      'Your meal relates to results in your reports.';
+
+  @override
+  String get alertGenericTitle => 'New alert';
+
+  @override
+  String get alertActionViewMeal => 'View meal';
+
+  @override
+  String get mealFromGallery => 'From gallery';
+
+  @override
+  String get mealAnalyzingHint => 'This may take a few seconds.';
+
+  @override
+  String get mealUnnamed => 'Meal';
+
+  @override
+  String get mealDetailsTitle => 'Meal details';
+
+  @override
+  String get mealKcal => 'kcal';
+
+  @override
+  String get mealCaloriesUnavailable => 'Couldn\'t estimate calories';
+
+  @override
+  String mealFoodCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count foods',
+      one: '1 food',
+      zero: 'No foods',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mealLinkedToReports => 'Linked to your reports';
+
+  @override
+  String get mealNotRecognized => 'Not recognized';
+
+  @override
+  String get mealLinkedNotesTitle => 'Linked to your report results';
+
+  @override
+  String get mealLinkedExplain =>
+      'That\'s why this meal is marked “Linked to your reports”.';
+
+  @override
+  String mealNoteFallback(String biomarker) {
+    return 'This meal relates to your $biomarker result.';
+  }
+
+  @override
+  String mealNoteSourceLine(String source) {
+    return 'Source: $source';
+  }
+
+  @override
+  String get mealAskAbout => 'Ask about this meal';
+
+  @override
+  String get mealAskQuestion => 'What do you think of this meal?';
+
+  @override
+  String get mealTryAgain => 'Try again';
 }

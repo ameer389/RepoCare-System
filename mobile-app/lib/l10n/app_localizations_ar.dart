@@ -912,7 +912,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get unableToLoadAlerts => 'تعذّر تحميل التنبيهات';
 
   @override
-  String get dismiss => 'تجاهل';
+  String get dismiss => 'إخفاء';
 
   @override
   String get medium => 'متوسط';
@@ -936,11 +936,11 @@ class AppLocalizationsAr extends AppLocalizations {
   String get alertActions => 'إجراءات التنبيه';
 
   @override
-  String get dismissAlertQuestion => 'تجاهل التنبيه؟';
+  String get dismissAlertQuestion => 'إخفاء التنبيه؟';
 
   @override
   String get dismissAlertConfirmation =>
-      'لن يظهر هذا التنبيه في قائمة التنبيهات بعد تجاهله.';
+      'لن يظهر هذا التنبيه في قائمة التنبيهات بعد إخفائه.';
 
   @override
   String get unableToUpdateAlert => 'تعذّر تحديث التنبيه. حاول مرة أخرى.';
@@ -2173,7 +2173,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get mealAnalyze => 'تحليل الوجبة';
 
   @override
-  String get mealAnalyzing => 'جارٍ تحليل وجبتك...';
+  String get mealAnalyzing => 'نحلل وجبتك…';
 
   @override
   String get mealComplete => 'اكتمل التحليل';
@@ -2185,7 +2185,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get mealFailedHint => 'تعذر تحليل هذه الصورة. يمكنك تجربة صورة جديدة.';
 
   @override
-  String get mealCalories => 'السعرات الحرارية المقدرة';
+  String get mealCalories => 'السعرات المقدّرة';
 
   @override
   String get mealUnavailable => 'غير متاح';
@@ -2203,7 +2203,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get mealFoodNote => 'تحديد الأطعمة تقريبي.';
 
   @override
-  String get mealNutrition => 'نظرة repoCare الغذائية';
+  String get mealNutrition => 'نظرة RepoCare الغذائية';
 
   @override
   String get mealNoSummary => 'لا تتوفر نظرة غذائية.';
@@ -2748,4 +2748,142 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get heartScoreCompleteProfileAction => 'إكمال الملف';
+
+  @override
+  String alertsUnreadCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count تنبيه غير مقروء',
+      many: '$count تنبيهًا غير مقروء',
+      few: '$count تنبيهات غير مقروءة',
+      two: 'تنبيهان غير مقروءين',
+      one: 'تنبيه واحد غير مقروء',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get alertsEmptyMessage => 'سنخبرك عندما يظهر ما يستحق انتباهك.';
+
+  @override
+  String get alertSeverityHigh => 'مهم';
+
+  @override
+  String get alertSeverityLow => 'للعلم';
+
+  @override
+  String get alertAbnormalTitle => 'نتائج تحتاج انتباهك';
+
+  @override
+  String get alertAbnormalMessage => 'بعض نتائج تقريرك خارج النطاق المرجعي.';
+
+  @override
+  String get alertReportFailedTitle => 'تعذّرت معالجة التقرير';
+
+  @override
+  String get alertReportFailedMessage =>
+      'حاول رفع التقرير مرة أخرى بصورة أوضح.';
+
+  @override
+  String get alertUnsupportedTitle => 'نوع تقرير غير مدعوم';
+
+  @override
+  String get alertUnsupportedMessage =>
+      'لم نتعرف على تحاليل مدعومة في هذا التقرير.';
+
+  @override
+  String get alertProfileTitle => 'أكمل ملفك الصحي';
+
+  @override
+  String get alertProfileMessage =>
+      'بعض البيانات تساعدنا على حساب نتيجتك بدقة.';
+
+  @override
+  String get alertBatteryTitle => 'بطارية الجهاز منخفضة';
+
+  @override
+  String get alertBatteryMessage => 'اشحن جهازك لتستمر القراءات.';
+
+  @override
+  String get alertNoReadingsTitle => 'لم تصل قراءات جديدة';
+
+  @override
+  String get alertNoReadingsMessage => 'تأكد من اتصال جهازك.';
+
+  @override
+  String get alertMealTitle => 'ملاحظة على وجبتك';
+
+  @override
+  String get alertMealMessage => 'وجبتك مرتبطة بنتائج في تقاريرك.';
+
+  @override
+  String get alertGenericTitle => 'تنبيه جديد';
+
+  @override
+  String get alertActionViewMeal => 'عرض الوجبة';
+
+  @override
+  String get mealFromGallery => 'من المعرض';
+
+  @override
+  String get mealAnalyzingHint => 'قد يستغرق ذلك بضع ثوانٍ.';
+
+  @override
+  String get mealUnnamed => 'وجبة';
+
+  @override
+  String get mealDetailsTitle => 'تفاصيل الوجبة';
+
+  @override
+  String get mealKcal => 'سعرة';
+
+  @override
+  String get mealCaloriesUnavailable => 'تعذّر تقدير السعرات';
+
+  @override
+  String mealFoodCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count طعام',
+      many: '$count طعامًا',
+      few: '$count أطعمة',
+      two: 'طعامان',
+      one: 'طعام واحد',
+      zero: 'لا أطعمة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mealLinkedToReports => 'مرتبطة بتقاريرك';
+
+  @override
+  String get mealNotRecognized => 'لم يتم التعرف';
+
+  @override
+  String get mealLinkedNotesTitle => 'مرتبطة بنتائج تقاريرك';
+
+  @override
+  String get mealLinkedExplain => 'لهذا تظهر الوجبة بعلامة «مرتبطة بتقاريرك».';
+
+  @override
+  String mealNoteFallback(String biomarker) {
+    return 'هذه الوجبة مرتبطة بنتيجة $biomarker في تقريرك.';
+  }
+
+  @override
+  String mealNoteSourceLine(String source) {
+    return 'المصدر: $source';
+  }
+
+  @override
+  String get mealAskAbout => 'اسأل عن هذه الوجبة';
+
+  @override
+  String get mealAskQuestion => 'ما رأيك في هذه الوجبة؟';
+
+  @override
+  String get mealTryAgain => 'حاول مرة أخرى';
 }

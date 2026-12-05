@@ -98,6 +98,55 @@ abstract final class AppColors {
 
   static const error = Color(0xFFC2311F);
 
+  // Food categories (detected foods of a meal). Friendly, appetising hues
+  // that sit apart from the status colours: each has a tint (background), a
+  // stronger border tint and a foreground for its icon and label.
+
+  /// Poultry, meat, eggs, fried and fast food (warm orange).
+  static const foodMeatTint = Color(0xFFFFEEE5);
+  static const foodMeatBorder = Color(0xFFFFD6C2);
+  static const foodMeat = Color(0xFFC2410C);
+
+  /// Rice, grains, bread and salty snacks (wheat gold).
+  static const foodGrainTint = Color(0xFFFBF4DF);
+  static const foodGrainBorder = Color(0xFFF0E0AE);
+  static const foodGrain = Color(0xFF8C6A12);
+
+  /// Vegetables (leaf green).
+  static const foodVegetableTint = Color(0xFFEAF6E4);
+  static const foodVegetableBorder = Color(0xFFCDE8BF);
+  static const foodVegetable = Color(0xFF3F7D20);
+
+  /// Fruit and dates (coral pink).
+  static const foodFruitTint = Color(0xFFFDECF3);
+  static const foodFruitBorder = Color(0xFFF8CFE0);
+  static const foodFruit = Color(0xFFC2386F);
+
+  /// Dairy and drinks (sky blue).
+  static const foodDrinkTint = Color(0xFFE7F4FD);
+  static const foodDrinkBorder = Color(0xFFC5E4F8);
+  static const foodDrink = Color(0xFF1679AE);
+
+  /// Sweets and desserts (violet).
+  static const foodSweetTint = Color(0xFFF5ECFB);
+  static const foodSweetBorder = Color(0xFFE6D2F4);
+  static const foodSweet = Color(0xFF8A3FB0);
+
+  /// Fish and seafood (sea teal).
+  static const foodSeafoodTint = Color(0xFFE4F4F8);
+  static const foodSeafoodBorder = Color(0xFFC0E5EE);
+  static const foodSeafood = Color(0xFF0E7490);
+
+  /// Legumes, nuts and seeds (soft brown).
+  static const foodLegumeTint = Color(0xFFF5EEE7);
+  static const foodLegumeBorder = Color(0xFFE5D5C5);
+  static const foodLegume = Color(0xFF8A5A35);
+
+  /// Other and unknown foods (neutral).
+  static const foodOtherTint = neutralTint;
+  static const foodOtherBorder = border;
+  static const foodOther = textSecondary;
+
   // ---- Backward-compatible aliases (used across existing screens) ----
   static const primary = brand;
   static const secondary = brandLight;

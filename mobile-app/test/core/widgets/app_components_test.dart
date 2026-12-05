@@ -735,4 +735,38 @@ void main() {
     );
     expect(spinner.color, Colors.white);
   });
+
+  testWidgets('AppButton destructiveSoft is a red-tint fill with red text', (
+    tester,
+  ) async {
+    var pressed = 0;
+    await pumpComponent(
+      tester,
+      AppButton(
+        label: 'Delete analysis',
+        icon: Icons.delete_outline_rounded,
+        onPressed: () => pressed++,
+        variant: AppButtonVariant.destructiveSoft,
+      ),
+    );
+    final style = tester.widget<FilledButton>(find.byType(FilledButton)).style!;
+    expect(style.backgroundColor!.resolve({}), AppColors.highTint);
+    expect(style.foregroundColor!.resolve({}), AppColors.highText);
+    await tester.tap(find.text('Delete analysis'));
+    expect(pressed, 1);
+
+    await pumpComponent(
+      tester,
+      AppButton(
+        label: 'Delete analysis',
+        onPressed: () {},
+        isLoading: true,
+        variant: AppButtonVariant.destructiveSoft,
+      ),
+    );
+    final spinner = tester.widget<CircularProgressIndicator>(
+      find.byType(CircularProgressIndicator),
+    );
+    expect(spinner.color, AppColors.highText);
+  });
 }

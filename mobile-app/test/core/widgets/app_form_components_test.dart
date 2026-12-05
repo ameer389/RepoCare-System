@@ -149,6 +149,37 @@ void main() {
       await tester.enterText(find.byType(TextField), 'x');
       expect(changed, 'x');
     });
+
+    testWidgets('showCounter: false keeps the limit but hides the counter', (
+      tester,
+    ) async {
+      final controller = TextEditingController();
+      addTearDown(controller.dispose);
+      await pumpComponent(
+        tester,
+        AppTextField(
+          controller: controller,
+          hint: 'Notes',
+          maxLength: 20,
+          showCounter: false,
+        ),
+      );
+      expect(find.byKey(AppTextField.counterKey), findsNothing);
+      await tester.enterText(find.byType(TextField), 'x' * 30);
+      expect(controller.text, 'x' * 20);
+    });
+
+    testWidgets('maxLines defaults to one and can grow for notes', (
+      tester,
+    ) async {
+      await pumpComponent(tester, const AppTextField(hint: 'Name'));
+      expect(tester.widget<TextField>(find.byType(TextField)).maxLines, 1);
+      await pumpComponent(
+        tester,
+        const AppTextField(hint: 'Notes', maxLines: 3),
+      );
+      expect(tester.widget<TextField>(find.byType(TextField)).maxLines, 3);
+    });
   });
 
   testWidgets('AppInfoNote shows its icon and text on infoTint', (

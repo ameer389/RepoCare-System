@@ -3,25 +3,42 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart' as intl;
 
-import '../../../../core/routing/app_router.dart';
 import '../../../../core/lifecycle/route_lifecycle_listener.dart';
+import '../../../../core/routing/app_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
-import '../../../../core/theme/app_shadows.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/utils/date_grouping.dart';
+import '../../../../core/utils/recency_labels.dart';
+import '../../../../core/widgets/app_confirm_dialog.dart';
+import '../../../../core/widgets/app_empty_state.dart';
+import '../../../../core/widgets/app_error_state.dart';
+import '../../../../core/widgets/app_page_header.dart';
+import '../../../../core/widgets/app_skeleton.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../dashboard/presentation/widgets/dashboard_bottom_navigation.dart';
 import '../../data/models/alert_response.dart';
+import '../alert_presentation.dart';
 import '../controllers/alerts_controller.dart';
 import '../providers/alerts_providers.dart';
 import '../services/alerts_polling_scheduler.dart';
+import '../widgets/alert_row.dart';
 
+/// The user's alerts, newest first, grouped Today · Yesterday · Previous
+/// 7 days · by month. Tapping an alert marks it read and opens its target;
+/// the overflow menu dismisses it after a confirmation. The list refreshes
+/// while visible (polling) and on pull-to-refresh.
 class AlertsPage extends ConsumerStatefulWidget {
-  const AlertsPage({this.highlightAlertId, super.key});
+  const AlertsPage({this.highlightAlertId, this.now, super.key});
 
+  /// Alert a push notification pointed at; outlined when it is listed.
   final String? highlightAlertId;
+
+  /// Clock for the recency sections and relative times (tests); defaults to
+  /// the current time.
+  final DateTime? now;
 
   @override
   ConsumerState<AlertsPage> createState() => _AlertsPageState();
@@ -32,7 +49,32 @@ class _AlertsPageState extends ConsumerState<AlertsPage> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final alertsState = ref.watch(alertsControllerProvider);
+
+    final Widget body;
+    if (alertsState.hasValue) {
+      body = _AlertsContent(
+        state: alertsState.requireValue,
+        highlightAlertId: widget.highlightAlertId,
+        now: widget.now ?? DateTime.now(),
+      );
+    } else if (alertsState.hasError) {
+      body = ListView(
+        padding: _listPadding(context),
+        children: [
+          AppErrorState(
+            key: const ValueKey('alerts-error'),
+            title: l10n.unableToLoadAlerts,
+            icon: Icons.cloud_off_rounded,
+            retryKey: const ValueKey('alerts-retry'),
+            onRetry: () => ref.read(alertsControllerProvider.notifier).retry(),
+          ),
+        ],
+      );
+    } else {
+      body = const _AlertsSkeleton();
+    }
 
     return RouteLifecycleListener(
       onInitialVisible: _startPolling,
@@ -47,17 +89,25 @@ class _AlertsPageState extends ConsumerState<AlertsPage> {
           children: [
             Positioned.fill(
               child: SafeArea(
-                child: alertsState.hasValue
-                    ? _AlertsContent(
-                        state: alertsState.requireValue,
-                        highlightAlertId: widget.highlightAlertId,
-                      )
-                    : alertsState.hasError
-                    ? _AlertsError(
-                        onRetry: () =>
-                            ref.read(alertsControllerProvider.notifier).retry(),
-                      )
-                    : const _AlertsLoading(),
+                bottom: false,
+                child: Column(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        AppSpacing.screenPadding,
+                        AppSpacing.md,
+                        AppSpacing.screenPadding,
+                        AppSpacing.sm,
+                      ),
+                      child: AppPageHeader(
+                        key: const ValueKey('alerts-header'),
+                        title: l10n.alerts,
+                        fallbackRoute: AppRoutes.dashboard,
+                      ),
+                    ),
+                    Expanded(child: body),
+                  ],
+                ),
               ),
             ),
             PositionedDirectional(
@@ -103,406 +153,94 @@ class _AlertsPageState extends ConsumerState<AlertsPage> {
   }
 }
 
+EdgeInsets _listPadding(BuildContext context) => EdgeInsets.fromLTRB(
+  AppSpacing.screenPadding,
+  AppSpacing.sm,
+  AppSpacing.screenPadding,
+  DashboardBottomNavigation.scrollClearance(context),
+);
+
 class _AlertsContent extends ConsumerWidget {
-  const _AlertsContent({required this.state, this.highlightAlertId});
+  const _AlertsContent({
+    required this.state,
+    required this.now,
+    this.highlightAlertId,
+  });
 
   final AlertsState state;
+  final DateTime now;
   final String? highlightAlertId;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final unread = state.alerts.where((alert) => alert.isUnread).length;
+    final groups = groupByRecency(
+      state.alerts,
+      (AlertResponse alert) => alert.createdAt,
+      now: now,
+    );
+
     return RefreshIndicator(
       onRefresh: () => ref.read(alertsControllerProvider.notifier).refetch(),
       child: ListView(
+        key: const ValueKey('alerts-list'),
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.md,
-          AppSpacing.md,
-          AppSpacing.md,
-          128,
-        ),
+        padding: _listPadding(context),
         children: [
-          const _AlertsHeader(),
-          const SizedBox(height: AppSpacing.lg),
+          if (unread > 0)
+            Text(
+              l10n.alertsUnreadCount(unread),
+              key: const ValueKey('alerts-unread-summary'),
+              style: AppTextStyles.bodySmall.copyWith(
+                color: AppColors.textSecondary,
+              ),
+            ),
           if (state.isEmpty)
-            const _AlertsEmptyState()
-          else
-            for (final alert in state.alerts) ...[
-              _AlertCard(
+            Padding(
+              padding: const EdgeInsets.only(top: AppSpacing.xl),
+              child: AppEmptyState(
+                key: const ValueKey('alerts-empty'),
+                icon: Icons.notifications_none_rounded,
+                title: l10n.noAlertsYet,
+                message: l10n.alertsEmptyMessage,
+              ),
+            ),
+          for (final group in groups) ...[
+            const SizedBox(height: 18),
+            Semantics(
+              header: true,
+              child: Text(
+                recencyGroupTitle(group, l10n),
+                key: ValueKey('alerts-section-${recencyGroupId(group)}'),
+                style: AppTextStyles.subheading.copyWith(
+                  color: AppColors.textSecondary,
+                ),
+              ),
+            ),
+            for (final alert in group.items) ...[
+              const SizedBox(height: 10),
+              AlertRow(
                 alert: alert,
+                now: now,
                 isMutating: state.isMutating(alert.alertId),
                 isHighlighted: alert.alertId == highlightAlertId,
+                onOpen: () => _open(context, ref, alert),
+                onDismiss: () => _confirmDismiss(context, ref, alert),
               ),
-              const SizedBox(height: AppSpacing.md),
             ],
+          ],
         ],
       ),
     );
   }
-}
 
-class _AlertsLoading extends StatelessWidget {
-  const _AlertsLoading();
-
-  @override
-  Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.md,
-        AppSpacing.md,
-        AppSpacing.md,
-        128,
-      ),
-      children: const [
-        _AlertsHeader(),
-        SizedBox(height: 180),
-        Center(child: CircularProgressIndicator()),
-      ],
-    );
-  }
-}
-
-class _AlertsError extends StatelessWidget {
-  const _AlertsError({required this.onRetry});
-
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.md,
-        AppSpacing.md,
-        AppSpacing.md,
-        128,
-      ),
-      children: [
-        const _AlertsHeader(),
-        const SizedBox(height: 112),
-        const Icon(
-          Icons.notifications_off_outlined,
-          color: AppColors.textSecondary,
-          size: 48,
-        ),
-        const SizedBox(height: AppSpacing.md),
-        Text(
-          l10n.unableToLoadAlerts,
-          textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-            color: AppColors.textPrimary,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        const SizedBox(height: AppSpacing.xs),
-        Text(
-          l10n.tryAgain,
-          textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-            color: AppColors.textSecondary,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        const SizedBox(height: AppSpacing.md),
-        Center(
-          child: FilledButton.icon(
-            onPressed: onRetry,
-            icon: const Icon(Icons.refresh_rounded),
-            label: Text(l10n.retry),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _AlertsHeader extends StatelessWidget {
-  const _AlertsHeader();
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-
-    return Container(
-      height: 58,
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [AppColors.sky, AppColors.blue],
-          begin: Alignment.centerLeft,
-          end: Alignment.centerRight,
-        ),
-        borderRadius: BorderRadius.circular(28),
-        boxShadow: AppShadows.card,
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.14),
-              shape: BoxShape.circle,
-            ),
-            child: IconButton(
-              tooltip: l10n.backTooltip,
-              onPressed: () {
-                if (context.canPop()) {
-                  context.pop();
-                } else {
-                  context.go(AppRoutes.dashboard);
-                }
-              },
-              icon: const BackButtonIcon(),
-              color: Colors.white,
-            ),
-          ),
-          const SizedBox(width: AppSpacing.xs),
-          Expanded(
-            child: Text(
-              l10n.alerts,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                color: Colors.white,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-          const Padding(
-            padding: EdgeInsetsDirectional.only(end: AppSpacing.md),
-            child: Icon(Icons.notifications_rounded, color: Colors.white),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _AlertsEmptyState extends StatelessWidget {
-  const _AlertsEmptyState();
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-
-    return Padding(
-      padding: const EdgeInsets.only(top: 112),
-      child: Column(
-        children: [
-          Container(
-            width: 64,
-            height: 64,
-            decoration: BoxDecoration(
-              color: AppColors.sky.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(AppRadius.lg),
-            ),
-            child: const Icon(
-              Icons.done_all_rounded,
-              color: AppColors.blue,
-              size: 32,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          Text(
-            l10n.noAlertsYet,
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-              color: AppColors.textPrimary,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          Text(
-            l10n.youAreAllCaughtUp,
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: AppColors.textSecondary,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-enum _AlertMenuAction { dismiss }
-
-class _AlertCard extends ConsumerWidget {
-  const _AlertCard({
-    required this.alert,
-    required this.isMutating,
-    required this.isHighlighted,
-  });
-
-  final AlertResponse alert;
-  final bool isMutating;
-  final bool isHighlighted;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    final isUnread = alert.status == AlertStatus.unread;
-
-    return Container(
-      key: ValueKey('alert-card-${alert.alertId}'),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(
-          color: isHighlighted
-              ? AppColors.blue
-              : isUnread
-              ? AppColors.sky.withValues(alpha: 0.55)
-              : const Color(0xFFE6EDF5),
-          width: isHighlighted
-              ? 2
-              : isUnread
-              ? 1.5
-              : 1,
-        ),
-        boxShadow: AppShadows.card,
-      ),
-      child: Material(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        child: InkWell(
-          onTap: isMutating ? null : () => _open(context, ref),
-          borderRadius: BorderRadius.circular(AppRadius.lg),
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.md),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _SeverityIndicator(severity: alert.severity),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(
-                            child: Text(
-                              alert.title,
-                              style: Theme.of(context).textTheme.titleMedium
-                                  ?.copyWith(
-                                    color: AppColors.textPrimary,
-                                    fontWeight: isUnread
-                                        ? FontWeight.w700
-                                        : FontWeight.w700,
-                                  ),
-                            ),
-                          ),
-                          const SizedBox(width: AppSpacing.xs),
-                          if (isMutating)
-                            const Padding(
-                              padding: EdgeInsets.all(AppSpacing.sm),
-                              child: SizedBox.square(
-                                dimension: 18,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                ),
-                              ),
-                            )
-                          else
-                            PopupMenuButton<_AlertMenuAction>(
-                              key: ValueKey(
-                                'alert-dismiss-menu-${alert.alertId}',
-                              ),
-                              tooltip: l10n.alertActions,
-                              onSelected: (_) => _confirmDismiss(context, ref),
-                              itemBuilder: (_) => [
-                                PopupMenuItem(
-                                  value: _AlertMenuAction.dismiss,
-                                  child: Row(
-                                    children: [
-                                      const Icon(Icons.close_rounded),
-                                      const SizedBox(width: AppSpacing.sm),
-                                      Text(l10n.dismiss),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                              icon: const Icon(
-                                Icons.more_vert_rounded,
-                                color: AppColors.textSecondary,
-                              ),
-                            ),
-                        ],
-                      ),
-                      const SizedBox(height: AppSpacing.xs),
-                      Text(
-                        alert.message,
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: AppColors.textSecondary,
-                          fontWeight: isUnread
-                              ? FontWeight.w600
-                              : FontWeight.w500,
-                          height: 1.35,
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.md),
-                      Wrap(
-                        spacing: AppSpacing.sm,
-                        runSpacing: AppSpacing.sm,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          if (alert.reasonCode == 'REPORT_UNSUPPORTED' &&
-                              alert.sourceType == AlertSourceType.medicalReport)
-                            const _UnsupportedBadge()
-                          else
-                            _SeverityBadge(severity: alert.severity),
-                          _StatusBadge(status: alert.status),
-                          Text(
-                            intl.DateFormat.yMMMd(
-                              l10n.localeName,
-                            ).add_jm().format(alert.createdAt.toLocal()),
-                            style: Theme.of(context).textTheme.bodySmall
-                                ?.copyWith(
-                                  color: AppColors.textSecondary,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                          ),
-                        ],
-                      ),
-                      if (alert.navigableReportId != null) ...[
-                        const SizedBox(height: AppSpacing.sm),
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              l10n.viewReport,
-                              style: Theme.of(context).textTheme.labelLarge
-                                  ?.copyWith(
-                                    color: AppColors.blue,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                            ),
-                            const SizedBox(width: AppSpacing.xs),
-                            const Icon(
-                              Icons.arrow_forward_rounded,
-                              color: AppColors.blue,
-                              size: 18,
-                            ),
-                          ],
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Future<void> _open(BuildContext context, WidgetRef ref) async {
+  /// Marks an unread alert read (as before), then opens its target.
+  Future<void> _open(
+    BuildContext context,
+    WidgetRef ref,
+    AlertResponse alert,
+  ) async {
     if (alert.isUnread) {
       final result = await ref
           .read(alertsControllerProvider.notifier)
@@ -522,32 +260,29 @@ class _AlertCard extends ConsumerWidget {
     if (!context.mounted) {
       return;
     }
-    final reportId = alert.navigableReportId;
-    if (reportId != null) {
-      context.push(AppRoutes.reportDetails(reportId));
+    final route = alertRoute(alert);
+    if (route != null) {
+      context.push(route);
     }
   }
 
-  Future<void> _confirmDismiss(BuildContext context, WidgetRef ref) async {
+  Future<void> _confirmDismiss(
+    BuildContext context,
+    WidgetRef ref,
+    AlertResponse alert,
+  ) async {
     final l10n = AppLocalizations.of(context);
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(l10n.dismissAlertQuestion),
-        content: Text(l10n.dismissAlertConfirmation),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(l10n.cancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text(l10n.dismiss),
-          ),
-        ],
-      ),
+    final confirmed = await showAppConfirmDialog(
+      context,
+      dialogKey: const ValueKey('alert-dismiss-dialog'),
+      confirmKey: const ValueKey('alert-dismiss-confirm'),
+      cancelKey: const ValueKey('alert-dismiss-cancel'),
+      icon: Icons.visibility_off_outlined,
+      title: l10n.dismissAlertQuestion,
+      message: l10n.dismissAlertConfirmation,
+      confirmLabel: l10n.dismiss,
     );
-    if (confirmed != true || !context.mounted) {
+    if (!confirmed || !context.mounted) {
       return;
     }
 
@@ -563,140 +298,52 @@ class _AlertCard extends ConsumerWidget {
   }
 }
 
-class _SeverityIndicator extends StatelessWidget {
-  const _SeverityIndicator({required this.severity});
-
-  final AlertSeverity severity;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = _severityColors(severity);
-    return Container(
-      width: 44,
-      height: 44,
-      decoration: BoxDecoration(
-        color: colors.background,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-      ),
-      child: Icon(
-        Icons.notifications_active_outlined,
-        color: colors.foreground,
-        size: 24,
-      ),
-    );
-  }
-}
-
-class _SeverityBadge extends StatelessWidget {
-  const _SeverityBadge({required this.severity});
-
-  final AlertSeverity severity;
+/// Placeholder rows while the alerts load.
+class _AlertsSkeleton extends StatelessWidget {
+  const _AlertsSkeleton();
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final colors = _severityColors(severity);
-    final label = switch (severity) {
-      AlertSeverity.low => l10n.low,
-      AlertSeverity.medium => l10n.medium,
-      AlertSeverity.high => l10n.high,
-      AlertSeverity.unknown => l10n.unknown,
-    };
-
-    return Container(
-      key: ValueKey('alert-severity-${severity.apiValue}'),
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: colors.background,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Text(
-        label,
-        style: Theme.of(context).textTheme.labelMedium?.copyWith(
-          color: colors.foreground,
-          fontWeight: FontWeight.w700,
-        ),
-      ),
+    return ListView(
+      key: const ValueKey('alerts-loading'),
+      padding: _listPadding(context),
+      children: [
+        const SizedBox(height: 18),
+        const AppSkeleton.line(width: 90, height: 12),
+        for (var i = 0; i < 3; i++) ...[
+          const SizedBox(height: 10),
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(AppRadius.lg),
+              border: Border.all(color: AppColors.border),
+            ),
+            child: const Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                AppSkeleton.box(width: 40, height: 40, radius: AppRadius.sm),
+                SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      FractionallySizedBox(
+                        widthFactor: 0.6,
+                        child: AppSkeleton.line(height: 13),
+                      ),
+                      SizedBox(height: 8),
+                      AppSkeleton.line(height: 10),
+                      SizedBox(height: 10),
+                      AppSkeleton.line(width: 80, height: 10),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ],
     );
   }
-}
-
-class _UnsupportedBadge extends StatelessWidget {
-  const _UnsupportedBadge();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      key: const ValueKey('alert-unsupported-badge'),
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: const Color(0xFFE8EEF6),
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Text(
-        AppLocalizations.of(context).unsupported,
-        style: Theme.of(context).textTheme.labelMedium?.copyWith(
-          color: AppColors.textSecondary,
-          fontWeight: FontWeight.w700,
-        ),
-      ),
-    );
-  }
-}
-
-class _StatusBadge extends StatelessWidget {
-  const _StatusBadge({required this.status});
-
-  final AlertStatus status;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final isUnread = status == AlertStatus.unread;
-    final label = switch (status) {
-      AlertStatus.unread => l10n.unread,
-      AlertStatus.read => l10n.read,
-      AlertStatus.dismissed => l10n.dismissed,
-      AlertStatus.unknown => l10n.unknown,
-    };
-
-    return Container(
-      key: ValueKey('alert-status-${status.apiValue}'),
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: isUnread
-            ? AppColors.blue.withValues(alpha: 0.12)
-            : const Color(0xFFE8EEF6),
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Text(
-        label,
-        style: Theme.of(context).textTheme.labelMedium?.copyWith(
-          color: isUnread ? AppColors.deep : AppColors.textSecondary,
-          fontWeight: FontWeight.w700,
-        ),
-      ),
-    );
-  }
-}
-
-({Color background, Color foreground}) _severityColors(AlertSeverity severity) {
-  return switch (severity) {
-    AlertSeverity.low => (
-      background: const Color(0xFFDDF7EE),
-      foreground: const Color(0xFF087A60),
-    ),
-    AlertSeverity.medium => (
-      background: const Color(0xFFFFF0C2),
-      foreground: const Color(0xFF9A5B00),
-    ),
-    AlertSeverity.high => (
-      background: const Color(0xFFFFE1E7),
-      foreground: const Color(0xFFB42343),
-    ),
-    AlertSeverity.unknown => (
-      background: const Color(0xFFE8EEF6),
-      foreground: AppColors.textSecondary,
-    ),
-  };
 }

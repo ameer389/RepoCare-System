@@ -19,6 +19,8 @@ class AppTextField extends StatelessWidget {
     this.maxLength,
     this.errorText,
     this.onChanged,
+    this.maxLines = 1,
+    this.showCounter = true,
     super.key,
   });
 
@@ -38,6 +40,13 @@ class AppTextField extends StatelessWidget {
   final String? errorText;
   final ValueChanged<String>? onChanged;
 
+  /// Visible lines of the input (1 by default; more for free notes).
+  final int maxLines;
+
+  /// Shows the `current/max` counter when [maxLength] is set. Turn it off for
+  /// optional fields whose limit the user is unlikely to reach.
+  final bool showCounter;
+
   /// Key of the counter text.
   static const counterKey = ValueKey('app-text-field-counter');
 
@@ -49,9 +58,14 @@ class AppTextField extends StatelessWidget {
       keyboardType: keyboardType,
       textInputAction: textInputAction,
       maxLength: maxLength,
+      maxLines: maxLines,
       onChanged: onChanged,
       style: AppTextStyles.body,
-      buildCounter: maxLength == null ? null : _buildCounter,
+      buildCounter: maxLength == null
+          ? null
+          : showCounter
+          ? _buildCounter
+          : _noCounter,
       decoration: InputDecoration(
         labelText: label,
         hintText: hint,
@@ -66,6 +80,13 @@ class AppTextField extends StatelessWidget {
       ),
     );
   }
+
+  static Widget? _noCounter(
+    BuildContext context, {
+    required int currentLength,
+    required bool isFocused,
+    required int? maxLength,
+  }) => null;
 
   static Widget? _buildCounter(
     BuildContext context, {
