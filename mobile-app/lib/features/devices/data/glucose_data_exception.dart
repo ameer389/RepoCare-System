@@ -33,6 +33,11 @@ enum GlucoseDataErrorKind {
   invalidTimezone,
   timezoneMismatch,
   importInProgress,
+  // Period comparison: the two periods share days, or one ends after today,
+  // or starts too long ago.
+  periodsOverlap,
+  periodInFuture,
+  periodTooOld,
   // Some records were not saved; the same file can be imported again.
   storageFailure,
   unexpected,
@@ -92,6 +97,9 @@ class GlucoseDataException implements Exception {
 
 GlucoseDataErrorKind? _kindForCode(String? code) => switch (code) {
   'INVALID_RANGE' => GlucoseDataErrorKind.invalidRange,
+  'PERIODS_OVERLAP' => GlucoseDataErrorKind.periodsOverlap,
+  'PERIOD_IN_FUTURE' => GlucoseDataErrorKind.periodInFuture,
+  'PERIOD_TOO_OLD' => GlucoseDataErrorKind.periodTooOld,
   'MISSING_FILE' => GlucoseDataErrorKind.missingFile,
   'UNSUPPORTED_FILE_TYPE' => GlucoseDataErrorKind.unsupportedFileType,
   'FILE_TOO_LARGE' => GlucoseDataErrorKind.fileTooLarge,

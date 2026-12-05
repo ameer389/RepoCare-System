@@ -11,6 +11,7 @@ import 'package:mobile/features/devices/data/repositories/devices_repository.dar
 import 'package:mobile/features/devices/domain/carelink_export_guide.dart';
 import 'package:mobile/features/devices/presentation/pages/carelink_export_guide_page.dart';
 import 'package:mobile/features/devices/presentation/pages/carelink_import_page.dart';
+import 'package:mobile/features/devices/presentation/pages/glucose_data_sources_page.dart';
 import 'package:mobile/features/devices/presentation/pages/glucose_insights_page.dart';
 import 'package:mobile/features/devices/presentation/providers/devices_providers.dart';
 import 'package:mobile/features/devices/presentation/providers/glucose_data_providers.dart';
@@ -31,11 +32,34 @@ void main() {
       tester,
     ) async {
       await _surface(tester);
+      // Overview of a new user: both ways to add data, one tap away.
       await tester.pumpWidget(
         _insights(FakeNightscoutRepository(), FakeGlucoseDataRepository()),
       );
       await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('glucose-overview-no-data')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('glucose-overview-import')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('glucose-overview-connect')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const ValueKey('glucose-history')), findsNothing);
 
+      // Data Sources: the import option with its guide, and the connect form.
+      await tester.pumpWidget(
+        _insights(
+          FakeNightscoutRepository(),
+          FakeGlucoseDataRepository(),
+          page: const GlucoseDataSourcesPage(),
+        ),
+      );
+      await tester.pumpAndSettle();
       expect(
         find.byKey(const ValueKey('carelink-import-entry')),
         findsOneWidget,
@@ -160,6 +184,26 @@ void main() {
 
       expect(find.byType(GlucoseChart), findsOneWidget);
       expect(find.text('Data from: Nightscout'), findsOneWidget);
+      // The last stored value is shown as stored, never as live.
+      expect(
+        find.byKey(const ValueKey('glucose-overview-latest-stored')),
+        findsOneWidget,
+      );
+      expect(find.text('120 mg/dL'), findsOneWidget);
+
+      await tester.pumpWidget(
+        _insights(
+          FakeNightscoutRepository(
+            statusJson: {
+              'state': 'DISCONNECTED',
+              'siteHost': 'demo.nightscoutpro.com',
+            },
+          ),
+          glucose,
+          page: const GlucoseDataSourcesPage(),
+        ),
+      );
+      await tester.pumpAndSettle();
       expect(
         find.byKey(const ValueKey('nightscout-connect-form')),
         findsOneWidget,
@@ -169,11 +213,11 @@ void main() {
     testWidgets('the import option opens the import screen', (tester) async {
       await _surface(tester);
       final router = GoRouter(
-        initialLocation: AppRoutes.devicesGlucoseInsights,
+        initialLocation: AppRoutes.devicesGlucoseInsightsSources,
         routes: [
           GoRoute(
-            path: AppRoutes.devicesGlucoseInsights,
-            builder: (_, _) => const GlucoseInsightsPage(),
+            path: AppRoutes.devicesGlucoseInsightsSources,
+            builder: (_, _) => const GlucoseDataSourcesPage(),
           ),
           GoRoute(
             path: AppRoutes.devicesGlucoseInsightsImport,
@@ -604,15 +648,16 @@ Widget _scope(
 
 Widget _insights(
   FakeNightscoutRepository nightscout,
-  FakeGlucoseDataRepository glucose,
-) {
+  FakeGlucoseDataRepository glucose, {
+  Widget page = const GlucoseInsightsPage(),
+}) {
   return _scope(
     nightscout,
     glucose,
     MaterialApp(
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      home: const GlucoseInsightsPage(),
+      home: page,
     ),
   );
 }

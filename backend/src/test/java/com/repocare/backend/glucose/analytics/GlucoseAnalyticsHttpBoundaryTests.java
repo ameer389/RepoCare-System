@@ -41,6 +41,7 @@ import org.springframework.test.web.servlet.MockMvc;
 class GlucoseAnalyticsHttpBoundaryTests {
 
     private static final String PATH = "/api/v1/glucose/analytics";
+    private static final String COMPARE = "/api/v1/glucose/analytics/compare";
     private static final String TOKEN = "Bearer valid-token";
     private static final AuthenticatedFirebasePrincipal PRINCIPAL =
             new AuthenticatedFirebasePrincipal("uid-123", "user@example.com", "User", true);
@@ -117,6 +118,48 @@ class GlucoseAnalyticsHttpBoundaryTests {
                 .param("endDate", "2026-11-30"), "INVALID_RANGE");
         expectCode(get(PATH).param("timeZone", "Asia/Riyadh").param("source", "OTHER"), "INVALID_SOURCE");
         verify(records, never()).findReadings(anyString(), any(), any(), any());
+    }
+
+    @Test
+    void comparisonRequiresAFirebaseToken() throws Exception {
+        mockMvc.perform(get(COMPARE).param("timeZone", "Asia/Riyadh")).andExpect(status().isUnauthorized());
+        verifyNoInteractions(sources, records);
+    }
+
+    @Test
+    void comparisonUsesOnlyTheAuthenticatedUserAndIsNeverCached(CapturedOutput output) throws Exception {
+        mockMvc.perform(get(COMPARE).param("timeZone", "Asia/Riyadh").param("days", "14")
+                        .param("uid", "someone-else").header("Authorization", TOKEN))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control", "no-store"))
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data.mode").value("AUTOMATIC"))
+                .andExpect(jsonPath("$.data.days").value(14))
+                .andExpect(jsonPath("$.data.status").value("NO_COMMON_SOURCE"))
+                .andExpect(jsonPath("$.data.a.period.days").value(14))
+                .andExpect(jsonPath("$.data.b.period.anchor").value("PRECEDING"))
+                .andExpect(jsonPath("$.data.a.metrics").doesNotExist())
+                .andExpect(jsonPath("$.data.deltas").doesNotExist())
+                .andExpect(jsonPath("$.data.rules.similarTirPp").value(1.0));
+        verify(sources).findAll("uid-123");
+        verify(sources, never()).findAll("someone-else");
+        assertThat(output.getAll()).doesNotContain("someone-else").doesNotContain("Asia/Riyadh");
+    }
+
+    @Test
+    void customComparisonParametersAreValidatedBeforeAnyRead() throws Exception {
+        expectCode(get(COMPARE), "INVALID_TIME_ZONE");
+        expectCode(get(COMPARE).param("timeZone", "Asia/Riyadh").param("days", "10"), "INVALID_PRESET");
+        expectCode(get(COMPARE).param("timeZone", "Asia/Riyadh").param("aStartDate", "2026-11-01"),
+                "INVALID_RANGE");
+        expectCode(get(COMPARE).param("timeZone", "Asia/Riyadh").param("aStartDate", "2026-11-01")
+                .param("bStartDate", "nope"), "INVALID_RANGE");
+        expectCode(get(COMPARE).param("timeZone", "Asia/Riyadh").param("aStartDate", "2026-01-01")
+                .param("bStartDate", "2026-01-04"), "PERIODS_OVERLAP");
+        expectCode(get(COMPARE).param("timeZone", "Asia/Riyadh").param("aStartDate", "2999-01-01")
+                .param("bStartDate", "2026-01-01"), "PERIOD_IN_FUTURE");
+        expectCode(get(COMPARE).param("timeZone", "Asia/Riyadh").param("sourceId", "site-1"), "INVALID_SOURCE");
+        verifyNoInteractions(records);
     }
 
     private void expectCode(org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder request,

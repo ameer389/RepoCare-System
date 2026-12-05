@@ -57,6 +57,8 @@ import com.repocare.backend.glucose.model.MeasurementType;
 import com.repocare.backend.glucose.model.TreatmentEvent;
 import com.repocare.backend.glucose.model.TreatmentType;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.Duration;
@@ -81,6 +83,10 @@ import org.slf4j.LoggerFactory;
  * Responses are computed on demand from the canonical records; nothing derived is stored. Never recommends doses.
  */
 public class MealIntelligenceService {
+
+    /** Suggestion tokens: "s2." + 43 base64url characters. */
+    private static final String TOKEN_PREFIX = "s2.";
+    private static final int MAX_TOKEN_LENGTH = 64;
 
     static final Duration MAX_LIST_RANGE = Duration.ofDays(92);
     static final int MAX_LIST = 200;
@@ -359,7 +365,7 @@ public class MealIntelligenceService {
             List<MealLog> near = recentLogs.stream().filter(l -> l.sourceEvent() == null
                     && Duration.between(l.eatenAt(), event.occurredAt()).abs()
                             .compareTo(policy.linkCandidateRadius()) <= 0).toList();
-            suggestions.add(new SuggestionView(token(event), event.source().provider().name(), event.occurredAt(),
+            suggestions.add(new SuggestionView(token(uid, event), event.source().provider().name(), event.occurredAt(),
                     event.carbsGrams(), near.size() == 1 ? view(near.get(0), meals) : null));
         }
         return new PromptsResponse(true, List.copyOf(suggestions), question(uid, now, recentLogs, meals,
@@ -402,41 +408,37 @@ public class MealIntelligenceService {
     /**
      * Resolves a suggestion token against the user's OWN canonical records: the event must exist, be countable, carry
      * a positive carbohydrate amount, belong to a synchronized source and be recent.
+     *
+     * <p>The token is one-way (a hash), so request logs that record the URL path never reveal the source, record or
+     * meal time. It is matched by re-reading the user's own recent Nightscout carbohydrate events: a bounded read of
+     * twice the suggestion window, so that a token that just aged out is reported as expired rather than unknown.
      */
     private SourceEventRef resolveSuggestion(String uid, String token, Instant now) {
-        String[] parts;
+        if (token == null || token.length() > MAX_TOKEN_LENGTH || !token.startsWith(TOKEN_PREFIX)) {
+            throw new MealRequestException(400, "INVALID_SUGGESTION");
+        }
         try {
-            parts = new String(Base64.getUrlDecoder().decode(token), StandardCharsets.UTF_8).split("\\|", -1);
-        } catch (RuntimeException invalid) {
-            throw new MealRequestException(400, "INVALID_SUGGESTION");
-        }
-        if (parts.length != 5 || !"v1".equals(parts[0]) || !GlucoseProvider.NIGHTSCOUT.name().equals(parts[1])) {
-            throw new MealRequestException(400, "INVALID_SUGGESTION");
-        }
-        Instant at;
-        try {
-            at = Instant.ofEpochMilli(Long.parseLong(parts[4]));
-        } catch (RuntimeException invalid) {
-            throw new MealRequestException(400, "INVALID_SUGGESTION");
-        }
-        GlucoseSource source = null;
-        for (GlucoseSourceDocument document : sources.findAll(uid)) {
-            if (document.source().provider() == GlucoseProvider.NIGHTSCOUT
-                    && document.source().connectionId().equals(parts[2])) {
-                source = document.source();
+            if (Base64.getUrlDecoder().decode(token.substring(TOKEN_PREFIX.length())).length != 32) {
+                throw new MealRequestException(400, "INVALID_SUGGESTION");
             }
+        } catch (IllegalArgumentException invalid) {
+            throw new MealRequestException(400, "INVALID_SUGGESTION");
         }
-        if (source == null) {
-            throw new MealRequestException(404, "EVENT_NOT_FOUND");
-        }
-        if (at.isBefore(now.minus(policy.suggestionLookback())) || at.isAfter(now.plus(FUTURE_SLACK))) {
-            throw new MealRequestException(410, "SUGGESTION_EXPIRED");
-        }
-        for (TreatmentEvent event : records.findTreatments(uid, source, at.minusSeconds(60), at.plusSeconds(61))) {
-            if (event.recordKey().equals(parts[3])) {
+        Instant from = now.minus(policy.suggestionLookback().multipliedBy(2));
+        Instant to = now.plus(FUTURE_SLACK).plusSeconds(1);
+        for (GlucoseSourceDocument document : sources.findAll(uid)) {
+            if (document.source().provider() != GlucoseProvider.NIGHTSCOUT
+                    || !overlaps(document.state(GlucoseCollection.TREATMENTS), from, to)) {
+                continue;
+            }
+            for (TreatmentEvent event : records.findTreatments(uid, document.source(), from, to)) {
+                if (!token.equals(token(uid, event))) {
+                    continue;
+                }
                 if (!suggestible(event, now.minus(policy.suggestionLookback()), now.plus(FUTURE_SLACK))) {
                     throw new MealRequestException(410, "SUGGESTION_EXPIRED");
                 }
+                GlucoseSource source = document.source();
                 return new SourceEventRef(source.provider(), source.connectionId(), event.recordKey(),
                         event.occurredAt(), event.carbsGrams());
             }
@@ -444,10 +446,16 @@ public class MealIntelligenceService {
         throw new MealRequestException(404, "EVENT_NOT_FOUND");
     }
 
-    static String token(TreatmentEvent event) {
-        String raw = String.join("|", "v1", event.source().provider().name(), event.source().connectionId(),
-                event.recordKey(), Long.toString(event.occurredAt().toEpochMilli()));
-        return Base64.getUrlEncoder().withoutPadding().encodeToString(raw.getBytes(StandardCharsets.UTF_8));
+    /** {@code s2.} + base64url(SHA-256 of the user, source, record and time): opaque, user-bound and one-way. */
+    static String token(String uid, TreatmentEvent event) {
+        String raw = String.join("\0", TOKEN_PREFIX, uid, event.source().provider().name(),
+                event.source().connectionId(), event.recordKey(), Long.toString(event.occurredAt().toEpochMilli()));
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256").digest(raw.getBytes(StandardCharsets.UTF_8));
+            return TOKEN_PREFIX + Base64.getUrlEncoder().withoutPadding().encodeToString(digest);
+        } catch (NoSuchAlgorithmException impossible) {
+            throw new IllegalStateException(impossible);
+        }
     }
 
     private static String eventKey(TreatmentEvent event) {

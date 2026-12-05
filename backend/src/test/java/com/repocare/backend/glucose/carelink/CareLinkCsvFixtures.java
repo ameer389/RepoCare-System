@@ -14,7 +14,7 @@ import java.util.Map;
  * repeated headers, 54 columns) with invented device serials, values and dates. Nothing here comes from a real
  * export.
  */
-final class CareLinkCsvFixtures {
+public final class CareLinkCsvFixtures {
 
     static final String MODEL = "MiniMed 780G MMT-1886";
     /** Invented serial numbers (format only). */
@@ -78,7 +78,7 @@ final class CareLinkCsvFixtures {
     }
 
     /** Builder for one export. Sections are written in the order they were added. */
-    static final class Export {
+    public static final class Export {
         private final List<String> lines = new ArrayList<>();
         private List<String> columns = COLUMNS;
         private int index;
@@ -145,7 +145,7 @@ final class CareLinkCsvFixtures {
             return String.join(newline, lines) + newline;
         }
 
-        byte[] bytes() {
+        public byte[] bytes() {
             return text().getBytes(StandardCharsets.UTF_8);
         }
 
@@ -164,7 +164,7 @@ final class CareLinkCsvFixtures {
      * A synthetic month: CGM every 5 minutes, three meals a day (wizard + programming + completion), one meter reading
      * a day, basal and alert rows, an aggregated daily-insulin section. Newest rows first, as CareLink writes them.
      */
-    static Export month(LocalDateTime start, int days) {
+    public static Export month(LocalDateTime start, int days) {
         List<Map<String, String>> pump = new ArrayList<>();
         List<Map<String, String>> sensor = new ArrayList<>();
         List<Map<String, String>> aggregated = new ArrayList<>();

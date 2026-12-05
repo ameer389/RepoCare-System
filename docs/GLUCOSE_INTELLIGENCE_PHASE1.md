@@ -44,8 +44,9 @@ No Firestore document was deleted. These may exist and are now dormant:
   removed from Render it can no longer be decrypted, which is the intended end state.
 - `oauthStates` documents with `provider = MEDTRONIC`: short-lived and already expired.
 - `healthSamples` with `source = MEDTRONIC`: real glucose history; kept and still readable.
-- The Firestore composite index `providerConnections (provider, status, nextSyncAt)` is no longer queried. It is
-  harmless; remove it only if the team decides to.
+- The Firestore composite index `providerConnections (provider, status, nextSyncAt)`: no longer queried after this
+  phase, but **queried again from Phase 3** by the Nightscout scheduler (`findDueSyncs`). Keep it (see
+  `docs/GLUCOSE_INTELLIGENCE_DEPLOYMENT.md`).
 
 Any clean-up of these records needs a separate, owner-approved decision.
 

@@ -3,6 +3,8 @@ package com.repocare.backend.glucose.analytics;
 import com.repocare.backend.common.response.ApiError;
 import com.repocare.backend.common.response.ApiResponse;
 import com.repocare.backend.glucose.analytics.GlucoseAnalyticsDtos.AnalyticsResponse;
+import com.repocare.backend.glucose.analytics.GlucoseComparisonDtos.PeriodComparisonResponse;
+import com.repocare.backend.glucose.analytics.GlucoseAnalyticsService.CompareQuery;
 import com.repocare.backend.glucose.analytics.GlucoseAnalyticsService.InvalidAnalyticsQueryException;
 import com.repocare.backend.glucose.analytics.GlucoseAnalyticsService.Query;
 import com.repocare.backend.security.AuthenticatedFirebasePrincipal;
@@ -45,6 +47,27 @@ public class GlucoseAnalyticsController {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore())
                 .body(ApiResponse.success("Glucose analytics computed successfully.",
                         service.analyze(principal.uid(), query)));
+    }
+
+    /**
+     * Two equal-length periods of one logical source (docs/GLUCOSE_INTELLIGENCE_PHASE7.md §3). Without
+     * {@code aStartDate}/{@code bStartDate}: the newest period against the one immediately before it.
+     */
+    @GetMapping("/analytics/compare")
+    ResponseEntity<ApiResponse<PeriodComparisonResponse>> compare(
+            @AuthenticationPrincipal AuthenticatedFirebasePrincipal principal,
+            @RequestParam(required = false) String days,
+            @RequestParam(required = false) String aStartDate,
+            @RequestParam(required = false) String bStartDate,
+            @RequestParam(required = false) String timeZone,
+            @RequestParam(required = false) String source,
+            @RequestParam(required = false) String sourceId
+    ) {
+        CompareQuery query = new CompareQuery(days(days), date(aStartDate), date(bStartDate), timeZone, source,
+                sourceId);
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .body(ApiResponse.success("Glucose periods compared successfully.",
+                        service.compare(principal.uid(), query)));
     }
 
     @ExceptionHandler(InvalidAnalyticsQueryException.class)

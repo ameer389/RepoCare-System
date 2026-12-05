@@ -20,6 +20,8 @@ import '../../features/devices/presentation/pages/carelink_import_page.dart';
 import '../../features/devices/presentation/pages/devices_page.dart';
 import '../../features/devices/presentation/google_health_routes.dart';
 import '../../features/devices/data/models/glucose_meal_models.dart';
+import '../../features/devices/presentation/pages/glucose_comparison_page.dart';
+import '../../features/devices/presentation/pages/glucose_data_sources_page.dart';
 import '../../features/devices/presentation/pages/glucose_insights_page.dart';
 import '../../features/devices/presentation/pages/log_meal_page.dart';
 import '../../features/devices/presentation/pages/meal_detail_page.dart';
@@ -75,6 +77,10 @@ abstract final class AppRoutes {
       '/devices/glucose-insights/import-carelink';
   static const devicesGlucoseInsightsCareLinkGuide =
       '/devices/glucose-insights/carelink-guide';
+  static const devicesGlucoseInsightsSources =
+      '/devices/glucose-insights/sources';
+  static const devicesGlucoseInsightsCompare =
+      '/devices/glucose-insights/compare';
   static const devicesGlucoseMeals = '/devices/glucose-insights/meals';
   static const devicesGlucoseMealsLog = '/devices/glucose-insights/meals/log';
   static const devicesGlucoseMealDetailPath =
@@ -189,6 +195,14 @@ final GoRouter appRouter = GoRouter(
     GoRoute(
       path: AppRoutes.devicesGlucoseInsights,
       builder: (_, _) => const GlucoseInsightsPage(),
+    ),
+    GoRoute(
+      path: AppRoutes.devicesGlucoseInsightsSources,
+      builder: (_, _) => const GlucoseDataSourcesPage(),
+    ),
+    GoRoute(
+      path: AppRoutes.devicesGlucoseInsightsCompare,
+      builder: (_, _) => const GlucoseComparisonPage(),
     ),
     GoRoute(
       path: AppRoutes.devicesGlucoseInsightsGuide,

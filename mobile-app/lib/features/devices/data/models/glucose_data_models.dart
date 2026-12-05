@@ -23,6 +23,7 @@ class GlucoseSourceSummary {
   const GlucoseSourceSummary({
     required this.provider,
     required this.imported,
+    this.sourceId,
     this.timeZone,
     this.readingsFrom,
     this.readingsTo,
@@ -35,9 +36,11 @@ class GlucoseSourceSummary {
     final readingsSuccess = _instant(readings['lastSuccessAt']);
     final treatmentsSuccess = _instant(treatments['lastSuccessAt']);
     final timeZone = json['timeZone'];
+    final sourceId = json['sourceId'];
     return GlucoseSourceSummary(
       provider: GlucoseDataProvider.fromJson(json['provider']),
       imported: json['kind'] == 'IMPORT',
+      sourceId: sourceId is String && sourceId.isNotEmpty ? sourceId : null,
       timeZone: timeZone is String && timeZone.isNotEmpty ? timeZone : null,
       readingsFrom: _instant(readings['coverageFrom']),
       readingsTo: _instant(readings['coverageTo']),
@@ -47,6 +50,8 @@ class GlucoseSourceSummary {
 
   final GlucoseDataProvider provider;
   final bool imported;
+  // The connection (Nightscout site) or imported device; opaque.
+  final String? sourceId;
   // IANA zone the latest import was read in (imports only).
   final String? timeZone;
   // Observation span of the stored readings (not the import time).
@@ -101,6 +106,8 @@ class UnifiedGlucoseHistory {
     required this.uncertainCount,
     this.dataFrom,
     this.dataTo,
+    this.latest,
+    this.latestProvider,
   });
 
   static UnifiedGlucoseHistory? fromJson(
@@ -113,8 +120,18 @@ class UnifiedGlucoseHistory {
     }
     final providers = <GlucoseDataProvider>{};
     final raw = json['readings'];
+    GlucoseReading? latest;
+    GlucoseDataProvider? latestProvider;
     for (final item in raw is List ? raw : const <Object>[]) {
-      providers.add(GlucoseDataProvider.fromJson(asJsonMap(item)['provider']));
+      final map = asJsonMap(item);
+      final provider = GlucoseDataProvider.fromJson(map['provider']);
+      providers.add(provider);
+      final reading = GlucoseReading.fromJson(map);
+      if (reading != null &&
+          (latest == null || reading.recordedAt.isAfter(latest.recordedAt))) {
+        latest = reading;
+        latestProvider = provider;
+      }
     }
     final meter = json['meterReadings'];
     final uncertain = asJsonMap(json['uncertain']);
@@ -128,6 +145,8 @@ class UnifiedGlucoseHistory {
           (_int(uncertain['carbs']) ?? 0),
       dataFrom: _instant(json['dataFrom']),
       dataTo: _instant(json['dataTo']),
+      latest: latest,
+      latestProvider: latestProvider,
     );
   }
 
@@ -141,6 +160,9 @@ class UnifiedGlucoseHistory {
   // window).
   final DateTime? dataFrom;
   final DateTime? dataTo;
+  // Newest CGM reading of this window and its source.
+  final GlucoseReading? latest;
+  final GlucoseDataProvider? latestProvider;
 }
 
 enum CareLinkImportOutcome { succeeded, alreadyImported, partialFailure }

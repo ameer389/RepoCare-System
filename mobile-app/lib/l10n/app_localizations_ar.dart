@@ -3616,4 +3616,445 @@ class AppLocalizationsAr extends AppLocalizations {
     );
     return '$_temp0 (تناول آخر، أو عامل مُبلَغ عنه، أو سياق غير واضح، أو بيانات ناقصة).';
   }
+
+  @override
+  String get glucoseTabOverview => 'نظرة عامة';
+
+  @override
+  String get glucoseTabTrends => 'الاتجاهات';
+
+  @override
+  String get glucoseTabMeals => 'الوجبات';
+
+  @override
+  String get glucoseDataSourcesTitle => 'مصادر البيانات';
+
+  @override
+  String get glucoseDataSourcesManage => 'إدارة مصادر البيانات';
+
+  @override
+  String get glucoseDataSourcesNightscoutOff =>
+      'ربط Nightscout غير متاح على هذا الخادم. ما زال بإمكانك استيراد ملف CareLink CSV.';
+
+  @override
+  String glucoseOverviewNightscoutStatus(String state) {
+    return 'Nightscout: $state';
+  }
+
+  @override
+  String get glucoseOverviewNightscoutUnknown =>
+      'تعذّر التحقق من حالة Nightscout الآن.';
+
+  @override
+  String get glucoseOverviewNotLive =>
+      'يعرض RepoCare القراءات المحفوظة. تُنسخ بيانات Nightscout على فترات، ولا تتحدّث ملفات CSV المستوردة من تلقاء نفسها؛ لا شيء هنا تنبيه لحظي.';
+
+  @override
+  String get glucoseOverviewNoDataTitle => 'لا توجد بيانات جلوكوز بعد';
+
+  @override
+  String get glucoseOverviewNoDataBody =>
+      'استورد ملف تصدير CareLink CSV أو اربط موقع Nightscout لعرض سجل الجلوكوز هنا.';
+
+  @override
+  String get glucoseOverviewImportCsv => 'استيراد CareLink CSV';
+
+  @override
+  String get glucoseOverviewConnectNightscout => 'ربط Nightscout';
+
+  @override
+  String get glucoseOverviewLatestTitle => 'آخر قيمة مسجّلة';
+
+  @override
+  String glucoseOverviewLatestMeasured(String time) {
+    return 'قيست $time';
+  }
+
+  @override
+  String glucoseOverviewLatestSource(String source) {
+    return 'المصدر: $source';
+  }
+
+  @override
+  String get glucoseOverviewLatestStored =>
+      'هذه أحدث قراءة محفوظة، وليست قيمة لحظية.';
+
+  @override
+  String get glucoseOverviewMealsTitle => 'من وجباتك';
+
+  @override
+  String get glucoseOverviewOpenMeals => 'فتح الوجبات';
+
+  @override
+  String get glucoseHighlightsTitle => 'أبرز الملاحظات';
+
+  @override
+  String get glucoseHighlightsEmpty =>
+      'لا توجد ملاحظات بارزة بعد. تظهر الملاحظة فقط عندما تدعمها البيانات المحفوظة.';
+
+  @override
+  String glucoseHighlightChangeTitle(int days) {
+    return 'آخر $days يومًا مقارنة بالـ $days يومًا السابقة';
+  }
+
+  @override
+  String glucoseHighlightPeriods(String a, String b) {
+    return 'أ: $a · ب: $b';
+  }
+
+  @override
+  String get glucoseHighlightLimited => 'مقارنة محدودة: راجع التفاصيل.';
+
+  @override
+  String get glucoseHighlightPatternTitle => 'نمط متكرر في وقت معيّن من اليوم';
+
+  @override
+  String glucoseHighlightPatternPeriod(String period) {
+    return 'خلال $period';
+  }
+
+  @override
+  String get glucoseHighlightDetails => 'التفاصيل';
+
+  @override
+  String get glucoseTrendsNoData =>
+      'تظهر الاتجاهات بعد استيراد ملف CareLink CSV أو ربط Nightscout.';
+
+  @override
+  String get glucoseMealsUnavailable =>
+      'تسجيل الوجبات غير مفعّل على هذا الخادم.';
+
+  @override
+  String get glucoseMealsRecentTitle => 'الوجبات الأخيرة';
+
+  @override
+  String get glucoseMealsAllAndSettings => 'كل الوجبات وإعدادات التذكيرات';
+
+  @override
+  String get glucoseCompareTitle => 'مقارنة الفترات';
+
+  @override
+  String get glucoseCompareActionBody =>
+      'قارن فترتين متساويتين من 7 أو 14 أو 30 يومًا من المصدر نفسه.';
+
+  @override
+  String get glucoseCompareLength => 'المدة';
+
+  @override
+  String get glucoseComparePeriods => 'الفترات';
+
+  @override
+  String get glucoseCompareModeAutomatic => 'الأحدث والسابقة لها';
+
+  @override
+  String get glucoseCompareModeCustom => 'اختيار التواريخ';
+
+  @override
+  String get glucoseCompareSource => 'المصدر';
+
+  @override
+  String glucoseCompareSourceNumbered(String source, int number) {
+    return '$source $number';
+  }
+
+  @override
+  String get glucoseComparePeriodAStart => 'بداية الفترة أ (المختارة)';
+
+  @override
+  String get glucoseComparePeriodBStart => 'بداية الفترة ب (المرجعية)';
+
+  @override
+  String get glucoseComparePickDate => 'اختر تاريخًا';
+
+  @override
+  String get glucoseCompareProblemMissing => 'اختر تاريخ بداية لكلتا الفترتين.';
+
+  @override
+  String get glucoseCompareProblemAFuture =>
+      'ستنتهي الفترة أ بعد اليوم. اختر بداية أبكر.';
+
+  @override
+  String get glucoseCompareProblemBFuture =>
+      'ستنتهي الفترة ب بعد اليوم. اختر بداية أبكر.';
+
+  @override
+  String get glucoseCompareProblemOverlap =>
+      'تشترك الفترتان في أيام. اختر فترتين غير متداخلتين.';
+
+  @override
+  String get glucoseCompareErrorFuture =>
+      'ستنتهي إحدى الفترتين بعد اليوم في المنطقة الزمنية المختارة. اختر بداية أبكر.';
+
+  @override
+  String get glucoseCompareErrorTooOld =>
+      'يمكن أن تبدأ الفترات قبل 3 سنوات كحد أقصى.';
+
+  @override
+  String get glucoseCompareNotAvailable =>
+      'مقارنة الفترات غير متاحة على هذا الخادم.';
+
+  @override
+  String get glucoseCompareFailed => 'تعذّر تحميل المقارنة.';
+
+  @override
+  String get glucoseCompareNoValue => 'غير متاح';
+
+  @override
+  String get glucoseCompareShortA => 'أ';
+
+  @override
+  String get glucoseCompareShortB => 'ب';
+
+  @override
+  String get glucoseCompareShortBoth => 'كلتا الفترتين';
+
+  @override
+  String glucoseCompareLabelA(String range) {
+    return 'أ (المختارة): $range';
+  }
+
+  @override
+  String glucoseCompareLabelB(String range) {
+    return 'ب (المرجعية): $range';
+  }
+
+  @override
+  String glucoseCompareObserved(
+    String observed,
+    int days,
+    String coverage,
+    String requested,
+  ) {
+    return 'رُصد $observed من $days يومًا · تغطي القراءات $coverage من الوقت المرصود ($requested من الفترة كاملة)';
+  }
+
+  @override
+  String glucoseCompareDaysNotObserved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count أيام لم تُرصد',
+      one: 'يوم واحد لم يُرصد بعد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String glucoseCompareDaysWithoutReadings(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count أيام مرصودة بلا قراءات',
+      one: 'يوم مرصود واحد بلا قراءات',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get glucoseCompareDirection => 'التغييرات = أ ناقص ب.';
+
+  @override
+  String get glucoseCompareImported => 'سجل مستورد: ليس لحظيًا.';
+
+  @override
+  String get glucoseCompareBestSource =>
+      'اختير لأنه يملك أكمل البيانات في كلتا الفترتين. لا تُدمج المصادر أبدًا.';
+
+  @override
+  String glucoseCompareOtherSources(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count مصادر أخرى لديها بيانات في هاتين الفترتين؛ ولا تُدمج.',
+      one: 'مصدر آخر واحد لديه بيانات في هاتين الفترتين؛ ولا يُدمج.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get glucoseCompareNoCommonTitle => 'لا توجد بيانات قابلة للمقارنة';
+
+  @override
+  String get glucoseCompareNoCommonAuto =>
+      'لا يوجد مصدر واحد لديه قراءات في كلتا الفترتين. لا تُدمج المصادر أبدًا. اختر تواريخ أخرى أو مصدرًا آخر.';
+
+  @override
+  String get glucoseCompareNoCommonRequested =>
+      'المصدر المختار ليس لديه قراءات في فترة واحدة على الأقل. لا يُستخدم مصدر آخر بدلًا منه.';
+
+  @override
+  String glucoseCompareCandidate(String source, int a, int b) {
+    return '$source: $a قراءة في أ، و$b في ب';
+  }
+
+  @override
+  String get glucoseCompareSummaryTitle => 'ما الذي تغيّر';
+
+  @override
+  String get glucoseCompareDetailsTitle => 'التفاصيل';
+
+  @override
+  String get glucoseCompareBelowRange => 'تحت النطاق (أقل من 70 ملغ/دل)';
+
+  @override
+  String get glucoseCompareAboveRange => 'فوق النطاق (أعلى من 180 ملغ/دل)';
+
+  @override
+  String get glucoseCompareCoverage => 'تغطية الوقت المرصود';
+
+  @override
+  String get glucoseCompareGmiWithheld =>
+      'لا يُقارن مؤشر GMI إلا عندما تكون كل فترة 14 يومًا على الأقل بتغطية 70%.';
+
+  @override
+  String glucoseComparePp(String value) {
+    return '$value نقطة مئوية';
+  }
+
+  @override
+  String glucoseCompareRowValues(String a, String b, String change) {
+    return 'أ $a · ب $b · التغيير $change';
+  }
+
+  @override
+  String glucoseCompareRowValuesNoChange(String a, String b) {
+    return 'أ $a · ب $b';
+  }
+
+  @override
+  String get glucoseCompareTirTitle => 'الوقت ضمن النطاق (70–180 ملغ/دل)';
+
+  @override
+  String glucoseCompareTirChange(String change) {
+    return 'التغيير: $change نقطة مئوية';
+  }
+
+  @override
+  String glucoseCompareTirSemantics(String a, String b, String change) {
+    return 'الوقت ضمن النطاق: أ $a، ب $b، التغيير $change نقطة مئوية';
+  }
+
+  @override
+  String glucoseCompareNoteTirRose(String from, String to, String change) {
+    return 'ارتفع الوقت ضمن النطاق من $from إلى $to ($change نقطة مئوية).';
+  }
+
+  @override
+  String glucoseCompareNoteTirFell(String from, String to, String change) {
+    return 'انخفض الوقت ضمن النطاق من $from إلى $to ($change نقطة مئوية).';
+  }
+
+  @override
+  String glucoseCompareNoteTirSimilar(String a, String b, String change) {
+    return 'كان الوقت ضمن النطاق متقاربًا: $a في أ و$b في ب ($change نقطة مئوية).';
+  }
+
+  @override
+  String glucoseCompareNoteTbrRose(String from, String to) {
+    return 'ارتفع الوقت تحت النطاق من $from إلى $to.';
+  }
+
+  @override
+  String glucoseCompareNoteTbrFell(String from, String to) {
+    return 'انخفض الوقت تحت النطاق من $from إلى $to.';
+  }
+
+  @override
+  String glucoseCompareNoteVeryLowRose(String from, String to) {
+    return 'ارتفع الوقت تحت 54 ملغ/دل من $from إلى $to.';
+  }
+
+  @override
+  String get glucoseCompareLimitationsTitle => 'حدود المقارنة';
+
+  @override
+  String get glucoseCompareLimitNotRepresentativeBoth =>
+      'لا تستوفي أيٌّ من الفترتين معيار 14 يومًا وتغطية 70%، لذا تصف الأرقام الأيام المسجّلة فقط.';
+
+  @override
+  String glucoseCompareLimitNotRepresentative(String period) {
+    return 'الفترة $period لا تستوفي معيار 14 يومًا وتغطية 70%؛ تصف أرقامها الأيام المسجّلة فقط.';
+  }
+
+  @override
+  String glucoseCompareLimitLowCoverage(String period, String coverage) {
+    return 'الفترة $period لديها قراءات لـ $coverage فقط من وقتها المرصود.';
+  }
+
+  @override
+  String glucoseCompareLimitFewerDays(String period, String a, String b) {
+    return 'المقارنة محدودة لأن أيامًا أقل رُصدت في الفترة $period ($a يومًا في أ، و$b في ب).';
+  }
+
+  @override
+  String glucoseCompareLimitCoverageDiffers(String a, String b) {
+    return 'تختلف التغطية بين الفترتين ($a في أ، و$b في ب).';
+  }
+
+  @override
+  String glucoseCompareLimitPartial(String period) {
+    return 'الفترة $period غير مرصودة بالكامل: تنتهي اليوم أو بعد انتهاء البيانات المحفوظة.';
+  }
+
+  @override
+  String glucoseCompareLimitIrregular(String period) {
+    return 'تصل القراءات في الفترة $period على فترات غير منتظمة.';
+  }
+
+  @override
+  String get glucoseComparePatternsTitle => 'أنماط متكررة حسب وقت اليوم';
+
+  @override
+  String get glucoseComparePatternsNone =>
+      'لم يُكتشف نمط متكرر في أيٍّ من الفترتين.';
+
+  @override
+  String glucoseComparePatternLow(String threshold, String start, String end) {
+    return 'انخفاضات تحت $threshold ملغ/دل تبدأ $start–$end';
+  }
+
+  @override
+  String glucoseComparePatternHigh(String threshold, String start, String end) {
+    return 'ارتفاعات فوق $threshold ملغ/دل تبدأ $start–$end';
+  }
+
+  @override
+  String glucoseComparePatternDetected(
+    String period,
+    int affected,
+    int eligible,
+  ) {
+    return '$period: في $affected من $eligible أيام مؤهلة';
+  }
+
+  @override
+  String glucoseComparePatternNotDetected(String period, int eligible) {
+    return '$period: غير متكرر ($eligible أيام مؤهلة)';
+  }
+
+  @override
+  String glucoseComparePatternInsufficient(String period, int eligible) {
+    return '$period: البيانات غير كافية للحكم ($eligible أيام مؤهلة)';
+  }
+
+  @override
+  String get glucoseCompareDisclaimer =>
+      'يصف هذا القراءات المسجّلة فقط. وهو ليس درجة صحية ولا تشخيصًا ولا نصيحة علاجية، وانخفاض المتوسط وحده لا يعني تحكّمًا أفضل.';
+
+  @override
+  String get glucoseAnalyticsDailyTirTitle => 'الوقت ضمن النطاق لكل يوم';
+
+  @override
+  String glucoseAnalyticsDailyTirNote(String start, String end) {
+    return 'من $start إلى $end. العلامة الرمادية القصيرة يوم بلا قراءات، وليست 0%.';
+  }
+
+  @override
+  String glucoseAnalyticsDailyTirSemantics(
+    String start,
+    String end,
+    int missing,
+  ) {
+    return 'الوقت ضمن النطاق يوميًا من $start إلى $end؛ $missing أيام بلا قراءات';
+  }
 }

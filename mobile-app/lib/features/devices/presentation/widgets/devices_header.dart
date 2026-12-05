@@ -16,10 +16,17 @@ const devicesPagePadding = EdgeInsets.fromLTRB(
 
 // Gradient page header matching the Reports screens.
 class DevicesHeader extends StatelessWidget {
-  const DevicesHeader({required this.title, required this.onBack, super.key});
+  const DevicesHeader({
+    required this.title,
+    required this.onBack,
+    this.trailing,
+    super.key,
+  });
 
   final String title;
   final VoidCallback onBack;
+  // An optional action at the end of the header.
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -65,6 +72,7 @@ class DevicesHeader extends StatelessWidget {
               ),
             ),
           ),
+          ?trailing,
         ],
       ),
     );

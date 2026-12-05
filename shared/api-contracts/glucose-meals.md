@@ -134,7 +134,7 @@ suggested and confirmed again if still recent).
 
 ```json
 { "promptsEnabled": true,
-  "suggestions": [ { "token": "djF8TklHSFRT…", "provider": "NIGHTSCOUT", "eventAt": "2026-03-10T12:05:00Z",
+  "suggestions": [ { "token": "s2.Kq3v…", "provider": "NIGHTSCOUT", "eventAt": "2026-03-10T12:05:00Z",
                      "carbsGrams": 60.0, "linkCandidate": null } ],
   "question": { "logId": "log-…", "mealName": "Chicken Shawarma", "eatenAt": "…", "kind": "HIGH",
                 "from": "2026-03-10T13:00:00Z", "to": "2026-03-10T15:00:00Z", "expiresAt": "…" } }
@@ -185,3 +185,8 @@ idempotent (the first decision is kept).
 - Collections `glucoseMeals`, `glucoseMealLogs`, `glucoseMealEvents`, `glucoseMealPreferences` are backend-only
   (Admin SDK); clients have no access.
 - No meal name, note, description, time, glucose value, uid or token is logged by the meal service or controller.
+  The shared request-log line records the URL path (and the uid in its log context): suggestion tokens are therefore
+  one-way since Phase 7 (`s2.` + base64url SHA-256 of user, source, record and time), so a logged path reveals no
+  record or meal time. A token is matched by re-reading the user's own recent Nightscout carbohydrate events (twice
+  the 24-hour suggestion window; older → `410 SUGGESTION_EXPIRED`, unknown → `404 EVENT_NOT_FOUND`, malformed →
+  `400 INVALID_SUGGESTION`). Earlier `v1` tokens are no longer accepted; clients re-read `/prompts`.

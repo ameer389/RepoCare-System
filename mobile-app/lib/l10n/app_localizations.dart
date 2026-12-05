@@ -6185,6 +6185,643 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{1 other occasion was not counted} other{{count} other occasions were not counted}} (another intake, a reported factor, unclear context or incomplete data).'**
   String mealsRecurrenceNotCounted(int count);
+
+  /// No description provided for @glucoseTabOverview.
+  ///
+  /// In en, this message translates to:
+  /// **'Overview'**
+  String get glucoseTabOverview;
+
+  /// No description provided for @glucoseTabTrends.
+  ///
+  /// In en, this message translates to:
+  /// **'Trends'**
+  String get glucoseTabTrends;
+
+  /// No description provided for @glucoseTabMeals.
+  ///
+  /// In en, this message translates to:
+  /// **'Meals'**
+  String get glucoseTabMeals;
+
+  /// No description provided for @glucoseDataSourcesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Data sources'**
+  String get glucoseDataSourcesTitle;
+
+  /// No description provided for @glucoseDataSourcesManage.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage data sources'**
+  String get glucoseDataSourcesManage;
+
+  /// No description provided for @glucoseDataSourcesNightscoutOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting Nightscout is not available on this server. You can still import a CareLink CSV file.'**
+  String get glucoseDataSourcesNightscoutOff;
+
+  /// No description provided for @glucoseOverviewNightscoutStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Nightscout: {state}'**
+  String glucoseOverviewNightscoutStatus(String state);
+
+  /// No description provided for @glucoseOverviewNightscoutUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'The Nightscout status could not be checked right now.'**
+  String get glucoseOverviewNightscoutUnknown;
+
+  /// No description provided for @glucoseOverviewNotLive.
+  ///
+  /// In en, this message translates to:
+  /// **'RepoCare shows stored readings. Nightscout is copied periodically, and imported CSV files never update by themselves; nothing here is a real-time alarm.'**
+  String get glucoseOverviewNotLive;
+
+  /// No description provided for @glucoseOverviewNoDataTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No glucose data yet'**
+  String get glucoseOverviewNoDataTitle;
+
+  /// No description provided for @glucoseOverviewNoDataBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Import a CareLink CSV export or connect a Nightscout site to see your glucose history here.'**
+  String get glucoseOverviewNoDataBody;
+
+  /// No description provided for @glucoseOverviewImportCsv.
+  ///
+  /// In en, this message translates to:
+  /// **'Import CareLink CSV'**
+  String get glucoseOverviewImportCsv;
+
+  /// No description provided for @glucoseOverviewConnectNightscout.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect Nightscout'**
+  String get glucoseOverviewConnectNightscout;
+
+  /// No description provided for @glucoseOverviewLatestTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Latest recorded value'**
+  String get glucoseOverviewLatestTitle;
+
+  /// No description provided for @glucoseOverviewLatestMeasured.
+  ///
+  /// In en, this message translates to:
+  /// **'Measured {time}'**
+  String glucoseOverviewLatestMeasured(String time);
+
+  /// No description provided for @glucoseOverviewLatestSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Source: {source}'**
+  String glucoseOverviewLatestSource(String source);
+
+  /// No description provided for @glucoseOverviewLatestStored.
+  ///
+  /// In en, this message translates to:
+  /// **'This is the newest stored reading, not a live value.'**
+  String get glucoseOverviewLatestStored;
+
+  /// No description provided for @glucoseOverviewMealsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'From your meals'**
+  String get glucoseOverviewMealsTitle;
+
+  /// No description provided for @glucoseOverviewOpenMeals.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Meals'**
+  String get glucoseOverviewOpenMeals;
+
+  /// No description provided for @glucoseHighlightsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Highlights'**
+  String get glucoseHighlightsTitle;
+
+  /// No description provided for @glucoseHighlightsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No highlights yet. A highlight appears only when the stored data supports it.'**
+  String get glucoseHighlightsEmpty;
+
+  /// No description provided for @glucoseHighlightChangeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Last {days} days compared with the {days} days before'**
+  String glucoseHighlightChangeTitle(int days);
+
+  /// No description provided for @glucoseHighlightPeriods.
+  ///
+  /// In en, this message translates to:
+  /// **'A: {a} · B: {b}'**
+  String glucoseHighlightPeriods(String a, String b);
+
+  /// No description provided for @glucoseHighlightLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Limited comparison: see the details.'**
+  String get glucoseHighlightLimited;
+
+  /// No description provided for @glucoseHighlightPatternTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Recurring time-of-day pattern'**
+  String get glucoseHighlightPatternTitle;
+
+  /// No description provided for @glucoseHighlightPatternPeriod.
+  ///
+  /// In en, this message translates to:
+  /// **'In {period}'**
+  String glucoseHighlightPatternPeriod(String period);
+
+  /// No description provided for @glucoseHighlightDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Details'**
+  String get glucoseHighlightDetails;
+
+  /// No description provided for @glucoseTrendsNoData.
+  ///
+  /// In en, this message translates to:
+  /// **'Trends appear after you import a CareLink CSV file or connect Nightscout.'**
+  String get glucoseTrendsNoData;
+
+  /// No description provided for @glucoseMealsUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Meal logging is not enabled on this server.'**
+  String get glucoseMealsUnavailable;
+
+  /// No description provided for @glucoseMealsRecentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent meals'**
+  String get glucoseMealsRecentTitle;
+
+  /// No description provided for @glucoseMealsAllAndSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'All meals and prompt settings'**
+  String get glucoseMealsAllAndSettings;
+
+  /// No description provided for @glucoseCompareTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare periods'**
+  String get glucoseCompareTitle;
+
+  /// No description provided for @glucoseCompareActionBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare two equal periods of 7, 14 or 30 days from the same source.'**
+  String get glucoseCompareActionBody;
+
+  /// No description provided for @glucoseCompareLength.
+  ///
+  /// In en, this message translates to:
+  /// **'Length'**
+  String get glucoseCompareLength;
+
+  /// No description provided for @glucoseComparePeriods.
+  ///
+  /// In en, this message translates to:
+  /// **'Periods'**
+  String get glucoseComparePeriods;
+
+  /// No description provided for @glucoseCompareModeAutomatic.
+  ///
+  /// In en, this message translates to:
+  /// **'Latest and the one before'**
+  String get glucoseCompareModeAutomatic;
+
+  /// No description provided for @glucoseCompareModeCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose dates'**
+  String get glucoseCompareModeCustom;
+
+  /// No description provided for @glucoseCompareSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Source'**
+  String get glucoseCompareSource;
+
+  /// No description provided for @glucoseCompareSourceNumbered.
+  ///
+  /// In en, this message translates to:
+  /// **'{source} {number}'**
+  String glucoseCompareSourceNumbered(String source, int number);
+
+  /// No description provided for @glucoseComparePeriodAStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Period A (selected) starts'**
+  String get glucoseComparePeriodAStart;
+
+  /// No description provided for @glucoseComparePeriodBStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Period B (reference) starts'**
+  String get glucoseComparePeriodBStart;
+
+  /// No description provided for @glucoseComparePickDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a date'**
+  String get glucoseComparePickDate;
+
+  /// No description provided for @glucoseCompareProblemMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a start date for both periods.'**
+  String get glucoseCompareProblemMissing;
+
+  /// No description provided for @glucoseCompareProblemAFuture.
+  ///
+  /// In en, this message translates to:
+  /// **'Period A would end after today. Choose an earlier start.'**
+  String get glucoseCompareProblemAFuture;
+
+  /// No description provided for @glucoseCompareProblemBFuture.
+  ///
+  /// In en, this message translates to:
+  /// **'Period B would end after today. Choose an earlier start.'**
+  String get glucoseCompareProblemBFuture;
+
+  /// No description provided for @glucoseCompareProblemOverlap.
+  ///
+  /// In en, this message translates to:
+  /// **'The two periods share days. Choose periods that do not overlap.'**
+  String get glucoseCompareProblemOverlap;
+
+  /// No description provided for @glucoseCompareErrorFuture.
+  ///
+  /// In en, this message translates to:
+  /// **'A period would end after today in the selected time zone. Choose an earlier start.'**
+  String get glucoseCompareErrorFuture;
+
+  /// No description provided for @glucoseCompareErrorTooOld.
+  ///
+  /// In en, this message translates to:
+  /// **'Periods can start at most 3 years ago.'**
+  String get glucoseCompareErrorTooOld;
+
+  /// No description provided for @glucoseCompareNotAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Comparing periods is not available on this server.'**
+  String get glucoseCompareNotAvailable;
+
+  /// No description provided for @glucoseCompareFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The comparison could not be loaded.'**
+  String get glucoseCompareFailed;
+
+  /// No description provided for @glucoseCompareNoValue.
+  ///
+  /// In en, this message translates to:
+  /// **'not available'**
+  String get glucoseCompareNoValue;
+
+  /// No description provided for @glucoseCompareShortA.
+  ///
+  /// In en, this message translates to:
+  /// **'A'**
+  String get glucoseCompareShortA;
+
+  /// No description provided for @glucoseCompareShortB.
+  ///
+  /// In en, this message translates to:
+  /// **'B'**
+  String get glucoseCompareShortB;
+
+  /// No description provided for @glucoseCompareShortBoth.
+  ///
+  /// In en, this message translates to:
+  /// **'both periods'**
+  String get glucoseCompareShortBoth;
+
+  /// No description provided for @glucoseCompareLabelA.
+  ///
+  /// In en, this message translates to:
+  /// **'A (selected): {range}'**
+  String glucoseCompareLabelA(String range);
+
+  /// No description provided for @glucoseCompareLabelB.
+  ///
+  /// In en, this message translates to:
+  /// **'B (reference): {range}'**
+  String glucoseCompareLabelB(String range);
+
+  /// No description provided for @glucoseCompareObserved.
+  ///
+  /// In en, this message translates to:
+  /// **'Observed {observed} of {days} days · readings cover {coverage} of the observed time ({requested} of the whole period)'**
+  String glucoseCompareObserved(
+    String observed,
+    int days,
+    String coverage,
+    String requested,
+  );
+
+  /// No description provided for @glucoseCompareDaysNotObserved.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 day not observed yet} other{{count} days not observed}}'**
+  String glucoseCompareDaysNotObserved(int count);
+
+  /// No description provided for @glucoseCompareDaysWithoutReadings.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 observed day has no readings} other{{count} observed days have no readings}}'**
+  String glucoseCompareDaysWithoutReadings(int count);
+
+  /// No description provided for @glucoseCompareDirection.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes are A minus B.'**
+  String get glucoseCompareDirection;
+
+  /// No description provided for @glucoseCompareImported.
+  ///
+  /// In en, this message translates to:
+  /// **'Imported history: not live.'**
+  String get glucoseCompareImported;
+
+  /// No description provided for @glucoseCompareBestSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Chosen because it has the most complete data in both periods. Sources are never combined.'**
+  String get glucoseCompareBestSource;
+
+  /// No description provided for @glucoseCompareOtherSources.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 other source has data in these periods; it is not combined.} other{{count} other sources have data in these periods; they are not combined.}}'**
+  String glucoseCompareOtherSources(int count);
+
+  /// No description provided for @glucoseCompareNoCommonTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No comparable data'**
+  String get glucoseCompareNoCommonTitle;
+
+  /// No description provided for @glucoseCompareNoCommonAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'No single source has readings in both periods. Sources are never combined. Choose other dates or another source.'**
+  String get glucoseCompareNoCommonAuto;
+
+  /// No description provided for @glucoseCompareNoCommonRequested.
+  ///
+  /// In en, this message translates to:
+  /// **'The selected source has no readings in at least one period. Another source is never used instead.'**
+  String get glucoseCompareNoCommonRequested;
+
+  /// No description provided for @glucoseCompareCandidate.
+  ///
+  /// In en, this message translates to:
+  /// **'{source}: {a} readings in A, {b} in B'**
+  String glucoseCompareCandidate(String source, int a, int b);
+
+  /// No description provided for @glucoseCompareSummaryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What changed'**
+  String get glucoseCompareSummaryTitle;
+
+  /// No description provided for @glucoseCompareDetailsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Details'**
+  String get glucoseCompareDetailsTitle;
+
+  /// No description provided for @glucoseCompareBelowRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Below range (under 70 mg/dL)'**
+  String get glucoseCompareBelowRange;
+
+  /// No description provided for @glucoseCompareAboveRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Above range (over 180 mg/dL)'**
+  String get glucoseCompareAboveRange;
+
+  /// No description provided for @glucoseCompareCoverage.
+  ///
+  /// In en, this message translates to:
+  /// **'Coverage of the observed time'**
+  String get glucoseCompareCoverage;
+
+  /// No description provided for @glucoseCompareGmiWithheld.
+  ///
+  /// In en, this message translates to:
+  /// **'GMI is compared only when both periods have at least 14 days and 70% coverage.'**
+  String get glucoseCompareGmiWithheld;
+
+  /// No description provided for @glucoseComparePp.
+  ///
+  /// In en, this message translates to:
+  /// **'{value} pp'**
+  String glucoseComparePp(String value);
+
+  /// No description provided for @glucoseCompareRowValues.
+  ///
+  /// In en, this message translates to:
+  /// **'A {a} · B {b} · change {change}'**
+  String glucoseCompareRowValues(String a, String b, String change);
+
+  /// No description provided for @glucoseCompareRowValuesNoChange.
+  ///
+  /// In en, this message translates to:
+  /// **'A {a} · B {b}'**
+  String glucoseCompareRowValuesNoChange(String a, String b);
+
+  /// No description provided for @glucoseCompareTirTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Time in range (70–180 mg/dL)'**
+  String get glucoseCompareTirTitle;
+
+  /// No description provided for @glucoseCompareTirChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change: {change} percentage points'**
+  String glucoseCompareTirChange(String change);
+
+  /// No description provided for @glucoseCompareTirSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Time in range: A {a}, B {b}, change {change} percentage points'**
+  String glucoseCompareTirSemantics(String a, String b, String change);
+
+  /// No description provided for @glucoseCompareNoteTirRose.
+  ///
+  /// In en, this message translates to:
+  /// **'Time in range rose from {from} to {to} ({change} percentage points).'**
+  String glucoseCompareNoteTirRose(String from, String to, String change);
+
+  /// No description provided for @glucoseCompareNoteTirFell.
+  ///
+  /// In en, this message translates to:
+  /// **'Time in range fell from {from} to {to} ({change} percentage points).'**
+  String glucoseCompareNoteTirFell(String from, String to, String change);
+
+  /// No description provided for @glucoseCompareNoteTirSimilar.
+  ///
+  /// In en, this message translates to:
+  /// **'Time in range was similar: {a} in A and {b} in B ({change} percentage points).'**
+  String glucoseCompareNoteTirSimilar(String a, String b, String change);
+
+  /// No description provided for @glucoseCompareNoteTbrRose.
+  ///
+  /// In en, this message translates to:
+  /// **'Time below range increased from {from} to {to}.'**
+  String glucoseCompareNoteTbrRose(String from, String to);
+
+  /// No description provided for @glucoseCompareNoteTbrFell.
+  ///
+  /// In en, this message translates to:
+  /// **'Time below range decreased from {from} to {to}.'**
+  String glucoseCompareNoteTbrFell(String from, String to);
+
+  /// No description provided for @glucoseCompareNoteVeryLowRose.
+  ///
+  /// In en, this message translates to:
+  /// **'Time below 54 mg/dL increased from {from} to {to}.'**
+  String glucoseCompareNoteVeryLowRose(String from, String to);
+
+  /// No description provided for @glucoseCompareLimitationsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Limitations'**
+  String get glucoseCompareLimitationsTitle;
+
+  /// No description provided for @glucoseCompareLimitNotRepresentativeBoth.
+  ///
+  /// In en, this message translates to:
+  /// **'Neither period meets the 14-day, 70% coverage guideline, so the numbers describe the recorded days only.'**
+  String get glucoseCompareLimitNotRepresentativeBoth;
+
+  /// No description provided for @glucoseCompareLimitNotRepresentative.
+  ///
+  /// In en, this message translates to:
+  /// **'Period {period} does not meet the 14-day, 70% coverage guideline; its numbers describe the recorded days only.'**
+  String glucoseCompareLimitNotRepresentative(String period);
+
+  /// No description provided for @glucoseCompareLimitLowCoverage.
+  ///
+  /// In en, this message translates to:
+  /// **'Period {period} has readings for only {coverage} of its observed time.'**
+  String glucoseCompareLimitLowCoverage(String period, String coverage);
+
+  /// No description provided for @glucoseCompareLimitFewerDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Comparison is limited because fewer days were observed in period {period} ({a} days in A, {b} in B).'**
+  String glucoseCompareLimitFewerDays(String period, String a, String b);
+
+  /// No description provided for @glucoseCompareLimitCoverageDiffers.
+  ///
+  /// In en, this message translates to:
+  /// **'Coverage differs between the periods ({a} in A, {b} in B).'**
+  String glucoseCompareLimitCoverageDiffers(String a, String b);
+
+  /// No description provided for @glucoseCompareLimitPartial.
+  ///
+  /// In en, this message translates to:
+  /// **'Period {period} is not fully observed: it ends today or after the stored data ends.'**
+  String glucoseCompareLimitPartial(String period);
+
+  /// No description provided for @glucoseCompareLimitIrregular.
+  ///
+  /// In en, this message translates to:
+  /// **'Readings in period {period} arrive at irregular intervals.'**
+  String glucoseCompareLimitIrregular(String period);
+
+  /// No description provided for @glucoseComparePatternsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Recurring time-of-day patterns'**
+  String get glucoseComparePatternsTitle;
+
+  /// No description provided for @glucoseComparePatternsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No recurring pattern was detected in either period.'**
+  String get glucoseComparePatternsNone;
+
+  /// No description provided for @glucoseComparePatternLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Lows below {threshold} mg/dL starting {start}–{end}'**
+  String glucoseComparePatternLow(String threshold, String start, String end);
+
+  /// No description provided for @glucoseComparePatternHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'Highs above {threshold} mg/dL starting {start}–{end}'**
+  String glucoseComparePatternHigh(String threshold, String start, String end);
+
+  /// No description provided for @glucoseComparePatternDetected.
+  ///
+  /// In en, this message translates to:
+  /// **'{period}: on {affected} of {eligible} eligible days'**
+  String glucoseComparePatternDetected(
+    String period,
+    int affected,
+    int eligible,
+  );
+
+  /// No description provided for @glucoseComparePatternNotDetected.
+  ///
+  /// In en, this message translates to:
+  /// **'{period}: not recurring ({eligible} eligible days)'**
+  String glucoseComparePatternNotDetected(String period, int eligible);
+
+  /// No description provided for @glucoseComparePatternInsufficient.
+  ///
+  /// In en, this message translates to:
+  /// **'{period}: not enough data to tell ({eligible} eligible days)'**
+  String glucoseComparePatternInsufficient(String period, int eligible);
+
+  /// No description provided for @glucoseCompareDisclaimer.
+  ///
+  /// In en, this message translates to:
+  /// **'This describes recorded readings only. It is not a health score, a diagnosis or treatment advice, and a lower average alone does not mean better control.'**
+  String get glucoseCompareDisclaimer;
+
+  /// No description provided for @glucoseAnalyticsDailyTirTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Time in range per day'**
+  String get glucoseAnalyticsDailyTirTitle;
+
+  /// No description provided for @glucoseAnalyticsDailyTirNote.
+  ///
+  /// In en, this message translates to:
+  /// **'{start} to {end}. A short grey mark is a day without readings, not 0%.'**
+  String glucoseAnalyticsDailyTirNote(String start, String end);
+
+  /// No description provided for @glucoseAnalyticsDailyTirSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily time in range from {start} to {end}; {missing} days without readings'**
+  String glucoseAnalyticsDailyTirSemantics(
+    String start,
+    String end,
+    int missing,
+  );
 }
 
 class _AppLocalizationsDelegate

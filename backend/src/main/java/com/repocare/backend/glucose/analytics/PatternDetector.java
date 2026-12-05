@@ -60,8 +60,12 @@ public final class PatternDetector {
             List<LocalDate> affectedDates, List<LocalDateTime> onsets) {
     }
 
+    /**
+     * @param eligibleDaysByBlock eligible days of each block, index = block number (block start hour / block hours);
+     *                            lets a caller tell "not detected with enough evidence" from "insufficient evidence"
+     */
     public record Result(Status status, int blocks, int blocksWithEvidence, List<Finding> findings,
-            int lowEpisodes, int highEpisodes) {
+            int lowEpisodes, int highEpisodes, List<Integer> eligibleDaysByBlock) {
     }
 
     private final AnalyticsPolicy policy;
@@ -196,13 +200,17 @@ public final class PatternDetector {
                 .thenComparing(Comparator.comparingInt(Finding::affectedDays).reversed())
                 .thenComparingInt(Finding::blockStartHour));
         int withEvidence = 0;
+        List<Integer> eligibleByBlock = new ArrayList<>();
         for (int block = 0; block < blocks; block++) {
-            if (eligible.getOrDefault(block, Set.of()).size() >= policy.minEligibleDays()) {
+            int days = eligible.getOrDefault(block, Set.of()).size();
+            eligibleByBlock.add(days);
+            if (days >= policy.minEligibleDays()) {
                 withEvidence++;
             }
         }
         Status status = !findings.isEmpty() ? Status.DETECTED
                 : withEvidence == blocks ? Status.NONE_DETECTED : Status.INSUFFICIENT_EVIDENCE;
-        return new Result(status, blocks, withEvidence, List.copyOf(findings), lowEpisodes, highEpisodes);
+        return new Result(status, blocks, withEvidence, List.copyOf(findings), lowEpisodes, highEpisodes,
+                List.copyOf(eligibleByBlock));
     }
 }

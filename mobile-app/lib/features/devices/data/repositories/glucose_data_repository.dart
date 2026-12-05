@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import '../datasources/glucose_data_remote_datasource.dart';
 import '../models/glucose_analytics_models.dart';
+import '../models/glucose_comparison_models.dart';
 import '../models/glucose_data_models.dart';
 import '../models/glucose_models.dart';
 
@@ -28,6 +29,9 @@ class GlucoseDataRepository {
     timeZone: timeZone,
     source: source,
   );
+
+  Future<GlucoseComparison> getComparison(GlucoseComparisonRequest request) =>
+      _remoteDatasource.getComparison(request);
 
   Future<CareLinkImportResult> importCareLinkCsv({
     required Uint8List bytes,

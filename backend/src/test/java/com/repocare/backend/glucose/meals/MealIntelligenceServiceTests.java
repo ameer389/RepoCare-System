@@ -370,6 +370,28 @@ class MealIntelligenceServiceTests {
     }
 
     @Test
+    void suggestionTokensAreOneWayAndBoundToTheUser() {
+        nsCarbs(UID, "c-private", at(NOW, -20), 60);
+        String token = prompts().suggestions().get(0).token();
+
+        // Request logs record URL paths: the token must not reveal the record or the meal time.
+        assertThat(token).startsWith("s2.").hasSize(46);
+        String decoded = new String(java.util.Base64.getUrlDecoder().decode(token.substring(3)),
+                java.nio.charset.StandardCharsets.ISO_8859_1);
+        assertThat(token + decoded).doesNotContain("c-private")
+                .doesNotContain(Long.toString(at(NOW, -20).toEpochMilli())).doesNotContain(UID);
+        rejected(() -> service.decide(UID, "v1|NIGHTSCOUT|site-1|c-private|0", "SKIPPED"), 400,
+                "INVALID_SUGGESTION");
+        rejected(() -> service.decide(UID, "s2.not-base64!", "SKIPPED"), 400, "INVALID_SUGGESTION");
+        rejected(() -> service.decide(UID, "s2." + "A".repeat(43), "SKIPPED"), 404, "EVENT_NOT_FOUND");
+        // The same event seen by another account would have a different token.
+        nsCarbs(OTHER, "c-private", at(NOW, -20), 60);
+        assertThat(service.prompts(OTHER).suggestions().get(0).token()).isNotEqualTo(token);
+        service.decide(UID, token, "SKIPPED");
+        assertThat(service.prompts(OTHER).suggestions()).hasSize(1);
+    }
+
+    @Test
     void anotherUserCannotSeeChangeOrConfirmAnything() {
         nsCarbs(UID, "c-1", at(NOW, -20), 60);
         String mealId = meal(UID, "Dates");

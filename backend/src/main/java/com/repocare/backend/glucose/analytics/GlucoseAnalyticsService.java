@@ -30,6 +30,12 @@ import com.repocare.backend.glucose.analytics.GlucoseAnalyticsDtos.SourceTreatme
 import com.repocare.backend.glucose.analytics.GlucoseAnalyticsDtos.Sufficiency;
 import com.repocare.backend.glucose.analytics.GlucoseAnalyticsDtos.TreatmentContext;
 import com.repocare.backend.glucose.analytics.GlucoseAnalyticsDtos.TreatmentTotals;
+import com.repocare.backend.glucose.analytics.GlucoseComparisonDtos.ComparisonNote;
+import com.repocare.backend.glucose.analytics.GlucoseComparisonDtos.ComparisonSource;
+import com.repocare.backend.glucose.analytics.GlucoseComparisonDtos.DayCounts;
+import com.repocare.backend.glucose.analytics.GlucoseComparisonDtos.PeriodComparisonResponse;
+import com.repocare.backend.glucose.analytics.GlucoseComparisonDtos.PeriodResult;
+import com.repocare.backend.glucose.analytics.GlucoseComparisonDtos.SourceCandidate;
 import com.repocare.backend.glucose.ingest.GlucoseCollection;
 import com.repocare.backend.glucose.model.GlucoseProvider;
 import com.repocare.backend.glucose.model.GlucoseReading;
@@ -48,6 +54,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -198,6 +205,256 @@ public class GlucoseAnalyticsService {
         log.debug("Glucose analytics computed in {} ms over {} readings.",
                 (System.nanoTime() - started) / 1_000_000, current.size());
         return response;
+    }
+
+    // ---------------------------------------------------------------- period comparison
+
+    /**
+     * Two equal-length periods of ONE logical CGM source (docs/GLUCOSE_INTELLIGENCE_PHASE7.md §3).
+     *
+     * @param days       7, 14 or 30 ({@code null}: 7)
+     * @param aStartDate first local date of period A (custom mode, together with {@code bStartDate})
+     * @param bStartDate first local date of period B; both {@code null}: automatic mode (A = the newest period,
+     *                   anchored like {@link #analyze}; B = the equal period immediately before A)
+     * @param timeZone   IANA zone id, required
+     * @param source     {@code AUTO} (default), {@code NIGHTSCOUT} or {@code CARELINK_CSV}
+     * @param sourceId   one exact source (connection) id of {@code source}; not allowed with {@code AUTO}
+     */
+    public record CompareQuery(Integer days, LocalDate aStartDate, LocalDate bStartDate, String timeZone,
+            String source, String sourceId) {
+    }
+
+    public static final int COMPARE_DEFAULT_DAYS = 7;
+    /** Custom periods may start at most this many days before today. */
+    public static final int COMPARE_MAX_AGE_DAYS = 1095;
+    private static final int MAX_SOURCE_ID_LENGTH = 128;
+
+    private record Evaluated(Window window, List<Sample> samples, int meter, CgmMetrics.Cadence cadence,
+            Summary summary, Sufficiency sufficiency) {
+    }
+
+    private record Candidate(GlucoseSourceDocument document, Evaluated a, Evaluated b) {
+        boolean common() {
+            return a.summary().readings() > 0 && b.summary().readings() > 0;
+        }
+
+        double weakerCoverage() {
+            return Math.min(a.summary().coverage().percent(), b.summary().coverage().percent());
+        }
+
+        int weakerReadings() {
+            return Math.min(a.summary().readings(), b.summary().readings());
+        }
+    }
+
+    public PeriodComparisonResponse compare(String uid, CompareQuery query) {
+        long started = System.nanoTime();
+        Instant now = clock.instant();
+        ZoneId zone = zone(query.timeZone());
+        SourceMode mode = mode(query.source());
+        String sourceId = sourceId(query.sourceId(), mode);
+        int days = query.days() == null ? COMPARE_DEFAULT_DAYS : query.days();
+        if (!PRESETS.contains(days)) {
+            throw new InvalidAnalyticsQueryException("INVALID_PRESET");
+        }
+        if ((query.aStartDate() == null) != (query.bStartDate() == null)) {
+            throw new InvalidAnalyticsQueryException("INVALID_RANGE");
+        }
+        boolean custom = query.aStartDate() != null;
+        LocalDate today = now.atZone(zone).toLocalDate();
+        Window a = null;
+        Window b = null;
+        if (custom) {
+            // Validated before any read.
+            a = customWindow(query.aStartDate(), days, zone, today);
+            b = customWindow(query.bStartDate(), days, zone, today);
+            if (!a.endDate().isBefore(b.startDate()) && !b.endDate().isBefore(a.startDate())) {
+                throw new InvalidAnalyticsQueryException("PERIODS_OVERLAP");
+            }
+        }
+        List<GlucoseSourceDocument> documents = ordered(sources.findAll(uid)).stream()
+                .filter(d -> mode == SourceMode.AUTO || d.source().provider().name().equals(mode.name()))
+                .filter(d -> sourceId == null || d.source().connectionId().equals(sourceId))
+                .toList();
+        if (!custom) {
+            a = window(new Query(days, null, null, query.timeZone(), query.source()), zone, now, documents);
+            b = window(a.startDate().minusDays(days), a.startDate().minusDays(1), days, zone, "PRECEDING");
+        }
+
+        // At most one bounded read per source and period: never the time between two distant periods.
+        List<Candidate> candidates = new ArrayList<>();
+        int reads = 0;
+        for (GlucoseSourceDocument document : documents) {
+            CollectionState state = document.state(GlucoseCollection.READINGS);
+            List<GlucoseReading> storedA = List.of();
+            List<GlucoseReading> storedB = List.of();
+            if (overlaps(state, a.from(), a.to())) {
+                storedA = records.findReadings(uid, document.source(), a.from(), a.to());
+                reads++;
+            }
+            if (overlaps(state, b.from(), b.to())) {
+                storedB = records.findReadings(uid, document.source(), b.from(), b.to());
+                reads++;
+            }
+            List<Sample> samplesA = between(cgm(storedA), a.from(), a.to());
+            List<Sample> samplesB = between(cgm(storedB), b.from(), b.to());
+            candidates.add(new Candidate(document,
+                    evaluate(document, a, samplesA, samplesB, meter(storedA, a.from(), a.to()), now),
+                    evaluate(document, b, samplesB, samplesA, meter(storedB, b.from(), b.to()), now)));
+        }
+        // AUTO: the common source whose WEAKER period has the most coverage (meaningful data in both periods, not the
+        // most samples in one), then the most readings in its weaker period, then provider order and source id.
+        Candidate selected = null;
+        int common = 0;
+        for (Candidate candidate : candidates) {
+            if (!candidate.common()) {
+                continue;
+            }
+            common++;
+            if (selected == null || candidate.weakerCoverage() > selected.weakerCoverage()
+                    || candidate.weakerCoverage() == selected.weakerCoverage()
+                    && candidate.weakerReadings() > selected.weakerReadings()) {
+                selected = candidate;
+            }
+        }
+        String reason = selected != null
+                ? mode != SourceMode.AUTO ? "REQUESTED" : common == 1 ? "SINGLE_COMMON_SOURCE" : "BEST_COMMON_SOURCE"
+                : mode != SourceMode.AUTO ? "REQUESTED_SOURCE_INCOMPLETE" : "NO_COMMON_SOURCE";
+        List<SourceCandidate> listed = new ArrayList<>();
+        for (Candidate candidate : candidates) {
+            if (candidate.a().summary().readings() + candidate.b().summary().readings() == 0) {
+                continue;
+            }
+            listed.add(new SourceCandidate(candidate.document().source().provider().name(),
+                    candidate.document().source().connectionId(), kind(candidate.document()),
+                    candidate.a().summary().readings(), candidate.b().summary().readings(),
+                    coverageOrNull(candidate.a().summary()), coverageOrNull(candidate.b().summary()),
+                    candidate.common(), candidate == selected));
+        }
+        String mode0 = custom ? "CUSTOM" : "AUTOMATIC";
+        PeriodComparisonResponse response;
+        if (selected == null) {
+            response = new PeriodComparisonResponse(AnalyticsPolicy.METHODOLOGY_VERSION, now, mode0, days,
+                    zone.getId(), "NO_COMMON_SOURCE",
+                    new ComparisonSource(mode.name(), sourceId, null, null, null, reason), List.copyOf(listed),
+                    emptyPeriod("A", a, zone, now), emptyPeriod("B", b, zone, now), null, List.of(), List.of(),
+                    ComparisonNotes.RULES);
+        } else {
+            PatternDetector.Result patternsA = detect(selected.a(), zone);
+            PatternDetector.Result patternsB = detect(selected.b(), zone);
+            PeriodResult resultA = periodResult("A", selected.a(), patternsA, zone);
+            PeriodResult resultB = periodResult("B", selected.b(), patternsB, zone);
+            boolean both = "REPRESENTATIVE".equals(resultA.sufficiency().status())
+                    && "REPRESENTATIVE".equals(resultB.sufficiency().status());
+            List<ComparisonNote> notes = ComparisonNotes.notes(resultA, resultB);
+            boolean limited = !ComparisonNotes.limitations(resultA, resultB).isEmpty();
+            GlucoseSource source = selected.document().source();
+            response = new PeriodComparisonResponse(AnalyticsPolicy.METHODOLOGY_VERSION, now, mode0, days,
+                    zone.getId(), limited ? "COMPARED_WITH_LIMITATIONS" : "COMPARED",
+                    new ComparisonSource(mode.name(), sourceId, source.provider().name(), source.connectionId(),
+                            kind(selected.document()), reason),
+                    List.copyOf(listed), resultA, resultB,
+                    deltas(selected.a().summary(), selected.b().summary(), both), notes,
+                    ComparisonNotes.patternChanges(patternsA, patternsB, policy), ComparisonNotes.RULES);
+        }
+        log.debug("Glucose period comparison computed in {} ms with {} reads over {} sources.",
+                (System.nanoTime() - started) / 1_000_000, reads, documents.size());
+        return response;
+    }
+
+    private static String sourceId(String value, SourceMode mode) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        // A source id names one connection of one provider; it is never matched across providers.
+        if (mode == SourceMode.AUTO || value.trim().length() > MAX_SOURCE_ID_LENGTH) {
+            throw new InvalidAnalyticsQueryException("INVALID_SOURCE");
+        }
+        return value.trim();
+    }
+
+    private static Window customWindow(LocalDate start, int days, ZoneId zone, LocalDate today) {
+        LocalDate end = start.plusDays(days - 1L);
+        if (end.isAfter(today)) {
+            throw new InvalidAnalyticsQueryException("PERIOD_IN_FUTURE");
+        }
+        if (start.isBefore(today.minusDays(COMPARE_MAX_AGE_DAYS))) {
+            throw new InvalidAnalyticsQueryException("PERIOD_TOO_OLD");
+        }
+        return window(start, end, days, zone, "EXPLICIT");
+    }
+
+    private Evaluated evaluate(GlucoseSourceDocument document, Window window, List<Sample> samples,
+            List<Sample> other, int meter, Instant now) {
+        // Each period's cadence comes from its own readings; the other period's only when it has fewer than two.
+        CgmMetrics.Cadence cadence = metrics.cadence(samples.size() >= 2 ? samples : other);
+        Instant end = measureEnd(window, now, new SourceData(document, samples, meter), cadence.interval());
+        Summary summary = metrics.summarize(samples, window.from(), window.to(), end, cadence.interval());
+        return new Evaluated(window, samples, meter, cadence, summary, sufficiency(summary, cadence));
+    }
+
+    private PatternDetector.Result detect(Evaluated period, ZoneId zone) {
+        return patterns.detect(period.samples(), period.window().from(), period.summary().measureEnd(), zone,
+                period.cadence().interval());
+    }
+
+    private PeriodResult periodResult(String label, Evaluated period, PatternDetector.Result found, ZoneId zone) {
+        Window window = period.window();
+        Summary summary = period.summary();
+        boolean representative = "REPRESENTATIVE".equals(period.sufficiency().status());
+        Summary requested = metrics.summarize(period.samples(), window.from(), window.to(), window.to(),
+                period.cadence().interval());
+        return new PeriodResult(label,
+                new Period(window.startDate(), window.endDate(), window.days(), zone.getId(), window.from(),
+                        window.to(), summary.measureEnd(), summary.measureEnd().isBefore(window.to()),
+                        window.anchor()),
+                period.sufficiency(),
+                metricsOf(summary, period.samples(), representative, period.sufficiency(), period.cadence()),
+                dayCounts(period.samples(), window, zone, summary.measureEnd()),
+                requested.coverage().percent(), patternsOf(found), period.meter());
+    }
+
+    private static PeriodResult emptyPeriod(String label, Window window, ZoneId zone, Instant now) {
+        Instant end = min(window.to(), now);
+        return new PeriodResult(label, new Period(window.startDate(), window.endDate(), window.days(), zone.getId(),
+                window.from(), window.to(), end, end.isBefore(window.to()), window.anchor()), null, null, null, null,
+                null, 0);
+    }
+
+    private static DayCounts dayCounts(List<Sample> samples, Window window, ZoneId zone, Instant measureEnd) {
+        Set<LocalDate> withData = new HashSet<>();
+        for (Sample sample : samples) {
+            withData.add(sample.at().atZone(zone).toLocalDate());
+        }
+        int with = 0;
+        int without = 0;
+        int notObserved = 0;
+        int partial = 0;
+        for (LocalDate date = window.startDate(); !date.isAfter(window.endDate()); date = date.plusDays(1)) {
+            Instant from = date.atStartOfDay(zone).toInstant();
+            Instant to = date.plusDays(1).atStartOfDay(zone).toInstant();
+            if (!measureEnd.isAfter(from)) {
+                notObserved++;
+                continue;
+            }
+            if (measureEnd.isBefore(to)) {
+                partial++;
+            }
+            if (withData.contains(date)) {
+                with++;
+            } else {
+                without++;
+            }
+        }
+        return new DayCounts(window.days(), with, without, notObserved, partial);
+    }
+
+    private static String kind(GlucoseSourceDocument document) {
+        return document.source().provider() == GlucoseProvider.CARELINK_CSV ? "IMPORT" : "SYNC";
+    }
+
+    private static Double coverageOrNull(Summary summary) {
+        return summary.readings() == 0 ? null : summary.coverage().percent();
     }
 
     // ---------------------------------------------------------------- query
@@ -528,15 +785,17 @@ public class GlucoseAnalyticsService {
         }
         boolean both = "REPRESENTATIVE".equals(currentSufficiency.status())
                 && "REPRESENTATIVE".equals(previousSufficiency.status());
-        Deltas deltas = new Deltas(current.meanMgDl() - previous.meanMgDl(), current.sdMgDl() - previous.sdMgDl(),
-                current.cvPercent() - previous.cvPercent(),
-                both ? current.gmiPercent() - previous.gmiPercent() : null,
-                current.tirPercent() - previous.tirPercent(), current.tbrPercent() - previous.tbrPercent(),
-                current.tarPercent() - previous.tarPercent(),
-                current.band(Band.VERY_LOW).samplePercent() - previous.band(Band.VERY_LOW).samplePercent(),
-                current.band(Band.VERY_HIGH).samplePercent() - previous.band(Band.VERY_HIGH).samplePercent());
         return new Comparison(both ? "COMPARED" : "COMPARED_WITH_LIMITATIONS", previousStart, previousEnd, now,
-                before, deltas);
+                before, deltas(current, previous, both));
+    }
+
+    /** {@code a} minus {@code b}; both must have readings. GMI only when both periods are representative. */
+    private static Deltas deltas(Summary a, Summary b, boolean bothRepresentative) {
+        return new Deltas(a.meanMgDl() - b.meanMgDl(), a.sdMgDl() - b.sdMgDl(), a.cvPercent() - b.cvPercent(),
+                bothRepresentative ? a.gmiPercent() - b.gmiPercent() : null, a.tirPercent() - b.tirPercent(),
+                a.tbrPercent() - b.tbrPercent(), a.tarPercent() - b.tarPercent(),
+                a.band(Band.VERY_LOW).samplePercent() - b.band(Band.VERY_LOW).samplePercent(),
+                a.band(Band.VERY_HIGH).samplePercent() - b.band(Band.VERY_HIGH).samplePercent());
     }
 
     private static PeriodSummary periodSummary(Summary summary, Sufficiency sufficiency) {

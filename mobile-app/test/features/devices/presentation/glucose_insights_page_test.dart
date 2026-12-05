@@ -8,6 +8,7 @@ import 'package:mobile/core/routing/app_router.dart';
 import 'package:mobile/features/devices/data/models/get_devices_response.dart';
 import 'package:mobile/features/devices/data/nightscout_exception.dart';
 import 'package:mobile/features/devices/data/repositories/devices_repository.dart';
+import 'package:mobile/features/devices/presentation/pages/glucose_data_sources_page.dart';
 import 'package:mobile/features/devices/presentation/pages/glucose_insights_page.dart';
 import 'package:mobile/features/devices/presentation/pages/nightscout_setup_guide_page.dart';
 import 'package:mobile/features/devices/presentation/providers/devices_providers.dart';
@@ -35,7 +36,9 @@ void main() {
       tester,
     ) async {
       await _setSurface(tester);
-      await tester.pumpWidget(_app(FakeNightscoutRepository()));
+      await tester.pumpWidget(
+        _app(FakeNightscoutRepository(), page: _sourcesPage),
+      );
       await tester.pumpAndSettle();
 
       expect(find.text('Glucose Insights'), findsWidgets);
@@ -93,7 +96,7 @@ void main() {
     ) async {
       await _setSurface(tester);
       final repository = FakeNightscoutRepository();
-      await tester.pumpWidget(_app(repository));
+      await tester.pumpWidget(_app(repository, page: _sourcesPage));
       await tester.pumpAndSettle();
 
       await tester.tap(find.byKey(const ValueKey('nightscout-connect')));
@@ -108,7 +111,7 @@ void main() {
         'connected screen', (tester) async {
       await _setSurface(tester);
       final repository = FakeNightscoutRepository();
-      await tester.pumpWidget(_app(repository));
+      await tester.pumpWidget(_app(repository, page: _sourcesPage));
       await tester.pumpAndSettle();
 
       await tester.enterText(
@@ -158,7 +161,7 @@ void main() {
           connectError: NightscoutException(kind),
         );
         await tester.pumpWidget(const SizedBox());
-        await tester.pumpWidget(_app(repository));
+        await tester.pumpWidget(_app(repository, page: _sourcesPage));
         await tester.pumpAndSettle();
 
         await tester.enterText(
@@ -235,7 +238,7 @@ void main() {
           NightscoutErrorKind.notAvailable,
         ),
       );
-      await tester.pumpWidget(_app(repository));
+      await tester.pumpWidget(_app(repository, page: _sourcesPage));
       await tester.pumpAndSettle();
 
       // Nightscout is off on this backend; the CSV import stays offered.
@@ -255,11 +258,11 @@ void main() {
     testWidgets('setup link opens the guide', (tester) async {
       await _setSurface(tester);
       final router = GoRouter(
-        initialLocation: AppRoutes.devicesGlucoseInsights,
+        initialLocation: AppRoutes.devicesGlucoseInsightsSources,
         routes: [
           GoRoute(
-            path: AppRoutes.devicesGlucoseInsights,
-            builder: (_, _) => const GlucoseInsightsPage(),
+            path: AppRoutes.devicesGlucoseInsightsSources,
+            builder: (_, _) => const GlucoseDataSourcesPage(),
           ),
           GoRoute(
             path: AppRoutes.devicesGlucoseInsightsGuide,
@@ -287,7 +290,7 @@ void main() {
 
       await tester.tap(find.byTooltip('Back'));
       await tester.pumpAndSettle();
-      expect(find.byType(GlucoseInsightsPage), findsOneWidget);
+      expect(find.byType(GlucoseDataSourcesPage), findsOneWidget);
     });
   });
 
@@ -302,12 +305,12 @@ void main() {
       await tester.pumpWidget(_app(repository));
       await tester.pumpAndSettle();
 
-      expect(
-        find.byKey(const ValueKey('nightscout-connected')),
-        findsOneWidget,
-      );
+      // Overview: the latest reading and the chart.
+      expect(find.byKey(const ValueKey('glucose-overview')), findsOneWidget);
       expect(find.text('128 mg/dL'), findsOneWidget);
-      expect(find.text('Steady'), findsOneWidget);
+      // A direction reported by the uploader is not computed or verified by
+      // RepoCare, so no trend arrow or label is shown (Phase 7).
+      expect(find.text('Steady'), findsNothing);
       expect(
         find.byKey(const ValueKey('nightscout-reading-current')),
         findsOneWidget,
@@ -320,6 +323,31 @@ void main() {
             .data,
         startsWith('Measured '),
       );
+      expect(find.byType(GlucoseChart), findsOneWidget);
+      // The reading and the chart carry no statistics; evidence-based
+      // highlights are a separate section below them.
+      for (final word in ['Average', 'average', 'Time in range', '%']) {
+        for (final key in ['nightscout-latest', 'glucose-history']) {
+          expect(
+            find.descendant(
+              of: find.byKey(ValueKey(key)),
+              matching: find.textContaining(word),
+            ),
+            findsNothing,
+            reason: '$key: $word',
+          );
+        }
+      }
+      // The chart comes from the shared, source-aware history.
+      expect(repository.calls, ['status']);
+
+      // Data Sources: the separate last sync time, the site and the notices.
+      await tester.pumpWidget(_app(repository, page: _sourcesPage));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('nightscout-connected')),
+        findsOneWidget,
+      );
       expect(
         tester
             .widget<Text>(find.byKey(const ValueKey('nightscout-last-sync')))
@@ -327,7 +355,6 @@ void main() {
         startsWith('Last successful sync '),
       );
       expect(find.text('demo.nightscoutpro.com'), findsOneWidget);
-      expect(find.byType(GlucoseChart), findsOneWidget);
       expect(
         find.text('RepoCare also syncs automatically in the background.'),
         findsOneWidget,
@@ -336,11 +363,6 @@ void main() {
         find.byKey(const ValueKey('nightscout-safety-notice')),
         findsOneWidget,
       );
-      for (final word in ['Average', 'average', 'Time in range', '%']) {
-        expect(find.textContaining(word), findsNothing, reason: word);
-      }
-      // The chart comes from the shared, source-aware history.
-      expect(repository.calls, ['status']);
     });
 
     testWidgets('period choices reload the history', (tester) async {
@@ -390,9 +412,14 @@ void main() {
         find.byKey(const ValueKey('nightscout-not-current-hint')),
         findsOneWidget,
       );
+      // The connection state is stated on Overview next to the reading.
       expect(
-        find.text('Connected, but the newest reading is not current'),
-        findsOneWidget,
+        tester
+            .widget<Text>(
+              find.byKey(const ValueKey('glucose-overview-nightscout-stale')),
+            )
+            .data,
+        'Nightscout: Connected, but the newest reading is not current',
       );
     });
 
@@ -459,16 +486,23 @@ void main() {
         glucoseJson: nightscoutGlucose(_now),
         statusAfterConnect: nightscoutStatus(),
       );
+      // Overview keeps the stored data visible.
       await tester.pumpWidget(_app(repository));
       await tester.pumpAndSettle();
+      expect(find.text('128 mg/dL'), findsOneWidget);
+      expect(find.byType(GlucoseChart), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('glucose-overview-nightscout-authFailed')),
+        findsOneWidget,
+      );
 
+      await tester.pumpWidget(_app(repository, page: _sourcesPage));
+      await tester.pumpAndSettle();
       expect(
         find.byKey(const ValueKey('nightscout-auth-failed')),
         findsOneWidget,
       );
       expect(find.text('Reconnect required'), findsOneWidget);
-      expect(find.text('128 mg/dL'), findsOneWidget);
-      expect(find.byType(GlucoseChart), findsOneWidget);
       final urlField = tester.widget<TextField>(
         find.descendant(
           of: find.byKey(const ValueKey('nightscout-site-url')),
@@ -509,7 +543,7 @@ void main() {
           retryAfter: Duration(seconds: 42),
         ),
       );
-      await tester.pumpWidget(_app(repository));
+      await tester.pumpWidget(_app(repository, page: _sourcesPage));
       await tester.pumpAndSettle();
 
       await tester.ensureVisible(
@@ -545,7 +579,7 @@ void main() {
         statusJson: nightscoutStatus(),
         syncCompleter: completer,
       );
-      await tester.pumpWidget(_app(repository));
+      await tester.pumpWidget(_app(repository, page: _sourcesPage));
       await tester.pumpAndSettle();
 
       await tester.ensureVisible(
@@ -568,7 +602,7 @@ void main() {
       final repository = FakeNightscoutRepository(
         statusJson: nightscoutStatus(),
       );
-      await tester.pumpWidget(_app(repository));
+      await tester.pumpWidget(_app(repository, page: _sourcesPage));
       await tester.pumpAndSettle();
 
       await tester.ensureVisible(
@@ -743,6 +777,7 @@ Widget _app(
   Locale? locale,
   double textScale = 1,
   FakeGlucoseDataRepository? glucose,
+  Widget page = const GlucoseInsightsPage(),
 }) {
   return _scope(
     repository,
@@ -757,10 +792,13 @@ Widget _app(
         ).copyWith(textScaler: TextScaler.linear(textScale)),
         child: child!,
       ),
-      home: const GlucoseInsightsPage(),
+      home: page,
     ),
   );
 }
+
+// Connection, sync and disconnect live on the Data Sources screen.
+const _sourcesPage = GlucoseDataSourcesPage();
 
 Widget _bare(Widget child) {
   return MaterialApp(

@@ -38,8 +38,12 @@ class DeviceSourceDetailsScaffold extends ConsumerWidget {
     this.actionHint,
     this.message,
     this.actionArea,
+    this.title,
     super.key,
   });
+
+  // Replaces the source name in the header.
+  final String? title;
 
   // Replaces the message, primary action and hint (e.g. a connection form).
   final Widget? actionArea;
@@ -102,7 +106,7 @@ class DeviceSourceDetailsScaffold extends ConsumerWidget {
                     padding: devicesPagePadding,
                     children: [
                       DevicesHeader(
-                        title: deviceSourceTitle(source, l10n),
+                        title: title ?? deviceSourceTitle(source, l10n),
                         onBack: () => context.canPop()
                             ? context.pop()
                             : context.go(AppRoutes.devices),

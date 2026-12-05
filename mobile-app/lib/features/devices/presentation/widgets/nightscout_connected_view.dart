@@ -24,16 +24,13 @@ import 'carelink_import_entry.dart';
 import 'device_source_card.dart';
 import 'devices_header.dart';
 import 'glucose_formatting.dart';
-import 'glucose_analytics_section.dart';
-import 'glucose_history_section.dart';
-import 'glucose_meals_section.dart';
 import 'nightscout_connect_form.dart';
 import 'nightscout_formatting.dart';
 
-// Glucose Insights screen for a stored Nightscout connection: connection
-// state, the latest reading with its measurement time and freshness, the last
-// successful sync (shown separately), and the stored glucose history. Only
-// stored values are shown; no statistics or estimates.
+// Data Sources screen for a stored Nightscout connection: connection state,
+// the last successful sync and Sync now, reconnect after an access problem,
+// disconnect, and the CareLink CSV import. The glucose data itself is shown on
+// the Glucose Insights views (Overview, Trends, Meals).
 class NightscoutConnectedView extends ConsumerWidget {
   const NightscoutConnectedView({required this.state, super.key});
 
@@ -43,7 +40,6 @@ class NightscoutConnectedView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final controller = ref.read(nightscoutControllerProvider.notifier);
-    final now = ref.watch(nightscoutClockProvider)();
     final status = state.status;
     final authFailed = status.state == NightscoutConnectionState.authFailed;
     final connectError = state.connectError;
@@ -66,7 +62,7 @@ class NightscoutConnectedView extends ConsumerWidget {
                     padding: devicesPagePadding,
                     children: [
                       DevicesHeader(
-                        title: l10n.glucoseInsightsTitle,
+                        title: l10n.glucoseDataSourcesTitle,
                         onBack: () => context.canPop()
                             ? context.pop()
                             : context.go(AppRoutes.devices),
@@ -114,8 +110,6 @@ class NightscoutConnectedView extends ConsumerWidget {
                         ),
                       ],
                       const SizedBox(height: AppSpacing.lg),
-                      _LatestReadingCard(status: status, now: now),
-                      const SizedBox(height: AppSpacing.md),
                       _SyncCard(
                         state: state,
                         onSync:
@@ -125,13 +119,6 @@ class NightscoutConnectedView extends ConsumerWidget {
                             ? null
                             : controller.sync,
                       ),
-                      const SizedBox(height: AppSpacing.lg),
-                      // Shared with CSV imports: one source-aware history.
-                      const GlucoseHistorySection(),
-                      const SizedBox(height: AppSpacing.lg),
-                      const GlucoseAnalyticsSection(),
-                      const SizedBox(height: AppSpacing.lg),
-                      const GlucoseMealsSection(),
                       const SizedBox(height: AppSpacing.md),
                       const CareLinkImportEntry(),
                       const SizedBox(height: AppSpacing.md),
@@ -183,14 +170,11 @@ class NightscoutConnectedView extends ConsumerWidget {
   }
 }
 
-// Pull to refresh: the connection and the shared history together.
+// Pull to refresh: the connection and the stored sources.
 Future<void> _refreshAll(WidgetRef ref, NightscoutController controller) async {
   ref.invalidate(glucoseSourcesProvider);
   ref.invalidate(mealPromptsProvider);
-  await Future.wait([
-    controller.refresh(),
-    ref.read(glucoseHistoryControllerProvider.notifier).reload(),
-  ]);
+  await controller.refresh();
 }
 
 // Disconnect needs explicit confirmation; stored data is kept.
@@ -225,8 +209,15 @@ Future<void> _confirmDisconnect(
   }
 }
 
-class _LatestReadingCard extends StatelessWidget {
-  const _LatestReadingCard({required this.status, required this.now});
+// The latest stored Nightscout reading with its measurement time and
+// freshness (Overview). No trend arrow: a direction reported by the uploader
+// is not computed or verified by RepoCare.
+class NightscoutLatestReadingCard extends StatelessWidget {
+  const NightscoutLatestReadingCard({
+    required this.status,
+    required this.now,
+    super.key,
+  });
 
   final NightscoutStatus status;
   final DateTime now;
@@ -265,7 +256,6 @@ class _LatestReadingCard extends StatelessWidget {
 
     final current = nightscoutReadingIsCurrent(status, reading, now);
     final age = now.toUtc().difference(reading.recordedAt);
-    final trend = reading.trend;
     final accent = current ? AppColors.textPrimary : AppColors.textSecondary;
 
     return _Card(
@@ -302,29 +292,18 @@ class _LatestReadingCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: AppSpacing.sm),
-          Wrap(
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: AppSpacing.sm,
-            runSpacing: AppSpacing.xs,
-            children: [
-              Text(
-                l10n.glucoseValueMgDl(formatMgDl(reading.valueMgDl, locale)),
-                key: const ValueKey('nightscout-latest-value'),
-                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  color: accent,
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-              if (trend != null)
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(trendIcon(trend), size: 20, color: accent),
-                    const SizedBox(width: 4),
-                    Text(trendLabel(trend, l10n), style: _bodyStyle(context)),
-                  ],
-                ),
-            ],
+          Text(
+            l10n.glucoseValueMgDl(formatMgDl(reading.valueMgDl, locale)),
+            key: const ValueKey('nightscout-latest-value'),
+            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+              color: accent,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+          Text(
+            l10n.glucoseOverviewLatestSource(l10n.glucoseSourceNightscout),
+            key: const ValueKey('nightscout-latest-source'),
+            style: _captionStyle(context),
           ),
           const SizedBox(height: AppSpacing.xs),
           Text(

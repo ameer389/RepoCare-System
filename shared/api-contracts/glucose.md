@@ -8,6 +8,8 @@
   `REPOCARE_GLUCOSE_CARELINK_CSV_ENABLED` (default `false`). When off, the route returns `404`.
 - Nightscout routes: `shared/api-contracts/nightscout.md` (unchanged).
 - `GET /api/v1/glucose/analytics`: `IMPLEMENTED` (Phase 5). Always registered; read-only over the user's own data.
+- `GET /api/v1/glucose/analytics/compare`: `IMPLEMENTED` (Phase 7). Always registered; read-only; additive (the
+  `/analytics` response is unchanged).
 - Meal intelligence `/api/v1/glucose/meals/**`: `IMPLEMENTED` (Phase 6), behind `REPOCARE_GLUCOSE_MEALS_ENABLED`
   (default `false`). Contract: `shared/api-contracts/glucose-meals.md`.
 - PDF report parsing: `NOT PLANNED`. The official CareLink report is only an external validation reference
@@ -177,6 +179,74 @@ Errors (`400`, `errors[0] = {field: "glucose", message: <code>}`): `INVALID_TIME
   or with `NO_TREATMENTS`.
 - Future changes to this response are additive; `methodologyVersion` changes when a definition changes.
 
+## GET /api/v1/glucose/analytics/compare
+
+Two periods of the SAME length (7, 14 or 30 local calendar days) of ONE logical CGM source (provider AND source id),
+computed with the Phase 5 methodology. Differences are always **A minus B**. Rationale and rules:
+`docs/GLUCOSE_INTELLIGENCE_PHASE7.md` §3.
+
+| Parameter | Required | Meaning |
+| --- | --- | --- |
+| `timeZone` | yes | IANA region id (fixed offsets rejected) |
+| `days` | no | `7` (default), `14` or `30` |
+| `aStartDate`, `bStartDate` | together | `yyyy-MM-dd`. Both absent: **automatic** (A = the newest period, anchored at the selected data's last day as in `/analytics`; B = the equal period immediately before A). Both present: **custom**; each period is `[start, start + days − 1]`, any order, need not be adjacent |
+| `source` | no | `AUTO` (default), `NIGHTSCOUT`, `CARELINK_CSV` |
+| `sourceId` | no | one exact source of `source` (from `/sources`); not allowed with `AUTO` |
+
+Rejected before any read (`400`, `errors[0].field = "glucose"`): `INVALID_TIME_ZONE`, `INVALID_PRESET`,
+`INVALID_RANGE` (one start only, or a malformed date), `PERIODS_OVERLAP`, `PERIOD_IN_FUTURE` (a period would end after
+today in `timeZone`), `PERIOD_TOO_OLD` (a start more than 1095 days ago), `INVALID_SOURCE`. Never swapped or
+adjusted silently.
+
+Response `data` (abridged, synthetic):
+
+```json
+{ "methodologyVersion": "glucose-analytics-1", "mode": "AUTOMATIC", "days": 7, "timeZone": "Asia/Riyadh",
+  "status": "COMPARED_WITH_LIMITATIONS",
+  "source": { "mode": "AUTO", "requestedSourceId": null, "provider": "CARELINK_CSV", "sourceId": "…",
+              "kind": "IMPORT", "reason": "SINGLE_COMMON_SOURCE" },
+  "candidates": [ { "provider": "CARELINK_CSV", "sourceId": "…", "kind": "IMPORT", "readingsA": 2016,
+                    "readingsB": 2010, "coverageA": 100.0, "coverageB": 99.7, "common": true, "selected": true } ],
+  "a": { "label": "A", "period": { "startDate": "2026-11-23", "endDate": "2026-11-29", "days": 7, "from": "…",
+                                   "to": "…", "measureEnd": "…", "partial": false, "anchor": "LATEST_DATA" },
+         "sufficiency": { "status": "DESCRIPTIVE", "reasons": ["PERIOD_TOO_SHORT"], "observedDays": 7.0, "…": "…" },
+         "metrics": { "…": "same shape as /analytics metrics" },
+         "dayCounts": { "requested": 7, "withReadings": 7, "withoutReadings": 0, "notObserved": 0, "partial": 0 },
+         "requestedCoveragePercent": 100.0, "patterns": { "…": "same shape as /analytics patterns" },
+         "meterReadings": 7 },
+  "b": { "label": "B", "period": { "anchor": "PRECEDING", "…": "…" }, "…": "…" },
+  "deltas": { "meanMgDl": -6.2, "sdMgDl": -1.0, "cvPp": -0.4, "gmiPp": null, "tirPp": 8.0, "tbrPp": 0.3,
+              "tarPp": -8.3, "veryLowPp": 0.1, "veryHighPp": -2.0 },
+  "notes": [ { "code": "TIR_ROSE", "period": null, "a": 68.0, "b": 60.0, "difference": 8.0 },
+             { "code": "TBR_ROSE", "period": null, "a": 1.5, "b": 1.2, "difference": 0.3 },
+             { "code": "NOT_REPRESENTATIVE", "period": null, "a": null, "b": null, "difference": null } ],
+  "patternChanges": [ { "kind": "LOW", "thresholdMgDl": 70.0, "blockStartHour": 0, "blockEndHour": 3,
+                        "a": { "status": "DETECTED", "eligibleDays": 6, "affectedDays": 4, "affectedShare": 0.67 },
+                        "b": { "status": "INSUFFICIENT_EVIDENCE", "eligibleDays": 2, "affectedDays": null,
+                               "affectedShare": null } } ],
+  "rules": { "similarTirPp": 1.0, "lowsChangePp": 0.1, "coverageDifferencePp": 20.0, "observedDaysDifference": 1.0,
+             "lowCoveragePercent": 70.0 } }
+```
+
+- `status`: `COMPARED` (both periods representative, no limitation note), `COMPARED_WITH_LIMITATIONS`, or
+  `NO_COMMON_SOURCE` (no single source has CGM readings in both periods; `a`/`b` then carry only their periods,
+  `deltas` is `null`, `notes` and `patternChanges` are empty).
+- `source.reason`: `SINGLE_COMMON_SOURCE`, `BEST_COMMON_SOURCE` (several sources had data in both periods: the one
+  whose WEAKER period has the highest coverage wins, then the most readings in that weaker period, then provider
+  order NIGHTSCOUT before CARELINK_CSV, then source id), `REQUESTED`, `NO_COMMON_SOURCE`,
+  `REQUESTED_SOURCE_INCOMPLETE` (an explicitly requested source lacks readings in a period; no other source is used
+  instead). `candidates` lists every source with readings in either period. Sources are never spliced or summed.
+- `deltas.gmiPp` only when both periods are representative (≥ 14 observed days and ≥ 70 % coverage). TIR, mean, SD,
+  CV and the range shares are always compared when both periods have readings (a week is descriptive, not hidden).
+- `notes` codes: changes `TIR_ROSE`/`TIR_FELL`/`TIR_SIMILAR` (|Δ| < 1 pp), `TBR_ROSE`/`TBR_FELL` and `VERY_LOW_ROSE`
+  (compared at one display decimal, so a small rise in lows is never hidden); limitations `NOT_REPRESENTATIVE`,
+  `LOW_COVERAGE`, `FEWER_DAYS_OBSERVED` (spans differ by ≥ 1 day), `COVERAGE_DIFFERS` (≥ 20 pp), `PARTIAL_PERIOD`,
+  `IRREGULAR_CADENCE`; `period` = `A`, `B` or `null` (both).
+- `patternChanges` evidence `status`: `DETECTED`, `NOT_DETECTED` (enough eligible days, no recurrence) or
+  `INSUFFICIENT_EVIDENCE` (never reported as "absent").
+- Reads: at most one bounded reading query per source and period; never the time between distant periods. No
+  treatment totals in this response (use `/analytics` for treatment context). `Cache-Control: no-store`.
+
 ## POST /api/v1/glucose/imports/carelink-csv
 
 `multipart/form-data`, synchronous (a 30-day export takes seconds; clients should allow up to 5 minutes).
@@ -255,4 +325,6 @@ only fills in what is missing.
 - `glucoseReadings`, `glucoseTreatments`, `glucoseSources` are backend-only (Admin SDK); clients have no access.
 - No file, file name, file hash, row, health value, serial number or patient detail is logged or stored as text.
 - No external service is contacted by the import, the reads or the analytics.
-- Analytics are computed on request and never stored; the service logs no uid, health value, zone or date.
+- Analytics and comparisons are computed on request and never stored; the services log no uid, health value, zone
+  or date. (The shared request-log line records method, path and status, with the authenticated uid in its log
+  context; glucose paths carry no health values.)

@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:mobile/features/devices/data/glucose_data_exception.dart';
 import 'package:mobile/features/devices/data/models/glucose_analytics_models.dart';
+import 'package:mobile/features/devices/data/models/glucose_comparison_models.dart';
 import 'package:mobile/features/devices/data/models/glucose_data_models.dart';
 import 'package:mobile/features/devices/data/models/glucose_models.dart';
 import 'package:mobile/features/devices/data/repositories/glucose_data_repository.dart';
@@ -22,6 +23,8 @@ class FakeGlucoseDataRepository implements GlucoseDataRepository {
     this.importCompleter,
     this.analyticsJson,
     this.analyticsError,
+    this.comparisonJson,
+    this.comparisonError,
   });
 
   Map<String, dynamic> sourcesJson;
@@ -37,6 +40,12 @@ class FakeGlucoseDataRepository implements GlucoseDataRepository {
   // Analytics response (`data` of the envelope); null: an empty period.
   Map<String, dynamic>? Function(int days, String timeZone)? analyticsJson;
   GlucoseDataException? analyticsError;
+  // Comparison response (`data` of the envelope); null: no common source.
+  Map<String, dynamic>? Function(GlucoseComparisonRequest request)?
+  comparisonJson;
+  GlucoseDataException? comparisonError;
+  // Holds a comparison response until completed (stale-response tests).
+  final Map<GlucoseComparisonRequest, Completer<void>> comparisonGates = {};
 
   final List<String> calls = [];
   final List<(DateTime, DateTime)> windows = [];
@@ -67,6 +76,27 @@ class FakeGlucoseDataRepository implements GlucoseDataRepository {
         analyticsJson?.call(days, timeZone) ??
         syntheticAnalyticsJson(days: days, timeZone: timeZone);
     return GlucoseAnalytics.fromJson(json)!;
+  }
+
+  @override
+  Future<GlucoseComparison> getComparison(
+    GlucoseComparisonRequest request,
+  ) async {
+    final query = request.toQuery();
+    calls.add(
+      'compare:${query['days']}:${query['aStartDate'] ?? '-'}:'
+      '${query['bStartDate'] ?? '-'}:${query['source']}'
+      '${query['sourceId'] == null ? '' : ':${query['sourceId']}'}',
+    );
+    await comparisonGates[request]?.future;
+    final error = comparisonError;
+    if (error != null) {
+      throw error;
+    }
+    final json =
+        comparisonJson?.call(request) ??
+        syntheticPeriodComparisonJson(days: request.days, compared: false);
+    return GlucoseComparison.fromJson(json)!;
   }
 
   @override
@@ -297,5 +327,195 @@ Map<String, dynamic> syntheticAnalyticsJson({
       'combinedUnavailableReason': treatmentsUnavailable,
     },
     'meter': {'readings': meter},
+  };
+}
+
+String _isoDate(DateTime d) =>
+    '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+Map<String, dynamic> _comparisonPeriod(
+  String label,
+  DateTime start,
+  int days, {
+  required bool compared,
+  double? tir,
+  double? tbr,
+  double veryLow = 0,
+  double coverage = 98,
+  double? observedDays,
+  String sufficiency = 'DESCRIPTIVE',
+  bool partial = false,
+}) {
+  final end = start.add(Duration(days: days - 1));
+  return {
+    'label': label,
+    'period': {
+      'startDate': _isoDate(start),
+      'endDate': _isoDate(end),
+      'days': days,
+      'timeZone': 'Asia/Riyadh',
+      'partial': partial,
+      'anchor': label == 'A' ? 'LATEST_DATA' : 'PRECEDING',
+    },
+    if (compared) ...{
+      'sufficiency': {
+        'status': sufficiency,
+        'reasons': sufficiency == 'REPRESENTATIVE'
+            ? <String>[]
+            : ['PERIOD_TOO_SHORT'],
+        'observedDays': observedDays ?? days.toDouble(),
+        'coveragePercent': coverage,
+      },
+      'metrics': {
+        'readings': 288 * days,
+        'meanMgDl': 150.0,
+        'sdMgDl': 40.0,
+        'cvPercent': 26.7,
+        'gmiPercent': sufficiency == 'REPRESENTATIVE' ? 6.9 : null,
+        'gmiSuppressedReason': sufficiency == 'REPRESENTATIVE'
+            ? null
+            : 'PERIOD_TOO_SHORT',
+        'tirPercent': tir,
+        'tbrPercent': tbr,
+        'tarPercent': 100 - (tir ?? 0) - (tbr ?? 0),
+        'ranges': [
+          {'band': 'VERY_LOW', 'samplePercent': veryLow},
+          {'band': 'LOW', 'samplePercent': (tbr ?? 0) - veryLow},
+          {'band': 'IN_RANGE', 'samplePercent': tir},
+          {'band': 'HIGH', 'samplePercent': 100 - (tir ?? 0) - (tbr ?? 0)},
+          {'band': 'VERY_HIGH', 'samplePercent': 0.0},
+        ],
+        'cadence': {'seconds': 300, 'measured': true, 'regular': true},
+        'coverage': {'percent': coverage, 'gapCount': 0},
+      },
+      'dayCounts': {
+        'requested': days,
+        'withReadings': days,
+        'withoutReadings': 0,
+        'notObserved': 0,
+        'partial': 0,
+      },
+      'requestedCoveragePercent': coverage,
+    },
+  };
+}
+
+// A synthetic comparison response. Values are invented for tests.
+Map<String, dynamic> syntheticPeriodComparisonJson({
+  int days = 7,
+  bool compared = true,
+  String mode = 'AUTOMATIC',
+  DateTime? aStart,
+  DateTime? bStart,
+  double tirA = 68,
+  double tirB = 60,
+  double tbrA = 1.5,
+  double tbrB = 1.2,
+  List<Map<String, dynamic>>? notes,
+  List<Map<String, dynamic>> patternChanges = const [],
+  String reason = 'SINGLE_COMMON_SOURCE',
+  String provider = 'CARELINK_CSV',
+  String sourceId = 'csv-1',
+  List<Map<String, dynamic>>? candidates,
+  double coverageB = 98,
+  double? observedDaysB,
+}) {
+  final a = aStart ?? DateTime(2026, 11, 23);
+  final b = bStart ?? a.subtract(Duration(days: days));
+  final limited = notes == null
+      ? true
+      : notes.any(
+          (n) => !{
+            'TIR_ROSE',
+            'TIR_FELL',
+            'TIR_SIMILAR',
+            'TBR_ROSE',
+            'TBR_FELL',
+            'VERY_LOW_ROSE',
+          }.contains(n['code']),
+        );
+  return {
+    'methodologyVersion': 'glucose-analytics-1',
+    'mode': mode,
+    'days': days,
+    'timeZone': 'Asia/Riyadh',
+    'status': !compared
+        ? 'NO_COMMON_SOURCE'
+        : limited
+        ? 'COMPARED_WITH_LIMITATIONS'
+        : 'COMPARED',
+    'source': {
+      'mode': 'AUTO',
+      'provider': compared ? provider : null,
+      'sourceId': compared ? sourceId : null,
+      'kind': provider == 'CARELINK_CSV' ? 'IMPORT' : 'SYNC',
+      'reason': compared ? reason : 'NO_COMMON_SOURCE',
+    },
+    'candidates':
+        candidates ??
+        [
+          if (compared)
+            {
+              'provider': provider,
+              'sourceId': sourceId,
+              'kind': provider == 'CARELINK_CSV' ? 'IMPORT' : 'SYNC',
+              'readingsA': 288 * days,
+              'readingsB': 288 * days,
+              'common': true,
+              'selected': true,
+            },
+        ],
+    'a': _comparisonPeriod(
+      'A',
+      a,
+      days,
+      compared: compared,
+      tir: tirA,
+      tbr: tbrA,
+      veryLow: 0.4,
+    ),
+    'b': _comparisonPeriod(
+      'B',
+      b,
+      days,
+      compared: compared,
+      tir: tirB,
+      tbr: tbrB,
+      veryLow: 0.2,
+      coverage: coverageB,
+      observedDays: observedDaysB,
+    ),
+    'deltas': compared
+        ? {
+            'meanMgDl': 0.0,
+            'sdMgDl': 0.0,
+            'cvPp': 0.0,
+            'gmiPp': null,
+            'tirPp': tirA - tirB,
+            'tbrPp': tbrA - tbrB,
+            'tarPp': (tirB + tbrB) - (tirA + tbrA),
+            'veryLowPp': 0.2,
+            'veryHighPp': 0.0,
+          }
+        : null,
+    'notes': !compared
+        ? <Object>[]
+        : notes ??
+              [
+                {
+                  'code': 'TIR_ROSE',
+                  'a': tirA,
+                  'b': tirB,
+                  'difference': tirA - tirB,
+                },
+                {
+                  'code': 'TBR_ROSE',
+                  'a': tbrA,
+                  'b': tbrB,
+                  'difference': tbrA - tbrB,
+                },
+                {'code': 'NOT_REPRESENTATIVE'},
+              ],
+    'patternChanges': patternChanges,
   };
 }

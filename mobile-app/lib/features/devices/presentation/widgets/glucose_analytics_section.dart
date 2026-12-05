@@ -274,6 +274,9 @@ class _Analytics extends StatelessWidget {
             children: [
               Text(l10n.glucoseAnalyticsRangesTitle, style: _title(context)),
               const SizedBox(height: AppSpacing.xs),
+              // The same five shares as the rows below, as one bar.
+              ExcludeSemantics(child: _DistributionBar(ranges: data.ranges)),
+              const SizedBox(height: AppSpacing.xs),
               for (final share in data.ranges.reversed)
                 _RangeRow(share: share, format: f),
               const SizedBox(height: AppSpacing.xs),
@@ -281,6 +284,10 @@ class _Analytics extends StatelessWidget {
             ],
           ),
         ),
+        if (data.dayList.length > 1) ...[
+          const SizedBox(height: AppSpacing.sm),
+          _DailyTir(days: data.dayList, format: f),
+        ],
         const SizedBox(height: AppSpacing.sm),
         _Patterns(data: data),
         const SizedBox(height: AppSpacing.sm),
@@ -493,6 +500,118 @@ class _Comparison extends StatelessWidget {
                 key: 'glucose-analytics-comparison-limited',
               ),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+Color _bandColor(GlucoseBand band) => switch (band) {
+  GlucoseBand.veryHigh => const Color(0xFFE8833A),
+  GlucoseBand.high => const Color(0xFFF2B84B),
+  GlucoseBand.inRange => AppColors.teal,
+  GlucoseBand.low => const Color(0xFFE0524F),
+  GlucoseBand.veryLow => const Color(0xFF9E1C1C),
+};
+
+class _DistributionBar extends StatelessWidget {
+  const _DistributionBar({required this.ranges});
+
+  final List<GlucoseRangeShare> ranges;
+
+  @override
+  Widget build(BuildContext context) {
+    final shares = [
+      for (final share in ranges)
+        if (share.percent > 0) share,
+    ];
+    return ClipRRect(
+      key: const ValueKey('glucose-analytics-distribution'),
+      borderRadius: BorderRadius.circular(AppRadius.sm),
+      child: SizedBox(
+        height: 14,
+        child: Row(
+          children: [
+            for (final share in shares)
+              Expanded(
+                flex: (share.percent * 10).round().clamp(1, 1000),
+                child: ColoredBox(color: _bandColor(share.band)),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// Time in range of each local day; a day without readings is drawn as a short
+// grey mark and never as 0%.
+class _DailyTir extends StatelessWidget {
+  const _DailyTir({required this.days, required this.format});
+
+  final List<GlucoseDaySummary> days;
+  final _Format format;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final missing = days
+        .where((d) => d.status == 'NOT_OBSERVED' || d.readings == 0)
+        .length;
+    return _Card(
+      key: const ValueKey('glucose-analytics-daily-tir'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(l10n.glucoseAnalyticsDailyTirTitle, style: _title(context)),
+          const SizedBox(height: AppSpacing.sm),
+          Semantics(
+            label: l10n.glucoseAnalyticsDailyTirSemantics(
+              format.date(days.first.date),
+              format.date(days.last.date),
+              missing,
+            ),
+            child: ExcludeSemantics(
+              child: SizedBox(
+                height: 64,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    for (final day in days)
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 1),
+                          child:
+                              day.status == 'NOT_OBSERVED' || day.readings == 0
+                              ? Container(
+                                  height: 3,
+                                  color: AppColors.textSecondary.withValues(
+                                    alpha: 0.35,
+                                  ),
+                                )
+                              : FractionallySizedBox(
+                                  heightFactor: (day.tirPercent / 100).clamp(
+                                    0.02,
+                                    1.0,
+                                  ),
+                                  alignment: Alignment.bottomCenter,
+                                  child: Container(color: AppColors.teal),
+                                ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          _caption(
+            context,
+            l10n.glucoseAnalyticsDailyTirNote(
+              format.date(days.first.date),
+              format.date(days.last.date),
+            ),
+          ),
         ],
       ),
     );

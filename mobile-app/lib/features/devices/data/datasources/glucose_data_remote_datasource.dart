@@ -5,6 +5,7 @@ import 'package:dio/dio.dart';
 import '../../../../core/network/dio_client.dart';
 import '../glucose_data_exception.dart';
 import '../models/glucose_analytics_models.dart';
+import '../models/glucose_comparison_models.dart';
 import '../models/glucose_data_models.dart';
 import '../models/glucose_models.dart';
 import '../models/google_health_models.dart' show asJsonMap;
@@ -63,6 +64,23 @@ class GlucoseDataRemoteDatasource {
       ),
     );
     final parsed = GlucoseAnalytics.fromJson(data);
+    if (parsed == null) {
+      throw const GlucoseDataException(GlucoseDataErrorKind.unexpected);
+    }
+    return parsed;
+  }
+
+  // Two equal-length periods of one logical source; changes are A minus B.
+  Future<GlucoseComparison> getComparison(
+    GlucoseComparisonRequest request,
+  ) async {
+    final data = await _send(
+      () => _dioClient.dio.get<Map<String, dynamic>>(
+        '/glucose/analytics/compare',
+        queryParameters: request.toQuery(),
+      ),
+    );
+    final parsed = GlucoseComparison.fromJson(data);
     if (parsed == null) {
       throw const GlucoseDataException(GlucoseDataErrorKind.unexpected);
     }

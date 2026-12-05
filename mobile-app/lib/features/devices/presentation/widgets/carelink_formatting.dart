@@ -32,6 +32,10 @@ String careLinkErrorMessage(GlucoseDataErrorKind kind, AppLocalizations l10n) {
     GlucoseDataErrorKind.importInProgress => l10n.careLinkErrorInProgress,
     GlucoseDataErrorKind.storageFailure => l10n.careLinkResultPartial,
     GlucoseDataErrorKind.invalidRange ||
+    // Comparison codes never come from an import.
+    GlucoseDataErrorKind.periodsOverlap ||
+    GlucoseDataErrorKind.periodInFuture ||
+    GlucoseDataErrorKind.periodTooOld ||
     GlucoseDataErrorKind.unexpected => l10n.careLinkErrorUnexpected,
   };
 }

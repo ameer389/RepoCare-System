@@ -13,6 +13,8 @@ class GlucoseHistoryState {
     this.data,
     this.loading = false,
     this.failed = false,
+    this.latest,
+    this.latestProvider,
   });
 
   final GlucosePeriod period;
@@ -23,6 +25,10 @@ class GlucoseHistoryState {
   final UnifiedGlucoseHistory? data;
   final bool loading;
   final bool failed;
+  // The newest stored CGM reading and its source, found when the newest
+  // window was loaded; kept while the user steps through older windows.
+  final GlucoseReading? latest;
+  final GlucoseDataProvider? latestProvider;
 
   DateTime get start => end.subtract(period.duration);
 
@@ -48,6 +54,8 @@ class GlucoseHistoryState {
       data: clearData ? null : data ?? this.data,
       loading: loading ?? this.loading,
       failed: failed ?? this.failed,
+      latest: latest,
+      latestProvider: latestProvider,
     );
   }
 }
@@ -74,14 +82,24 @@ class GlucoseHistoryController extends AsyncNotifier<GlucoseHistoryState> {
         newest != null &&
         newest.isBefore(now.subtract(period.duration))) {
       final end = newest.add(const Duration(minutes: 1));
+      final data = await _fetch(period, end);
       return GlucoseHistoryState(
         period: period,
         end: end,
         now: now,
-        data: await _fetch(period, end),
+        data: data,
+        latest: data.latest,
+        latestProvider: data.latestProvider,
       );
     }
-    return GlucoseHistoryState(period: period, end: now, now: now, data: first);
+    return GlucoseHistoryState(
+      period: period,
+      end: now,
+      now: now,
+      data: first,
+      latest: first.latest,
+      latestProvider: first.latestProvider,
+    );
   }
 
   Future<UnifiedGlucoseHistory> _fetch(GlucosePeriod period, DateTime end) {
