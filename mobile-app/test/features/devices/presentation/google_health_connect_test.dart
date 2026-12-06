@@ -82,7 +82,9 @@ void main() {
     expect(_connectButton(tester).onPressed, isNull);
 
     // App resumes (RouteLifecycleListener calls refresh).
-    await _container(tester).read(googleHealthControllerProvider.notifier).refresh();
+    await _container(
+      tester,
+    ).read(googleHealthControllerProvider.notifier).refresh();
     await tester.pumpAndSettle();
 
     expect(find.text('Not connected'), findsOneWidget);
@@ -304,9 +306,8 @@ void main() {
     tester,
   ) async {
     await _setSurface(tester);
-    final repository = FakeGoogleHealthRepository(
-      statusJson: connectedStatus(),
-    )..disconnectError = const GoogleHealthException(
+    final repository = FakeGoogleHealthRepository(statusJson: connectedStatus())
+      ..disconnectError = const GoogleHealthException(
         GoogleHealthErrorKind.unexpected,
       );
 
@@ -399,7 +400,9 @@ FilledButton _connectButton(WidgetTester tester) {
 }
 
 ProviderContainer _container(WidgetTester tester) {
-  return ProviderScope.containerOf(tester.element(find.byType(GoogleHealthPage)));
+  return ProviderScope.containerOf(
+    tester.element(find.byType(GoogleHealthPage)),
+  );
 }
 
 Future<void> _setSurface(WidgetTester tester) async {
@@ -421,7 +424,8 @@ Widget _app(
       googleHealthRepositoryProvider.overrideWith((ref) => repository),
       googleHealthBrowserLauncherProvider.overrideWith((ref) => launcher.call),
       googleHealthClockProvider.overrideWith(
-        (ref) => () => DateTime(2026, 11, 12, 14),
+        (ref) =>
+            () => DateTime(2026, 11, 12, 14),
       ),
       devicesRepositoryProvider.overrideWith((ref) => const _NoDevices()),
       profileOptionalDetailsBadgeProvider.overrideWith(

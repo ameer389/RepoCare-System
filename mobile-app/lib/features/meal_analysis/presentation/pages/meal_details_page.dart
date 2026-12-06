@@ -5,9 +5,20 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/routing/app_router.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_radius.dart';
+import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/app_card.dart';
+import '../../../../core/widgets/app_confirm_dialog.dart';
+import '../../../../core/widgets/app_empty_state.dart';
+import '../../../../core/widgets/app_error_state.dart';
+import '../../../../core/widgets/app_skeleton.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../meal_presentation.dart';
 import '../providers/meal_providers.dart';
-import '../widgets/meal_widgets.dart';
+import '../widgets/meal_results.dart';
+import '../widgets/meal_shell.dart';
 
 class MealDetailsPage extends ConsumerStatefulWidget {
   const MealDetailsPage({super.key, required this.mealId});
@@ -37,24 +48,18 @@ class _MealDetailsPageState extends ConsumerState<MealDetailsPage> {
   Future<void> _delete(String uid) async {
     if (_deleting) return;
     final l10n = AppLocalizations.of(context);
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l10n.mealDeleteQuestion),
-        content: Text(l10n.mealDeleteHint),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(l10n.cancel),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(l10n.delete),
-          ),
-        ],
-      ),
+    final confirmed = await showAppConfirmDialog(
+      context,
+      dialogKey: const ValueKey('meal-delete-dialog'),
+      confirmKey: const ValueKey('meal-delete-confirm'),
+      cancelKey: const ValueKey('meal-delete-cancel'),
+      icon: Icons.delete_outline_rounded,
+      destructive: true,
+      title: l10n.mealDeleteQuestion,
+      message: l10n.mealDeleteHint,
+      confirmLabel: l10n.delete,
     );
-    if (confirmed != true || !mounted) return;
+    if (!confirmed || !mounted) return;
     setState(() {
       _deleting = true;
       _deleteError = null;
@@ -96,47 +101,107 @@ class _MealDetailsPageState extends ConsumerState<MealDetailsPage> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final uid = ref.watch(mealUserIdProvider);
-    if (uid == null) return MealShell(children: [Text(l10n.mealLoginRequired)]);
+    if (uid == null) {
+      return MealShell(
+        title: l10n.mealDetailsTitle,
+        children: [
+          AppEmptyState(
+            icon: Icons.lock_outline_rounded,
+            title: l10n.mealLoginRequired,
+          ),
+        ],
+      );
+    }
     final detail = ref.watch(mealDetailsProvider((uid, widget.mealId)));
     return MealShell(
+      title: mealDetailsTitle(detail.asData?.value, l10n),
       children: [
         detail.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (error, _) => Column(
-            children: [
-              Text(
+          loading: () => const _MealDetailsSkeleton(),
+          error: (error, _) => AppErrorState(
+            key: const ValueKey('meal-details-error'),
+            title:
                 error is DioException &&
-                        (error.response?.statusCode == 404 ||
-                            error.response?.statusCode == 403)
-                    ? l10n.mealNotFound
-                    : l10n.mealUploadError,
-              ),
-              TextButton(
-                onPressed: () =>
-                    ref.invalidate(mealDetailsProvider((uid, widget.mealId))),
-                child: Text(l10n.retry),
-              ),
-            ],
+                    (error.response?.statusCode == 404 ||
+                        error.response?.statusCode == 403)
+                ? l10n.mealNotFound
+                : l10n.mealUploadError,
+            retryKey: const ValueKey('meal-details-retry'),
+            onRetry: () =>
+                ref.invalidate(mealDetailsProvider((uid, widget.mealId))),
           ),
           data: (meal) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              MealResults(meal: meal),
-              if (_deleteError != null)
+              MealResults(
+                meal: meal,
+                onRetry: () => context.go(AppRoutes.meals),
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              if (_deleteError != null) ...[
                 Text(
                   _deleteError!,
-                  style: const TextStyle(color: AppColors.error),
+                  key: const ValueKey('meal-delete-error'),
+                  textAlign: TextAlign.center,
+                  style: AppTextStyles.bodySmall.copyWith(
+                    color: AppColors.highText,
+                  ),
                 ),
-              if (_deleting) const CircularProgressIndicator(),
-              TextButton.icon(
-                onPressed: _deleting ? null : () => _delete(uid),
-                icon: const Icon(Icons.delete_outline),
-                label: Text(l10n.mealDelete),
-                style: TextButton.styleFrom(
-                  foregroundColor: const Color(0xFFFF3156),
-                ),
+                const SizedBox(height: 10),
+              ],
+              AppButton(
+                key: const ValueKey('meal-delete-button'),
+                label: l10n.mealDelete,
+                icon: Icons.delete_outline_rounded,
+                variant: AppButtonVariant.destructiveSoft,
+                isLoading: _deleting,
+                onPressed: () => _delete(uid),
               ),
             ],
           ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Placeholder while a saved analysis loads.
+class _MealDetailsSkeleton extends StatelessWidget {
+  const _MealDetailsSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Column(
+      key: ValueKey('meal-details-loading'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AppCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              FractionallySizedBox(
+                widthFactor: 0.55,
+                child: AppSkeleton.line(height: 18),
+              ),
+              SizedBox(height: 10),
+              AppSkeleton.line(width: 120, height: 11),
+              SizedBox(height: 14),
+              AppSkeleton.box(width: 110, height: 22, radius: AppRadius.sm),
+            ],
+          ),
+        ),
+        SizedBox(height: AppSpacing.sectionGap),
+        AppSkeleton.box(
+          width: double.infinity,
+          height: 130,
+          radius: AppRadius.xl,
+          color: AppColors.navy,
+        ),
+        SizedBox(height: AppSpacing.sectionGap),
+        AppSkeleton.box(
+          width: double.infinity,
+          height: 150,
+          radius: AppRadius.lg,
         ),
       ],
     );

@@ -64,6 +64,10 @@ class ReportDetailsController extends AsyncNotifier<ReportDetailsState> {
 
   @override
   Future<ReportDetailsState> build() async {
+    // A rebuild (e.g. Riverpod's automatic retry after a failed load) reuses
+    // this notifier and runs the previous onDispose first; without this reset
+    // every later state update, including the insight load, was skipped.
+    _disposed = false;
     ref.onDispose(() {
       _disposed = true;
       _stopPolling();

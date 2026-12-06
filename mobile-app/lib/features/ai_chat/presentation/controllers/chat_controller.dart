@@ -17,18 +17,22 @@ class ChatLaunchIntent {
   ChatLaunchIntent({
     required this.question,
     required this.contextType,
-    required this.contextId,
-    required this.reportId,
-    required this.biomarkerCode,
-    required this.biomarkerName,
+    this.contextId,
+    this.reportId,
+    this.biomarkerCode,
+    this.biomarkerName,
     this.insightText,
   });
   final String question;
   final String contextType;
-  final String contextId;
-  final String reportId;
-  final String biomarkerCode;
-  final String biomarkerName;
+
+  /// Null for contexts that are not tied to one record (e.g. HEALTH_SUMMARY).
+  final String? contextId;
+
+  /// Report-based intents only.
+  final String? reportId;
+  final String? biomarkerCode;
+  final String? biomarkerName;
   final String? insightText;
   bool consumed = false;
 }

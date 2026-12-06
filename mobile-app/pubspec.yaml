@@ -39,7 +39,6 @@ dependencies:
   flutter_riverpod: ^3.3.2
   dio: ^5.10.0
   go_router: ^17.3.0
-  google_fonts: ^6.3.2
   firebase_core: ^4.11.0
   firebase_auth: ^6.5.4
   firebase_messaging: ^16.7.0
@@ -68,6 +67,7 @@ dev_dependencies:
   # package. See that file for information about deactivating specific lint
   # rules and activating additional ones.
   flutter_lints: ^6.0.0
+  flutter_launcher_icons: ^0.14.4
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
@@ -84,6 +84,31 @@ flutter:
   assets:
     - assets/images/repocare_app_icon.png
     - assets/images/meal_example.jpg
+    - assets/legal/
+
+  # Bundled fonts (SIL OFL; licences next to the files). Alexandria for
+  # headings and numbers, IBM Plex Sans Arabic for body text.
+  fonts:
+    - family: Alexandria
+      fonts:
+        - asset: assets/images/fonts/Alexandria-Regular.ttf
+          weight: 400
+        - asset: assets/images/fonts/Alexandria-Medium.ttf
+          weight: 500
+        - asset: assets/images/fonts/Alexandria-SemiBold.ttf
+          weight: 600
+        - asset: assets/images/fonts/Alexandria-Bold.ttf
+          weight: 700
+    - family: IBMPlexSansArabic
+      fonts:
+        - asset: assets/images/fonts/IBMPlexSansArabic-Regular.ttf
+          weight: 400
+        - asset: assets/images/fonts/IBMPlexSansArabic-Medium.ttf
+          weight: 500
+        - asset: assets/images/fonts/IBMPlexSansArabic-SemiBold.ttf
+          weight: 600
+        - asset: assets/images/fonts/IBMPlexSansArabic-Bold.ttf
+          weight: 700
 
   # To add assets to your application, add an assets section, like this:
   # assets:
@@ -115,3 +140,14 @@ flutter:
   #
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package
+
+# Launcher icons (dev only): `dart run flutter_launcher_icons` resizes the
+# final RepoCare icons into the Android mipmaps and the iOS AppIcon set.
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: "assets/images/repocare_app_icon_1024.png"
+  adaptive_icon_foreground: "assets/images/repocare_icon_adaptive_foreground.png"
+  adaptive_icon_background: "assets/images/repocare_icon_adaptive_background.png"
+  adaptive_icon_foreground_inset: 0
+  remove_alpha_ios: true

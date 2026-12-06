@@ -1,27 +1,26 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
-import '../../../../core/lifecycle/route_lifecycle_listener.dart';
-import '../../../../core/routing/app_router.dart';
-import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_radius.dart';
-import '../../../../core/theme/app_shadows.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/app_info_note.dart';
+import '../../../../core/widgets/app_section_header.dart';
 import '../../../../l10n/app_localizations.dart';
-import '../../../dashboard/presentation/widgets/dashboard_bottom_navigation.dart';
 import '../../domain/device_source.dart';
 import '../providers/devices_providers.dart';
+import 'device_detail_frame.dart';
+import 'device_provides_section.dart';
 import 'device_source_card.dart';
+import 'device_source_hero.dart';
+import 'device_status_chip.dart';
 import 'devices_error_card.dart';
-import 'devices_header.dart';
 
-// Shared layout for a health data source detail screen. Connection status
-// always comes from the backend; the primary action stays disabled until the
-// source's integration is implemented, so no connection is ever simulated.
+// Shared layout of a source that is not connected (Google Health, Medtronic,
+// RepoCare Band): hero, what it provides, how it works, an optional safety
+// notice and one sticky primary action. Connection status always comes from
+// the backend; without [onAction] the action stays disabled, so no
+// connection is ever simulated.
 class DeviceSourceDetailsScaffold extends ConsumerWidget {
   const DeviceSourceDetailsScaffold({
     required this.source,
@@ -37,6 +36,7 @@ class DeviceSourceDetailsScaffold extends ConsumerWidget {
     this.actionLoading = false,
     this.actionHint,
     this.message,
+    this.messageIsWarning = true,
     super.key,
   });
 
@@ -48,6 +48,8 @@ class DeviceSourceDetailsScaffold extends ConsumerWidget {
   final String? actionHint;
   // Outcome of the last action (e.g. a cancelled authorization).
   final String? message;
+  // Amber for a problem; brand blue for a neutral update (sign-in started).
+  final bool messageIsWarning;
 
   final DeviceSource source;
   final List<String> steps;
@@ -55,8 +57,9 @@ class DeviceSourceDetailsScaffold extends ConsumerWidget {
   final IconData actionIcon;
   final String? dataNote;
   final String? safetyNotice;
-  // Status from a provider-specific endpoint (Google Health). When set, the
-  // Devices list status is not used and [onRefresh]/[onRetry] reload it.
+  // Status from a provider-specific endpoint (Google Health, Medtronic). When
+  // set, the Devices list status is not used and [onRefresh]/[onRetry]
+  // reload it.
   final DeviceSourceStatus? status;
   final Future<void> Function()? onRefresh;
   final VoidCallback? onRetry;
@@ -80,380 +83,140 @@ class DeviceSourceDetailsScaffold extends ConsumerWidget {
         : devicesState.hasError && loadedState == null
         ? controller.retry
         : null;
-    final textTheme = Theme.of(context).textTheme;
+    final notice = safetyNotice;
 
-    return RouteLifecycleListener(
-      onVisibleAgain: () => unawaited(onRefresh?.call() ?? controller.refresh()),
-      onResumed: () => unawaited(onRefresh?.call() ?? controller.refresh()),
-      child: Scaffold(
-        extendBody: true,
-        backgroundColor: AppColors.background,
-        body: Stack(
-          children: [
-            Positioned.fill(
-              child: SafeArea(
-                child: RefreshIndicator(
-                  onRefresh: onRefresh ?? controller.refetch,
-                  child: ListView(
-                    padding: devicesPagePadding,
-                    children: [
-                      DevicesHeader(
-                        title: deviceSourceTitle(source, l10n),
-                        onBack: () => context.canPop()
-                            ? context.pop()
-                            : context.go(AppRoutes.devices),
-                      ),
-                      const SizedBox(height: AppSpacing.lg),
-                      if (retry != null) ...[
-                        DevicesErrorCard(onRetry: retry),
-                        const SizedBox(height: AppSpacing.md),
-                      ],
-                      DeviceSourceCard(
-                        source: source,
-                        status: effectiveStatus,
-                        device: loadedState?.deviceFor(source),
-                      ),
-                      const SizedBox(height: AppSpacing.lg),
-                      _SectionTitle(l10n.deviceDetailsProvides),
-                      const SizedBox(height: AppSpacing.sm),
-                      _DataTypesCard(source: source, note: dataNote),
-                      const SizedBox(height: AppSpacing.lg),
-                      _SectionTitle(l10n.deviceDetailsHowItWorks),
-                      const SizedBox(height: AppSpacing.sm),
-                      _StepsCard(steps: steps),
-                      const SizedBox(height: AppSpacing.lg),
-                      if (safetyNotice != null) ...[
-                        _NoticeCard(message: safetyNotice!),
-                        const SizedBox(height: AppSpacing.md),
-                      ],
-                      if (message != null) ...[
-                        _NoticeCard(
-                          cardKey: const ValueKey('device-action-message'),
-                          message: message!,
-                        ),
-                        const SizedBox(height: AppSpacing.md),
-                      ],
-                      AppButton(
-                        key: const ValueKey('device-primary-action'),
-                        label: actionLabel,
-                        icon: actionIcon,
-                        isLoading: actionLoading,
-                        onPressed: onAction,
-                      ),
-                      const SizedBox(height: AppSpacing.sm),
-                      Text(
-                        actionHint ??
-                            (onAction == null && !actionLoading
-                                ? l10n.deviceConnectionNotAvailableYet
-                                : ''),
-                        textAlign: TextAlign.center,
-                        style: textTheme.bodySmall?.copyWith(
-                          color: AppColors.textSecondary,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.lg),
-                      Text(
-                        l10n.devicesInformationalNotice,
-                        textAlign: TextAlign.center,
-                        style: textTheme.bodySmall?.copyWith(
-                          color: AppColors.textSecondary,
-                          fontWeight: FontWeight.w600,
-                          height: 1.3,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            PositionedDirectional(
-              start: AppSpacing.lg,
-              end: AppSpacing.lg,
-              bottom: MediaQuery.paddingOf(context).bottom + AppSpacing.md,
-              child: const DashboardBottomNavigation(
-                activeTab: DashboardBottomNavTab.devices,
-              ),
-            ),
-          ],
+    return DeviceDetailFrame(
+      title: deviceSourceTitle(source, l10n),
+      onRefresh: onRefresh ?? controller.refetch,
+      listKey: ValueKey('device-details-${source.name}'),
+      actionBar: _ActionBar(
+        source: source,
+        label: actionLabel,
+        icon: actionIcon,
+        loading: actionLoading,
+        onAction: onAction,
+        hint:
+            actionHint ??
+            (onAction == null && !actionLoading
+                ? l10n.deviceConnectionNotAvailableYet
+                : ''),
+        message: message,
+        messageIsWarning: messageIsWarning,
+      ),
+      children: [
+        if (retry != null) ...[
+          DevicesErrorCard(onRetry: retry),
+          const SizedBox(height: AppSpacing.md),
+        ],
+        DeviceSourceHero(
+          source: source,
+          status: effectiveStatus,
+          device: loadedState?.deviceFor(source),
+          now: DateTime.now(),
         ),
-      ),
+        const SizedBox(height: AppSpacing.lg),
+        AppSectionHeader(title: l10n.deviceDetailsProvides),
+        const SizedBox(height: 10),
+        DeviceDataPills(source: source, note: dataNote),
+        const SizedBox(height: AppSpacing.lg),
+        AppSectionHeader(title: l10n.deviceDetailsHowItWorks),
+        const SizedBox(height: 10),
+        DeviceStepsTimeline(steps: steps),
+        if (notice != null) ...[
+          const SizedBox(height: AppSpacing.md),
+          AppInfoNote(
+            key: const ValueKey('device-safety-notice'),
+            text: notice,
+            icon: Icons.warning_amber_rounded,
+            tone: AppInfoNoteTone.warning,
+          ),
+        ],
+        const SizedBox(height: AppSpacing.md),
+        AppInfoNote(
+          icon: Icons.health_and_safety_outlined,
+          text: l10n.devicesInformationalNotice,
+        ),
+      ],
     );
   }
 }
 
-class _SectionTitle extends StatelessWidget {
-  const _SectionTitle(this.title);
-
-  final String title;
-
-  @override
-  Widget build(BuildContext context) {
-    return Text(
-      title,
-      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-        color: AppColors.textPrimary,
-        fontWeight: FontWeight.w800,
-      ),
-    );
-  }
-}
-
-class _DetailsCard extends StatelessWidget {
-  const _DetailsCard({required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        boxShadow: AppShadows.card,
-      ),
-      child: child,
-    );
-  }
-}
-
-class _DataTypesCard extends StatelessWidget {
-  const _DataTypesCard({required this.source, this.note});
+/// The screen's one primary action, pinned above the navigation, with the
+/// hint and the outcome of the last attempt under it. A source whose
+/// connection is not available yet (the RepoCare Band) shows a "Coming soon"
+/// pill next to the explanation, so the disabled action reads as deliberate.
+class _ActionBar extends StatelessWidget {
+  const _ActionBar({
+    required this.source,
+    required this.label,
+    required this.icon,
+    required this.loading,
+    required this.onAction,
+    required this.hint,
+    required this.message,
+    required this.messageIsWarning,
+  });
 
   final DeviceSource source;
-  final String? note;
+  final String label;
+  final IconData icon;
+  final bool loading;
+  final VoidCallback? onAction;
+  final String hint;
+  final String? message;
+  final bool messageIsWarning;
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final textTheme = Theme.of(context).textTheme;
-
-    return _DetailsCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Wrap(
-            spacing: AppSpacing.sm,
-            runSpacing: AppSpacing.sm,
+    final comingSoon =
+        source == DeviceSource.repoCareBand && onAction == null && !loading;
+    final text = message;
+    return DeviceActionBar(
+      children: [
+        AppButton(
+          key: const ValueKey('device-primary-action'),
+          label: label,
+          icon: icon,
+          isLoading: loading,
+          useGradient: true,
+          onPressed: onAction,
+        ),
+        if (hint.isNotEmpty) ...[
+          const SizedBox(height: AppSpacing.sm),
+          Row(
+            key: const ValueKey('device-action-hint'),
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              for (final type in source.dataTypes)
-                _DataTypeChip(
-                  key: ValueKey('device-data-${type.name}'),
-                  icon: _dataTypeIcon(type),
-                  label: _dataTypeLabel(type, l10n),
-                  colors: _dataTypeColors(type),
+              if (comingSoon) ...[
+                const DeviceStatusChip(
+                  status: DeviceSourceStatus.notConnected,
+                  comingSoon: true,
+                  dense: true,
                 ),
+                const SizedBox(width: AppSpacing.sm),
+              ],
+              Flexible(
+                child: Text(
+                  hint,
+                  textAlign: comingSoon ? TextAlign.start : TextAlign.center,
+                  style: AppTextStyles.caption,
+                ),
+              ),
             ],
           ),
-          if (note != null) ...[
-            const SizedBox(height: AppSpacing.md),
-            Text(
-              note!,
-              style: textTheme.bodySmall?.copyWith(
-                color: AppColors.textSecondary,
-                fontWeight: FontWeight.w600,
-                height: 1.3,
-              ),
-            ),
-          ],
         ],
-      ),
-    );
-  }
-}
-
-class _DataTypeChip extends StatelessWidget {
-  const _DataTypeChip({
-    required this.icon,
-    required this.label,
-    required this.colors,
-    super.key,
-  });
-
-  final IconData icon;
-  final String label;
-  final ({Color background, Color accent}) colors;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 12,
-        vertical: AppSpacing.sm,
-      ),
-      decoration: BoxDecoration(
-        color: colors.background,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, color: colors.accent, size: 18),
-          const SizedBox(width: AppSpacing.xs),
-          Flexible(
-            child: Text(
-              label,
-              style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                color: AppColors.textPrimary,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
+        if (text != null) ...[
+          const SizedBox(height: AppSpacing.sm),
+          AppInfoNote(
+            key: const ValueKey('device-action-message'),
+            text: text,
+            tone: messageIsWarning
+                ? AppInfoNoteTone.warning
+                : AppInfoNoteTone.info,
+            liveRegion: true,
           ),
         ],
-      ),
+      ],
     );
   }
-}
-
-class _StepsCard extends StatelessWidget {
-  const _StepsCard({required this.steps});
-
-  final List<String> steps;
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-
-    return _DetailsCard(
-      child: Column(
-        children: [
-          for (var index = 0; index < steps.length; index++) ...[
-            if (index > 0) const SizedBox(height: AppSpacing.md),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  width: 28,
-                  height: 28,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: AppColors.blue.withValues(alpha: 0.1),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Text(
-                    '${index + 1}',
-                    style: textTheme.labelLarge?.copyWith(
-                      color: AppColors.blue,
-                      fontWeight: FontWeight.w900,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.only(top: 3),
-                    child: Text(
-                      steps[index],
-                      style: textTheme.bodyMedium?.copyWith(
-                        color: AppColors.textPrimary,
-                        fontWeight: FontWeight.w600,
-                        height: 1.3,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-// Tinted notice styled like the existing report "Why this matters" card.
-class _NoticeCard extends StatelessWidget {
-  const _NoticeCard({
-    required this.message,
-    this.cardKey = const ValueKey('device-safety-notice'),
-  });
-
-  final String message;
-  final Key cardKey;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      key: cardKey,
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        color: AppColors.blue.withValues(alpha: 0.10),
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: AppColors.blue.withValues(alpha: 0.10)),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Icon(
-            Icons.info_outline_rounded,
-            color: AppColors.blue,
-            size: 20,
-          ),
-          const SizedBox(width: AppSpacing.sm),
-          Expanded(
-            child: Text(
-              message,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: AppColors.textPrimary,
-                fontWeight: FontWeight.w600,
-                height: 1.35,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-String _dataTypeLabel(DeviceDataType type, AppLocalizations l10n) {
-  return switch (type) {
-    DeviceDataType.steps => l10n.deviceDataSteps,
-    DeviceDataType.sleep => l10n.deviceDataSleep,
-    DeviceDataType.heartRate => l10n.heartRateDashboard,
-    DeviceDataType.heartRateVariability => l10n.deviceDataHeartRateVariability,
-    DeviceDataType.spo2 => l10n.spo2,
-    DeviceDataType.wristTemperature => l10n.deviceDataWristTemperature,
-    DeviceDataType.glucose => l10n.glucose,
-  };
-}
-
-// Icons and accents reuse the existing reading-card palette.
-IconData _dataTypeIcon(DeviceDataType type) {
-  return switch (type) {
-    DeviceDataType.steps => Icons.directions_walk_rounded,
-    DeviceDataType.sleep => Icons.bedtime_outlined,
-    DeviceDataType.heartRate => Icons.favorite_border_rounded,
-    DeviceDataType.heartRateVariability => Icons.monitor_heart_outlined,
-    DeviceDataType.spo2 => Icons.air_rounded,
-    DeviceDataType.wristTemperature => Icons.thermostat_rounded,
-    DeviceDataType.glucose => Icons.water_drop_outlined,
-  };
-}
-
-({Color background, Color accent}) _dataTypeColors(DeviceDataType type) {
-  return switch (type) {
-    DeviceDataType.heartRate || DeviceDataType.heartRateVariability => (
-      background: const Color(0xFFFFF4F7),
-      accent: const Color(0xFFFF3366),
-    ),
-    DeviceDataType.spo2 => (
-      background: const Color(0xFFFAF7FF),
-      accent: const Color(0xFF7C4DFF),
-    ),
-    DeviceDataType.glucose || DeviceDataType.sleep => (
-      background: const Color(0xFFF4F9FF),
-      accent: AppColors.blue,
-    ),
-    DeviceDataType.steps => (
-      background: const Color(0xFFF0FFFC),
-      accent: AppColors.teal,
-    ),
-    DeviceDataType.wristTemperature => (
-      background: const Color(0xFFFFF0C2),
-      accent: const Color(0xFFB46A00),
-    ),
-  };
 }
