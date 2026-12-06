@@ -15,7 +15,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get backTooltip => 'Back';
 
   @override
-  String get repoCareBrand => 'repoCare';
+  String get repoCareBrand => 'RepoCare';
 
   @override
   String get smartHealthcare => 'Smart healthcare';
@@ -44,7 +44,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get splashDisclaimer =>
-      'repoCare provides educational information, not medical diagnosis. Always consult a clinician.';
+      'RepoCare provides educational information, not medical diagnosis. Always consult a clinician.';
 
   @override
   String get heartRate => 'Heart rate';
@@ -233,9 +233,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get goalUnderstandMedicalReports => 'Understand Medical Reports';
 
   @override
-  String get goalAddOther => '+ Other';
-
-  @override
   String get addConditionHint => 'Add your condition';
 
   @override
@@ -342,7 +339,33 @@ class AppLocalizationsEn extends AppLocalizations {
   String get authErrorDefault => 'Something went wrong. Please try again.';
 
   @override
-  String get passwordResetEmailSent => 'Password reset email sent.';
+  String get forgotPasswordTitle => 'Reset your password';
+
+  @override
+  String get forgotPasswordSubtitle => 'We\'ll email you a reset link.';
+
+  @override
+  String get forgotPasswordSend => 'Send link';
+
+  @override
+  String get forgotPasswordSuccessTitle => 'Check your email';
+
+  @override
+  String forgotPasswordSuccessBody(String email) {
+    return 'We sent a reset link to $email';
+  }
+
+  @override
+  String get done => 'Done';
+
+  @override
+  String get privacyPolicy => 'Privacy policy';
+
+  @override
+  String get privacyPolicyUnavailable => 'Unable to open the privacy policy';
+
+  @override
+  String get emailAddressCopied => 'Email address copied';
 
   @override
   String get showPasswordTooltip => 'Show password';
@@ -488,7 +511,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get editProfileInfoNote =>
-      'This information helps repoCare read your reports in context. It is stored on your account only.';
+      'This information helps RepoCare read your reports in context. It is stored on your account only.';
 
   @override
   String get noChronicConditionsAdded => 'No chronic conditions added';
@@ -526,6 +549,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get languageArabic => 'العربية';
+
+  @override
+  String get languageSystem => 'Auto';
+
+  @override
+  String get languageSystemHint => 'Follows your device';
 
   @override
   String get signOut => 'Sign out';
@@ -1603,7 +1632,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatHistory => 'Chat history';
 
   @override
-  String get chatHistorySubtitle => 'Your previous conversations with repoCare';
+  String get chatHistorySubtitle => 'Your previous conversations with RepoCare';
 
   @override
   String chatConversationCount(int count) {
@@ -1644,7 +1673,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatSend => 'Send';
 
   @override
-  String get chatTyping => 'repoCare is preparing a response...';
+  String get chatTyping => 'RepoCare is preparing a response...';
 
   @override
   String get chatPlaceholder => 'Ask about your health data...';
@@ -1693,7 +1722,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get chatGenerationError =>
-      'repoCare could not generate a response. Please try again.';
+      'RepoCare could not generate a response. Please try again.';
 
   @override
   String get chatTimeout =>

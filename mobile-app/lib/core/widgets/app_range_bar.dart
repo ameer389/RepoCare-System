@@ -366,7 +366,7 @@ class AppRangeBarPainter extends CustomPainter {
         ..color = const Color(0x33000000)
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2),
     );
-    canvas.drawCircle(center, r, Paint()..color = Colors.white);
+    canvas.drawCircle(center, r, Paint()..color = AppColors.surface);
     canvas.drawCircle(center, r - markerBorder, Paint()..color = markerColor);
   }
 

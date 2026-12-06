@@ -11,12 +11,13 @@ import '../../../../../l10n/app_localizations.dart';
 import 'profile_display_format.dart';
 import 'profile_section.dart';
 
-/// Settings rows: Privacy & consent, Notifications & alerts and, in debug
-/// builds only, the Design System preview.
+/// Settings rows: Privacy & consent, Privacy policy, Notifications & alerts
+/// and, in debug builds only, the Design System preview.
 class ProfileSettingsSection extends StatelessWidget {
   const ProfileSettingsSection({super.key});
 
   static const privacyKey = ValueKey('profile-settings-privacy');
+  static const privacyPolicyKey = ValueKey('profile-settings-privacy-policy');
   static const notificationsKey = ValueKey('profile-settings-notifications');
   static const designSystemKey = ValueKey('profile-design-system-dev');
 
@@ -35,6 +36,14 @@ class ProfileSettingsSection extends StatelessWidget {
             tint: AppColors.brandTint,
             label: l10n.privacyAndConsent,
             onTap: () => showProfileComingSoon(context),
+          ),
+          _SettingsRow(
+            key: privacyPolicyKey,
+            icon: Icons.description_outlined,
+            color: AppColors.textSecondary,
+            tint: AppColors.neutralTint,
+            label: l10n.privacyPolicy,
+            onTap: () => context.push(AppRoutes.privacyPolicy),
           ),
           _SettingsRow(
             key: notificationsKey,

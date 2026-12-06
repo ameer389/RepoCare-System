@@ -7,12 +7,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:mobile/core/locale/app_locale_controller.dart';
 import 'package:mobile/core/routing/app_router.dart';
 import 'package:mobile/core/theme/app_colors.dart';
 import 'package:mobile/core/widgets/app_button.dart';
 import 'package:mobile/core/widgets/app_choice_chip.dart';
 import 'package:mobile/core/widgets/app_confirm_dialog.dart';
 import 'package:mobile/core/widgets/app_hero_card.dart';
+import 'package:mobile/core/widgets/app_icon_tile.dart';
 import 'package:mobile/core/widgets/app_info_note.dart';
 import 'package:mobile/core/widgets/app_skeleton.dart';
 import 'package:mobile/core/widgets/app_status_chip.dart';
@@ -29,6 +31,8 @@ import 'package:mobile/features/profile/data/repositories/profile_repository.dar
 import 'package:mobile/features/profile/presentation/pages/profile_page.dart';
 import 'package:mobile/features/profile/presentation/providers/profile_providers.dart';
 import 'package:mobile/l10n/app_localizations.dart';
+
+import '../../../core/locale/fake_app_locale_store.dart';
 
 void main() {
   group('identity card', () {
@@ -199,10 +203,13 @@ void main() {
   });
 
   group('lists', () {
-    testWidgets('known conditions and goals are localized with icons (ar)', (
-      tester,
-    ) async {
-      await _pumpProfile(tester, _profile(), locale: const Locale('ar'));
+    testWidgets('known conditions and goals are localized, coloured and '
+        'have no icon (ar)', (tester) async {
+      await _pumpProfile(
+        tester,
+        _profile(goals: const ['Control Blood Sugar', 'Sleep 8h']),
+        locale: const Locale('ar'),
+      );
 
       final condition = find.byKey(
         const ValueKey('profile-chip-conditions-Heart Disease'),
@@ -212,13 +219,6 @@ void main() {
         find.descendant(of: condition, matching: find.text('أمراض القلب')),
         findsOneWidget,
       );
-      expect(
-        find.descendant(
-          of: condition,
-          matching: find.byIcon(Icons.favorite_border_rounded),
-        ),
-        findsOneWidget,
-      );
       final goal = find.byKey(
         const ValueKey('profile-chip-goals-Control Blood Sugar'),
       );
@@ -226,13 +226,30 @@ void main() {
         find.descendant(of: goal, matching: find.text('التحكم بسكر الدم')),
         findsOneWidget,
       );
-      expect(
-        find.descendant(
-          of: goal,
-          matching: find.byIcon(Icons.water_drop_outlined),
-        ),
-        findsOneWidget,
-      );
+      final custom = find.byKey(const ValueKey('profile-chip-goals-Sleep 8h'));
+      // Built-in and custom values look the same: no leading icon.
+      for (final chip in [condition, goal, custom]) {
+        expect(
+          find.descendant(of: chip, matching: find.byType(Icon)),
+          findsNothing,
+        );
+      }
+
+      Color textColor(Finder chip, String label) => tester
+          .widget<Text>(find.descendant(of: chip, matching: find.text(label)))
+          .style!
+          .color!;
+      Color fill(Finder chip) => tester
+          .widget<Material>(
+            find.descendant(of: chip, matching: find.byType(Material)).first,
+          )
+          .color!;
+      expect(fill(condition), AppColors.lowTint);
+      expect(textColor(condition, 'أمراض القلب'), AppColors.lowText);
+      expect(fill(goal), AppColors.brandTint);
+      expect(textColor(goal, 'التحكم بسكر الدم'), AppColors.brandDark);
+      expect(fill(custom), AppColors.brandTint);
+      expect(textColor(custom, bidiIsolate('Sleep 8h')), AppColors.brandDark);
       // The stored English value is never shown for a known option.
       expect(find.text('Heart Disease'), findsNothing);
     });
@@ -375,24 +392,97 @@ void main() {
       }
     });
 
-    testWidgets('language tabs select the current language; switching '
-        'shows coming soon as before', (tester) async {
-      await _pumpProfile(tester, _profile(), locale: const Locale('ar'));
+    testWidgets('language: Auto / العربية / English; the current preference '
+        'is selected and a tap applies and saves it', (tester) async {
+      final store = FakeAppLocaleStore();
+      await _pumpProfile(
+        tester,
+        _profile(),
+        locale: const Locale('ar'),
+        localeStore: store,
+      );
 
+      final system = find.byKey(const ValueKey('profile-language-system'));
+      final arabic = find.byKey(const ValueKey('profile-language-ar'));
       final english = find.byKey(const ValueKey('profile-language-en'));
       await _reveal(tester, english);
       expect(find.text('يغيّر لغة التطبيق بالكامل'), findsOneWidget);
       expect(
-        tester
-            .getSemantics(find.byKey(const ValueKey('profile-language-ar')))
-            .flagsCollection
-            .isSelected,
-        Tristate.isTrue,
+        find.descendant(of: system, matching: find.text('تلقائي')),
+        findsOneWidget,
       );
+      expect(
+        find.descendant(of: system, matching: find.text('حسب لغة الجهاز')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: arabic, matching: find.text('العربية')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: english, matching: find.text('English')),
+        findsOneWidget,
+      );
+      expect(_segmentSelected(tester, system), isTrue);
+      expect(_segmentSelected(tester, arabic), isFalse);
 
       await tester.tap(english);
-      await tester.pump();
-      expect(find.text('قريبًا'), findsOneWidget);
+      await tester.pumpAndSettle();
+
+      // No "coming soon": the app switched to English right away.
+      expect(find.text('قريبًا'), findsNothing);
+      expect(find.text('Coming soon'), findsNothing);
+      expect(store.writes, [AppLocalePreference.en]);
+      await _reveal(tester, english);
+      expect(_segmentSelected(tester, english), isTrue);
+      expect(find.text('Changes the whole app language'), findsOneWidget);
+      expect(Directionality.of(tester.element(english)), TextDirection.ltr);
+
+      await tester.tap(system);
+      await tester.pumpAndSettle();
+      expect(store.writes, [
+        AppLocalePreference.en,
+        AppLocalePreference.system,
+      ]);
+      await _reveal(tester, system);
+      expect(_segmentSelected(tester, system), isTrue);
+      expect(Directionality.of(tester.element(system)), TextDirection.rtl);
+    });
+
+    testWidgets('a saved preference is shown as selected', (tester) async {
+      await _pumpProfile(
+        tester,
+        _profile(),
+        initialLocale: AppLocalePreference.en,
+      );
+      final english = find.byKey(const ValueKey('profile-language-en'));
+      await _reveal(tester, english);
+      expect(_segmentSelected(tester, english), isTrue);
+    });
+
+    testWidgets('Privacy policy row: document icon on neutral tint, separate '
+        'from Privacy & consent, opens the policy', (tester) async {
+      await _pumpProfile(tester, _profile());
+
+      final row = find.byKey(const ValueKey('profile-settings-privacy-policy'));
+      await _reveal(tester, row);
+      expect(
+        find.descendant(of: row, matching: find.text('Privacy policy')),
+        findsOneWidget,
+      );
+      final tile = tester.widget<AppIconTile>(
+        find.descendant(of: row, matching: find.byType(AppIconTile)),
+      );
+      expect(tile.icon, Icons.description_outlined);
+      expect(tile.tint, AppColors.neutralTint);
+      expect(
+        find.byKey(const ValueKey('profile-settings-privacy')),
+        findsOneWidget,
+      );
+
+      await tester.tap(row);
+      await tester.pumpAndSettle();
+      expect(find.text('Privacy policy destination'), findsOneWidget);
     });
   });
 
@@ -531,8 +621,14 @@ Future<void> _pumpProfile(
   Locale locale = const Locale('en'),
   AuthRepository? authRepository,
   _FakeProfileRepository? repository,
+  FakeAppLocaleStore? localeStore,
+  AppLocalePreference initialLocale = AppLocalePreference.system,
   bool settle = true,
 }) async {
+  // The device language is the test locale, so "Auto" resolves to it.
+  tester.platformDispatcher.localesTestValue = [locale];
+  addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+
   tester.view.physicalSize = const Size(430, 1000);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);
@@ -554,6 +650,10 @@ Future<void> _pumpProfile(
         path: AppRoutes.devDesignSystem,
         builder: (_, _) => const Text('Design system destination'),
       ),
+      GoRoute(
+        path: AppRoutes.privacyPolicy,
+        builder: (_, _) => const Text('Privacy policy destination'),
+      ),
     ],
   );
 
@@ -566,12 +666,19 @@ Future<void> _pumpProfile(
         profileAuthRepositoryProvider.overrideWith(
           (ref) => authRepository ?? _FakeAuthRepository(),
         ),
+        appLocaleStoreProvider.overrideWithValue(
+          localeStore ?? FakeAppLocaleStore(),
+        ),
+        initialAppLocalePreferenceProvider.overrideWithValue(initialLocale),
       ],
-      child: MaterialApp.router(
-        locale: locale,
-        routerConfig: router,
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
+      // Same wiring as RepoCareApp: the preference drives the locale.
+      child: Consumer(
+        builder: (context, ref, _) => MaterialApp.router(
+          locale: ref.watch(appLocaleControllerProvider).locale,
+          routerConfig: router,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+        ),
       ),
     ),
   );
@@ -581,6 +688,9 @@ Future<void> _pumpProfile(
     await tester.pump();
   }
 }
+
+bool _segmentSelected(WidgetTester tester, Finder segment) =>
+    tester.getSemantics(segment).flagsCollection.isSelected == Tristate.isTrue;
 
 ProfileModel _profile({
   int? age = 32,

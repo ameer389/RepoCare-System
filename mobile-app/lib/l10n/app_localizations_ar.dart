@@ -15,7 +15,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get backTooltip => 'رجوع';
 
   @override
-  String get repoCareBrand => 'repoCare';
+  String get repoCareBrand => 'RepoCare';
 
   @override
   String get smartHealthcare => 'رعاية صحية ذكية';
@@ -44,7 +44,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get splashDisclaimer =>
-      'يوفر repoCare معلومات تعليمية، وليس تشخيصًا طبيًا. استشر الطبيب دائمًا.';
+      'يوفر RepoCare معلومات تعليمية، وليس تشخيصًا طبيًا. استشر الطبيب دائمًا.';
 
   @override
   String get heartRate => 'معدل نبض القلب';
@@ -233,9 +233,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get goalUnderstandMedicalReports => 'فهم التقارير الطبية';
 
   @override
-  String get goalAddOther => '+ أخرى';
-
-  @override
   String get addConditionHint => 'أضف حالتك الصحية';
 
   @override
@@ -342,7 +339,33 @@ class AppLocalizationsAr extends AppLocalizations {
   String get authErrorDefault => 'حدث خطأ. حاول مرة أخرى';
 
   @override
-  String get passwordResetEmailSent => 'تم إرسال رابط إعادة تعيين كلمة المرور';
+  String get forgotPasswordTitle => 'إعادة تعيين كلمة المرور';
+
+  @override
+  String get forgotPasswordSubtitle => 'سنرسل رابط إعادة التعيين إلى بريدك.';
+
+  @override
+  String get forgotPasswordSend => 'أرسل الرابط';
+
+  @override
+  String get forgotPasswordSuccessTitle => 'تحقق من بريدك';
+
+  @override
+  String forgotPasswordSuccessBody(String email) {
+    return 'أرسلنا رابط إعادة التعيين إلى $email';
+  }
+
+  @override
+  String get done => 'تم';
+
+  @override
+  String get privacyPolicy => 'سياسة الخصوصية';
+
+  @override
+  String get privacyPolicyUnavailable => 'تعذّر فتح سياسة الخصوصية';
+
+  @override
+  String get emailAddressCopied => 'تم نسخ البريد الإلكتروني';
 
   @override
   String get showPasswordTooltip => 'إظهار كلمة المرور';
@@ -485,7 +508,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get editProfileInfoNote =>
-      'تساعد هذه المعلومات repoCare على فهم تقاريرك ضمن سياقك الصحي. ويتم حفظها في حسابك فقط.';
+      'تساعد هذه المعلومات RepoCare على فهم تقاريرك ضمن سياقك الصحي. ويتم حفظها في حسابك فقط.';
 
   @override
   String get noChronicConditionsAdded => 'لم تتم إضافة حالات مزمنة';
@@ -523,6 +546,12 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get languageArabic => 'العربية';
+
+  @override
+  String get languageSystem => 'تلقائي';
+
+  @override
+  String get languageSystemHint => 'حسب لغة الجهاز';
 
   @override
   String get signOut => 'تسجيل الخروج';
@@ -1601,7 +1630,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get chatHistory => 'سجل المحادثات';
 
   @override
-  String get chatHistorySubtitle => 'محادثاتك السابقة مع repoCare';
+  String get chatHistorySubtitle => 'محادثاتك السابقة مع RepoCare';
 
   @override
   String chatConversationCount(int count) {
@@ -1645,7 +1674,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get chatSend => 'إرسال';
 
   @override
-  String get chatTyping => 'يعد repoCare رداً...';
+  String get chatTyping => 'يعد RepoCare رداً...';
 
   @override
   String get chatPlaceholder => 'اسأل عن بياناتك الصحية...';
@@ -1695,7 +1724,7 @@ class AppLocalizationsAr extends AppLocalizations {
       'بلغت هذه المحادثة الحد الأقصى. ابدأ محادثة جديدة.';
 
   @override
-  String get chatGenerationError => 'تعذر على repoCare إنشاء رد. حاول مجدداً.';
+  String get chatGenerationError => 'تعذر على RepoCare إنشاء رد. حاول مجدداً.';
 
   @override
   String get chatTimeout =>

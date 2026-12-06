@@ -202,7 +202,7 @@ class AppHeaderButton extends StatelessWidget {
                       decoration: BoxDecoration(
                         color: AppColors.high,
                         shape: BoxShape.circle,
-                        border: Border.all(color: Colors.white, width: 2),
+                        border: Border.all(color: AppColors.surface, width: 2),
                       ),
                     ),
                   ),

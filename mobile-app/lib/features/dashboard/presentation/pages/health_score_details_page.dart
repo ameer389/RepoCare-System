@@ -249,7 +249,9 @@ class _ScoreHero extends StatelessWidget {
                   child: Text(
                     heartStatusLabel(l10n, summary.overallStatus),
                     textAlign: TextAlign.center,
-                    style: AppTextStyles.label.copyWith(color: Colors.white),
+                    style: AppTextStyles.label.copyWith(
+                      color: AppColors.onDark,
+                    ),
                   ),
                 ),
               ],

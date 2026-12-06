@@ -21,6 +21,7 @@ import '../../features/devices/presentation/pages/devices_page.dart';
 import '../../features/devices/presentation/google_health_routes.dart';
 import '../../features/devices/presentation/pages/medtronic_page.dart';
 import '../../features/devices/presentation/pages/repocare_band_page.dart';
+import '../../features/legal/presentation/pages/privacy_policy_page.dart';
 import '../../features/profile/presentation/pages/edit_profile_page.dart';
 import '../../features/profile/presentation/pages/profile_page.dart';
 import '../../features/reports/presentation/pages/report_details_page.dart';
@@ -38,6 +39,10 @@ abstract final class AppRoutes {
   static const registerPersonal = '/register/personal';
   static const registerHealth = '/register/health';
   static const consent = '/consent';
+
+  /// Bundled privacy policy. Open before and after sign-in (the router has
+  /// no auth redirect).
+  static const privacyPolicy = '/privacy-policy';
   static const dashboard = '/dashboard';
   static const meals = '/meals';
   static const mealDetailsPath = '/meals/:mealId';
@@ -96,6 +101,10 @@ final GoRouter appRouter = GoRouter(
       builder: (_, _) => const RegisterHealthPage(),
     ),
     GoRoute(path: AppRoutes.consent, builder: (_, _) => const ConsentPage()),
+    GoRoute(
+      path: AppRoutes.privacyPolicy,
+      builder: (_, _) => const PrivacyPolicyPage(),
+    ),
     GoRoute(
       path: AppRoutes.dashboard,
       builder: (_, _) => const DashboardPage(),

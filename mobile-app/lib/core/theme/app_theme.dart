@@ -13,7 +13,7 @@ abstract final class AppTheme {
           brightness: Brightness.light,
         ).copyWith(
           primary: AppColors.brand,
-          onPrimary: Colors.white,
+          onPrimary: AppColors.onDark,
           surface: AppColors.surface,
           onSurface: AppColors.ink,
           onSurfaceVariant: AppColors.textSecondary,
@@ -149,7 +149,9 @@ abstract final class AppTheme {
       ),
       snackBarTheme: SnackBarThemeData(
         backgroundColor: AppColors.navy,
-        contentTextStyle: AppTextStyles.bodySmall.copyWith(color: Colors.white),
+        contentTextStyle: AppTextStyles.bodySmall.copyWith(
+          color: AppColors.onDark,
+        ),
         actionTextColor: AppColors.onDarkMuted,
         behavior: SnackBarBehavior.floating,
         elevation: 0,
@@ -160,7 +162,7 @@ abstract final class AppTheme {
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           backgroundColor: AppColors.brand,
-          foregroundColor: Colors.white,
+          foregroundColor: AppColors.onDark,
           minimumSize: const Size(64, 52),
           shape: buttonShape,
           textStyle: buttonText,
@@ -169,7 +171,7 @@ abstract final class AppTheme {
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           backgroundColor: AppColors.brand,
-          foregroundColor: Colors.white,
+          foregroundColor: AppColors.onDark,
           minimumSize: const Size(64, 52),
           elevation: 0,
           shape: buttonShape,

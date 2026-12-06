@@ -58,7 +58,7 @@ class TrendHighlightCard extends StatelessWidget {
                       name,
                       maxLines: 2,
                       style: AppTextStyles.heroName.copyWith(
-                        color: Colors.white,
+                        color: AppColors.onDark,
                       ),
                     ),
                     const SizedBox(height: 2),
@@ -77,7 +77,7 @@ class TrendHighlightCard extends StatelessWidget {
               TrendLatestValue(
                 trend: trend,
                 valueStyle: AppTextStyles.metricXL.copyWith(
-                  color: Colors.white,
+                  color: AppColors.onDark,
                 ),
                 unitStyle: AppTextStyles.unit.copyWith(
                   color: AppColors.onDarkMuted,
@@ -121,7 +121,7 @@ class _DirectionPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    const color = Colors.white;
+    const color = AppColors.onDark;
     return Container(
       key: const ValueKey('trends-highlight-direction'),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),

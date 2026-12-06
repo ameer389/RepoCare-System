@@ -20,6 +20,7 @@ import 'package:mobile/features/authentication/data/models/complete_registration
 import 'package:mobile/features/authentication/data/models/complete_registration_response_model.dart';
 import 'package:mobile/features/authentication/data/models/current_user_model.dart';
 import 'package:mobile/features/authentication/data/repositories/auth_repository.dart';
+import 'package:mobile/features/dashboard/presentation/widgets/dashboard_bottom_navigation.dart';
 import 'package:mobile/features/profile/data/models/profile_model.dart';
 import 'package:mobile/features/profile/data/models/update_profile_request_model.dart';
 import 'package:mobile/features/profile/data/models/update_profile_response_model.dart';
@@ -220,6 +221,25 @@ void main() {
       expect(find.byType(AppTextEntrySheet), findsNothing);
     });
 
+    testWidgets('saved chips carry no leading icon, only the remove '
+        'action', (tester) async {
+      await _pumpEdit(tester, _FakeProfileRepository());
+
+      for (final key in [
+        'edit-chip-chronic-Hypertension',
+        'edit-chip-goals-Monitor Vital Signs',
+      ]) {
+        final chip = find.byKey(ValueKey(key));
+        await _reveal(tester, chip);
+        final icons = tester
+            .widgetList<Icon>(
+              find.descendant(of: chip, matching: find.byType(Icon)),
+            )
+            .map((icon) => icon.icon);
+        expect(icons, [Icons.close_rounded], reason: key);
+      }
+    });
+
     testWidgets('quick picks add the exact stored English value', (
       tester,
     ) async {
@@ -306,28 +326,31 @@ void main() {
   });
 
   group('action bar', () {
-    testWidgets('sits above the navigation; the navigation hides while '
-        'typing', (tester) async {
+    testWidgets('no bottom navigation: the bar sits at the bottom above the '
+        'safe area and above the keyboard while typing', (tester) async {
+      tester.view.padding = const FakeViewPadding(bottom: 24);
+      addTearDown(tester.view.resetPadding);
       await _pumpEdit(tester, _FakeProfileRepository());
 
+      expect(find.byType(DashboardBottomNavigation), findsNothing);
+      expect(
+        find.byKey(const ValueKey('bottom-nav-profile-true')),
+        findsNothing,
+      );
+
       final bar = find.byKey(const ValueKey('edit-action-bar'));
-      final nav = find.byKey(const ValueKey('bottom-nav-profile-true'));
-      expect(nav, findsOneWidget);
-      final barRect = tester.getRect(bar);
+      expect(tester.getRect(bar).bottom, closeTo(1000, 0.5));
       final save = tester.getRect(
         find.byKey(const ValueKey('edit-save-button')),
       );
-      final navTop = tester
-          .getRect(find.byKey(const ValueKey('bottom-nav-ask-false')))
-          .top;
-      expect(save.bottom, lessThan(navTop));
-      expect(barRect.bottom, closeTo(1000, 0.5));
+      // Bar padding (12) + the bottom safe area (24) under the buttons.
+      expect(save.bottom, closeTo(1000 - 24 - 12, 0.5));
 
       tester.view.viewInsets = const FakeViewPadding(bottom: 300);
       addTearDown(tester.view.resetViewInsets);
       await tester.pumpAndSettle();
 
-      expect(nav, findsNothing);
+      expect(find.byType(DashboardBottomNavigation), findsNothing);
       final typingBar = tester.getRect(bar);
       expect(typingBar.bottom, closeTo(700, 0.5));
       expect(

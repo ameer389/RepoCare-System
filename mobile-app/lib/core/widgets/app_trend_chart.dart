@@ -492,7 +492,7 @@ class _Tooltip extends StatelessWidget {
           maxLines: 2,
           textAlign: TextAlign.center,
           style: AppTextStyles.caption.copyWith(
-            color: Colors.white,
+            color: AppColors.onDark,
             fontWeight: FontWeight.w500,
           ),
         ),
@@ -523,7 +523,7 @@ class _ValueTag extends StatelessWidget {
         maxLines: 1,
         style: AppTextStyles.micro.copyWith(
           fontWeight: FontWeight.w600,
-          color: onDark ? Colors.white : AppColors.ink,
+          color: onDark ? AppColors.onDark : AppColors.ink,
         ),
       ),
     );
@@ -571,7 +571,7 @@ class AppTrendChartPainter extends CustomPainter {
     if (showGrid) {
       final grid = Paint()
         ..color = onDark
-            ? Colors.white.withValues(alpha: 0.12)
+            ? AppColors.onDark.withValues(alpha: 0.12)
             : AppColors.divider
         ..strokeWidth = 1;
       for (final y in geometry.gridLines()) {
@@ -643,7 +643,7 @@ class AppTrendChartPainter extends CustomPainter {
           offsets[i],
           radius,
           Paint()
-            ..color = onDark ? Colors.white : AppColors.surface
+            ..color = onDark ? AppColors.onDark : AppColors.surface
             ..style = PaintingStyle.stroke
             ..strokeWidth = 2,
         );

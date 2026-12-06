@@ -115,9 +115,9 @@ class _UploadAction extends StatelessWidget {
             padding: const EdgeInsets.all(16),
             child: _ActionContent(
               icon: Icons.upload_rounded,
-              iconColor: Colors.white,
+              iconColor: AppColors.onDark,
               title: title,
-              titleColor: Colors.white,
+              titleColor: AppColors.onDark,
               subtitle: subtitle,
               subtitleColor: AppColors.onDarkBody,
             ),

@@ -109,7 +109,9 @@ class MedtronicLatestHero extends StatelessWidget {
                         value: formatMgDl(reading.value, locale),
                         unit: glucoseUnit,
                         valueStyle: AppTextStyles.metricJumbo.copyWith(
-                          color: stale ? AppColors.onDarkMuted : Colors.white,
+                          color: stale
+                              ? AppColors.onDarkMuted
+                              : AppColors.onDark,
                         ),
                         unitStyle: AppTextStyles.body.copyWith(
                           color: AppColors.onDarkSecondary,

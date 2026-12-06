@@ -84,7 +84,7 @@ class DeviceStepsTimeline extends StatelessWidget {
                           child: Text(
                             '${i + 1}',
                             style: AppTextStyles.label.copyWith(
-                              color: Colors.white,
+                              color: AppColors.onDark,
                               fontWeight: FontWeight.w600,
                             ),
                           ),

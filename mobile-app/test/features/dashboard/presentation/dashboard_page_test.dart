@@ -161,7 +161,7 @@ void main() {
     // The old sections are gone.
     expect(find.text('Health Trends'), findsNothing);
     expect(find.text('Quick actions'), findsNothing);
-    expect(find.text('Ask repoCare'), findsNothing);
+    expect(find.text('Ask RepoCare'), findsNothing);
   });
 
   testWidgets(

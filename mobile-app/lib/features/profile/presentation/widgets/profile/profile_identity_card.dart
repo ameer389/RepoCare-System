@@ -49,7 +49,7 @@ class ProfileIdentityCard extends StatelessWidget {
                     l10n.notProvided,
                     key: nameKey,
                     style: AppTextStyles.headlineSmall.copyWith(
-                      color: Colors.white,
+                      color: AppColors.onDark,
                     ),
                   )
                 else
@@ -57,7 +57,7 @@ class ProfileIdentityCard extends StatelessWidget {
                     name,
                     key: nameKey,
                     style: AppTextStyles.headlineSmall.copyWith(
-                      color: Colors.white,
+                      color: AppColors.onDark,
                     ),
                   ),
                 const SizedBox(height: 2),

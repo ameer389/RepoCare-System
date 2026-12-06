@@ -29,7 +29,7 @@ class AiBadge extends StatelessWidget {
           boxShadow: shadow ? AppShadows.logo : null,
         ),
         alignment: Alignment.center,
-        child: Icon(aiSparkleIcon, color: Colors.white, size: size * 0.5),
+        child: Icon(aiSparkleIcon, color: AppColors.onDark, size: size * 0.5),
       ),
     );
   }
@@ -134,7 +134,7 @@ class _AiOrbState extends State<AiOrb> with SingleTickerProviderStateMixin {
               alignment: Alignment.center,
               child: const Icon(
                 aiSparkleIcon,
-                color: Colors.white,
+                color: AppColors.onDark,
                 size: AiOrb.orbSize * 0.53,
               ),
             ),

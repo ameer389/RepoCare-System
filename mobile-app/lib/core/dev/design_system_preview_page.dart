@@ -368,7 +368,7 @@ class _HeroDemo extends StatelessWidget {
           Text(
             value,
             style: AppTextStyles.metricS.copyWith(
-              color: Colors.white,
+              color: AppColors.onDark,
               fontSize: 16,
               fontWeight: FontWeight.w500,
             ),
@@ -390,7 +390,7 @@ class _HeroDemo extends StatelessWidget {
                     child: Text(
                       l10n.home,
                       style: AppTextStyles.cardTitle.copyWith(
-                        color: Colors.white,
+                        color: AppColors.onDark,
                       ),
                     ),
                   ),
@@ -435,12 +435,14 @@ class _HeroDemo extends StatelessWidget {
             children: [
               Text(
                 'HDL',
-                style: AppTextStyles.titleLarge.copyWith(color: Colors.white),
+                style: AppTextStyles.titleLarge.copyWith(
+                  color: AppColors.onDark,
+                ),
               ),
               const SizedBox(height: 12),
               const AppSparkline(
                 values: [48, 36, 22.5],
-                color: Colors.white,
+                color: AppColors.onDark,
                 fill: true,
                 height: 90,
                 highlightFill: Color(0xFFFFB27A),

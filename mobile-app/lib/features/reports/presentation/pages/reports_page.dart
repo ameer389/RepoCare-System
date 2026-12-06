@@ -241,7 +241,7 @@ class _UploadReportCard extends StatelessWidget {
                 children: [
                   const AppIconTile(
                     icon: Icons.upload_rounded,
-                    color: Colors.white,
+                    color: AppColors.onDark,
                     tint: AppColors.onDarkGlass,
                     size: 44,
                   ),
@@ -256,7 +256,7 @@ class _UploadReportCard extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: AppTextStyles.title.copyWith(
-                            color: Colors.white,
+                            color: AppColors.onDark,
                           ),
                         ),
                         Text(

@@ -49,7 +49,7 @@ class MealCaloriesCard extends StatelessWidget {
               ],
             ),
             key: const ValueKey('meal-calories-value'),
-            style: AppTextStyles.metricHero.copyWith(color: Colors.white),
+            style: AppTextStyles.metricHero.copyWith(color: AppColors.onDark),
           ),
           const SizedBox(height: 10),
           Text(

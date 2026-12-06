@@ -62,7 +62,7 @@ class ReportInsightHero extends StatelessWidget {
                   child: Text(
                     l10n.insights,
                     style: AppTextStyles.cardTitle.copyWith(
-                      color: Colors.white,
+                      color: AppColors.onDark,
                     ),
                   ),
                 ),

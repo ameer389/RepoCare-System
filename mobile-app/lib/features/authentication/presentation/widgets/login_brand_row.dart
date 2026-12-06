@@ -5,7 +5,7 @@ import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../l10n/app_localizations.dart';
 
-/// The brand row at the top of Login: the name and tagline ("repoCare ·
+/// The brand row at the top of Login: the name and tagline ("RepoCare ·
 /// Smart healthcare"), then a small strip with a report, a pulse line, an
 /// "AI" pill and a health shield.
 class LoginBrandRow extends StatelessWidget {

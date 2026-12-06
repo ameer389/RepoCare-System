@@ -1,10 +1,10 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 
 import '../../../core/widgets/app_status_chip.dart';
 import '../../../core/widgets/bidi_text.dart';
 import '../../../l10n/app_localizations.dart';
 
-/// Display labels and icons for the health profile lists.
+/// Display labels for the health profile lists.
 ///
 /// Conditions and goals are stored as stable English values (exactly the
 /// strings registration sends, e.g. `Heart Disease`, `Control Blood Sugar`).
@@ -33,7 +33,9 @@ abstract final class HealthProfileOptions {
   /// Registration's action chip that adds a custom condition (never stored).
   static const conditionOther = 'Other';
 
-  /// Registration's action chip that adds a custom goal (never stored).
+  /// Registration's action chip that adds a custom goal (never stored). The
+  /// value only names the chip (key `register-goal-+ Other`); it is labelled
+  /// "Other" like the conditions' chip.
   static const goalOther = '+ Other';
 }
 
@@ -46,7 +48,6 @@ class HealthProfileLabel {
   const HealthProfileLabel({
     required this.value,
     required this.label,
-    required this.icon,
     required this.isKnown,
   });
 
@@ -56,7 +57,6 @@ class HealthProfileLabel {
   /// Localized label for a known value; the value as typed (isolated)
   /// otherwise.
   final String label;
-  final IconData icon;
 
   /// Whether [value] is one of the known options.
   final bool isKnown;
@@ -76,33 +76,14 @@ Map<String, String> conditionOptionLabels(AppLocalizations l10n) {
 }
 
 /// Localized labels of the known goals, keyed by stored value, plus
-/// registration's "+ Other" action chip.
+/// registration's "Other" action chip (same label as the conditions' one).
 Map<String, String> goalOptionLabels(AppLocalizations l10n) {
   return {
     'Control Blood Sugar': l10n.goalControlBloodSugar,
     'Improve Heart Health': l10n.goalImproveHeartHealth,
     'Monitor Vital Signs': l10n.goalMonitorVitalSigns,
     'Understand Medical Reports': l10n.goalUnderstandMedicalReports,
-    HealthProfileOptions.goalOther: l10n.goalAddOther,
-  };
-}
-
-/// Icon of a registration option (known condition or goal, or an "Other"
-/// action chip); [Icons.circle_outlined] for a custom value.
-IconData healthOptionIcon(String option) {
-  return switch (option) {
-    'Diabetes' => Icons.water_drop_outlined,
-    'Hypertension' => Icons.monitor_heart_outlined,
-    'Heart Disease' => Icons.favorite_border_rounded,
-    'Kidney Disease' => Icons.water_outlined,
-    'Thyroid Disorder' => Icons.show_chart_rounded,
-    'Other' => Icons.add_rounded,
-    'Control Blood Sugar' => Icons.water_drop_outlined,
-    'Improve Heart Health' => Icons.favorite_border_rounded,
-    'Monitor Vital Signs' => Icons.monitor_heart_outlined,
-    'Understand Medical Reports' => Icons.description_outlined,
-    '+ Other' => Icons.add_rounded,
-    _ => Icons.circle_outlined,
+    HealthProfileOptions.goalOther: l10n.conditionOther,
   };
 }
 
@@ -120,7 +101,7 @@ String? knownHealthOption(HealthProfileList list, String value) {
   return null;
 }
 
-/// Label and icon to show for a stored [value] of [list].
+/// Label to show for a stored [value] of [list].
 HealthProfileLabel healthProfileLabel(
   HealthProfileList list,
   String value,
@@ -134,7 +115,6 @@ HealthProfileLabel healthProfileLabel(
     return HealthProfileLabel(
       value: value,
       label: labels[known]!,
-      icon: healthOptionIcon(known),
       isKnown: true,
     );
   }
@@ -142,7 +122,6 @@ HealthProfileLabel healthProfileLabel(
   return HealthProfileLabel(
     value: value,
     label: bidiIsolate(value.trim()),
-    icon: _customIcon(list),
     isKnown: false,
   );
 }
@@ -173,14 +152,5 @@ AppStatusTone healthProfileTone(HealthProfileList list) {
     HealthProfileList.goals => AppStatusTone.info,
     HealthProfileList.allergies => AppStatusTone.high,
     HealthProfileList.medications => AppStatusTone.normal,
-  };
-}
-
-IconData _customIcon(HealthProfileList list) {
-  return switch (list) {
-    HealthProfileList.conditions => Icons.medical_information_outlined,
-    HealthProfileList.goals => Icons.flag_outlined,
-    HealthProfileList.allergies => Icons.warning_amber_rounded,
-    HealthProfileList.medications => Icons.medication_outlined,
   };
 }

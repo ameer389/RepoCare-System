@@ -375,14 +375,14 @@ class _HistoryRowState extends State<_HistoryRow> {
           children: [
             const Icon(
               Icons.delete_outline_rounded,
-              color: Colors.white,
+              color: AppColors.onDark,
               size: 20,
             ),
             const SizedBox(width: 6),
             Text(
               l10n.delete,
               style: AppTextStyles.label.copyWith(
-                color: Colors.white,
+                color: AppColors.onDark,
                 fontWeight: FontWeight.w600,
               ),
             ),

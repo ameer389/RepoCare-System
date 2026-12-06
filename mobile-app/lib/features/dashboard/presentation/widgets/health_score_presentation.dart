@@ -177,7 +177,7 @@ class ScoreIncompleteExplanation extends StatelessWidget {
             children: [
               Text(
                 l10n.heartScoreCantCalculate,
-                style: AppTextStyles.label.copyWith(color: Colors.white),
+                style: AppTextStyles.label.copyWith(color: AppColors.onDark),
               ),
               if (missing != null) ...[
                 const SizedBox(height: 2),
@@ -239,7 +239,7 @@ class _GlassButton extends StatelessWidget {
       icon: Icon(icon, size: 16),
       label: Text(label),
       style: TextButton.styleFrom(
-        foregroundColor: Colors.white,
+        foregroundColor: AppColors.onDark,
         backgroundColor: AppColors.onDarkGlass,
         textStyle: AppTextStyles.caption.copyWith(fontWeight: FontWeight.w600),
         padding: const EdgeInsets.symmetric(horizontal: 12),

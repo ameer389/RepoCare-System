@@ -80,6 +80,11 @@ abstract final class AppColors {
   static const temperature = Color(0xFFC27A0A);
 
   // On-dark text (inside navy cards).
+
+  /// Primary text and icons on dark or gradient surfaces (navy cards, brand
+  /// buttons, the AI orb, snackbars). Not a surface colour: white fills use
+  /// [surface].
+  static const onDark = Color(0xFFFFFFFF);
   static const onDarkSecondary = Color(0xFFC7D3E3);
   static const onDarkMuted = Color(0xFFA9C1E2);
   static const onDarkBody = Color(0xFFE3ECF9);

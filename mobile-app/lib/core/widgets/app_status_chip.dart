@@ -173,8 +173,8 @@ class AppStatusChip extends StatelessWidget {
     final colors = onDark
         ? const AppStatusColors(
             tint: AppColors.onDarkGlass,
-            text: Colors.white,
-            mark: Colors.white,
+            text: AppColors.onDark,
+            mark: AppColors.onDark,
           )
         : AppStatusColors.of(resolved);
     final text = label.isNotEmpty

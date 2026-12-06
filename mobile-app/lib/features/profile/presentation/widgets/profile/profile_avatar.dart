@@ -39,7 +39,7 @@ class ProfileAvatar extends StatelessWidget {
         ),
         child: Text(
           profileInitial(fullName),
-          style: AppTextStyles.metricL.copyWith(color: Colors.white),
+          style: AppTextStyles.metricL.copyWith(color: AppColors.onDark),
         ),
       ),
     );

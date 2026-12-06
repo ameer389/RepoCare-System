@@ -223,7 +223,7 @@ class _Tooltip extends StatelessWidget {
           textAlign: TextAlign.center,
           maxLines: 2,
           style: AppTextStyles.caption.copyWith(
-            color: Colors.white,
+            color: AppColors.onDark,
             fontWeight: FontWeight.w500,
           ),
         ),

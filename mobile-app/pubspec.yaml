@@ -67,6 +67,7 @@ dev_dependencies:
   # package. See that file for information about deactivating specific lint
   # rules and activating additional ones.
   flutter_lints: ^6.0.0
+  flutter_launcher_icons: ^0.14.4
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
@@ -83,6 +84,7 @@ flutter:
   assets:
     - assets/images/repocare_app_icon.png
     - assets/images/meal_example.jpg
+    - assets/legal/
 
   # Bundled fonts (SIL OFL; licences next to the files). Alexandria for
   # headings and numbers, IBM Plex Sans Arabic for body text.
@@ -138,3 +140,14 @@ flutter:
   #
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package
+
+# Launcher icons (dev only): `dart run flutter_launcher_icons` resizes the
+# final RepoCare icons into the Android mipmaps and the iOS AppIcon set.
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: "assets/images/repocare_app_icon_1024.png"
+  adaptive_icon_foreground: "assets/images/repocare_icon_adaptive_foreground.png"
+  adaptive_icon_background: "assets/images/repocare_icon_adaptive_background.png"
+  adaptive_icon_foreground_inset: 0
+  remove_alpha_ios: true

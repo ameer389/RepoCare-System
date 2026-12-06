@@ -9,16 +9,15 @@ import '../../../../core/widgets/app_error_state.dart';
 import '../../../../core/widgets/app_page_header.dart';
 import '../../../../core/widgets/app_skeleton.dart';
 import '../../../../l10n/app_localizations.dart';
-import '../../../dashboard/presentation/widgets/dashboard_bottom_navigation.dart';
 import '../providers/profile_providers.dart';
 import '../widgets/edit_profile/edit_profile_action_bar.dart';
 import '../widgets/edit_profile/edit_profile_form.dart';
 import '../widgets/edit_profile/edit_profile_navigation.dart';
 
-/// Edit profile: the form between a header (back asks before discarding
-/// unsaved changes) and a sticky Cancel / Save bar above the navigation. The
-/// navigation hides while the keyboard is open so the field and the bar
-/// stay visible.
+/// Edit profile: a sub-page of Profile with no bottom navigation. The form
+/// sits between a header (back asks before discarding unsaved changes) and a
+/// sticky Cancel / Save bar at the bottom (above the safe area), so the page
+/// is left only through back or Cancel, which both confirm a discard.
 class EditProfilePage extends ConsumerWidget {
   const EditProfilePage({super.key});
 
@@ -52,7 +51,8 @@ class EditProfilePage extends ConsumerWidget {
                   AppSpacing.screenPadding,
                   AppSpacing.screenPadding,
                   AppSpacing.screenPadding,
-                  AppDetailFrame.navigationClearance(context),
+                  AppSpacing.screenPadding +
+                      MediaQuery.paddingOf(context).bottom,
                 ),
                 child: AppErrorState(
                   key: const ValueKey('edit-profile-error'),
@@ -64,9 +64,6 @@ class EditProfilePage extends ConsumerWidget {
               ),
             ),
       actionBar: ready ? EditProfileActionBar(state: state) : null,
-      navigation: const DashboardBottomNavigation(
-        activeTab: DashboardBottomNavTab.profile,
-      ),
     );
   }
 }

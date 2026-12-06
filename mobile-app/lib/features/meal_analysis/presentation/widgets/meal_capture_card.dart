@@ -73,7 +73,7 @@ class MealCaptureCard extends StatelessWidget {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: AppTextStyles.cardTitle.copyWith(
-                      color: Colors.white,
+                      color: AppColors.onDark,
                     ),
                   ),
                 ),
@@ -128,7 +128,7 @@ class _GlassPill extends StatelessWidget {
       child: Text(
         label,
         style: AppTextStyles.caption.copyWith(
-          color: Colors.white,
+          color: AppColors.onDark,
           fontWeight: FontWeight.w600,
         ),
       ),

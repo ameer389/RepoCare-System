@@ -11,7 +11,8 @@ import '../../controllers/profile_edit_controller.dart';
 import '../../providers/profile_providers.dart';
 import 'edit_profile_navigation.dart';
 
-/// Sticky bar of Edit profile: the save error (if any) above "Cancel" and
+/// Sticky bar of Edit profile, at the bottom of the page (Edit profile has
+/// no navigation): the save error (if any) above "Cancel" and
 /// "Save changes". Save validates and submits through the controller; on
 /// success it shows the confirmation and returns to Profile.
 class EditProfileActionBar extends ConsumerWidget {
@@ -31,6 +32,7 @@ class EditProfileActionBar extends ConsumerWidget {
 
     return AppActionBar(
       key: barKey,
+      clearNavigation: false,
       children: [
         if (submitError != null) ...[
           AppInfoNote(

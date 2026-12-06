@@ -99,7 +99,8 @@ class AppButton extends StatelessWidget {
     }
 
     final spinnerColor = switch (variant) {
-      AppButtonVariant.primary || AppButtonVariant.destructive => Colors.white,
+      AppButtonVariant.primary ||
+      AppButtonVariant.destructive => AppColors.onDark,
       AppButtonVariant.onDark => AppColors.brandDark,
       AppButtonVariant.destructiveSoft => AppColors.highText,
       _ => AppColors.brand,
@@ -129,7 +130,7 @@ class AppButton extends StatelessWidget {
           backgroundColor: gradient && enabled
               ? Colors.transparent
               : AppColors.primary,
-          foregroundColor: Colors.white,
+          foregroundColor: AppColors.onDark,
           shadowColor: Colors.transparent,
           textStyle: textStyle,
           padding: padding,
@@ -178,7 +179,7 @@ class AppButton extends StatelessWidget {
         onPressed: isLoading ? null : onPressed,
         style: FilledButton.styleFrom(
           backgroundColor: AppColors.high,
-          foregroundColor: Colors.white,
+          foregroundColor: AppColors.onDark,
           disabledBackgroundColor: AppColors.neutralTint,
           shadowColor: Colors.transparent,
           textStyle: textStyle,

@@ -33,12 +33,12 @@ class AppAskBar extends StatelessWidget {
       onTap: onAsk,
       child: Material(
         color: onDark
-            ? Colors.white.withValues(alpha: 0.08)
+            ? AppColors.onDark.withValues(alpha: 0.08)
             : AppColors.brandTint,
         shape: RoundedRectangleBorder(
           borderRadius: radius,
           side: onDark
-              ? BorderSide(color: Colors.white.withValues(alpha: 0.14))
+              ? BorderSide(color: AppColors.onDark.withValues(alpha: 0.14))
               : BorderSide.none,
         ),
         child: InkWell(
@@ -60,7 +60,7 @@ class AppAskBar extends StatelessWidget {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: AppTextStyles.bodySmall.copyWith(
-                      color: onDark ? Colors.white : AppColors.ink,
+                      color: onDark ? AppColors.onDark : AppColors.ink,
                     ),
                   ),
                 ),
@@ -71,14 +71,14 @@ class AppAskBar extends StatelessWidget {
                     vertical: 6,
                   ),
                   decoration: BoxDecoration(
-                    color: onDark ? Colors.white : AppColors.brand,
+                    color: onDark ? AppColors.onDark : AppColors.brand,
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Text(
                     l10n.ask,
                     style: AppTextStyles.caption.copyWith(
                       fontWeight: FontWeight.w600,
-                      color: onDark ? AppColors.brandDark : Colors.white,
+                      color: onDark ? AppColors.brandDark : AppColors.onDark,
                     ),
                   ),
                 ),

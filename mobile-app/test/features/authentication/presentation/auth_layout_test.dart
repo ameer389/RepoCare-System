@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:mobile/core/routing/app_router.dart';
 import 'package:mobile/core/theme/app_colors.dart';
 import 'package:mobile/core/widgets/app_button.dart';
+import 'package:mobile/core/widgets/app_choice_chip.dart';
 import 'package:mobile/core/widgets/app_page_header.dart';
 import 'package:mobile/core/widgets/app_text_field.dart';
 import 'package:mobile/features/authentication/data/repositories/auth_repository.dart';
@@ -309,7 +310,114 @@ void main() {
         expect(field, findsNothing);
         final added = find.byKey(const ValueKey('register-condition-Asthma'));
         expect(added, findsOneWidget);
+        // Selected right away: tinted fill, brand border and the check mark.
         expect(_isSelected(tester, added), isTrue);
+        expect(
+          find.descendant(
+            of: added,
+            matching: find.byKey(AppChoiceChip.checkKey),
+          ),
+          findsOneWidget,
+        );
+        final addedShape = tester.widget<Material>(
+          find.descendant(of: added, matching: find.byType(Material)).first,
+        );
+        expect(addedShape.color, AppColors.brandTint);
+        expect(
+          (addedShape.shape! as RoundedRectangleBorder).side.color,
+          AppColors.brand,
+        );
+      });
+
+      testWidgets('health step: option chips have no icon; both "Other" '
+          'chips are outline chips with a leading "+"', (tester) async {
+        await _pumpAuth(tester, AppRoutes.registerHealth, direction);
+
+        for (final key in [
+          'register-condition-Diabetes',
+          'register-condition-Thyroid Disorder',
+          'register-goal-Control Blood Sugar',
+          'register-goal-Understand Medical Reports',
+        ]) {
+          expect(
+            find.descendant(
+              of: find.byKey(ValueKey(key)),
+              matching: find.byType(Icon),
+            ),
+            findsNothing,
+            reason: key,
+          );
+        }
+
+        for (final (group, option) in [
+          ('register-condition', HealthProfileOptions.conditionOther),
+          ('register-goal', HealthProfileOptions.goalOther),
+        ]) {
+          final chip = find.byKey(ValueKey('$group-$option'));
+          await tester.ensureVisible(chip);
+          expect(
+            find.descendant(of: chip, matching: find.text(l10n.conditionOther)),
+            findsOneWidget,
+          );
+          final icons = tester
+              .widgetList<Icon>(
+                find.descendant(of: chip, matching: find.byType(Icon)),
+              )
+              .toList();
+          expect(icons.map((icon) => icon.icon), [Icons.add_rounded]);
+          expect(icons.single.key, ValueKey('$group-$option-add-icon'));
+          final material = tester.widget<Material>(
+            find.descendant(of: chip, matching: find.byType(Material)).first,
+          );
+          expect(material.color, AppColors.surface);
+          // The "+" sits at the start edge, before the label.
+          final iconX = tester
+              .getCenter(find.byKey(ValueKey('$group-$option-add-icon')))
+              .dx;
+          final labelX = tester
+              .getCenter(
+                find.descendant(
+                  of: chip,
+                  matching: find.text(l10n.conditionOther),
+                ),
+              )
+              .dx;
+          expect(rtl ? iconX > labelX : iconX < labelX, isTrue);
+        }
+        expect(find.textContaining('+ '), findsNothing);
+      });
+
+      testWidgets('health step: a custom goal is selected right away', (
+        tester,
+      ) async {
+        await _pumpAuth(tester, AppRoutes.registerHealth, direction);
+
+        final other = find.byKey(const ValueKey('register-goal-+ Other'));
+        await tester.ensureVisible(other);
+        await tester.tap(other);
+        await tester.pumpAndSettle();
+        await tester.enterText(
+          find.descendant(
+            of: find.byKey(const ValueKey('register-other-goal-field')),
+            matching: find.byType(TextField),
+          ),
+          'Sleep 8h',
+        );
+        await tester.tap(
+          find.byKey(const ValueKey('register-other-goal-confirm')),
+        );
+        await tester.pumpAndSettle();
+
+        final added = find.byKey(const ValueKey('register-goal-Sleep 8h'));
+        expect(added, findsOneWidget);
+        expect(_isSelected(tester, added), isTrue);
+        expect(
+          find
+              .descendant(of: added, matching: find.byType(Icon))
+              .evaluate()
+              .map((element) => (element.widget as Icon).icon),
+          [AppChoiceChip.checkIcon],
+        );
       });
 
       testWidgets('consent: two switch cards, button stays enabled and the '

@@ -5,8 +5,8 @@ import '../../../../../l10n/app_localizations.dart';
 import '../../health_profile_labels.dart';
 
 /// One saved value of a health profile list as a read-only coloured pill:
-/// the list's colour family, the shared icon and the localized label (a
-/// custom value as typed). [trailing] adds an action such as remove.
+/// the list's colour family and the localized label (a custom value as
+/// typed), no icon. [trailing] adds an action such as remove.
 class ProfileHealthChip extends StatelessWidget {
   const ProfileHealthChip({
     required this.list,
@@ -31,7 +31,6 @@ class ProfileHealthChip extends StatelessWidget {
     return AppChoiceChip.readOnly(
       label: display.label,
       tone: healthProfileTone(list),
-      leading: Icon(display.icon),
       trailing: trailing,
     );
   }

@@ -17,6 +17,7 @@ import '../widgets/auth_inline_error.dart';
 import '../widgets/auth_password_toggle.dart';
 import '../widgets/auth_scaffold.dart';
 import '../widgets/auth_title_block.dart';
+import '../widgets/forgot_password_sheet.dart';
 import '../widgets/login_brand_row.dart';
 
 // Login screen for returning RepoCare users.
@@ -31,7 +32,6 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
   bool _isSigningIn = false;
-  bool _isSendingPasswordReset = false;
   bool _obscurePassword = true;
   String? _emailError;
   String? _passwordError;
@@ -139,58 +139,15 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     }
   }
 
-  Future<void> _sendPasswordResetEmail() async {
-    final l10n = AppLocalizations.of(context);
-    final email = _emailController.text.trim();
-    String? emailError;
-
-    if (email.isEmpty) {
-      emailError = l10n.validationEmailRequired;
-    } else if (!isValidEmail(email)) {
-      emailError = l10n.validationInvalidEmail;
-    }
-
-    if (emailError != null) {
-      setState(() {
-        _emailError = emailError;
-        _authError = null;
-      });
-      return;
-    }
-
-    setState(() {
-      _emailError = null;
-      _authError = null;
-      _isSendingPasswordReset = true;
-    });
-
-    try {
-      await ref
-          .read(authRepositoryProvider)
-          .sendPasswordResetEmail(email: email);
-
-      if (!mounted) {
-        return;
-      }
-
-      _showSnackBar(l10n.passwordResetEmailSent);
-    } on Object catch (error) {
-      if (!mounted) {
-        return;
-      }
-
-      setState(() => _authError = authErrorMessage(error, l10n));
-    } finally {
-      if (mounted) {
-        setState(() => _isSendingPasswordReset = false);
-      }
-    }
-  }
-
-  void _showSnackBar(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+  // "Forgot password?" opens the reset sheet, prefilled with the login email
+  // when it is valid. The sheet sends through the same repository call.
+  Future<void> _openForgotPassword() {
+    final authRepository = ref.read(authRepositoryProvider);
+    return showForgotPasswordSheet(
+      context,
+      initialEmail: _emailController.text,
+      send: (email) => authRepository.sendPasswordResetEmail(email: email),
+    );
   }
 
   void _clearEmailError() {
@@ -218,7 +175,6 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final busy = _isSigningIn || _isSendingPasswordReset;
 
     return AuthScaffold(
       // Back navigation returns the user to the splash screen.
@@ -240,7 +196,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
             label: l10n.loginButton,
             isLoading: _isSigningIn,
             useGradient: true,
-            onPressed: _isSendingPasswordReset ? null : _signIn,
+            onPressed: _signIn,
           ),
           const SizedBox(height: 4),
           Wrap(
@@ -314,7 +270,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
           alignment: AlignmentDirectional.centerEnd,
           child: TextButton(
             key: const ValueKey('login-forgot-password'),
-            onPressed: busy ? null : _sendPasswordResetEmail,
+            onPressed: _isSigningIn ? null : _openForgotPassword,
             style: TextButton.styleFrom(
               textStyle: AppTextStyles.label.copyWith(
                 fontWeight: FontWeight.w600,

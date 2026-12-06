@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 
 import '../utils/chart_scale.dart';
+import '../theme/app_colors.dart';
 
 /// How an [AppSparkline] draws its points.
 enum AppSparklineMode {
@@ -35,7 +36,7 @@ class AppSparkline extends StatelessWidget {
     this.height = 36,
     this.width,
     this.strokeWidth = 2.2,
-    this.highlightFill = Colors.white,
+    this.highlightFill = AppColors.surface,
     this.lastDotColor,
     this.dotColors,
     super.key,
@@ -113,7 +114,7 @@ class AppSparklinePainter extends CustomPainter {
     this.highlightLast = true,
     this.fill = false,
     this.strokeWidth = 2.2,
-    this.highlightFill = Colors.white,
+    this.highlightFill = AppColors.surface,
     this.lastDotColor,
     this.dotColors,
   });

@@ -112,7 +112,7 @@ class _AppScoreRingsState extends State<AppScoreRings>
                 Text(
                   scoreText,
                   style: AppTextStyles.metricXL.copyWith(
-                    color: widget.onDark ? Colors.white : AppColors.ink,
+                    color: widget.onDark ? AppColors.onDark : AppColors.ink,
                   ),
                 ),
                 const SizedBox(height: 2),

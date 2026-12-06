@@ -130,7 +130,7 @@ class DashboardScoreHero extends StatelessWidget {
                   child: Text(
                     l10n.dashboardHeroTitle,
                     style: AppTextStyles.cardTitle.copyWith(
-                      color: Colors.white,
+                      color: AppColors.onDark,
                     ),
                   ),
                 ),
@@ -216,7 +216,7 @@ class _FactorCountPill extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(AppRadius.sm),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.18)),
+        border: Border.all(color: AppColors.onDark.withValues(alpha: 0.18)),
       ),
       child: Text(
         AppLocalizations.of(context).dashboardHeroFactorCount(count),
@@ -272,7 +272,7 @@ class _LegendRow extends StatelessWidget {
           key: ValueKey('dashboard-score-points-${component.component}'),
           style: AppTextStyles.title.copyWith(
             fontWeight: FontWeight.w500,
-            color: highlighted ? AppColors.onDarkWarning : Colors.white,
+            color: highlighted ? AppColors.onDarkWarning : AppColors.onDark,
           ),
         ),
       ],

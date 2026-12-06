@@ -14,7 +14,7 @@ void main() {
     ar = await AppLocalizations.delegate.load(const Locale('ar'));
   });
 
-  test('known conditions and goals get localized labels and icons', () {
+  test('known conditions and goals get localized labels', () {
     final heart = healthProfileLabel(
       HealthProfileList.conditions,
       'Heart Disease',
@@ -22,7 +22,6 @@ void main() {
     );
     expect(heart.isKnown, isTrue);
     expect(heart.label, ar.conditionHeartDisease);
-    expect(heart.icon, Icons.favorite_border_rounded);
     expect(heart.value, 'Heart Disease');
 
     final goal = healthProfileLabel(
@@ -31,7 +30,6 @@ void main() {
       en,
     );
     expect(goal.label, en.goalUnderstandMedicalReports);
-    expect(goal.icon, Icons.description_outlined);
   });
 
   test('matching is trimmed and case-insensitive; the value is kept', () {
@@ -67,7 +65,7 @@ void main() {
     );
   });
 
-  test('registration labels and icons are unchanged', () {
+  test('registration labels; both "Other" chips share one label', () {
     final conditions = conditionOptionLabels(en);
     expect(conditions.keys, [
       ...HealthProfileOptions.conditions,
@@ -79,14 +77,9 @@ void main() {
       ...HealthProfileOptions.goals,
       HealthProfileOptions.goalOther,
     ]);
-    expect(goals['+ Other'], en.goalAddOther);
-
-    expect(healthOptionIcon('Diabetes'), Icons.water_drop_outlined);
-    expect(healthOptionIcon('Hypertension'), Icons.monitor_heart_outlined);
-    expect(healthOptionIcon('Thyroid Disorder'), Icons.show_chart_rounded);
-    expect(healthOptionIcon('Other'), Icons.add_rounded);
-    expect(healthOptionIcon('+ Other'), Icons.add_rounded);
-    expect(healthOptionIcon('Asthma'), Icons.circle_outlined);
+    expect(goals['+ Other'], en.conditionOther);
+    expect(goalOptionLabels(ar)['+ Other'], 'أخرى');
+    expect(conditionOptionLabels(ar)['Other'], 'أخرى');
   });
 
   test('unselected options skip what is already saved', () {

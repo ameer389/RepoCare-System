@@ -90,7 +90,7 @@ class ChatUserBubble extends StatelessWidget {
                     bidiIsolateMeasurements(text),
                     textDirection: direction,
                     style: AppTextStyles.body.copyWith(
-                      color: Colors.white,
+                      color: AppColors.onDark,
                       height: 1.65,
                     ),
                   ),
@@ -348,7 +348,7 @@ class ChatFollowUps extends StatelessWidget {
   }
 }
 
-/// "repoCare is preparing a reply…": AI badge and a small card with three
+/// "RepoCare is preparing a reply…": AI badge and a small card with three
 /// pulsing dots (still with reduced motion).
 class ChatTypingIndicator extends StatefulWidget {
   const ChatTypingIndicator({super.key});

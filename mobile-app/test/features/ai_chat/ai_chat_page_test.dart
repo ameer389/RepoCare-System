@@ -1016,7 +1016,7 @@ void main() {
       expect(find.byKey(const ValueKey('chat-pending')), findsOneWidget);
       expect(find.text('What is hemoglobin?'), findsOneWidget);
       expect(find.byKey(const ValueKey('chat-typing')), findsOneWidget);
-      expect(find.text('repoCare is preparing a response...'), findsOneWidget);
+      expect(find.text('RepoCare is preparing a response...'), findsOneWidget);
       expect(find.byKey(const ValueKey('chat-send-progress')), findsOneWidget);
       expect(_sendEnabled(tester), isFalse);
 
@@ -1149,7 +1149,7 @@ void main() {
       final error = find.byKey(const ValueKey('chat-error'));
       expect(error, findsOneWidget);
       expect(
-        find.text('repoCare could not generate a response. Please try again.'),
+        find.text('RepoCare could not generate a response. Please try again.'),
         findsOneWidget,
       );
       expect(find.text('Please explain this.'), findsOneWidget);

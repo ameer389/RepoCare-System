@@ -114,12 +114,12 @@ class _RegisterHealthPageState extends ConsumerState<RegisterHealthPage> {
   void _addCustomCondition(String customCondition) {
     setState(() {
       _customConditions.add(customCondition);
-      _selectedConditions.add(customCondition);
+      _selectedConditions = {..._selectedConditions, customCondition};
       _conditionError = null;
     });
   }
 
-  // Checks a custom goal typed into the "+ Other" sheet (same rules as
+  // Checks a custom goal typed into the "Other" sheet (same rules as
   // before).
   String? _customGoalError(String customGoal) {
     final l10n = AppLocalizations.of(context);
@@ -145,7 +145,7 @@ class _RegisterHealthPageState extends ConsumerState<RegisterHealthPage> {
   void _addCustomGoal(String customGoal) {
     setState(() {
       _customGoals.add(customGoal);
-      _selectedGoals.add(customGoal);
+      _selectedGoals = {..._selectedGoals, customGoal};
       _goalError = null;
     });
   }
@@ -291,7 +291,7 @@ class _RegisterHealthPageState extends ConsumerState<RegisterHealthPage> {
           subtitle: l10n.healthGoalsSubtitle,
         ),
         const SizedBox(height: 12),
-        // Builds health goal chips, including the custom "+ Other" action.
+        // Builds health goal chips, including the custom "Other" action.
         SelectableChipGroup(
           keyPrefix: 'register-goal',
           options: [..._goals, ..._customGoals, HealthProfileOptions.goalOther],

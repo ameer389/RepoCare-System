@@ -47,12 +47,12 @@ class TrendChart extends StatelessWidget {
                 ? AppTrendChartPoint(
                     value: points[i].value,
                     date: points[i].recordedDate,
-                    color: trendLastFlagColor(trend) ?? Colors.white,
+                    color: trendLastFlagColor(trend) ?? AppColors.onDark,
                   )
                 : AppTrendChartPoint(
                     value: points[i].value,
                     date: points[i].recordedDate,
-                    color: Colors.white,
+                    color: AppColors.onDark,
                     hollow: true,
                   ),
           TrendChartVariant.detail => AppTrendChartPoint(
@@ -95,7 +95,7 @@ class TrendChart extends StatelessWidget {
         AppTrendChart(
           key: ValueKey('trend-chart-${variant.name}'),
           points: chartPoints(trend, variant),
-          lineColor: hero ? Colors.white : trendLineColor,
+          lineColor: hero ? AppColors.onDark : trendLineColor,
           line: trendChartLine(trend),
           onDark: hero,
           height: hero ? 110 : 220,

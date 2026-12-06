@@ -203,7 +203,11 @@ class _AskButton extends StatelessWidget {
               customBorder: const CircleBorder(),
               onTap: onTap,
               child: const Center(
-                child: Icon(Icons.auto_awesome, color: Colors.white, size: 26),
+                child: Icon(
+                  Icons.auto_awesome,
+                  color: AppColors.onDark,
+                  size: 26,
+                ),
               ),
             ),
           ),
@@ -251,7 +255,7 @@ class _BottomNavItem extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: AppColors.high,
                     shape: BoxShape.circle,
-                    border: Border.all(color: Colors.white, width: 2),
+                    border: Border.all(color: AppColors.surface, width: 2),
                   ),
                 ),
               ),

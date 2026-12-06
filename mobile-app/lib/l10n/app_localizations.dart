@@ -113,7 +113,7 @@ abstract class AppLocalizations {
   /// No description provided for @repoCareBrand.
   ///
   /// In en, this message translates to:
-  /// **'repoCare'**
+  /// **'RepoCare'**
   String get repoCareBrand;
 
   /// No description provided for @smartHealthcare.
@@ -167,7 +167,7 @@ abstract class AppLocalizations {
   /// No description provided for @splashDisclaimer.
   ///
   /// In en, this message translates to:
-  /// **'repoCare provides educational information, not medical diagnosis. Always consult a clinician.'**
+  /// **'RepoCare provides educational information, not medical diagnosis. Always consult a clinician.'**
   String get splashDisclaimer;
 
   /// No description provided for @heartRate.
@@ -530,12 +530,6 @@ abstract class AppLocalizations {
   /// **'Understand Medical Reports'**
   String get goalUnderstandMedicalReports;
 
-  /// No description provided for @goalAddOther.
-  ///
-  /// In en, this message translates to:
-  /// **'+ Other'**
-  String get goalAddOther;
-
   /// No description provided for @addConditionHint.
   ///
   /// In en, this message translates to:
@@ -728,11 +722,59 @@ abstract class AppLocalizations {
   /// **'Something went wrong. Please try again.'**
   String get authErrorDefault;
 
-  /// No description provided for @passwordResetEmailSent.
+  /// No description provided for @forgotPasswordTitle.
   ///
   /// In en, this message translates to:
-  /// **'Password reset email sent.'**
-  String get passwordResetEmailSent;
+  /// **'Reset your password'**
+  String get forgotPasswordTitle;
+
+  /// No description provided for @forgotPasswordSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'We\'ll email you a reset link.'**
+  String get forgotPasswordSubtitle;
+
+  /// No description provided for @forgotPasswordSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send link'**
+  String get forgotPasswordSend;
+
+  /// No description provided for @forgotPasswordSuccessTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your email'**
+  String get forgotPasswordSuccessTitle;
+
+  /// No description provided for @forgotPasswordSuccessBody.
+  ///
+  /// In en, this message translates to:
+  /// **'We sent a reset link to {email}'**
+  String forgotPasswordSuccessBody(String email);
+
+  /// No description provided for @done.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get done;
+
+  /// No description provided for @privacyPolicy.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy policy'**
+  String get privacyPolicy;
+
+  /// No description provided for @privacyPolicyUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to open the privacy policy'**
+  String get privacyPolicyUnavailable;
+
+  /// No description provided for @emailAddressCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Email address copied'**
+  String get emailAddressCopied;
 
   /// No description provided for @showPasswordTooltip.
   ///
@@ -1013,7 +1055,7 @@ abstract class AppLocalizations {
   /// No description provided for @editProfileInfoNote.
   ///
   /// In en, this message translates to:
-  /// **'This information helps repoCare read your reports in context. It is stored on your account only.'**
+  /// **'This information helps RepoCare read your reports in context. It is stored on your account only.'**
   String get editProfileInfoNote;
 
   /// No description provided for @noChronicConditionsAdded.
@@ -1087,6 +1129,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'العربية'**
   String get languageArabic;
+
+  /// No description provided for @languageSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto'**
+  String get languageSystem;
+
+  /// No description provided for @languageSystemHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Follows your device'**
+  String get languageSystemHint;
 
   /// No description provided for @signOut.
   ///
@@ -3077,7 +3131,7 @@ abstract class AppLocalizations {
   /// No description provided for @chatHistorySubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Your previous conversations with repoCare'**
+  /// **'Your previous conversations with RepoCare'**
   String get chatHistorySubtitle;
 
   /// No description provided for @chatConversationCount.
@@ -3125,7 +3179,7 @@ abstract class AppLocalizations {
   /// No description provided for @chatTyping.
   ///
   /// In en, this message translates to:
-  /// **'repoCare is preparing a response...'**
+  /// **'RepoCare is preparing a response...'**
   String get chatTyping;
 
   /// No description provided for @chatPlaceholder.
@@ -3221,7 +3275,7 @@ abstract class AppLocalizations {
   /// No description provided for @chatGenerationError.
   ///
   /// In en, this message translates to:
-  /// **'repoCare could not generate a response. Please try again.'**
+  /// **'RepoCare could not generate a response. Please try again.'**
   String get chatGenerationError;
 
   /// No description provided for @chatTimeout.

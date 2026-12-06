@@ -4,6 +4,7 @@ import '../theme/app_gradients.dart';
 import '../theme/app_radius.dart';
 import '../theme/app_shadows.dart';
 import '../theme/app_text_styles.dart';
+import '../theme/app_colors.dart';
 
 /// The navy brand "moment" — one per screen, used for the health score and
 /// for everything AI. Text and icons default to white.
@@ -34,9 +35,9 @@ class AppHeroCard extends StatelessWidget {
     Widget content = Padding(
       padding: padding,
       child: DefaultTextStyle.merge(
-        style: AppTextStyles.body.copyWith(color: Colors.white),
+        style: AppTextStyles.body.copyWith(color: AppColors.onDark),
         child: IconTheme.merge(
-          data: const IconThemeData(color: Colors.white),
+          data: const IconThemeData(color: AppColors.onDark),
           child: child,
         ),
       ),

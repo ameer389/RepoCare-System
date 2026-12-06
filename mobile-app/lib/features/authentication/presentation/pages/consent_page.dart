@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/network/validation_errors.dart';
+import '../../../../core/routing/app_router.dart';
 
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/app_button.dart';
@@ -188,9 +189,7 @@ class _ConsentPageState extends ConsumerState<ConsentPage> {
             key: const ValueKey('consent-privacy-link'),
             onPressed: _isSubmitting
                 ? null
-                : () {
-                    // TODO: Open full privacy policy when policy routing exists.
-                  },
+                : () => context.push(AppRoutes.privacyPolicy),
             icon: const Icon(Icons.privacy_tip_outlined, size: 18),
             label: Text(l10n.readPrivacyPolicy),
           ),

@@ -206,6 +206,41 @@ void main() {
       );
       expect(find.byKey(const ValueKey('app-segment-1')), findsOneWidget);
     });
+
+    testWidgets('sublabels add a small second line under their segment '
+        'only', (tester) async {
+      await pumpComponent(
+        tester,
+        AppSegmentedTabs(
+          labels: const ['Auto', 'العربية', 'English'],
+          sublabels: const ['Follows your device', null, ''],
+          selectedIndex: 0,
+          onChanged: (_) {},
+        ),
+      );
+
+      final first = find.byKey(const ValueKey('app-segment-0'));
+      expect(
+        find.descendant(of: first, matching: find.text('Follows your device')),
+        findsOneWidget,
+      );
+      final sublabel = tester.widget<Text>(find.text('Follows your device'));
+      expect(sublabel.style?.color, AppColors.textTertiary);
+      expect(
+        tester.getTopLeft(find.text('Follows your device')).dy,
+        greaterThan(tester.getTopLeft(find.text('Auto')).dy),
+      );
+      for (final index in [1, 2]) {
+        expect(
+          find.descendant(
+            of: find.byKey(ValueKey('app-segment-$index')),
+            matching: find.byType(Text),
+          ),
+          findsOneWidget,
+        );
+      }
+      expect(tester.takeException(), isNull);
+    });
   });
 
   testWidgets('AppTextField passes the new input options to its field', (

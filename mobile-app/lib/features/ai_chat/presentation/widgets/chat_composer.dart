@@ -243,13 +243,15 @@ class _SendButton extends StatelessWidget {
                         dimension: 18,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
-                          color: Colors.white,
+                          color: AppColors.onDark,
                         ),
                       )
                     : Icon(
                         ChatComposer.sendIcon,
                         size: 20,
-                        color: enabled ? Colors.white : AppColors.neutralMark,
+                        color: enabled
+                            ? AppColors.onDark
+                            : AppColors.neutralMark,
                       ),
               ),
             ),
