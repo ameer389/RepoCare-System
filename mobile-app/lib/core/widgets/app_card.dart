@@ -17,6 +17,7 @@ class AppCard extends StatelessWidget {
     this.radius,
     this.color,
     this.borderColor,
+    this.gradient,
     super.key,
   });
 
@@ -35,6 +36,11 @@ class AppCard extends StatelessWidget {
   /// Defaults to [AppColors.border].
   final Color? borderColor;
 
+  /// Optional fill painted instead of [color] (e.g.
+  /// `AppGradients.startEdgeTint`). Directional gradients follow the text
+  /// direction.
+  final Gradient? gradient;
+
   @override
   Widget build(BuildContext context) {
     final borderRadius = BorderRadius.circular(radius ?? AppRadius.lg);
@@ -47,9 +53,12 @@ class AppCard extends StatelessWidget {
       decoration: BoxDecoration(
         borderRadius: borderRadius,
         boxShadow: AppShadows.card,
+        gradient: gradient,
       ),
       child: Material(
-        color: color ?? AppColors.surface,
+        color: gradient != null
+            ? Colors.transparent
+            : color ?? AppColors.surface,
         surfaceTintColor: Colors.transparent,
         clipBehavior: onTap == null ? Clip.none : Clip.antiAlias,
         shape: RoundedRectangleBorder(

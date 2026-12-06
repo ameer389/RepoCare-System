@@ -12,12 +12,25 @@ class AppSegmentedTabs extends StatelessWidget {
     required this.labels,
     required this.selectedIndex,
     required this.onChanged,
+    this.segmentKeys,
+    this.enabled = true,
     super.key,
-  });
+  }) : assert(
+         segmentKeys == null || segmentKeys.length == labels.length,
+         'one key per label',
+       );
 
   final List<String> labels;
   final int selectedIndex;
   final ValueChanged<int> onChanged;
+
+  /// Optional key per segment (flows and tests find a segment by key);
+  /// defaults to `app-segment-<index>`.
+  final List<Key>? segmentKeys;
+
+  /// While false (e.g. the selected period is still loading) taps are
+  /// ignored; the selection stays visible.
+  final bool enabled;
 
   @override
   Widget build(BuildContext context) {
@@ -36,11 +49,12 @@ class AppSegmentedTabs extends StatelessWidget {
               if (i > 0) const SizedBox(width: 6),
               Expanded(
                 child: _Segment(
-                  key: ValueKey('app-segment-$i'),
+                  key: segmentKeys?[i] ?? ValueKey('app-segment-$i'),
                   label: labels[i],
                   selected: i == selectedIndex,
+                  enabled: enabled,
                   onTap: () {
-                    if (i != selectedIndex) onChanged(i);
+                    if (enabled && i != selectedIndex) onChanged(i);
                   },
                 ),
               ),
@@ -57,11 +71,13 @@ class _Segment extends StatelessWidget {
     required this.label,
     required this.selected,
     required this.onTap,
+    this.enabled = true,
     super.key,
   });
 
   final String label;
   final bool selected;
+  final bool enabled;
   final VoidCallback onTap;
 
   @override
@@ -71,6 +87,7 @@ class _Segment extends StatelessWidget {
       role: SemanticsRole.tab,
       selected: selected,
       button: true,
+      enabled: enabled,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
         curve: Curves.easeOut,

@@ -76,6 +76,7 @@ class MedtronicPage extends ConsumerWidget {
           ? l10n.medtronicConnectingHint
           : '',
       message: notice == null ? null : medtronicNoticeMessage(notice, l10n),
+      messageIsWarning: notice == null || !medtronicNoticeIsPositive(notice),
     );
   }
 }

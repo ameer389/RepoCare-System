@@ -44,6 +44,18 @@ abstract final class AppGradients {
     );
   }
 
+  /// A white card with a soft [tint] glow along its start edge (right in
+  /// Arabic, left in English) that fades out before the middle, e.g. a
+  /// connected device source. Directional: resolved with the text direction.
+  static LinearGradient startEdgeTint(Color tint) {
+    return LinearGradient(
+      begin: AlignmentDirectional.centerStart,
+      end: AlignmentDirectional.centerEnd,
+      colors: [tint, AppColors.surface],
+      stops: const [0, 0.45],
+    );
+  }
+
   /// The soft brand aura at the top of the AI chat, fading into
   /// [AppColors.background]: CSS `radial-gradient(120% 55% at 50% 0%,
   /// #DCE9FC 0%, transparent 70%)`. The radius is relative to the shortest

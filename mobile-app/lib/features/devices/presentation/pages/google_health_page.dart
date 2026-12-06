@@ -115,6 +115,7 @@ class _GoogleHealthPageState extends ConsumerState<GoogleHealthPage> {
           : notice == null
           ? null
           : googleHealthNoticeMessage(notice, l10n),
+      messageIsWarning: notice == null || !googleHealthNoticeIsPositive(notice),
     );
   }
 }

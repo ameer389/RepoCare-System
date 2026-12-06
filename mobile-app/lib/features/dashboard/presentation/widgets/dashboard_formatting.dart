@@ -38,8 +38,8 @@ String dashboardRelativeTime(
   AppLocalizations l10n,
 ) {
   final minutes = now.difference(instant).inMinutes;
-  if (minutes < 0) return l10n.medtronicAgeMinutes(0);
-  if (minutes < 60) return l10n.medtronicAgeMinutes(minutes);
-  if (minutes < 24 * 60) return l10n.medtronicAgeHours(minutes ~/ 60);
+  if (minutes < 0) return l10n.relativeMinutesAgo(0);
+  if (minutes < 60) return l10n.relativeMinutesAgo(minutes);
+  if (minutes < 24 * 60) return l10n.relativeHoursAgo(minutes ~/ 60);
   return intl.DateFormat.MMMd(l10n.localeName).format(instant.toLocal());
 }

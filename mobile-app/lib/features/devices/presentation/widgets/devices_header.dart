@@ -1,72 +1,57 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_shadows.dart';
-import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/widgets/app_page_header.dart';
 import '../../../../l10n/app_localizations.dart';
 
-// List padding shared by Devices screens; the bottom inset leaves room for
-// the floating bottom navigation, as on the Reports screens.
-const devicesPagePadding = EdgeInsets.fromLTRB(
-  AppSpacing.md,
-  AppSpacing.md,
-  AppSpacing.md,
-  128,
-);
-
-// Gradient page header matching the Reports screens.
+/// Title block of the Devices tab: the large "Devices" title, one muted line
+/// explaining the screen and, when at least one source is connected, a green
+/// "{n} connected" summary. No back button: Devices is a tab.
 class DevicesHeader extends StatelessWidget {
-  const DevicesHeader({required this.title, required this.onBack, super.key});
+  const DevicesHeader({this.connectedCount = 0, super.key});
 
-  final String title;
-  final VoidCallback onBack;
+  final int connectedCount;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-
-    return Container(
-      height: 58,
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [AppColors.sky, AppColors.blue],
-          begin: Alignment.centerLeft,
-          end: Alignment.centerRight,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        AppPageHeader(
+          key: const ValueKey('devices-header'),
+          showBack: false,
+          largeTitle: l10n.devices,
+          subtitle: l10n.devicesSubtitle,
         ),
-        borderRadius: BorderRadius.circular(28),
-        boxShadow: AppShadows.card,
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.14),
-              shape: BoxShape.circle,
-            ),
-            child: IconButton(
-              tooltip: l10n.backTooltip,
-              onPressed: onBack,
-              icon: const BackButtonIcon(),
-              color: Colors.white,
-            ),
-          ),
-          const SizedBox(width: AppSpacing.xs),
-          Expanded(
-            child: Text(
-              title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                color: Colors.white,
-                fontWeight: FontWeight.w700,
+        if (connectedCount > 0) ...[
+          const SizedBox(height: 10),
+          Row(
+            key: const ValueKey('devices-connected-summary'),
+            children: [
+              Container(
+                width: 8,
+                height: 8,
+                decoration: const BoxDecoration(
+                  color: AppColors.normal,
+                  shape: BoxShape.circle,
+                ),
               ),
-            ),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  l10n.devicesConnectedCount(connectedCount),
+                  style: AppTextStyles.label.copyWith(
+                    color: AppColors.normalText,
+                  ),
+                ),
+              ),
+            ],
           ),
         ],
-      ),
+      ],
     );
   }
 }

@@ -17,6 +17,8 @@ class AppMetricTile extends StatelessWidget {
     this.valueColor = AppColors.ink,
     this.valueStyle = AppTextStyles.metricM,
     this.trailing,
+    this.isolateValue = true,
+    this.labelMaxLines = 1,
     super.key,
   });
 
@@ -30,6 +32,14 @@ class AppMetricTile extends StatelessWidget {
 
   /// Optional widget at the end of the label row (e.g. a status chip).
   final Widget? trailing;
+
+  /// Renders the value and unit as one left-to-right run (default). Turn it
+  /// off for a value that is itself localized words, such as a duration
+  /// ("8 h 0 min" / "8 س 0 د"), which must follow the paragraph direction.
+  final bool isolateValue;
+
+  /// Lines the label may wrap to before it is cut.
+  final int labelMaxLines;
 
   @override
   Widget build(BuildContext context) {
@@ -52,7 +62,7 @@ class AppMetricTile extends StatelessWidget {
               Flexible(
                 child: Text(
                   label,
-                  maxLines: 1,
+                  maxLines: labelMaxLines,
                   overflow: TextOverflow.ellipsis,
                   style: AppTextStyles.caption,
                 ),
@@ -62,12 +72,26 @@ class AppMetricTile extends StatelessWidget {
           ),
           const SizedBox(height: 2),
           // One LTR-isolated run: always "75 bpm", never "bpm75" in RTL.
-          BidiValueUnit(
-            value: value,
-            unit: unit,
-            valueStyle: valueStyle.copyWith(color: valueColor),
-            unitStyle: AppTextStyles.unit,
-          ),
+          if (isolateValue)
+            BidiValueUnit(
+              value: value,
+              unit: unit,
+              valueStyle: valueStyle.copyWith(color: valueColor),
+              unitStyle: AppTextStyles.unit,
+            )
+          else
+            Text.rich(
+              TextSpan(
+                children: [
+                  TextSpan(text: value),
+                  if (hasUnit)
+                    TextSpan(text: ' $unitText', style: AppTextStyles.unit),
+                ],
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: valueStyle.copyWith(color: valueColor),
+            ),
         ],
       ),
     );

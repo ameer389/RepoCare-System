@@ -1091,6 +1091,48 @@ class AppLocalizationsEn extends AppLocalizations {
       'Device readings are informational and do not replace medical advice.';
 
   @override
+  String get devicesSubtitle =>
+      'Connect your health data sources so their readings appear in RepoCare';
+
+  @override
+  String devicesConnectedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count connected',
+      one: '1 connected',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String deviceStatusLineConnected(String time) {
+    return 'Connected · last synced $time';
+  }
+
+  @override
+  String get deviceStatusLineNotSynced => 'Connected · not synced yet';
+
+  @override
+  String get deviceStatusLineReconnect => 'Needs reconnecting';
+
+  @override
+  String get deviceStatusLineDisconnected =>
+      'Disconnected · reconnect to sync again';
+
+  @override
+  String get deviceProvidesGoogleHealth => 'Heart rate, sleep, steps…';
+
+  @override
+  String get deviceProvidesRepoCareBand => 'Heart rate, SpO₂, temperature';
+
+  @override
+  String get deviceProvidesMedtronic => 'Glucose readings';
+
+  @override
+  String get deviceBandComingSoonLine => 'Pairing arrives in a future update';
+
+  @override
   String get unableToLoadDevices => 'Unable to load device status.';
 
   @override
@@ -1853,7 +1895,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String medtronicAgeMinutes(int minutes) {
+  String relativeMinutesAgo(int minutes) {
     String _temp0 = intl.Intl.pluralLogic(
       minutes,
       locale: localeName,
@@ -1865,7 +1907,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String medtronicAgeHours(int hours) {
+  String relativeHoursAgo(int hours) {
     String _temp0 = intl.Intl.pluralLogic(
       hours,
       locale: localeName,

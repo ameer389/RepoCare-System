@@ -181,6 +181,17 @@ abstract final class AppTextStyles {
   );
 
   // ---- Alexandria: numeric values ----
+  /// A live reading that is the whole point of its card, e.g. the latest
+  /// glucose value on the device hero (48/600).
+  static const metricJumbo = TextStyle(
+    fontFamily: AppFonts.display,
+    fontFamilyFallback: AppFonts.fallback,
+    fontSize: 48,
+    fontWeight: FontWeight.w600,
+    height: 1,
+    color: AppColors.ink,
+  );
+
   /// The single headline value of a detail screen (40/600).
   static const metricHero = TextStyle(
     fontFamily: AppFonts.display,

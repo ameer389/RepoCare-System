@@ -3,6 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/core/widgets/app_button.dart';
+import 'package:mobile/core/widgets/app_confirm_dialog.dart';
+import 'package:mobile/core/widgets/app_info_note.dart';
+import 'package:mobile/core/widgets/app_metric_tile.dart';
+import 'package:mobile/core/widgets/app_segmented_tabs.dart';
+import 'package:mobile/core/widgets/app_text_field.dart';
+import 'package:mobile/core/widgets/bidi_text.dart';
 import 'package:mobile/features/devices/data/medtronic_exception.dart';
 import 'package:mobile/features/devices/data/models/get_devices_response.dart';
 import 'package:mobile/features/devices/data/models/medtronic_models.dart';
@@ -16,6 +22,7 @@ import 'package:mobile/features/devices/presentation/widgets/glucose_chart.dart'
 import 'package:mobile/features/profile/presentation/providers/profile_providers.dart';
 import 'package:mobile/l10n/app_localizations.dart';
 
+import '../devices_test_helpers.dart';
 import '../google_health_fakes.dart';
 import '../medtronic_fakes.dart';
 
@@ -96,6 +103,13 @@ void main() {
 
   AppButton button(WidgetTester tester, String key) =>
       tester.widget<AppButton>(find.byKey(ValueKey(key)));
+
+  // The latest reading's number, as shown in the hero.
+  String? latestValue(WidgetTester tester) {
+    final finder = find.byKey(const ValueKey('medtronic-latest-value'));
+    if (finder.evaluate().isEmpty) return null;
+    return tester.widget<BidiValueUnit>(finder).value;
+  }
 
   Finder trendFinder() => find.byWidgetPredicate(
     (w) =>
@@ -248,7 +262,16 @@ void main() {
         find.byKey(const ValueKey('medtronic-latest-value')),
         findsOneWidget,
       );
-      expect(find.text('128'), findsOneWidget);
+      expect(latestValue(tester), '128');
+      expect(
+        tester
+            .widget<BidiValueUnit>(
+              find.byKey(const ValueKey('medtronic-latest-value')),
+            )
+            .unit,
+        'mg/dL',
+      );
+      expect(findRendered('128 mg/dL'), findsOneWidget);
       expect(
         find.byKey(const ValueKey('medtronic-latest-time')),
         findsOneWidget,
@@ -263,11 +286,34 @@ void main() {
       );
       expect(find.text('Steady'), findsOneWidget);
       expect(find.byKey(const ValueKey('medtronic-stale')), findsNothing);
+      // The amber safety notice sits right under the latest reading.
       expect(
-        find.byKey(const ValueKey('medtronic-safety-notice')),
-        findsOneWidget,
+        noteTone(tester, 'medtronic-safety-notice'),
+        AppInfoNoteTone.warning,
+      );
+      expect(
+        tester
+            .getTopLeft(find.byKey(const ValueKey('medtronic-safety-notice')))
+            .dy,
+        greaterThan(
+          tester
+              .getBottomLeft(find.byKey(const ValueKey('medtronic-latest')))
+              .dy,
+        ),
+      );
+      expect(
+        tester
+            .getTopLeft(find.byKey(const ValueKey('medtronic-safety-notice')))
+            .dy,
+        lessThan(
+          tester.getTopLeft(find.byKey(const ValueKey('medtronic-history'))).dy,
+        ),
       );
       expect(button(tester, 'medtronic-sync-action').onPressed, isNotNull);
+      expect(
+        button(tester, 'medtronic-sync-action').variant,
+        AppButtonVariant.soft,
+      );
     });
 
     testWidgets('no trend arrow when CareLink reported none', (tester) async {
@@ -276,7 +322,7 @@ void main() {
       await tester.pumpWidget(app());
       await tester.pumpAndSettle();
 
-      expect(find.text('128'), findsOneWidget);
+      expect(latestValue(tester), '128');
       expect(trendFinder(), findsNothing);
     });
 
@@ -325,16 +371,20 @@ void main() {
       await tester.pumpWidget(app());
       await tester.pumpAndSettle();
 
-      ChoiceChip chip(String period) => tester.widget<ChoiceChip>(
-        find.byKey(ValueKey('medtronic-period-$period')),
+      AppSegmentedTabs tabs() =>
+          tester.widget<AppSegmentedTabs>(find.byType(AppSegmentedTabs));
+      String selected() => tabs().labels[tabs().selectedIndex];
+      expect(selected(), '24h');
+      expect(
+        find.byKey(const ValueKey('medtronic-period-24h')),
+        findsOneWidget,
       );
-      expect(chip('24h').selected, isTrue);
       expect(find.byType(GlucoseChart), findsOneWidget);
 
       await tap(tester, 'medtronic-period-3h');
 
-      expect(chip('3h').selected, isTrue);
-      expect(chip('24h').selected, isFalse);
+      expect(selected(), '3h');
+      expect(tabs().enabled, isTrue);
       expect(repository.calls.last, 'history:3h');
     });
 
@@ -352,14 +402,23 @@ void main() {
       );
       final chart = find.byKey(const ValueKey('glucose-chart'));
       await tester.ensureVisible(chart);
-      await tester.tapAt(tester.getTopRight(chart) + const Offset(-10, 50));
+      // The plot ends 8 px before the chart's right edge, at the newest time.
+      await tester.tapAt(tester.getTopRight(chart) + const Offset(-4, 50));
       await tester.pumpAndSettle();
 
       expect(
         find.byKey(const ValueKey('glucose-chart-selection')),
         findsOneWidget,
       );
-      expect(find.textContaining('180 mg/dL'), findsOneWidget);
+      final selection = find.descendant(
+        of: chart,
+        matching: find.byKey(const ValueKey('glucose-chart-selection')),
+      );
+      expect(selection, findsOneWidget);
+      expect(
+        withoutBidiMarks(tester.widget<Text>(selection).data!),
+        contains('180 mg/dL'),
+      );
     });
 
     testWidgets('empty history and statistics say so', (tester) async {
@@ -406,21 +465,48 @@ void main() {
       await tester.pumpWidget(app());
       await tester.pumpAndSettle();
 
-      String text(String key) => tester
-          .widgetList<Text>(
-            find.descendant(
-              of: find.byKey(ValueKey(key)),
-              matching: find.byType(Text),
-            ),
-          )
-          .map((t) => t.data)
-          .join(' ');
-      expect(text('medtronic-stat-min'), contains('92 mg/dL'));
-      expect(text('medtronic-stat-max'), contains('214 mg/dL'));
-      expect(text('medtronic-stat-average'), contains('141.5 mg/dL'));
-      expect(text('medtronic-stat-in-range'), contains('75%'));
-      expect(text('medtronic-stat-above'), contains('25%'));
-      expect(text('medtronic-stat-below'), contains('0%'));
+      String tile(String key) =>
+          tester.widget<AppMetricTile>(find.byKey(ValueKey(key))).value;
+      expect(tile('medtronic-stat-min'), '92');
+      expect(tile('medtronic-stat-average'), '141.5');
+      expect(tile('medtronic-stat-max'), '214');
+      // The unit is shown once, in the card header.
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('medtronic-statistics')),
+          matching: findRendered('mg/dL'),
+        ),
+        findsOneWidget,
+      );
+
+      String legend(String key) => withoutBidiMarks(
+        tester
+            .widgetList<RichText>(
+              find.descendant(
+                of: find.byKey(ValueKey(key)),
+                matching: find.byType(RichText),
+              ),
+            )
+            .map((t) => t.text.toPlainText())
+            .join(' '),
+      );
+      expect(legend('medtronic-stat-in-range'), contains('75%'));
+      expect(legend('medtronic-stat-above'), contains('25%'));
+      expect(legend('medtronic-stat-below'), contains('0%'));
+
+      // The bar is drawn from the same percentages: no part for 0%.
+      expect(find.byKey(const ValueKey('medtronic-range-bar')), findsOneWidget);
+      final inRange = tester.getSize(
+        find.byKey(const ValueKey('medtronic-stat-in-range-bar')),
+      );
+      final above = tester.getSize(
+        find.byKey(const ValueKey('medtronic-stat-above-bar')),
+      );
+      expect(inRange.width / above.width, closeTo(3, 0.3));
+      expect(
+        find.byKey(const ValueKey('medtronic-stat-below-bar')),
+        findsNothing,
+      );
       expect(
         find.byKey(const ValueKey('medtronic-range-note')),
         findsOneWidget,
@@ -446,6 +532,10 @@ void main() {
         find.text('Synced moments ago. Try again in 30 s.'),
         findsOneWidget,
       );
+      expect(
+        noteTone(tester, 'medtronic-sync-feedback'),
+        AppInfoNoteTone.warning,
+      );
 
       repository.syncError = const MedtronicException(
         MedtronicErrorKind.syncInProgress,
@@ -465,8 +555,20 @@ void main() {
       await tester.pumpWidget(app());
       await tester.pumpAndSettle();
 
+      expect(
+        button(tester, 'medtronic-disconnect-action').variant,
+        AppButtonVariant.destructiveSoft,
+      );
       await tap(tester, 'medtronic-disconnect-action');
       expect(find.text('Disconnect Medtronic?'), findsOneWidget);
+      expect(
+        tester
+            .widget<AppConfirmDialog>(
+              find.byKey(const ValueKey('medtronic-disconnect-dialog')),
+            )
+            .destructive,
+        isTrue,
+      );
       await tap(tester, 'medtronic-disconnect-cancel');
       expect(repository.calls, isNot(contains('disconnect')));
 
@@ -510,8 +612,18 @@ void main() {
 
       await tap(tester, 'medtronic-reconnect-action');
       expect(
-        find.byKey(const ValueKey('medtronic-password-note')),
-        findsOneWidget,
+        tester.widget<AppInfoNote>(
+          find.byKey(const ValueKey('medtronic-password-note')),
+        ),
+        isNotNull,
+      );
+      expect(
+        tester
+            .widget<AppTextField>(
+              find.byKey(const ValueKey('medtronic-username-field')),
+            )
+            .textDirection,
+        TextDirection.ltr,
       );
       await tester.enterText(
         find.byKey(const ValueKey('medtronic-username-field')),
@@ -534,7 +646,7 @@ void main() {
     connectedWithData(latest: latestReading(value: 211));
     await tester.pumpWidget(app(auth: auth.stream));
     await tester.pumpAndSettle();
-    expect(find.text('211'), findsOneWidget);
+    expect(latestValue(tester), '211');
 
     repository
       ..status = FakeMedtronicRepository.notConnected
@@ -543,13 +655,15 @@ void main() {
     auth.signIn('user-b');
     await tester.pumpAndSettle();
 
-    expect(find.text('211'), findsNothing);
+    expect(latestValue(tester), isNull);
+    expect(findRenderedContaining('211'), findsNothing);
     expect(find.byKey(const ValueKey('medtronic-connected')), findsNothing);
     expect(find.text('Not connected'), findsOneWidget);
 
     auth.signOut();
     await tester.pumpAndSettle();
-    expect(find.text('211'), findsNothing);
+    expect(latestValue(tester), isNull);
+    expect(findRenderedContaining('211'), findsNothing);
     expect(find.byKey(const ValueKey('medtronic-connected')), findsNothing);
   });
 

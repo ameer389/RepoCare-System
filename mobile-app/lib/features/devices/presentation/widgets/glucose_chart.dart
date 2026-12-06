@@ -3,6 +3,9 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_radius.dart';
+import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/widgets/bidi_text.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../data/models/medtronic_models.dart';
 import 'medtronic_formatting.dart';
@@ -28,13 +31,16 @@ List<List<GlucoseReading>> glucoseSegments(List<GlucoseReading> readings) {
 }
 
 // Interactive glucose history: real readings at their real times, the
-// 70–180 mg/dL band shaded, gaps left as gaps. Tap or drag to inspect the
-// nearest actual reading.
+// 70–180 mg/dL band shaded, gaps left as gaps, readings outside the band
+// marked in the high / low colours. Tap or drag to inspect the nearest actual
+// reading in a tooltip.
 class GlucoseChart extends StatefulWidget {
   const GlucoseChart({required this.history, required this.now, super.key});
 
   final GlucoseHistory history;
   final DateTime now;
+
+  static const double chartHeight = 200;
 
   @override
   State<GlucoseChart> createState() => _GlucoseChartState();
@@ -78,69 +84,150 @@ class _GlucoseChartState extends State<GlucoseChart> {
     final l10n = AppLocalizations.of(context);
     final locale = l10n.localeName;
     final history = widget.history;
-    final selected = _selected == null ? null : history.readings[_selected!];
-    final textTheme = Theme.of(context).textTheme;
+    final index = _selected;
+    final selected = index == null ? null : history.readings[index];
+    // The tooltip reads in the app's direction; the plot is always LTR.
+    final appDirection = Directionality.of(context);
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SizedBox(
-          height: 22,
-          child: selected == null
-              ? null
-              : Text(
-                  l10n.medtronicChartPointSemantics(
-                    l10n.medtronicValueMgDl(formatMgDl(selected.value, locale)),
-                    formatReadingTime(selected.recordedAt, widget.now, locale),
-                  ),
-                  key: const ValueKey('glucose-chart-selection'),
-                  textAlign: TextAlign.center,
-                  style: textTheme.labelLarge?.copyWith(
-                    color: AppColors.textPrimary,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-        ),
-        Semantics(
-          label: l10n.medtronicChartSemantics(
-            history.readings.length,
-            formatReadingTime(history.from, widget.now, locale),
-            formatReadingTime(history.to, widget.now, locale),
-          ),
-          child: ExcludeSemantics(
-            // Time runs left to right in both languages.
-            child: Directionality(
-              textDirection: TextDirection.ltr,
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final width = constraints.maxWidth;
-                  return GestureDetector(
-                    key: const ValueKey('glucose-chart'),
-                    behavior: HitTestBehavior.opaque,
-                    onTapDown: (details) =>
-                        _select(details.localPosition.dx, width),
-                    onHorizontalDragUpdate: (details) =>
-                        _select(details.localPosition.dx, width),
-                    child: CustomPaint(
-                      size: Size(width, 200),
-                      painter: _GlucoseChartPainter(
-                        history: history,
-                        selected: _selected,
-                        localeName: locale,
-                        labelStyle: (textTheme.labelSmall ?? const TextStyle())
-                            .copyWith(
-                              color: AppColors.textSecondary,
-                              fontSize: 11,
-                            ),
+    return Semantics(
+      label: l10n.medtronicChartSemantics(
+        history.readings.length,
+        formatReadingTime(history.from, widget.now, locale),
+        formatReadingTime(history.to, widget.now, locale),
+      ),
+      child: Directionality(
+        // Time runs left to right in both languages.
+        textDirection: TextDirection.ltr,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final width = constraints.maxWidth;
+            const height = GlucoseChart.chartHeight;
+            final geometry = _ChartGeometry(history, width, height);
+            return GestureDetector(
+              key: const ValueKey('glucose-chart'),
+              behavior: HitTestBehavior.opaque,
+              onTapDown: (details) => _select(details.localPosition.dx, width),
+              onHorizontalDragUpdate: (details) =>
+                  _select(details.localPosition.dx, width),
+              child: SizedBox(
+                width: width,
+                height: height,
+                child: Stack(
+                  children: [
+                    ExcludeSemantics(
+                      child: CustomPaint(
+                        size: Size(width, height),
+                        painter: _GlucoseChartPainter(
+                          history: history,
+                          selected: index,
+                          localeName: locale,
+                          labelStyle: AppTextStyles.micro.copyWith(
+                            color: AppColors.textTertiary,
+                          ),
+                        ),
                       ),
                     ),
-                  );
-                },
+                    if (selected != null)
+                      Positioned.fill(
+                        child: CustomSingleChildLayout(
+                          delegate: _TooltipLayout(
+                            Offset(
+                              geometry.x(selected.recordedAt),
+                              geometry.y(selected.value),
+                            ),
+                          ),
+                          child: _Tooltip(
+                            text: l10n.medtronicChartPointSemantics(
+                              bidiValueUnit(
+                                formatMgDl(selected.value, locale),
+                                glucoseUnit,
+                              ),
+                              bidiIsolate(
+                                formatReadingTime(
+                                  selected.recordedAt,
+                                  widget.now,
+                                  locale,
+                                ),
+                              ),
+                            ),
+                            textDirection: appDirection,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
               ),
-            ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+/// Places the tooltip centred above the selected point (below it when there
+/// is no room above), kept inside the chart.
+class _TooltipLayout extends SingleChildLayoutDelegate {
+  const _TooltipLayout(this.anchor);
+
+  final Offset anchor;
+
+  static const double _gap = 10;
+  static const double _maxWidth = 220;
+
+  @override
+  BoxConstraints getConstraintsForChild(BoxConstraints constraints) {
+    return constraints.loosen().copyWith(
+      maxWidth: math.min(constraints.maxWidth, _maxWidth),
+    );
+  }
+
+  @override
+  Offset getPositionForChild(Size size, Size childSize) {
+    final dx = (anchor.dx - childSize.width / 2)
+        .clamp(0.0, math.max(0.0, size.width - childSize.width))
+        .toDouble();
+    var dy = anchor.dy - childSize.height - _gap;
+    if (dy < 0) {
+      dy = math.min(anchor.dy + _gap, size.height - childSize.height);
+    }
+    return Offset(dx, math.max(0.0, dy));
+  }
+
+  @override
+  bool shouldRelayout(_TooltipLayout oldDelegate) =>
+      oldDelegate.anchor != anchor;
+}
+
+/// Navy tooltip, as on the trend charts.
+class _Tooltip extends StatelessWidget {
+  const _Tooltip({required this.text, required this.textDirection});
+
+  final String text;
+  final TextDirection textDirection;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      liveRegion: true,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+          color: AppColors.navy,
+          borderRadius: BorderRadius.circular(AppRadius.sm),
+        ),
+        child: Text(
+          text,
+          key: const ValueKey('glucose-chart-selection'),
+          textDirection: textDirection,
+          textAlign: TextAlign.center,
+          maxLines: 2,
+          style: AppTextStyles.caption.copyWith(
+            color: Colors.white,
+            fontWeight: FontWeight.w500,
           ),
         ),
-      ],
+      ),
     );
   }
 }
@@ -211,10 +298,10 @@ class _GlucoseChartPainter extends CustomPainter {
     // Target range band.
     canvas.drawRect(
       Rect.fromLTRB(plot.left, g.y(high), plot.right, g.y(low)),
-      Paint()..color = const Color(0xFF14B8A6).withValues(alpha: 0.10),
+      Paint()..color = AppColors.zoneNormal.withValues(alpha: 0.45),
     );
     final grid = Paint()
-      ..color = const Color(0xFFE2E8F0)
+      ..color = AppColors.divider
       ..strokeWidth = 1;
     for (final value in {g.minValue, low, high, g.maxValue}) {
       canvas.drawLine(
@@ -266,12 +353,12 @@ class _GlucoseChartPainter extends CustomPainter {
 
     // Real readings only; a gap breaks the line.
     final line = Paint()
-      ..color = AppColors.primary
+      ..color = AppColors.brand
       ..strokeWidth = 2.2
       ..style = PaintingStyle.stroke
       ..strokeJoin = StrokeJoin.round
       ..strokeCap = StrokeCap.round;
-    final dot = Paint()..color = AppColors.primary;
+    final dot = Paint()..color = AppColors.brand;
     for (final segment in glucoseSegments(history.readings)) {
       if (segment.length == 1) {
         canvas.drawCircle(
@@ -289,6 +376,17 @@ class _GlucoseChartPainter extends CustomPainter {
       canvas.drawPath(path, line);
     }
 
+    // Readings outside the shaded band, marked in the high / low colours.
+    for (final reading in history.readings) {
+      final color = _outOfBandColor(reading.value, low, high);
+      if (color == null) continue;
+      canvas.drawCircle(
+        Offset(g.x(reading.recordedAt), g.y(reading.value)),
+        2.6,
+        Paint()..color = color,
+      );
+    }
+
     final index = selected;
     if (index != null && index < history.readings.length) {
       final reading = history.readings[index];
@@ -296,11 +394,23 @@ class _GlucoseChartPainter extends CustomPainter {
       canvas.drawLine(
         Offset(point.dx, plot.top),
         Offset(point.dx, plot.bottom),
-        Paint()..color = AppColors.textSecondary.withValues(alpha: 0.35),
+        Paint()..color = AppColors.neutralMark.withValues(alpha: 0.5),
       );
-      canvas.drawCircle(point, 5, Paint()..color = Colors.white);
-      canvas.drawCircle(point, 4, dot);
+      canvas.drawCircle(point, 6, Paint()..color = AppColors.surface);
+      canvas.drawCircle(
+        point,
+        4.5,
+        Paint()
+          ..color =
+              _outOfBandColor(reading.value, low, high) ?? AppColors.brand,
+      );
     }
+  }
+
+  static Color? _outOfBandColor(double value, double low, double high) {
+    if (value > high) return AppColors.high;
+    if (value < low) return AppColors.low;
+    return null;
   }
 
   void _label(

@@ -69,6 +69,7 @@ class AppStatusChip extends StatelessWidget {
     this.dense = false,
     this.icon,
     this.busy = false,
+    this.onDark = false,
     super.key,
   }) : flag = null;
 
@@ -87,7 +88,8 @@ class AppStatusChip extends StatelessWidget {
     this.busy = false,
     super.key,
   }) : tone = null,
-       label = label ?? '';
+       label = label ?? '',
+       onDark = false;
 
   /// Shortcut for a "fluctuating" trend chip; label defaults to
   /// `l10n.trendFluctuating`.
@@ -98,7 +100,8 @@ class AppStatusChip extends StatelessWidget {
     this.busy = false,
     super.key,
   }) : tone = AppStatusTone.fluctuating,
-       flag = null;
+       flag = null,
+       onDark = false;
 
   const AppStatusChip.info({
     required this.label,
@@ -107,7 +110,8 @@ class AppStatusChip extends StatelessWidget {
     this.busy = false,
     super.key,
   }) : tone = AppStatusTone.info,
-       flag = null;
+       flag = null,
+       onDark = false;
 
   const AppStatusChip.neutral({
     required this.label,
@@ -116,7 +120,8 @@ class AppStatusChip extends StatelessWidget {
     this.busy = false,
     super.key,
   }) : tone = AppStatusTone.neutral,
-       flag = null;
+       flag = null,
+       onDark = false;
 
   final AppStatusTone? tone;
   final String? flag;
@@ -129,6 +134,10 @@ class AppStatusChip extends StatelessWidget {
   /// Shows a small spinning ring in place of [icon] (e.g. a report that is
   /// still processing). Static when animations are disabled.
   final bool busy;
+
+  /// Frosted glass pill with white text, for a chip on the navy hero card
+  /// (e.g. a glucose trend). The [tone] is ignored.
+  final bool onDark;
 
   /// Key of the [busy] ring.
   static const busyIndicatorKey = ValueKey('app-status-chip-busy');
@@ -161,7 +170,13 @@ class AppStatusChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final resolved = resolvedTone;
-    final colors = AppStatusColors.of(resolved);
+    final colors = onDark
+        ? const AppStatusColors(
+            tint: AppColors.onDarkGlass,
+            text: Colors.white,
+            mark: Colors.white,
+          )
+        : AppStatusColors.of(resolved);
     final text = label.isNotEmpty
         ? label
         : tone == null
@@ -179,6 +194,7 @@ class AppStatusChip extends StatelessWidget {
       decoration: BoxDecoration(
         color: colors.tint,
         borderRadius: BorderRadius.circular(dense ? 8 : 10),
+        border: onDark ? Border.all(color: AppColors.onDarkGlassBorder) : null,
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

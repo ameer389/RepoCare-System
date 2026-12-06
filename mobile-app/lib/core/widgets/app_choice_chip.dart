@@ -23,9 +23,23 @@ class AppChoiceChip extends StatelessWidget {
     super.key,
   });
 
+  /// A static pill in the same shape: not selectable, not a button (e.g. the
+  /// data types a source provides). Unselected colours, [leading] usually a
+  /// coloured icon.
+  const AppChoiceChip.readOnly({
+    required this.label,
+    this.leading,
+    this.dense = true,
+    super.key,
+  }) : selected = false,
+       onSelected = null,
+       showCheck = false;
+
   final String label;
   final bool selected;
-  final VoidCallback onSelected;
+
+  /// Null for [AppChoiceChip.readOnly].
+  final VoidCallback? onSelected;
 
   /// Usually an icon or a small icon tile, before the label.
   final Widget? leading;
@@ -51,11 +65,12 @@ class AppChoiceChip extends StatelessWidget {
       color: selected ? AppColors.brandDark : AppColors.ink,
     );
 
+    final interactive = onSelected != null;
     return Semantics(
       container: true,
-      button: true,
-      selected: selected,
-      inMutuallyExclusiveGroup: true,
+      button: interactive,
+      selected: interactive ? selected : null,
+      inMutuallyExclusiveGroup: interactive ? true : null,
       label: label,
       excludeSemantics: true,
       onTap: onSelected,
@@ -70,6 +85,7 @@ class AppChoiceChip extends StatelessWidget {
           child: InkWell(
             onTap: onSelected,
             borderRadius: radius,
+            canRequestFocus: interactive,
             child: Padding(
               padding: EdgeInsetsDirectional.only(
                 start: leading == null ? 14 : (dense ? 10 : 8),

@@ -68,27 +68,22 @@ IconData googleHealthMetricIcon(String key) {
   };
 }
 
-// Group accents reuse the existing reading-card palette.
-({Color background, Color accent}) googleHealthGroupColors(
-  GoogleHealthMetricGroup group,
-) {
-  return switch (group) {
-    GoogleHealthMetricGroup.activity => (
-      background: const Color(0xFFF0FFFC),
-      accent: AppColors.teal,
-    ),
-    GoogleHealthMetricGroup.heart => (
-      background: const Color(0xFFFFF4F7),
-      accent: const Color(0xFFFF3366),
-    ),
-    GoogleHealthMetricGroup.sleep => (
-      background: const Color(0xFFF4F9FF),
-      accent: AppColors.blue,
-    ),
-    GoogleHealthMetricGroup.body => (
-      background: const Color(0xFFFAF7FF),
-      accent: const Color(0xFF7C4DFF),
-    ),
+// Vital colour of a metric's icon: heart in red, oxygen in violet,
+// temperatures in amber; other metrics use their group's colour (activity
+// green, sleep brand blue, body violet).
+Color googleHealthMetricColor(GoogleHealthMetricDefinition definition) {
+  return switch (definition.key) {
+    'heart_rate_samples' ||
+    'resting_heart_rate' ||
+    'hrv' => AppColors.heartRate,
+    'spo2' => AppColors.spo2,
+    'sleep_temperature' || 'core_temperature_samples' => AppColors.temperature,
+    _ => switch (definition.group) {
+      GoogleHealthMetricGroup.activity => AppColors.normal,
+      GoogleHealthMetricGroup.heart => AppColors.heartRate,
+      GoogleHealthMetricGroup.sleep => AppColors.brand,
+      GoogleHealthMetricGroup.body => AppColors.fluctuating,
+    },
   };
 }
 

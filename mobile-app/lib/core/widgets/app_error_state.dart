@@ -14,6 +14,7 @@ class AppErrorState extends StatelessWidget {
     this.icon = Icons.error_outline_rounded,
     this.expand = true,
     this.retryKey,
+    this.dense = false,
     super.key,
   });
 
@@ -29,6 +30,9 @@ class AppErrorState extends StatelessWidget {
   /// Take the full available width (default), like [AppEmptyState].
   final bool expand;
 
+  /// Compact variant for use inside a card, like [AppEmptyState.dense].
+  final bool dense;
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -43,6 +47,7 @@ class AppErrorState extends StatelessWidget {
       onAction: onRetry,
       actionKey: retryKey,
       expand: expand,
+      dense: dense,
     );
   }
 }

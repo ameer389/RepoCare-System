@@ -2162,6 +2162,66 @@ abstract class AppLocalizations {
   /// **'Device readings are informational and do not replace medical advice.'**
   String get devicesInformationalNotice;
 
+  /// No description provided for @devicesSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect your health data sources so their readings appear in RepoCare'**
+  String get devicesSubtitle;
+
+  /// No description provided for @devicesConnectedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 connected} other{{count} connected}}'**
+  String devicesConnectedCount(int count);
+
+  /// No description provided for @deviceStatusLineConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected · last synced {time}'**
+  String deviceStatusLineConnected(String time);
+
+  /// No description provided for @deviceStatusLineNotSynced.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected · not synced yet'**
+  String get deviceStatusLineNotSynced;
+
+  /// No description provided for @deviceStatusLineReconnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs reconnecting'**
+  String get deviceStatusLineReconnect;
+
+  /// No description provided for @deviceStatusLineDisconnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnected · reconnect to sync again'**
+  String get deviceStatusLineDisconnected;
+
+  /// No description provided for @deviceProvidesGoogleHealth.
+  ///
+  /// In en, this message translates to:
+  /// **'Heart rate, sleep, steps…'**
+  String get deviceProvidesGoogleHealth;
+
+  /// No description provided for @deviceProvidesRepoCareBand.
+  ///
+  /// In en, this message translates to:
+  /// **'Heart rate, SpO₂, temperature'**
+  String get deviceProvidesRepoCareBand;
+
+  /// No description provided for @deviceProvidesMedtronic.
+  ///
+  /// In en, this message translates to:
+  /// **'Glucose readings'**
+  String get deviceProvidesMedtronic;
+
+  /// No description provided for @deviceBandComingSoonLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Pairing arrives in a future update'**
+  String get deviceBandComingSoonLine;
+
   /// No description provided for @unableToLoadDevices.
   ///
   /// In en, this message translates to:
@@ -3470,17 +3530,17 @@ abstract class AppLocalizations {
   /// **'Measured {time}'**
   String medtronicMeasuredAt(String time);
 
-  /// No description provided for @medtronicAgeMinutes.
+  /// No description provided for @relativeMinutesAgo.
   ///
   /// In en, this message translates to:
   /// **'{minutes, plural, =0{Just now} =1{1 minute ago} other{{minutes} minutes ago}}'**
-  String medtronicAgeMinutes(int minutes);
+  String relativeMinutesAgo(int minutes);
 
-  /// No description provided for @medtronicAgeHours.
+  /// No description provided for @relativeHoursAgo.
   ///
   /// In en, this message translates to:
   /// **'{hours, plural, =1{1 hour ago} other{{hours} hours ago}}'**
-  String medtronicAgeHours(int hours);
+  String relativeHoursAgo(int hours);
 
   /// No description provided for @medtronicStale.
   ///

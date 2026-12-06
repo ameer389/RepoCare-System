@@ -19,6 +19,10 @@ DeviceSourceStatus medtronicSourceStatus(MedtronicStatus status) {
   };
 }
 
+// Unit shown next to a glucose value, as on the report screens; always laid
+// out left to right with its number (`BidiValueUnit`, `bidiValueUnit`).
+const String glucoseUnit = 'mg/dL';
+
 // Whole mg/dL as reported (CareLink values are integers; never rounded up).
 String formatMgDl(double value, String localeName) {
   return intl.NumberFormat.decimalPattern(
@@ -50,9 +54,9 @@ String formatAxisTime(DateTime instant, String localeName) {
 
 String formatAge(int minutes, AppLocalizations l10n) {
   if (minutes < 60) {
-    return l10n.medtronicAgeMinutes(minutes);
+    return l10n.relativeMinutesAgo(minutes);
   }
-  return l10n.medtronicAgeHours(minutes ~/ 60);
+  return l10n.relativeHoursAgo(minutes ~/ 60);
 }
 
 // CareLink's reported direction: icon, readable label and screen-reader text.

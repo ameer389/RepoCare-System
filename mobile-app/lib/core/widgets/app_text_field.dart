@@ -21,6 +21,12 @@ class AppTextField extends StatelessWidget {
     this.onChanged,
     this.maxLines = 1,
     this.showCounter = true,
+    this.autofocus = false,
+    this.autocorrect = true,
+    this.enableSuggestions = true,
+    this.autofillHints,
+    this.onSubmitted,
+    this.textDirection,
     super.key,
   });
 
@@ -47,6 +53,16 @@ class AppTextField extends StatelessWidget {
   /// optional fields whose limit the user is unlikely to reach.
   final bool showCounter;
 
+  final bool autofocus;
+  final bool autocorrect;
+  final bool enableSuggestions;
+  final Iterable<String>? autofillHints;
+  final ValueChanged<String>? onSubmitted;
+
+  /// Direction of the typed text, e.g. [TextDirection.ltr] for an email or
+  /// a username that must read left to right also in the Arabic UI.
+  final TextDirection? textDirection;
+
   /// Key of the counter text.
   static const counterKey = ValueKey('app-text-field-counter');
 
@@ -60,6 +76,12 @@ class AppTextField extends StatelessWidget {
       maxLength: maxLength,
       maxLines: maxLines,
       onChanged: onChanged,
+      onSubmitted: onSubmitted,
+      autofocus: autofocus,
+      autocorrect: autocorrect,
+      enableSuggestions: enableSuggestions,
+      autofillHints: autofillHints,
+      textDirection: textDirection,
       style: AppTextStyles.body,
       buildCounter: maxLength == null
           ? null

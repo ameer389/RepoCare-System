@@ -1,67 +1,76 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/app_status_chip.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/device_source.dart';
 
-// Status pill using the same palette as the existing report status pills.
+/// Connection status of a source as a status pill (key
+/// `device-status-<status>`): connected → green, checking → busy blue,
+/// needs attention → amber, could not be loaded → red, the rest neutral.
+///
+/// With [comingSoon] (the RepoCare Band before pairing exists) the pill
+/// reads "Coming soon" in the neutral tone (key `device-status-comingSoon`).
 class DeviceStatusChip extends StatelessWidget {
-  const DeviceStatusChip({required this.status, super.key});
+  const DeviceStatusChip({
+    required this.status,
+    this.comingSoon = false,
+    this.dense = false,
+    super.key,
+  });
 
   final DeviceSourceStatus status;
+  final bool comingSoon;
+  final bool dense;
 
   @override
   Widget build(BuildContext context) {
-    final colors = _statusColors(status);
-
-    return Container(
+    final l10n = AppLocalizations.of(context);
+    if (comingSoon) {
+      return AppStatusChip.neutral(
+        key: const ValueKey('device-status-comingSoon'),
+        label: l10n.comingSoon,
+        icon: Icons.schedule_rounded,
+        dense: dense,
+      );
+    }
+    return AppStatusChip(
       key: ValueKey('device-status-${status.name}'),
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-      decoration: BoxDecoration(
-        color: colors.background,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Text(
-        _statusLabel(status, AppLocalizations.of(context)),
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: Theme.of(context).textTheme.labelMedium?.copyWith(
-          color: colors.foreground,
-          fontWeight: FontWeight.w700,
-          height: 1.1,
-        ),
-      ),
+      tone: deviceStatusTone(status),
+      label: deviceStatusLabel(status, l10n),
+      busy: status == DeviceSourceStatus.checking,
+      dense: dense,
     );
   }
 }
 
-({Color background, Color foreground}) _statusColors(
-  DeviceSourceStatus status,
-) {
+/// Whether the source is linked and delivering data.
+bool deviceStatusIsConnected(DeviceSourceStatus status) {
+  return status == DeviceSourceStatus.connected ||
+      status == DeviceSourceStatus.synced ||
+      status == DeviceSourceStatus.lowBattery;
+}
+
+/// The RepoCare Band reads "Coming soon" until the backend reports a band
+/// record: pairing is not available yet.
+bool repoCareBandComingSoon(DeviceSourceStatus status) {
+  return status == DeviceSourceStatus.notConnected;
+}
+
+AppStatusTone deviceStatusTone(DeviceSourceStatus status) {
   return switch (status) {
-    DeviceSourceStatus.connected || DeviceSourceStatus.synced => (
-      background: const Color(0xFFD8F8E5),
-      foreground: const Color(0xFF00833E),
-    ),
-    DeviceSourceStatus.lowBattery || DeviceSourceStatus.reconnectRequired => (
-      background: const Color(0xFFFFF0C2),
-      foreground: const Color(0xFFB46A00),
-    ),
-    DeviceSourceStatus.disconnected => (
-      background: const Color(0xFFFFE1EA),
-      foreground: const Color(0xFFE91E63),
-    ),
+    DeviceSourceStatus.connected ||
+    DeviceSourceStatus.synced => AppStatusTone.normal,
+    DeviceSourceStatus.lowBattery ||
+    DeviceSourceStatus.reconnectRequired => AppStatusTone.low,
+    DeviceSourceStatus.unavailable => AppStatusTone.high,
+    DeviceSourceStatus.checking => AppStatusTone.info,
     DeviceSourceStatus.notConnected ||
-    DeviceSourceStatus.unknown ||
-    DeviceSourceStatus.unavailable ||
-    DeviceSourceStatus.checking => (
-      background: const Color(0xFFE8EEF6),
-      foreground: AppColors.textSecondary,
-    ),
+    DeviceSourceStatus.disconnected ||
+    DeviceSourceStatus.unknown => AppStatusTone.neutral,
   };
 }
 
-String _statusLabel(DeviceSourceStatus status, AppLocalizations l10n) {
+String deviceStatusLabel(DeviceSourceStatus status, AppLocalizations l10n) {
   return switch (status) {
     DeviceSourceStatus.notConnected => l10n.deviceStatusNotConnected,
     DeviceSourceStatus.connected => l10n.deviceStatusConnected,

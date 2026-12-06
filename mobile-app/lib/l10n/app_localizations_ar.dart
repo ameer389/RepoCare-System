@@ -1085,6 +1085,51 @@ class AppLocalizationsAr extends AppLocalizations {
       'قراءات الأجهزة لأغراض معلوماتية ولا تغني عن الاستشارة الطبية.';
 
   @override
+  String get devicesSubtitle =>
+      'اربط مصادر بياناتك الصحية لتظهر قراءاتها في RepoCare';
+
+  @override
+  String devicesConnectedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count مصدر متصل',
+      many: '$count مصدرًا متصلًا',
+      few: '$count مصادر متصلة',
+      two: 'مصدران متصلان',
+      one: 'مصدر واحد متصل',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String deviceStatusLineConnected(String time) {
+    return 'متصل · آخر مزامنة $time';
+  }
+
+  @override
+  String get deviceStatusLineNotSynced => 'متصل · لم تتم المزامنة بعد';
+
+  @override
+  String get deviceStatusLineReconnect => 'يحتاج إعادة ربط';
+
+  @override
+  String get deviceStatusLineDisconnected =>
+      'منقطع · أعد الربط لاستئناف المزامنة';
+
+  @override
+  String get deviceProvidesGoogleHealth => 'النبض، النوم، الخطوات…';
+
+  @override
+  String get deviceProvidesRepoCareBand => 'النبض، الأكسجين، الحرارة';
+
+  @override
+  String get deviceProvidesMedtronic => 'قراءات الجلوكوز';
+
+  @override
+  String get deviceBandComingSoonLine => 'الإقران متاح في تحديث قادم';
+
+  @override
   String get unableToLoadDevices => 'تعذر تحميل حالة الأجهزة.';
 
   @override
@@ -1848,7 +1893,7 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String medtronicAgeMinutes(int minutes) {
+  String relativeMinutesAgo(int minutes) {
     String _temp0 = intl.Intl.pluralLogic(
       minutes,
       locale: localeName,
@@ -1863,7 +1908,7 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String medtronicAgeHours(int hours) {
+  String relativeHoursAgo(int hours) {
     String _temp0 = intl.Intl.pluralLogic(
       hours,
       locale: localeName,
