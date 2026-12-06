@@ -3,13 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/network/validation_errors.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
-import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../providers/auth_providers.dart';
+import '../widgets/auth_header.dart';
 import '../widgets/auth_inline_error.dart';
+import '../widgets/auth_scaffold.dart';
+import '../widgets/auth_title_block.dart';
 import '../widgets/consent_option_card.dart';
 import '../widgets/registration_notice.dart';
 
@@ -106,104 +107,95 @@ class _ConsentPageState extends ConsumerState<ConsentPage> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
 
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Back navigation returns to the health registration step.
-              IconButton(
-                tooltip: l10n.backTooltip,
-                onPressed: () => context.go('/register/health'),
-                icon: Icon(
-                  Directionality.of(context) == TextDirection.rtl
-                      ? Icons.arrow_forward_rounded
-                      : Icons.arrow_back_rounded,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.md),
-              Text(
-                l10n.consentTitle,
-                style: AppTextStyles.pageTitle.copyWith(
-                  fontSize: 28,
-                  height: 1.16,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.md),
-              Text(
-                l10n.consentDescription,
-                style: AppTextStyles.body.copyWith(height: 1.45),
-              ),
-              const SizedBox(height: AppSpacing.xl),
-              // Required consent must stay enabled for the user to continue.
-              ConsentOptionCard(
-                title: l10n.processHealthData,
-                label: l10n.requiredLabel,
-                description: l10n.processHealthDataDescription,
-                value: _processHealthData,
-                enabled: !_isSubmitting,
-                onChanged: (value) {
-                  setState(() {
-                    _processHealthData = value;
-                    if (value) {
-                      _showProcessHealthDataError = false;
-                    }
-                    _submissionError = null;
-                  });
-                },
-              ),
-              if (_showProcessHealthDataError) ...[
-                const SizedBox(height: AppSpacing.sm),
-                Text(
-                  l10n.processHealthDataError,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: AppColors.error,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
-              const SizedBox(height: AppSpacing.md),
-              // Optional consent can be changed without blocking navigation.
-              ConsentOptionCard(
-                title: l10n.shareWithCareTeam,
-                label: l10n.optionalLabel,
-                description: l10n.shareWithCareTeamDescription,
-                value: _shareWithCareTeam,
-                enabled: !_isSubmitting,
-                onChanged: (value) {
-                  setState(() {
-                    _shareWithCareTeam = value;
-                    _submissionError = null;
-                  });
-                },
-              ),
-              const SizedBox(height: AppSpacing.md),
-              TextButton(
-                onPressed: _isSubmitting
-                    ? null
-                    : () {
-                        // TODO: Open full privacy policy when policy routing exists.
-                      },
-                child: Text(l10n.readPrivacyPolicy),
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              if (_submissionError != null) ...[
-                AuthInlineError(_submissionError!),
-                const SizedBox(height: AppSpacing.md),
-              ],
-              AppButton(
-                label: l10n.agreeContinue,
-                icon: Icons.check_rounded,
-                isLoading: _isSubmitting,
-                onPressed: _continueToDashboard,
-              ),
-            ],
+    return AuthScaffold(
+      // Back navigation returns to the health registration step.
+      header: AuthHeader(onBack: () => context.go('/register/health')),
+      bottom: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (_submissionError != null) ...[
+            AuthInlineError(
+              _submissionError!,
+              key: const ValueKey('consent-submission-error'),
+            ),
+            const SizedBox(height: 12),
+          ],
+          AppButton(
+            key: const ValueKey('consent-continue-button'),
+            label: l10n.agreeContinue,
+            icon: Icons.check_rounded,
+            useGradient: true,
+            isLoading: _isSubmitting,
+            onPressed: _continueToDashboard,
+          ),
+        ],
+      ),
+      children: [
+        AuthTitleBlock(
+          title: l10n.consentTitle,
+          subtitle: l10n.consentDescription,
+        ),
+        const SizedBox(height: AppSpacing.lg),
+        // Required consent must stay enabled for the user to continue.
+        ConsentOptionCard(
+          switchKey: const ValueKey('consent-process-toggle'),
+          icon: Icons.health_and_safety_outlined,
+          isRequired: true,
+          title: l10n.processHealthData,
+          label: l10n.requiredLabel,
+          description: l10n.processHealthDataDescription,
+          value: _processHealthData,
+          enabled: !_isSubmitting,
+          onChanged: (value) {
+            setState(() {
+              _processHealthData = value;
+              if (value) {
+                _showProcessHealthDataError = false;
+              }
+              _submissionError = null;
+            });
+          },
+        ),
+        if (_showProcessHealthDataError) ...[
+          const SizedBox(height: AppSpacing.sm),
+          AuthInlineError(
+            l10n.processHealthDataError,
+            key: const ValueKey('consent-process-error'),
+          ),
+        ],
+        const SizedBox(height: 12),
+        // Optional consent can be changed without blocking navigation.
+        ConsentOptionCard(
+          switchKey: const ValueKey('consent-share-toggle'),
+          icon: Icons.groups_outlined,
+          title: l10n.shareWithCareTeam,
+          label: l10n.optionalLabel,
+          description: l10n.shareWithCareTeamDescription,
+          value: _shareWithCareTeam,
+          enabled: !_isSubmitting,
+          onChanged: (value) {
+            setState(() {
+              _shareWithCareTeam = value;
+              _submissionError = null;
+            });
+          },
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: TextButton.icon(
+            key: const ValueKey('consent-privacy-link'),
+            onPressed: _isSubmitting
+                ? null
+                : () {
+                    // TODO: Open full privacy policy when policy routing exists.
+                  },
+            icon: const Icon(Icons.privacy_tip_outlined, size: 18),
+            label: Text(l10n.readPrivacyPolicy),
           ),
         ),
-      ),
+      ],
     );
   }
 }

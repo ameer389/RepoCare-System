@@ -1,9 +1,19 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_text_styles.dart';
 import 'bidi_text.dart';
+
+/// Where an [AppTextField] shows its [AppTextField.label].
+enum AppTextFieldLabel {
+  /// Material floating label inside the field (default).
+  inside,
+
+  /// A label line above the field (forms such as sign-in and the profile).
+  above,
+}
 
 /// Reusable text field wrapper for common app input settings. Borders, fill
 /// and the error style come from the app's `InputDecorationTheme`.
@@ -27,6 +37,14 @@ class AppTextField extends StatelessWidget {
     this.autofillHints,
     this.onSubmitted,
     this.textDirection,
+    this.labelPlacement = AppTextFieldLabel.inside,
+    this.suffixText,
+    this.suffixIcon,
+    this.inputFormatters,
+    this.focusNode,
+    this.enabled = true,
+    this.readOnly = false,
+    this.fillColor,
     super.key,
   });
 
@@ -36,6 +54,8 @@ class AppTextField extends StatelessWidget {
   final bool obscureText;
   final TextInputType? keyboardType;
   final TextInputAction? textInputAction;
+
+  /// Icon at the start edge of the field (mail, lock…).
   final IconData? prefixIcon;
 
   /// Limits the input and shows a `current/max` counter at the end edge,
@@ -63,16 +83,45 @@ class AppTextField extends StatelessWidget {
   /// a username that must read left to right also in the Arabic UI.
   final TextDirection? textDirection;
 
+  /// Floating label inside the field (default) or a label line above it.
+  final AppTextFieldLabel labelPlacement;
+
+  /// Unit after the value (`cm`, `kg`, `yrs`), at the end edge.
+  final String? suffixText;
+
+  /// Widget at the end edge, e.g. a show/hide password button or a lock.
+  final Widget? suffixIcon;
+  final List<TextInputFormatter>? inputFormatters;
+  final FocusNode? focusNode;
+
+  /// A disabled field cannot be focused and uses the theme's disabled look.
+  final bool enabled;
+
+  /// Shows the value without letting it be edited.
+  final bool readOnly;
+
+  /// Overrides the theme fill (e.g. [AppColors.neutralTint] for a locked
+  /// value).
+  final Color? fillColor;
+
   /// Key of the counter text.
   static const counterKey = ValueKey('app-text-field-counter');
 
+  /// Key of the label line shown with [AppTextFieldLabel.above].
+  static const labelAboveKey = ValueKey('app-text-field-label');
+
   @override
   Widget build(BuildContext context) {
-    return TextField(
+    final labelAbove = labelPlacement == AppTextFieldLabel.above;
+    final field = TextField(
       controller: controller,
+      focusNode: focusNode,
+      enabled: enabled,
+      readOnly: readOnly,
       obscureText: obscureText,
       keyboardType: keyboardType,
       textInputAction: textInputAction,
+      inputFormatters: inputFormatters,
       maxLength: maxLength,
       maxLines: maxLines,
       onChanged: onChanged,
@@ -82,14 +131,16 @@ class AppTextField extends StatelessWidget {
       enableSuggestions: enableSuggestions,
       autofillHints: autofillHints,
       textDirection: textDirection,
-      style: AppTextStyles.body,
+      style: enabled
+          ? AppTextStyles.body
+          : AppTextStyles.body.copyWith(color: AppColors.textSecondary),
       buildCounter: maxLength == null
           ? null
           : showCounter
           ? _buildCounter
           : _noCounter,
       decoration: InputDecoration(
-        labelText: label,
+        labelText: labelAbove ? null : label,
         hintText: hint,
         errorText: errorText,
         errorMaxLines: 2,
@@ -99,7 +150,29 @@ class AppTextField extends StatelessWidget {
           vertical: 14,
         ),
         prefixIcon: prefixIcon == null ? null : Icon(prefixIcon),
+        suffixText: suffixText,
+        suffixStyle: AppTextStyles.label.copyWith(
+          color: AppColors.textSecondary,
+        ),
+        suffixIcon: suffixIcon,
+        fillColor: fillColor,
       ),
+    );
+
+    if (!labelAbove || label == null) return field;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          label!,
+          key: labelAboveKey,
+          style: AppTextStyles.label.copyWith(fontWeight: FontWeight.w600),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        field,
+      ],
     );
   }
 

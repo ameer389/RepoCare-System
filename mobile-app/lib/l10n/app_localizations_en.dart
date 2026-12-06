@@ -542,6 +542,15 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get profileNone => 'None';
+
+  @override
+  String get profileLanguageHint => 'Changes the whole app language';
+
+  @override
+  String get editProfileEmailLocked => 'Your email can\'t be changed here';
+
+  @override
   String get goodMorning => 'Good morning';
 
   @override

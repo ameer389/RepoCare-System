@@ -1,71 +1,43 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/widgets/app_page_header.dart';
 import '../../../../l10n/app_localizations.dart';
+import 'auth_logo.dart';
 
-// Reusable header for auth screens with optional back navigation.
+/// Header of the auth screens, built on [AppPageHeader]: a back button, an
+/// optional small centred [title] (e.g. "STEP 1 OF 3") and the RepoCare logo
+/// at the end edge.
+///
+/// The back button shows when the screen has a back destination ([onBack],
+/// the existing auth routing) or when the route can pop; otherwise only the
+/// logo is shown. The back icon mirrors itself in RTL (never swapped by
+/// hand, which flipped it twice).
 class AuthHeader extends StatelessWidget {
-  const AuthHeader({
-    required this.title,
-    required this.subtitle,
-    this.onBack,
-    this.trailing,
-    super.key,
-  });
+  const AuthHeader({this.title, this.onBack, super.key});
 
-  final String title;
-  final String subtitle;
+  final String? title;
   final VoidCallback? onBack;
-  final Widget? trailing;
+
+  static const logoKey = ValueKey('auth-header-logo');
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            if (onBack != null)
-              IconButton(
-                tooltip: l10n.backTooltip,
-                onPressed: onBack,
-                icon: Icon(
-                  Directionality.of(context) == TextDirection.rtl
-                      ? Icons.arrow_forward_rounded
-                      : Icons.arrow_back_rounded,
-                ),
-              )
-            else
-              const _BrandMark(),
-            const Spacer(),
-            ?trailing,
-          ],
-        ),
-        const SizedBox(height: AppSpacing.lg),
-        Text(
-          title,
-          style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-            color: AppColors.textPrimary,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        Text(
-          subtitle,
-          style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-            color: AppColors.textSecondary,
-            height: 1.4,
-          ),
-        ),
-      ],
+    final router = GoRouter.maybeOf(context);
+    final canPop = router?.canPop() ?? Navigator.of(context).canPop();
+    return AppPageHeader(
+      key: const ValueKey('auth-header'),
+      title: title,
+      showBack: onBack != null || canPop,
+      onBack: onBack,
+      trailing: const AuthLogo(key: logoKey),
     );
   }
 }
 
-// Compact RepoCare brand mark used by auth screens.
+/// Compact RepoCare brand mark (logo + name) used on the Splash.
 class RepoCareBrand extends StatelessWidget {
   const RepoCareBrand({super.key});
 
@@ -76,31 +48,10 @@ class RepoCareBrand extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const _BrandMark(),
+        const AuthLogo(size: 34),
         const SizedBox(width: AppSpacing.sm),
-        Text(
-          l10n.repoCareBrand,
-          style: const TextStyle(
-            color: AppColors.textPrimary,
-            fontSize: 18,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
+        Text(l10n.repoCareBrand, style: AppTextStyles.titleLarge),
       ],
-    );
-  }
-}
-
-class _BrandMark extends StatelessWidget {
-  const _BrandMark();
-
-  @override
-  Widget build(BuildContext context) {
-    return Image.asset(
-      'assets/images/repocare_app_icon.png',
-      width: 33,
-      height: 33,
-      fit: BoxFit.contain,
     );
   }
 }

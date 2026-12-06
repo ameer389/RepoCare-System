@@ -1,10 +1,22 @@
+import 'dart:async';
+
 import 'package:firebase_auth/firebase_auth.dart';
+import 'dart:ui' show Tristate;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mobile/core/routing/app_router.dart';
 import 'package:mobile/core/theme/app_colors.dart';
+import 'package:mobile/core/widgets/app_button.dart';
+import 'package:mobile/core/widgets/app_choice_chip.dart';
+import 'package:mobile/core/widgets/app_confirm_dialog.dart';
+import 'package:mobile/core/widgets/app_hero_card.dart';
+import 'package:mobile/core/widgets/app_info_note.dart';
+import 'package:mobile/core/widgets/app_skeleton.dart';
+import 'package:mobile/core/widgets/app_status_chip.dart';
+import 'package:mobile/core/widgets/bidi_text.dart';
 import 'package:mobile/features/authentication/data/models/complete_registration_request_model.dart';
 import 'package:mobile/features/authentication/data/models/complete_registration_response_model.dart';
 import 'package:mobile/features/authentication/data/models/current_user_model.dart';
@@ -19,53 +31,136 @@ import 'package:mobile/features/profile/presentation/providers/profile_providers
 import 'package:mobile/l10n/app_localizations.dart';
 
 void main() {
-  testWidgets('Profile page shows loaded user profile data', (tester) async {
-    await _setProfileSurface(tester);
-    await tester.pumpWidget(_profileApp(profile: _profile()));
-    await tester.pumpAndSettle();
+  group('identity card', () {
+    testWidgets('shows avatar initial, name, LTR email and age pill (en)', (
+      tester,
+    ) async {
+      await _pumpProfile(tester, _profile());
 
-    expect(find.text('Ahmed'), findsOneWidget);
-    expect(find.text('ahmed@example.com'), findsOneWidget);
-    expect(find.text('32 years old'), findsWidgets);
-    expect(find.text('Male'), findsOneWidget);
-    expect(find.text('174 cm'), findsOneWidget);
-    expect(find.text('68 kg'), findsOneWidget);
-    expect(find.text('Hypertension'), findsOneWidget);
-    expect(find.text('Monitor Vital Signs'), findsOneWidget);
-    expect(find.text('Penicillin'), findsOneWidget);
-    expect(find.text('Amlodipine 5 mg daily'), findsOneWidget);
-  });
-
-  testWidgets('Profile page shows empty allergy and medication text', (
-    tester,
-  ) async {
-    await _setProfileSurface(tester);
-    await tester.pumpWidget(
-      _profileApp(
-        profile: _profile(allergies: const [], medications: const []),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.text('No allergies added'), findsOneWidget);
-    expect(find.text('No medications added'), findsOneWidget);
-  });
-
-  testWidgets(
-    'Profile page shows complete profile hint when optional details are missing',
-    (tester) async {
-      await _setProfileSurface(tester);
-      await tester.pumpWidget(
-        _profileApp(
-          profile: _profile(
-            allergies: const [],
-            medications: const ['Vitamin D'],
-          ),
-        ),
+      final card = find.byKey(const ValueKey('profile-identity-card'));
+      expect(card, findsOneWidget);
+      expect(find.byType(AppHeroCard), findsOneWidget);
+      expect(
+        find.descendant(of: card, matching: find.text('A')),
+        findsOneWidget,
       );
-      await tester.pumpAndSettle();
+      expect(find.text('Ahmed'), findsOneWidget);
 
-      expect(find.text('Complete your health profile'), findsOneWidget);
+      final email = tester.widget<Text>(
+        find.byKey(const ValueKey('profile-identity-email')),
+      );
+      expect(email.data, 'ahmed@example.com');
+      expect(email.textDirection, TextDirection.ltr);
+      expect(email.style?.color, AppColors.onDarkSecondary);
+
+      final age = tester.widget<AppStatusChip>(
+        find.byKey(const ValueKey('profile-identity-age')),
+      );
+      expect(age.onDark, isTrue);
+      expect(age.label, bidiValueUnit('32', 'yrs'));
+    });
+
+    testWidgets('keeps the email left to right in Arabic', (tester) async {
+      await _pumpProfile(tester, _profile(), locale: const Locale('ar'));
+
+      final email = tester.widget<Text>(
+        find.byKey(const ValueKey('profile-identity-email')),
+      );
+      expect(email.textDirection, TextDirection.ltr);
+      expect(email.textAlign, TextAlign.right);
+      final age = tester.widget<AppStatusChip>(
+        find.byKey(const ValueKey('profile-identity-age')),
+      );
+      expect(age.label, bidiValueUnit('32', 'سنة'));
+    });
+
+    testWidgets('hides the age pill when the age is not set', (tester) async {
+      await _pumpProfile(tester, _profile(age: null));
+
+      expect(find.byKey(const ValueKey('profile-identity-age')), findsNothing);
+    });
+  });
+
+  group('health tiles', () {
+    testWidgets('2×2 tiles show values with units (en)', (tester) async {
+      await _pumpProfile(tester, _profile());
+
+      final grid = find.byKey(const ValueKey('profile-health-grid'));
+      expect(grid, findsOneWidget);
+      for (final id in ['age', 'gender', 'height', 'weight']) {
+        expect(find.byKey(ValueKey('profile-tile-$id')), findsOneWidget);
+        expect(find.byKey(ValueKey('profile-tile-$id-add')), findsNothing);
+      }
+      expect(_tileRich(tester, 'age'), bidiValueUnit('32', 'yrs'));
+      expect(_tileRich(tester, 'height'), bidiValueUnit('174', 'cm'));
+      expect(_tileRich(tester, 'weight'), bidiValueUnit('68.5', 'kg'));
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('profile-tile-gender')),
+          matching: find.text('Male', findRichText: true),
+        ),
+        findsOneWidget,
+      );
+
+      // Age and gender on the first row, height and weight on the second.
+      final age = tester.getTopLeft(
+        find.byKey(const ValueKey('profile-tile-age')),
+      );
+      final gender = tester.getTopLeft(
+        find.byKey(const ValueKey('profile-tile-gender')),
+      );
+      final height = tester.getTopLeft(
+        find.byKey(const ValueKey('profile-tile-height')),
+      );
+      expect(age.dy, gender.dy);
+      expect(height.dy, greaterThan(age.dy));
+      expect(age.dx, lessThan(gender.dx));
+    });
+
+    testWidgets('Arabic tiles use Arabic units and mirror the grid', (
+      tester,
+    ) async {
+      await _pumpProfile(tester, _profile(), locale: const Locale('ar'));
+
+      expect(_tileRich(tester, 'height'), bidiValueUnit('174', 'سم'));
+      expect(_tileRich(tester, 'weight'), bidiValueUnit('68.5', 'كجم'));
+      final age = tester.getTopLeft(
+        find.byKey(const ValueKey('profile-tile-age')),
+      );
+      final gender = tester.getTopLeft(
+        find.byKey(const ValueKey('profile-tile-gender')),
+      );
+      expect(age.dx, greaterThan(gender.dx));
+    });
+
+    testWidgets('missing values show a dash and an Add button to edit', (
+      tester,
+    ) async {
+      await _pumpProfile(
+        tester,
+        _profile(age: null, gender: '', heightCm: null, weightKg: null),
+      );
+
+      for (final id in ['age', 'gender', 'height', 'weight']) {
+        expect(find.byKey(ValueKey('profile-tile-$id-add')), findsOneWidget);
+      }
+      expect(find.textContaining('—', findRichText: true), findsNWidgets(4));
+
+      await tester.tap(find.byKey(const ValueKey('profile-tile-height-add')));
+      await tester.pumpAndSettle();
+      expect(find.text('Edit profile destination'), findsOneWidget);
+    });
+  });
+
+  group('completion hint', () {
+    testWidgets('amber note with an action when optional details miss', (
+      tester,
+    ) async {
+      await _pumpProfile(tester, _profile(allergies: const []));
+
+      final hint = find.byKey(const ValueKey('profile-completion-hint'));
+      expect(hint, findsOneWidget);
+      expect(tester.widget<AppInfoNote>(hint).tone, AppInfoNoteTone.warning);
       expect(
         find.text('Add allergies and medications when available.'),
         findsOneWidget,
@@ -74,207 +169,381 @@ void main() {
         find.byKey(const ValueKey('profile-optional-details-badge')),
         findsOneWidget,
       );
-    },
-  );
 
-  testWidgets('Profile badge appears when allergies are empty', (tester) async {
-    await _setProfileSurface(tester);
-    await tester.pumpWidget(
-      _profileApp(
-        profile: _profile(
-          allergies: const [],
-          medications: const ['Vitamin D'],
+      await tester.tap(find.byKey(const ValueKey('profile-complete-button')));
+      await tester.pumpAndSettle();
+      expect(find.text('Edit profile destination'), findsOneWidget);
+    });
+
+    testWidgets('hidden when the profile is complete', (tester) async {
+      await _pumpProfile(tester, _profile());
+
+      expect(
+        find.byKey(const ValueKey('profile-completion-hint')),
+        findsNothing,
+      );
+      expect(
+        find.byKey(const ValueKey('profile-optional-details-badge')),
+        findsNothing,
+      );
+    });
+
+    testWidgets('missing medications also show the badge', (tester) async {
+      await _pumpProfile(tester, _profile(medications: const []));
+
+      expect(
+        find.byKey(const ValueKey('profile-optional-details-badge')),
+        findsOneWidget,
+      );
+    });
+  });
+
+  group('lists', () {
+    testWidgets('known conditions and goals are localized with icons (ar)', (
+      tester,
+    ) async {
+      await _pumpProfile(tester, _profile(), locale: const Locale('ar'));
+
+      final condition = find.byKey(
+        const ValueKey('profile-chip-conditions-Heart Disease'),
+      );
+      await tester.scrollUntilVisible(condition, 200, scrollable: _scrollable);
+      expect(
+        find.descendant(of: condition, matching: find.text('أمراض القلب')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: condition,
+          matching: find.byIcon(Icons.favorite_border_rounded),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    expect(
-      find.byKey(const ValueKey('profile-optional-details-badge')),
-      findsOneWidget,
-    );
-  });
-
-  testWidgets('Profile badge appears when medications are empty', (
-    tester,
-  ) async {
-    await _setProfileSurface(tester);
-    await tester.pumpWidget(
-      _profileApp(
-        profile: _profile(allergies: const ['Pollen'], medications: const []),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    expect(
-      find.byKey(const ValueKey('profile-optional-details-badge')),
-      findsOneWidget,
-    );
-  });
-
-  testWidgets('Profile badge does not appear when optional details exist', (
-    tester,
-  ) async {
-    await _setProfileSurface(tester);
-    await tester.pumpWidget(_profileApp(profile: _profile()));
-    await tester.pumpAndSettle();
-
-    expect(
-      find.byKey(const ValueKey('profile-optional-details-badge')),
-      findsNothing,
-    );
-  });
-
-  testWidgets('Missing allergies text uses warning styling', (tester) async {
-    await _setProfileSurface(tester);
-    await tester.pumpWidget(
-      _profileApp(
-        profile: _profile(
-          allergies: const [],
-          medications: const ['Vitamin D'],
+        findsOneWidget,
+      );
+      final goal = find.byKey(
+        const ValueKey('profile-chip-goals-Control Blood Sugar'),
+      );
+      expect(
+        find.descendant(of: goal, matching: find.text('التحكم بسكر الدم')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: goal,
+          matching: find.byIcon(Icons.water_drop_outlined),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
+        findsOneWidget,
+      );
+      // The stored English value is never shown for a known option.
+      expect(find.text('Heart Disease'), findsNothing);
+    });
 
-    final warningText = tester.widget<Text>(
-      find.descendant(
-        of: find.byKey(const ValueKey('missing-allergies-warning')),
-        matching: find.text('No allergies added'),
-      ),
-    );
+    testWidgets('custom values are shown as typed, isolated', (tester) async {
+      await _pumpProfile(
+        tester,
+        _profile(
+          conditions: const ['blood'],
+          allergies: const ['pollen'],
+          medications: const ['vitamin D'],
+        ),
+        locale: const Locale('ar'),
+      );
 
-    expect(warningText.style?.color, AppColors.error);
-    expect(warningText.style?.fontWeight, FontWeight.w700);
-  });
+      await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('profile-chip-medications-vitamin D')),
+        200,
+        scrollable: _scrollable,
+      );
+      expect(find.text(bidiIsolate('blood')), findsOneWidget);
+      expect(find.text(bidiIsolate('pollen')), findsOneWidget);
+      expect(find.text(bidiIsolate('vitamin D')), findsOneWidget);
+    });
 
-  testWidgets('Missing medications text uses warning styling', (tester) async {
-    await _setProfileSurface(tester);
-    await tester.pumpWidget(
-      _profileApp(
-        profile: _profile(allergies: const ['Pollen'], medications: const []),
-      ),
-    );
-    await tester.pumpAndSettle();
+    testWidgets('each list has its own chip palette (en)', (tester) async {
+      await _pumpProfile(tester, _profile());
 
-    final warningText = tester.widget<Text>(
-      find.descendant(
-        of: find.byKey(const ValueKey('missing-medications-warning')),
-        matching: find.text('No medications added'),
-      ),
-    );
-
-    expect(warningText.style?.color, AppColors.error);
-    expect(warningText.style?.fontWeight, FontWeight.w700);
-  });
-
-  testWidgets('Sign out calls auth repository and navigates to Splash', (
-    tester,
-  ) async {
-    await _setProfileSurface(tester);
-    final authRepository = _FakeAuthRepository();
-
-    await tester.pumpWidget(
-      _profileApp(profile: _profile(), authRepository: authRepository),
-    );
-    await tester.pumpAndSettle();
-
-    await tester.scrollUntilVisible(
-      find.byKey(const ValueKey('profile-sign-out-button')),
-      300,
-    );
-    await tester.tap(find.byKey(const ValueKey('profile-sign-out-button')));
-    await tester.pumpAndSettle();
-
-    expect(authRepository.signOutCallCount, 1);
-    expect(find.text('Splash destination'), findsOneWidget);
-  });
-
-  testWidgets('Profile edit icon navigates to edit profile', (tester) async {
-    await _setProfileSurface(tester);
-    await tester.pumpWidget(_profileApp(profile: _profile()));
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.byTooltip('Edit profile'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Edit profile destination'), findsOneWidget);
-  });
-
-  testWidgets('Bottom navigation renders with Profile active', (tester) async {
-    await tester.pumpWidget(
-      const ProviderScope(
-        child: MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(
-            body: DashboardBottomNavigation(
-              activeTab: DashboardBottomNavTab.profile,
-              showProfileBadge: false,
+      await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('profile-chip-medications-Amlodipine')),
+        200,
+        scrollable: _scrollable,
+      );
+      AppStatusTone? toneOf(String key) => tester
+          .widget<AppChoiceChip>(
+            find.descendant(
+              of: find.byKey(ValueKey(key)),
+              matching: find.byType(AppChoiceChip),
             ),
-          ),
-        ),
-      ),
-    );
+          )
+          .tone;
 
-    expect(find.text('Home'), findsOneWidget);
-    expect(find.text('Reports'), findsOneWidget);
-    // Ask is the raised centre button: no visible label, semantics only.
-    expect(find.byKey(const ValueKey('bottom-nav-ask-false')), findsOneWidget);
-    expect(find.text('Devices'), findsOneWidget);
-    expect(find.text('Profile'), findsOneWidget);
-    expect(
-      find.byKey(const ValueKey('bottom-nav-profile-true')),
-      findsOneWidget,
-    );
+      expect(
+        toneOf('profile-chip-conditions-Heart Disease'),
+        AppStatusTone.low,
+      );
+      expect(
+        toneOf('profile-chip-goals-Control Blood Sugar'),
+        AppStatusTone.info,
+      );
+      expect(toneOf('profile-chip-allergies-Penicillin'), AppStatusTone.high);
+      expect(
+        toneOf('profile-chip-medications-Amlodipine'),
+        AppStatusTone.normal,
+      );
+      expect(AppStatusColors.of(AppStatusTone.low).tint, AppColors.lowTint);
+    });
+
+    testWidgets('empty conditions and goals show None with Add', (
+      tester,
+    ) async {
+      await _pumpProfile(
+        tester,
+        _profile(conditions: const [], goals: const []),
+      );
+
+      await _reveal(tester, find.byKey(const ValueKey('profile-add-goals')));
+      expect(find.text('None'), findsNWidgets(2));
+      await tester.tap(find.byKey(const ValueKey('profile-add-goals')));
+      await tester.pumpAndSettle();
+      expect(find.text('Edit profile destination'), findsOneWidget);
+    });
+
+    testWidgets('missing allergies and medications are small amber lines', (
+      tester,
+    ) async {
+      await _pumpProfile(
+        tester,
+        _profile(allergies: const [], medications: const []),
+      );
+
+      for (final entry in {
+        'missing-allergies-warning': 'No allergies added',
+        'missing-medications-warning': 'No medications added',
+      }.entries) {
+        final line = find.byKey(ValueKey(entry.key));
+        await tester.scrollUntilVisible(line, 200, scrollable: _scrollable);
+        final text = tester.widget<Text>(
+          find.descendant(of: line, matching: find.text(entry.value)),
+        );
+        expect(text.style?.color, AppColors.lowText);
+        expect(text.style?.fontSize, lessThanOrEqualTo(12));
+      }
+    });
   });
 
-  testWidgets('Debug builds show the Design System row in Settings', (
-    tester,
-  ) async {
-    // flutter test runs in debug mode, so kDebugMode is true here; the row is
-    // compiled out of release builds.
-    await _setProfileSurface(tester);
-    await tester.pumpWidget(_profileApp(profile: _profile()));
-    await tester.pumpAndSettle();
+  group('settings and language', () {
+    testWidgets('settings rows show coming soon; dev row in debug only', (
+      tester,
+    ) async {
+      await _pumpProfile(tester, _profile());
 
-    final row = find.byKey(const ValueKey('profile-design-system-dev'));
-    await tester.scrollUntilVisible(row, 200);
-    expect(row, findsOneWidget);
-    expect(find.text('Design System (dev)'), findsOneWidget);
+      final privacy = find.byKey(const ValueKey('profile-settings-privacy'));
+      await _reveal(tester, privacy);
+      expect(find.text('Privacy & consent'), findsOneWidget);
+      expect(find.text('Notifications & alerts'), findsOneWidget);
+      await tester.tap(privacy);
+      await tester.pump();
+      expect(find.text('Coming soon'), findsOneWidget);
 
-    await tester.tap(row);
-    await tester.pumpAndSettle();
+      // flutter test runs in debug mode: the dev row is present here and
+      // compiled out of release builds (kDebugMode).
+      final dev = find.byKey(const ValueKey('profile-design-system-dev'));
+      await _reveal(tester, dev);
+      expect(find.text('Design System (dev)'), findsOneWidget);
+      await tester.tap(dev);
+      await tester.pumpAndSettle();
+      expect(find.text('Design system destination'), findsOneWidget);
+    });
 
-    expect(find.text('Design system destination'), findsOneWidget);
+    testWidgets('chevrons point to the end edge in both directions', (
+      tester,
+    ) async {
+      for (final locale in const [Locale('en'), Locale('ar')]) {
+        await _pumpProfile(tester, _profile(), locale: locale);
+        final row = find.byKey(const ValueKey('profile-settings-privacy'));
+        await tester.scrollUntilVisible(row, 200, scrollable: _scrollable);
+        final chevron = tester.getCenter(
+          find.descendant(
+            of: row,
+            matching: find.byIcon(Icons.chevron_right_rounded),
+          ),
+        );
+        final rowCenter = tester.getCenter(row);
+        if (locale.languageCode == 'ar') {
+          expect(chevron.dx, lessThan(rowCenter.dx));
+        } else {
+          expect(chevron.dx, greaterThan(rowCenter.dx));
+        }
+      }
+    });
+
+    testWidgets('language tabs select the current language; switching '
+        'shows coming soon as before', (tester) async {
+      await _pumpProfile(tester, _profile(), locale: const Locale('ar'));
+
+      final english = find.byKey(const ValueKey('profile-language-en'));
+      await _reveal(tester, english);
+      expect(find.text('يغيّر لغة التطبيق بالكامل'), findsOneWidget);
+      expect(
+        tester
+            .getSemantics(find.byKey(const ValueKey('profile-language-ar')))
+            .flagsCollection
+            .isSelected,
+        Tristate.isTrue,
+      );
+
+      await tester.tap(english);
+      await tester.pump();
+      expect(find.text('قريبًا'), findsOneWidget);
+    });
+  });
+
+  group('sign out', () {
+    testWidgets('signs out without a confirmation and goes to Splash', (
+      tester,
+    ) async {
+      final authRepository = _FakeAuthRepository();
+      await _pumpProfile(tester, _profile(), authRepository: authRepository);
+
+      final button = find.byKey(const ValueKey('profile-sign-out-button'));
+      await _reveal(tester, button);
+      expect(
+        tester.widget<AppButton>(button).variant,
+        AppButtonVariant.destructiveSoft,
+      );
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AppConfirmDialog), findsNothing);
+      expect(authRepository.signOutCallCount, 1);
+      expect(find.text('Splash destination'), findsOneWidget);
+    });
+
+    testWidgets('shows a spinner while signing out', (tester) async {
+      final completer = Completer<void>();
+      final authRepository = _FakeAuthRepository(signOutGate: completer);
+      await _pumpProfile(tester, _profile(), authRepository: authRepository);
+
+      final button = find.byKey(const ValueKey('profile-sign-out-button'));
+      await _reveal(tester, button);
+      await tester.tap(button);
+      await tester.pump();
+
+      expect(tester.widget<AppButton>(button).isLoading, isTrue);
+      completer.complete();
+      await tester.pumpAndSettle();
+      expect(find.text('Splash destination'), findsOneWidget);
+    });
+  });
+
+  group('states', () {
+    testWidgets('header edit button opens edit profile', (tester) async {
+      await _pumpProfile(tester, _profile());
+
+      expect(find.text('Profile'), findsWidgets);
+      await tester.tap(find.byKey(const ValueKey('profile-edit-button')));
+      await tester.pumpAndSettle();
+      expect(find.text('Edit profile destination'), findsOneWidget);
+    });
+
+    testWidgets('shows a skeleton while loading', (tester) async {
+      final gate = Completer<ProfileModel>();
+      await _pumpProfile(
+        tester,
+        _profile(),
+        repository: _FakeProfileRepository(profile: _profile(), gate: gate),
+        settle: false,
+      );
+
+      expect(find.byKey(const ValueKey('profile-loading')), findsOneWidget);
+      expect(find.byType(AppSkeleton), findsWidgets);
+      gate.complete(_profile());
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('profile-loading')), findsNothing);
+    });
+
+    testWidgets('shows an error state with retry', (tester) async {
+      final repository = _FakeProfileRepository(
+        profile: _profile(),
+        failures: 100,
+      );
+      await _pumpProfile(tester, _profile(), repository: repository);
+
+      expect(find.byKey(const ValueKey('profile-error')), findsOneWidget);
+      expect(find.text('Unable to load profile'), findsOneWidget);
+
+      repository.failures = 0;
+      await tester.tap(find.byKey(const ValueKey('profile-retry-button')));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('profile-identity-card')),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('the list clears the floating navigation', (tester) async {
+      await _pumpProfile(tester, _profile());
+
+      final list = tester.widget<ListView>(
+        find.byKey(const ValueKey('profile-list')),
+      );
+      final padding = list.padding! as EdgeInsets;
+      expect(
+        padding.bottom,
+        DashboardBottomNavigation.scrollClearance(
+          tester.element(find.byKey(const ValueKey('profile-list'))),
+        ),
+      );
+      expect(
+        find.byKey(const ValueKey('bottom-nav-profile-true')),
+        findsOneWidget,
+      );
+    });
   });
 }
 
-Future<void> _setProfileSurface(WidgetTester tester) async {
-  tester.view.physicalSize = const Size(430, 1200);
+final _scrollable = find.byType(Scrollable).first;
+
+/// Scrolls [finder] into the middle of the list, clear of the floating
+/// navigation, so it can be tapped.
+Future<void> _reveal(WidgetTester tester, Finder finder) async {
+  await tester.scrollUntilVisible(finder, 200, scrollable: _scrollable);
+  await Scrollable.ensureVisible(tester.element(finder), alignment: 0.5);
+  await tester.pumpAndSettle();
+}
+
+/// The value+unit run of a health tile (with its bidi marks).
+String _tileRich(WidgetTester tester, String id) {
+  final rich = tester.widget<RichText>(
+    find.descendant(
+      of: find.byKey(ValueKey('profile-tile-$id')),
+      matching: find.byWidgetPredicate(
+        (widget) =>
+            widget is RichText &&
+            widget.text.toPlainText().startsWith(kLeftToRightIsolate),
+      ),
+    ),
+  );
+  return rich.text.toPlainText();
+}
+
+Future<void> _pumpProfile(
+  WidgetTester tester,
+  ProfileModel profile, {
+  Locale locale = const Locale('en'),
+  AuthRepository? authRepository,
+  _FakeProfileRepository? repository,
+  bool settle = true,
+}) async {
+  tester.view.physicalSize = const Size(430, 1000);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
-}
 
-Widget _profileApp({
-  required ProfileModel profile,
-  AuthRepository? authRepository,
-}) {
   final router = GoRouter(
     initialLocation: AppRoutes.profile,
     routes: [
       GoRoute(
         path: AppRoutes.splash,
         builder: (_, _) => const Text('Splash destination'),
-      ),
-      GoRoute(
-        path: AppRoutes.dashboard,
-        builder: (_, _) => const Text('Dashboard destination'),
-      ),
-      GoRoute(
-        path: AppRoutes.reports,
-        builder: (_, _) => const Text('Reports destination'),
       ),
       GoRoute(
         path: AppRoutes.profileEdit,
@@ -288,49 +557,73 @@ Widget _profileApp({
     ],
   );
 
-  return ProviderScope(
-    overrides: [
-      profileRepositoryProvider.overrideWith(
-        (ref) => _FakeProfileRepository(profile: profile),
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [
+        profileRepositoryProvider.overrideWith(
+          (ref) => repository ?? _FakeProfileRepository(profile: profile),
+        ),
+        profileAuthRepositoryProvider.overrideWith(
+          (ref) => authRepository ?? _FakeAuthRepository(),
+        ),
+      ],
+      child: MaterialApp.router(
+        locale: locale,
+        routerConfig: router,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
       ),
-      profileAuthRepositoryProvider.overrideWith(
-        (ref) => authRepository ?? _FakeAuthRepository(),
-      ),
-    ],
-    child: MaterialApp.router(
-      routerConfig: router,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
     ),
   );
+  if (settle) {
+    await tester.pumpAndSettle();
+  } else {
+    await tester.pump();
+  }
 }
 
 ProfileModel _profile({
+  int? age = 32,
+  String gender = 'MALE',
+  double? heightCm = 174,
+  double? weightKg = 68.5,
+  List<String> conditions = const ['Heart Disease'],
+  List<String> goals = const ['Control Blood Sugar'],
   List<String> allergies = const ['Penicillin'],
-  List<String> medications = const ['Amlodipine 5 mg daily'],
+  List<String> medications = const ['Amlodipine'],
 }) {
   return ProfileModel(
     uid: 'uid-1',
     email: 'ahmed@example.com',
     fullName: 'Ahmed',
-    age: 32,
-    gender: 'MALE',
-    heightCm: 174,
-    weightKg: 68,
-    chronicConditions: const ['Hypertension'],
-    healthGoals: const ['Monitor Vital Signs'],
+    age: age,
+    gender: gender,
+    heightCm: heightCm,
+    weightKg: weightKg,
+    chronicConditions: conditions,
+    healthGoals: goals,
     allergies: allergies,
     medications: medications,
   );
 }
 
 class _FakeProfileRepository implements ProfileRepository {
-  const _FakeProfileRepository({required this.profile});
+  _FakeProfileRepository({required this.profile, this.gate, this.failures = 0});
 
   final ProfileModel profile;
+  final Completer<ProfileModel>? gate;
+  int failures;
 
   @override
   Future<ProfileModel> getProfile() async {
+    if (failures > 0) {
+      failures -= 1;
+      throw Exception('offline');
+    }
+    final pending = gate;
+    if (pending != null && !pending.isCompleted) {
+      return pending.future;
+    }
     return profile;
   }
 
@@ -343,6 +636,9 @@ class _FakeProfileRepository implements ProfileRepository {
 }
 
 class _FakeAuthRepository implements AuthRepository {
+  _FakeAuthRepository({this.signOutGate});
+
+  final Completer<void>? signOutGate;
   int signOutCallCount = 0;
 
   @override
@@ -404,5 +700,6 @@ class _FakeAuthRepository implements AuthRepository {
   @override
   Future<void> signOut() async {
     signOutCallCount += 1;
+    await signOutGate?.future;
   }
 }

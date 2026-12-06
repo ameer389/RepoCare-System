@@ -196,6 +196,9 @@
       }
     }
   },
+  "profileNone": "None",
+  "profileLanguageHint": "Changes the whole app language",
+  "editProfileEmailLocked": "Your email can't be changed here",
   "goodMorning": "Good morning",
   "goodAfternoon": "Good afternoon",
   "goodEvening": "Good evening",

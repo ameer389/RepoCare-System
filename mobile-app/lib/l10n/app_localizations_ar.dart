@@ -539,6 +539,15 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String get profileNone => 'لا يوجد';
+
+  @override
+  String get profileLanguageHint => 'يغيّر لغة التطبيق بالكامل';
+
+  @override
+  String get editProfileEmailLocked => 'لا يمكن تغيير البريد الإلكتروني';
+
+  @override
   String get goodMorning => 'صباح الخير';
 
   @override

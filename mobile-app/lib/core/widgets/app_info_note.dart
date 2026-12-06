@@ -15,6 +15,10 @@ enum AppInfoNoteTone {
 
   /// Green on [AppColors.normalTint] (an action succeeded).
   success,
+
+  /// Red on [AppColors.highTint] (an action failed and needs the user, e.g.
+  /// a form that could not be saved or a sign-in error).
+  error,
 }
 
 /// Small informational note: an icon and a short text on a tinted
@@ -52,6 +56,10 @@ class AppInfoNote extends StatelessWidget {
       AppInfoNoteTone.success => (
         tint: AppColors.normalTint,
         mark: AppColors.normalText,
+      ),
+      AppInfoNoteTone.error => (
+        tint: AppColors.highTint,
+        mark: AppColors.highText,
       ),
     };
   }

@@ -1112,6 +1112,24 @@ abstract class AppLocalizations {
   /// **'{age} years old'**
   String yearsOld(int age);
 
+  /// No description provided for @profileNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get profileNone;
+
+  /// No description provided for @profileLanguageHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes the whole app language'**
+  String get profileLanguageHint;
+
+  /// No description provided for @editProfileEmailLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Your email can\'t be changed here'**
+  String get editProfileEmailLocked;
+
   /// No description provided for @goodMorning.
   ///
   /// In en, this message translates to:

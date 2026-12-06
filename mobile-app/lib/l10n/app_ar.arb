@@ -196,6 +196,9 @@
       }
     }
   },
+  "profileNone": "لا يوجد",
+  "profileLanguageHint": "يغيّر لغة التطبيق بالكامل",
+  "editProfileEmailLocked": "لا يمكن تغيير البريد الإلكتروني",
   "goodMorning": "صباح الخير",
   "goodAfternoon": "مساء الخير",
   "goodEvening": "مساء الخير",
