@@ -117,6 +117,7 @@ Every response outside `/actuator/**` carries an `X-Request-Id` header that iden
 | 415 | Unsupported media type |
 | 422 | Validation failed |
 | 500 | Unexpected server error. |
+| 503 | Service temporarily unavailable (sent with Retry-After) |
 
 ---
 

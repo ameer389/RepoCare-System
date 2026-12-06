@@ -41,11 +41,15 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.util.unit.DataSize;
 
+@ExtendWith(OutputCaptureExtension.class)
 class MedicalReportServiceTests {
 
     private static final AuthenticatedFirebasePrincipal PRINCIPAL =
@@ -454,28 +458,75 @@ class MedicalReportServiceTests {
     }
 
     @Test
-    void uploadDispatchRejectionPreservesDurableProcessingReportForRetry() {
-        when(reportIdGenerator.generate()).thenReturn("rep-123");
-        when(reportFileStorage.storeOriginal(any())).thenReturn(new StoredReportFile(
-                "users/uid-123/reports/rep-123/original",
-                "cbc.pdf",
-                "application/pdf",
-                PDF_BYTES));
-        doThrow(new ReportProcessingDispatchException("rejected", new RuntimeException()))
-                .when(processingLifecycleService)
-                .dispatchCurrentAttempt(
-                        org.mockito.ArgumentMatchers.eq("rep-123"),
-                        org.mockito.ArgumentMatchers.eq("uid-123"),
-                        org.mockito.ArgumentMatchers.eq("rep-123"),
-                        org.mockito.ArgumentMatchers.eq(1),
-                        org.mockito.ArgumentMatchers.any(Runnable.class));
+    void uploadDispatchRejectionRollsBackInsteadOfPreservingDurableFailedReport() {
+        // Reverses the earlier rule (a rejected upload kept a durable FAILED report for retry): the client got 500
+        // while a FAILED report and a failure alert stayed behind, so a re-upload created a duplicate.
+        stubSuccessfulUpload();
+        ReportProcessingDispatchException busy = busy();
+        doThrow(busy).when(processingLifecycleService).dispatchCurrentAttempt(
+                org.mockito.ArgumentMatchers.eq("rep-123"),
+                org.mockito.ArgumentMatchers.eq("uid-123"),
+                org.mockito.ArgumentMatchers.eq("rep-123"),
+                org.mockito.ArgumentMatchers.eq(1),
+                org.mockito.ArgumentMatchers.any(Runnable.class));
 
         assertThatThrownBy(() -> service.uploadReport(PRINCIPAL,
                 List.of(file("cbc.pdf", "application/pdf", PDF_BYTES)), "CBC", "Report", "2026-06-20"))
-                .isInstanceOf(ReportProcessingDispatchException.class);
+                .isSameAs(busy);
 
-        verify(reportFileStorage, never()).deleteOriginal("users/uid-123/reports/rep-123/original");
-        verify(writeRepository, never()).deleteByFirestoreDocumentId("rep-123");
+        InOrder rollback = inOrder(writeRepository, reportFileStorage);
+        rollback.verify(writeRepository).markOriginalStoredAndStartProcessing(
+                org.mockito.ArgumentMatchers.eq("rep-123"), any(), any(), org.mockito.ArgumentMatchers.eq(1), any());
+        rollback.verify(reportFileStorage).deleteOriginal("users/uid-123/reports/rep-123/original");
+        rollback.verify(writeRepository).deleteByFirestoreDocumentId("rep-123");
+        verify(writeRepository, never()).markFailedIfCurrentAttempt(any(), anyInt(), any());
+        // No Health Alert is created for a report that is rolled back.
+        verifyNoInteractions(alertIntegrationService);
+    }
+
+    @Test
+    void uploadDispatchRejectionStillReturnsBusyWhenRollbackFailsAndLogsWithoutSensitiveData(CapturedOutput output) {
+        stubSuccessfulUpload();
+        ReportProcessingDispatchException busy = busy();
+        doThrow(busy).when(processingLifecycleService)
+                .dispatchCurrentAttempt(any(), any(), any(), anyInt(), any(Runnable.class));
+        doThrow(new ReportFileStorageException("delete failed for users/uid-123/reports/rep-123/original cbc.pdf",
+                new RuntimeException("gcs: users/uid-123/reports/rep-123/original")))
+                .when(reportFileStorage).deleteOriginal("users/uid-123/reports/rep-123/original");
+        doThrow(new FirestorePersistenceException("delete failed for uid-123"))
+                .when(writeRepository).deleteByFirestoreDocumentId("rep-123");
+
+        assertThatThrownBy(() -> service.uploadReport(PRINCIPAL,
+                List.of(file("cbc.pdf", "application/pdf", PDF_BYTES)), "CBC", "Report", "2026-06-20"))
+                .isSameAs(busy);
+
+        assertThat(output.getAll())
+                .contains("Failed to clean up stored medical report file after upload failure for report rep-123: "
+                        + ReportFileStorageException.class.getName())
+                .contains("Failed to clean up medical report document after upload failure for report rep-123: "
+                        + FirestorePersistenceException.class.getName())
+                .doesNotContain("uid-123", "cbc.pdf", "users/", "delete failed", "gcs:");
+        verifyNoInteractions(alertIntegrationService);
+    }
+
+    @Test
+    void existingUploadCleanupFailuresAreStillLoggedWithoutSensitiveData(CapturedOutput output) {
+        stubSuccessfulUpload();
+        FirestorePersistenceException updateFailure = new FirestorePersistenceException("update failed");
+        doThrow(updateFailure).when(writeRepository)
+                .markOriginalStoredAndStartProcessing(any(), any(), any(), anyInt(), any());
+        doThrow(new ReportFileStorageException("cleanup failed for users/uid-123/reports/rep-123/original",
+                new RuntimeException("gcs: users/uid-123")))
+                .when(reportFileStorage).deleteOriginal("users/uid-123/reports/rep-123/original");
+
+        assertThatThrownBy(() -> service.uploadReport(PRINCIPAL,
+                List.of(file("cbc.pdf", "application/pdf", PDF_BYTES)), "CBC", "Report", "2026-06-20"))
+                .isSameAs(updateFailure);
+
+        assertThat(output.getAll())
+                .contains("Failed to clean up stored medical report file after upload failure for report rep-123: "
+                        + ReportFileStorageException.class.getName())
+                .doesNotContain("uid-123", "cbc.pdf", "users/", "cleanup failed", "gcs:");
     }
 
     @Test
@@ -521,6 +572,82 @@ class MedicalReportServiceTests {
                 org.mockito.ArgumentMatchers.eq("rep-1"),
                 org.mockito.ArgumentMatchers.eq(2),
                 org.mockito.ArgumentMatchers.any(Runnable.class));
+    }
+
+    @Test
+    void retryDispatchRejectionRestoresFailedForTheNewAttemptAndRestoresFailureAlert() {
+        stubFailedReportRetriedToAttempt(2);
+        ReportProcessingDispatchException busy = busy();
+        doThrow(busy).when(processingLifecycleService)
+                .dispatchCurrentAttempt(any(), any(), any(), anyInt(), any(Runnable.class));
+        when(writeRepository.markFailedIfCurrentAttempt("rep-1", 2, Instant.parse("2026-06-21T10:00:00Z")))
+                .thenReturn(true);
+
+        assertThatThrownBy(() -> service.retryReport(PRINCIPAL, "rep-1")).isSameAs(busy);
+
+        InOrder order = inOrder(alertIntegrationService, processingLifecycleService, writeRepository);
+        order.verify(alertIntegrationService).clearForRetry("uid-123", "rep-1");
+        order.verify(processingLifecycleService).dispatchCurrentAttempt(
+                org.mockito.ArgumentMatchers.eq("rep-1"),
+                org.mockito.ArgumentMatchers.eq("uid-123"),
+                org.mockito.ArgumentMatchers.eq("rep-1"),
+                org.mockito.ArgumentMatchers.eq(2),
+                any(Runnable.class));
+        order.verify(writeRepository).markFailedIfCurrentAttempt("rep-1", 2, Instant.parse("2026-06-21T10:00:00Z"));
+        order.verify(alertIntegrationService).reconcileFailed("uid-123", "rep-1");
+        verify(writeRepository, never()).deleteByFirestoreDocumentId(any());
+        verifyNoInteractions(reportFileStorage);
+    }
+
+    @Test
+    void retryDispatchRejectionForAStaleOrDeletedAttemptDoesNotGenerateFailureAlert() {
+        stubFailedReportRetriedToAttempt(2);
+        ReportProcessingDispatchException busy = busy();
+        doThrow(busy).when(processingLifecycleService)
+                .dispatchCurrentAttempt(any(), any(), any(), anyInt(), any(Runnable.class));
+        when(writeRepository.markFailedIfCurrentAttempt("rep-1", 2, Instant.parse("2026-06-21T10:00:00Z")))
+                .thenReturn(false);
+
+        assertThatThrownBy(() -> service.retryReport(PRINCIPAL, "rep-1")).isSameAs(busy);
+
+        verify(alertIntegrationService, never()).reconcileFailed(any(), any());
+        verify(writeRepository, never()).deleteByFirestoreDocumentId(any());
+    }
+
+    @Test
+    void retryRejectionAlertFailureDoesNotReplaceBusyFailureOrMutateReportAgain() {
+        stubFailedReportRetriedToAttempt(2);
+        ReportProcessingDispatchException busy = busy();
+        doThrow(busy).when(processingLifecycleService)
+                .dispatchCurrentAttempt(any(), any(), any(), anyInt(), any(Runnable.class));
+        when(writeRepository.markFailedIfCurrentAttempt("rep-1", 2, Instant.parse("2026-06-21T10:00:00Z")))
+                .thenReturn(true);
+        doThrow(new RuntimeException("alerts unavailable"))
+                .when(alertIntegrationService).reconcileFailed("uid-123", "rep-1");
+
+        assertThatThrownBy(() -> service.retryReport(PRINCIPAL, "rep-1")).isSameAs(busy);
+
+        verify(writeRepository, times(1)).markFailedIfCurrentAttempt(any(), anyInt(), any());
+        verify(writeRepository, never()).deleteByFirestoreDocumentId(any());
+    }
+
+    @Test
+    void retryRejectionStillReturnsBusyWhenRestoringFailedFailsAndLogsWithoutSensitiveData(CapturedOutput output) {
+        stubFailedReportRetriedToAttempt(2);
+        ReportProcessingDispatchException busy = busy();
+        doThrow(busy).when(processingLifecycleService)
+                .dispatchCurrentAttempt(any(), any(), any(), anyInt(), any(Runnable.class));
+        when(writeRepository.markFailedIfCurrentAttempt(any(), anyInt(), any()))
+                .thenThrow(new FirestorePersistenceException("write failed for uid-123"));
+
+        assertThatThrownBy(() -> service.retryReport(PRINCIPAL, "rep-1")).isSameAs(busy);
+
+        // Stale-processing recovery moves the report to FAILED later; no alert is raised for an unknown state.
+        verify(alertIntegrationService, never()).reconcileFailed(any(), any());
+        assertThat(output.getAll())
+                .contains("Failed to restore FAILED after rejected retry dispatch for report rep-1: "
+                        + FirestorePersistenceException.class.getName())
+                .doesNotContain("uid-123", "write failed");
     }
 
     @Test
@@ -682,6 +809,18 @@ class MedicalReportServiceTests {
                 processingJob,
                 alertIntegrationService,
                 clock);
+    }
+
+    private ReportProcessingDispatchException busy() {
+        return new ReportProcessingDispatchException(30, new org.springframework.core.task.TaskRejectedException("full"));
+    }
+
+    private void stubFailedReportRetriedToAttempt(int attempt) {
+        when(readRepository.findByUidAndReportId("uid-123", "rep-1")).thenReturn(Optional.of(report("rep-1",
+                ReportExpectationType.CBC, "FAILED", List.of(), List.of(), "cbc.pdf",
+                "users/uid-123/reports/rep-1/original")));
+        when(writeRepository.retryFailedReport("rep-1", "uid-123", Instant.parse("2026-06-21T10:00:00Z")))
+                .thenReturn(new ProcessingAttemptTransition(ProcessingAttemptTransition.Status.STARTED, attempt));
     }
 
     private void stubSuccessfulUpload() {

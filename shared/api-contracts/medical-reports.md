@@ -205,6 +205,8 @@ After upload completes successfully, the backend dispatches bounded asynchronous
 
 This endpoint does not wait for processing completion.
 
+If processing cannot be started because the processing queue is full, the upload is rolled back (no `MedicalReport`, no stored file, no Health Alert) and the endpoint returns `503` with `Retry-After`.
+
 ---
 
 ### Authentication
@@ -303,6 +305,7 @@ The page count is not validated at upload. A PDF with more than 20 pages is acce
 | 400 | Upload body could not be read (malformed multipart request); `errors[0].field = "file"`. |
 | 413 | Uploaded file exceeds allowed size. |
 | 422 | Report name longer than 100 characters; `errors[0].field = "reportName"`. |
+| 503 | Report processing is busy (the processing queue is full). No report is created and no file is kept. The response has a `Retry-After` header in seconds; the client may upload again after that delay. |
 | 500 | Unexpected server error. |
 
 ---
@@ -785,6 +788,7 @@ Before the new attempt, the backend now reconciles/removes the stale `REPORT_PRO
 | 401 | Authentication required. |
 | 403 | Unauthorized access. |
 | 404 | Medical report not found. |
+| 503 | Report processing is busy (the processing queue is full). The retry is not started: the report stays `FAILED`, keeps its failure Health Alert, and can be retried again after `Retry-After` seconds. |
 | 500 | Unexpected server error. |
 
 ---
@@ -834,6 +838,25 @@ Unexpected Error:
 }
 ```
 
+Service Busy Error (upload or retry while the processing queue is full):
+
+```text
+HTTP/1.1 503 Service Unavailable
+Retry-After: 30
+```
+
+```json
+{
+  "success": false,
+  "message": "Report processing is busy. Please try again shortly.",
+  "data": null,
+  "errors": null,
+  "timestamp": "2026-07-03T17:30:00Z"
+}
+```
+
+`Retry-After` is a whole number of seconds, configured on the server (default 30). "Busy" is a response, not a report status: no `QUEUED` status exists.
+
 ---
 
 # Standard Status Codes
@@ -849,6 +872,7 @@ Unexpected Error:
 | 413 Payload Too Large | Uploaded report exceeds the maximum allowed file size. |
 | 422 Unprocessable Entity | A well-formed upload field breaks a limit (report name longer than 100 characters). |
 | 500 Internal Server Error | Unexpected server error. |
+| 503 Service Unavailable | Report processing is busy; try again after the `Retry-After` delay. |
 
 ---
 

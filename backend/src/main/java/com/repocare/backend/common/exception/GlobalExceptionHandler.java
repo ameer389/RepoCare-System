@@ -14,11 +14,13 @@ import com.repocare.backend.report.MedicalReportPayloadTooLargeException;
 import com.repocare.backend.report.MedicalReportUnprocessableException;
 import com.repocare.backend.report.MedicalReportValidationException;
 import com.repocare.backend.report.ReportFileStorageException;
+import com.repocare.backend.report.ReportProcessingDispatchException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
 import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -207,6 +209,19 @@ public class GlobalExceptionHandler {
         return ResponseEntity
                 .status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body(ApiResponse.failure("Unexpected server error.", null));
+    }
+
+    /**
+     * The medical-report executor queue is full (upload or retry). The service has already rolled the upload back or put
+     * the retried report back to FAILED, so the client only needs to try again later.
+     */
+    @ExceptionHandler(ReportProcessingDispatchException.class)
+    ResponseEntity<ApiResponse<Void>> handleReportProcessingBusy(ReportProcessingDispatchException exception) {
+        logClientError(HttpStatus.SERVICE_UNAVAILABLE, exception);
+        return ResponseEntity
+                .status(HttpStatus.SERVICE_UNAVAILABLE)
+                .header(HttpHeaders.RETRY_AFTER, Long.toString(exception.retryAfterSeconds()))
+                .body(ApiResponse.failure("Report processing is busy. Please try again shortly.", null));
     }
 
     private boolean isMealAnalyze(HttpServletRequest request) {

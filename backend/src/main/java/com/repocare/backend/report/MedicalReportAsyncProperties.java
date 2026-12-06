@@ -11,7 +11,8 @@ public record MedicalReportAsyncProperties(
         Integer queueCapacity,
         Duration staleProcessingThreshold,
         Duration shutdownWaitTimeout,
-        Duration staleRecoveryInterval
+        Duration staleRecoveryInterval,
+        Duration busyRetryAfter
 ) {
 
     @ConstructorBinding
@@ -22,6 +23,7 @@ public record MedicalReportAsyncProperties(
         staleProcessingThreshold = staleProcessingThreshold == null ? Duration.ofMinutes(30) : staleProcessingThreshold;
         shutdownWaitTimeout = shutdownWaitTimeout == null ? Duration.ofSeconds(30) : shutdownWaitTimeout;
         staleRecoveryInterval = staleRecoveryInterval == null ? Duration.ofMinutes(10) : staleRecoveryInterval;
+        busyRetryAfter = busyRetryAfter == null ? Duration.ofSeconds(30) : busyRetryAfter;
 
         if (corePoolSize < 1) {
             throw new IllegalArgumentException("Medical Reports async core pool size must be at least 1.");
@@ -41,9 +43,25 @@ public record MedicalReportAsyncProperties(
         if (staleRecoveryInterval.isNegative() || staleRecoveryInterval.isZero()) {
             throw new IllegalArgumentException("Medical Reports stale recovery interval must be positive.");
         }
+        if (busyRetryAfter.toSeconds() < 1) {
+            throw new IllegalArgumentException("Medical Reports busy Retry-After must be at least 1 second.");
+        }
     }
 
-    /** Test convenience: the recovery interval keeps its default. */
+    /** Test convenience: the busy Retry-After keeps its default. */
+    public MedicalReportAsyncProperties(
+            Integer corePoolSize,
+            Integer maxPoolSize,
+            Integer queueCapacity,
+            Duration staleProcessingThreshold,
+            Duration shutdownWaitTimeout,
+            Duration staleRecoveryInterval
+    ) {
+        this(corePoolSize, maxPoolSize, queueCapacity, staleProcessingThreshold, shutdownWaitTimeout,
+                staleRecoveryInterval, null);
+    }
+
+    /** Test convenience: the recovery interval and the busy Retry-After keep their defaults. */
     public MedicalReportAsyncProperties(
             Integer corePoolSize,
             Integer maxPoolSize,
@@ -51,6 +69,6 @@ public record MedicalReportAsyncProperties(
             Duration staleProcessingThreshold,
             Duration shutdownWaitTimeout
     ) {
-        this(corePoolSize, maxPoolSize, queueCapacity, staleProcessingThreshold, shutdownWaitTimeout, null);
+        this(corePoolSize, maxPoolSize, queueCapacity, staleProcessingThreshold, shutdownWaitTimeout, null, null);
     }
 }

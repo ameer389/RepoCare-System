@@ -1,6 +1,10 @@
 package com.repocare.backend.report;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -9,22 +13,16 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.repocare.backend.firebase.repository.MedicalReportWriteRepository;
-import java.time.Clock;
-import java.time.Instant;
-import java.time.ZoneOffset;
+import java.time.Duration;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.task.TaskRejectedException;
 
 class MedicalReportProcessingLifecycleServiceTests {
 
-    private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-06-21T10:00:00Z"), ZoneOffset.UTC);
-
     private final MedicalReportWriteRepository writeRepository = mock(MedicalReportWriteRepository.class);
     private final ReportProcessingDispatcher dispatcher = mock(ReportProcessingDispatcher.class);
-    private final MedicalReportAlertIntegrationService alertIntegrationService =
-            mock(MedicalReportAlertIntegrationService.class);
-    private final MedicalReportProcessingLifecycleService service =
-            new MedicalReportProcessingLifecycleService(writeRepository, dispatcher, alertIntegrationService, CLOCK);
+    private final MedicalReportProcessingLifecycleService service = new MedicalReportProcessingLifecycleService(
+            writeRepository, dispatcher, new MedicalReportAsyncProperties(null, null, null, null, null));
 
     @Test
     void dispatchedJobRunsOnlyWhenAttemptIsStillCurrent() {
@@ -53,49 +51,46 @@ class MedicalReportProcessingLifecycleServiceTests {
     }
 
     @Test
-    void executorRejectionFailsCurrentAttemptWithoutDeletingReportOrFile() {
-        org.mockito.Mockito.doThrow(new TaskRejectedException("full"))
-                .when(dispatcher)
-                .dispatch(org.mockito.ArgumentMatchers.eq("rep-1"), org.mockito.ArgumentMatchers.eq(3), org.mockito.ArgumentMatchers.any());
-        when(writeRepository.markFailedIfCurrentAttempt(
-                "rep-1", 3, Instant.parse("2026-06-21T10:00:00Z"))).thenReturn(true);
+    void executorRejectionThrowsBusyWithDefaultRetryAfterWithoutFailingOrDeletingReport() {
+        TaskRejectedException rejection = new TaskRejectedException("full");
+        doThrow(rejection).when(dispatcher).dispatch(eq("rep-1"), eq(3), any());
 
         assertThatThrownBy(() -> service.dispatchCurrentAttempt("rep-1", "uid-1", "rep-1", 3, () -> { }))
-                .isInstanceOf(ReportProcessingDispatchException.class);
+                .isInstanceOfSatisfying(ReportProcessingDispatchException.class, exception -> {
+                    assertThat(exception.retryAfterSeconds()).isEqualTo(30);
+                    assertThat(exception.getCause()).isSameAs(rejection);
+                });
 
-        verify(writeRepository).markFailedIfCurrentAttempt("rep-1", 3, Instant.parse("2026-06-21T10:00:00Z"));
-        verify(alertIntegrationService).reconcileFailed("uid-1", "rep-1");
-        verify(writeRepository, never()).deleteByFirestoreDocumentId(org.mockito.ArgumentMatchers.any());
+        // The caller decides: an upload is rolled back, a retry goes back to FAILED. The lifecycle touches nothing.
+        verify(writeRepository, never()).markFailedIfCurrentAttempt(any(), anyInt(), any());
+        verify(writeRepository, never()).deleteByFirestoreDocumentId(any());
+        verifyNoInteractions(writeRepository);
     }
 
     @Test
-    void staleRejectedAttemptDoesNotGenerateFailureAlert() {
-        org.mockito.Mockito.doThrow(new TaskRejectedException("full"))
-                .when(dispatcher)
-                .dispatch(org.mockito.ArgumentMatchers.eq("rep-1"), org.mockito.ArgumentMatchers.eq(3), org.mockito.ArgumentMatchers.any());
-        when(writeRepository.markFailedIfCurrentAttempt(
-                "rep-1", 3, Instant.parse("2026-06-21T10:00:00Z"))).thenReturn(false);
+    void rejectedAttemptDoesNotGenerateFailureAlertAndCarriesConfiguredRetryAfter() {
+        MedicalReportProcessingLifecycleService configured = new MedicalReportProcessingLifecycleService(
+                writeRepository, dispatcher, new MedicalReportAsyncProperties(
+                        null, null, null, null, null, null, Duration.ofSeconds(45)));
+        doThrow(new TaskRejectedException("full")).when(dispatcher).dispatch(eq("rep-1"), eq(3), any());
 
-        assertThatThrownBy(() -> service.dispatchCurrentAttempt("rep-1", "uid-1", "rep-1", 3, () -> { }))
-                .isInstanceOf(ReportProcessingDispatchException.class);
+        assertThatThrownBy(() -> configured.dispatchCurrentAttempt("rep-1", "uid-1", "rep-1", 3, () -> { }))
+                .isInstanceOfSatisfying(ReportProcessingDispatchException.class,
+                        exception -> assertThat(exception.retryAfterSeconds()).isEqualTo(45));
 
-        verifyNoInteractions(alertIntegrationService);
+        // No alert collaborator exists here any more: a rejection cannot raise a failure Health Alert from the
+        // lifecycle (the rejected retry restores it in MedicalReportService; a rejected upload must not create one).
+        verifyNoInteractions(writeRepository);
     }
 
     @Test
-    void alertFailureDoesNotReplaceDispatchFailureOrMutateReportAgain() {
-        org.mockito.Mockito.doThrow(new TaskRejectedException("full"))
-                .when(dispatcher)
-                .dispatch(org.mockito.ArgumentMatchers.eq("rep-1"), org.mockito.ArgumentMatchers.eq(3), org.mockito.ArgumentMatchers.any());
-        when(writeRepository.markFailedIfCurrentAttempt(
-                "rep-1", 3, Instant.parse("2026-06-21T10:00:00Z"))).thenReturn(true);
-        doThrow(new RuntimeException("alerts unavailable"))
-                .when(alertIntegrationService).reconcileFailed("uid-1", "rep-1");
+    void dispatchFailureIsNotReplacedOrMaskedAndOnlyRejectionMeansBusy() {
+        IllegalStateException otherFailure = new IllegalStateException("dispatcher broken");
+        doThrow(otherFailure).when(dispatcher).dispatch(eq("rep-1"), eq(3), any());
 
+        // Only a full executor is "busy" (503); any other dispatch failure propagates unchanged and is not retried.
         assertThatThrownBy(() -> service.dispatchCurrentAttempt("rep-1", "uid-1", "rep-1", 3, () -> { }))
-                .isInstanceOf(ReportProcessingDispatchException.class);
-
-        verify(writeRepository).markFailedIfCurrentAttempt("rep-1", 3, Instant.parse("2026-06-21T10:00:00Z"));
-        verify(writeRepository, never()).deleteByFirestoreDocumentId(org.mockito.ArgumentMatchers.any());
+                .isSameAs(otherFailure);
+        verifyNoInteractions(writeRepository);
     }
 }

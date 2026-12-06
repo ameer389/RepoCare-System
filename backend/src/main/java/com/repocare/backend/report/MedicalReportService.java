@@ -165,7 +165,14 @@ public class MedicalReportService {
         if (!storagePath.equals(storedFile.storagePath())) {
             LOGGER.warn("Stored medical report path differed from expected resource path for report {}.", reportId);
         }
-        dispatchCurrentAttempt(principal.uid(), reportId, reportId, 1);
+        try {
+            dispatchCurrentAttempt(principal.uid(), reportId, reportId, 1);
+        } catch (ReportProcessingDispatchException exception) {
+            // Executor full: roll the upload back (file and document, no Health Alert) so a 503 leaves nothing behind
+            // and a later re-upload does not create a duplicate.
+            cleanupFailedUpload(reportId, storedFile, exception);
+            throw exception;
+        }
         return new UploadMedicalReportResponse(reportId, "PROCESSING");
     }
 
@@ -186,8 +193,14 @@ public class MedicalReportService {
         runAlertIntegration(
                 report.reportId(),
                 () -> alertIntegrationService.clearForRetry(principal.uid(), report.reportId()));
-        dispatchCurrentAttempt(
-                principal.uid(), report.firestoreDocumentId(), report.reportId(), transition.processingAttempt());
+        try {
+            dispatchCurrentAttempt(
+                    principal.uid(), report.firestoreDocumentId(), report.reportId(), transition.processingAttempt());
+        } catch (ReportProcessingDispatchException exception) {
+            restoreFailedAfterRejectedRetry(
+                    principal.uid(), report.firestoreDocumentId(), report.reportId(), transition.processingAttempt());
+            throw exception;
+        }
         return new RetryMedicalReportResponse(report.reportId(), "PROCESSING");
     }
 
@@ -429,12 +442,36 @@ public class MedicalReportService {
                 reportFileStorage.deleteOriginal(storedFile.storagePath());
             }
         } catch (RuntimeException cleanupFailure) {
-            LOGGER.warn("Failed to clean up stored medical report file after upload failure for report {}.", reportId, cleanupFailure);
+            // Class name only: a storage failure message or cause can quote the object path, which contains the uid.
+            LOGGER.warn("Failed to clean up stored medical report file after upload failure for report {}: {}",
+                    reportId, cleanupFailure.getClass().getName());
         }
         try {
             medicalReportWriteRepository.deleteByFirestoreDocumentId(reportId);
         } catch (RuntimeException cleanupFailure) {
-            LOGGER.warn("Failed to clean up medical report document after upload failure for report {}.", reportId, cleanupFailure);
+            LOGGER.warn("Failed to clean up medical report document after upload failure for report {}: {}",
+                    reportId, cleanupFailure.getClass().getName());
+        }
+    }
+
+    /**
+     * The executor rejected a retry after the report moved to {@code PROCESSING} (attempt N+1) and its failure alert was
+     * cleared. Put it back to {@code FAILED} (still retryable) and restore the failure alert. The guarded write only
+     * applies while attempt N+1 is still current, so a concurrent delete is not undone. If this write itself fails,
+     * stale-processing recovery moves the report to {@code FAILED} later; the client still gets the 503.
+     */
+    private void restoreFailedAfterRejectedRetry(String uid, String firestoreDocumentId, String reportId, int attempt) {
+        boolean restored;
+        try {
+            restored = medicalReportWriteRepository.markFailedIfCurrentAttempt(
+                    firestoreDocumentId, attempt, Instant.now(clock));
+        } catch (RuntimeException restoreFailure) {
+            LOGGER.warn("Failed to restore FAILED after rejected retry dispatch for report {}: {}",
+                    reportId, restoreFailure.getClass().getName());
+            return;
+        }
+        if (restored) {
+            runAlertIntegration(reportId, () -> alertIntegrationService.reconcileFailed(uid, reportId));
         }
     }
 

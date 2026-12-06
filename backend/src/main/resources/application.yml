@@ -37,6 +37,8 @@ repocare:
       stale-processing-threshold: ${REPOCARE_MEDICAL_REPORT_STALE_PROCESSING_THRESHOLD:30m}
       shutdown-wait-timeout: ${REPOCARE_MEDICAL_REPORT_SHUTDOWN_WAIT_TIMEOUT:30s}
       stale-recovery-interval: ${REPOCARE_MEDICAL_REPORT_STALE_RECOVERY_INTERVAL:10m}
+      # Retry-After (seconds) on the 503 returned when the processing queue is full on upload or retry.
+      busy-retry-after: ${REPOCARE_MEDICAL_REPORT_BUSY_RETRY_AFTER:30s}
   # Per-user limit on POST /api/v1/meals/analyze (each analysis is a paid vision call). Over the limit: 429 with
   # Retry-After. Counted in memory: resets on restart and is only correct while the backend runs as ONE instance.
   meal-analysis:

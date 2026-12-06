@@ -20,6 +20,19 @@ class MedicalReportAsyncConfigTests {
         assertThat(properties.queueCapacity()).isEqualTo(10);
         assertThat(properties.staleProcessingThreshold()).isEqualTo(Duration.ofMinutes(30));
         assertThat(properties.shutdownWaitTimeout()).isEqualTo(Duration.ofSeconds(30));
+        assertThat(properties.busyRetryAfter()).isEqualTo(Duration.ofSeconds(30));
+    }
+
+    @Test
+    void busyRetryAfterMustBeAtLeastOneWholeSecond() {
+        assertThat(new MedicalReportAsyncProperties(null, null, null, null, null, null, Duration.ofSeconds(1))
+                .busyRetryAfter()).isEqualTo(Duration.ofSeconds(1));
+        assertThatThrownBy(() -> new MedicalReportAsyncProperties(
+                null, null, null, null, null, null, Duration.ofMillis(500)))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new MedicalReportAsyncProperties(
+                null, null, null, null, null, null, Duration.ZERO))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test

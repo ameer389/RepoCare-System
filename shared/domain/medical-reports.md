@@ -734,6 +734,7 @@ The v1 mechanism is:
 - Processing limits: at most 20 PDF pages; native PDF extraction stops after 60 seconds (checked between pages); an OCR request times out after 120 seconds. Exceeding a limit makes the attempt `FAILED` with the usual failure Health Alert
 - External calls (Firebase Storage, Firestore, Document AI) use the Google client libraries' bounded retries; the backend adds no retry loop of its own
 - Full report retry only from `FAILED`
+- Full executor queue (the job is rejected): a rejected upload is rolled back completely (stored original file and report document deleted, no Health Alert) and returns `503` with `Retry-After`; a rejected retry puts the report back to `FAILED` for the new attempt (still retryable), restores its failure Health Alert, and returns `503` with `Retry-After`. "Busy" is a response, never a lifecycle status. `Retry-After` is configurable (default 30 seconds)
 - No automatic full-pipeline restart loop
 - Delete-during-processing protection
 - Flutter polls `GET /api/v1/reports/{reportId}`
@@ -949,6 +950,7 @@ AI responses based on report data must remain non-diagnostic.
 | 2026-11-25 | CBC freeze reopened for input validation only: negative numeric values are rejected for all v1 analytes (CBC, LFT, KFT, Lipid Profile, Blood Glucose). The biomarker stays `null` with no flag, so it raises no Health Alert and no Report Insight. | Review finding MR-1 (`docs/FEATURE_REVIEW_2026-11.md`): `Hemoglobin : -13.5 g/dL 13.0-17.0` was stored as `-13.5`, flag `LOW`. No v1 analyte can be negative, and unsafe numeric data must not be persisted as confident data. |
 | 2026-11-25 | Results classified by built-in categorical bands keep `referenceSource = NONE` and `referenceRule = NONE` with a non-null flag; this combination is now documented (Built-in categorical bands). | Review finding MR-2: the storage shape was undocumented and Report Insights described these results as compared with the report's printed range. |
 | 2026-11-25 | Processing limits: 20 PDF pages, 60 seconds of native PDF extraction, 120 seconds per OCR request; over a limit the attempt is `FAILED`. Stale `PROCESSING` recovery and stale `UPLOADING` cleanup run at startup and every 10 minutes. | Review findings MR-3, MR-4, MR-10: a long or hostile PDF could hold a worker, and a hung attempt stayed `PROCESSING` until the next restart. |
+| 2026-12-07 | Executor rejection (queue full) now returns `503 Service Unavailable` with `Retry-After` (configurable, default 30 seconds) on upload and retry. A rejected upload is fully rolled back (stored original file and report document deleted, no Health Alert). A rejected retry leaves the report `FAILED` for the new attempt (still retryable) with its failure Health Alert restored. This REVERSES the earlier decision that a rejected upload keeps a durable `FAILED` report for retry. No new lifecycle status. | Under load (13th+ concurrent job) the client received `500 Unexpected server error.` while a `FAILED` report and a failure Health Alert were left behind, so a re-upload created a duplicate report. |
 
 ---
 
