@@ -398,6 +398,9 @@ multi-result answers use this order:
 7. Outside full-report summaries, a `GENERAL_KNOWLEDGE` explanation ends with the general-information line (see
    Evidence Policy).
 
+A full-report summary asked again `SHORTER` or `SIMPLER` uses the compact version of this layout (see Follow-ups
+and Conversation Memory, rule R, Compact report summary).
+
 Chat owns a reviewed English/Arabic display-name table covering every canonical chat biomarker.
 The formatter and prepared provider JSON use these same names, never source-provided labels or generated
 translations. Arabic value-plus-unit spans and references are wrapped in LEFT-TO-RIGHT ISOLATE (U+2066)
@@ -723,9 +726,31 @@ R. **Rephrase (E3).** A request to give the previous answer again in another sty
    | Previous route | SIMPLER | SHORTER | MORE_DETAIL |
    |----------------|---------|---------|-------------|
    | Personal value or interpretation | min(80, 80% of the previous answer), at least 40 | 60 | existing limits |
-   | Full report summary | min(150, 80% of the previous answer), at least 40 | 100 | existing limits |
+   | Full report summary | min(150, 80% of the previous answer), at least 40 | no provider call (compact summary below; 100 is logged as the bound) | existing limits |
    | General education | min(80, 80% of the previous answer), at least 40 | 60 | 200 |
    | Band, alerts, health summary, devices, profile | min(80, 80% of the previous answer), at least 40 | 50 | 180 |
+
+   **Compact report summary (E3b).** A `FULL_REPORT_SUMMARY` asked again `SHORTER` or `SIMPLER` uses a compact
+   version of the layout in Personal Answer Presentation, in the answer language:
+   1. the same summary line;
+   2. the same **Outside the reference range** section: every `HIGH` or `LOW` result with its value, comparator, unit,
+      classification and reference, exactly as in the full summary (never dropped);
+   3. for `SIMPLER`, the validated generated explanation in the requested style (for `SHORTER`, nothing);
+   4. **Other results** only for rows that are not a plain within-range value: a result without a stored flag, and a
+      bounded value (`valueComparator` other than `EQ`) of any flag, each exactly as in the full summary;
+   5. one line counting the other `NORMAL` results, no names or values: "N results within the reference range are
+      not listed here." / "N نتائج ضمن المرجع غير معروضة هنا." (one: "1 result within the reference range is not
+      listed here." / "نتيجة واحدة ضمن المرجع غير معروضة هنا."; two: "نتيجتان ضمن المرجع غير معروضتين هنا.");
+   6. one line counting the missing results, no names: "N results are not available in this report." / "N نتائج غير
+      متوفرة في هذا التقرير." (one: "1 result is not available in this report." / "نتيجة واحدة غير متوفرة في هذا
+      التقرير."; two: "نتيجتان غير متوفرتين في هذا التقرير."); the same missing-row rules as the full list;
+   7. when line 5 or 6 is shown: "Ask “explain more” to see every result." / "اكتب «وضح أكثر» لعرض كل النتائج."
+      ("explain more" / "وضح أكثر" is itself a `MORE_DETAIL` rephrase, which shows the full list);
+   8. the same footer.
+
+   `SHORTER` is fully backend-built: no provider call (logged with words=0). `SIMPLER` calls the provider as before and
+   its fallbacks (knowledge-base explanation, general-knowledge fallback) use the same compact list. `MORE_DETAIL` keeps
+   the full list. The 8,000-unit limit and its rules apply unchanged.
 
    Every validator runs unchanged (numeric and structured claims, overclaim and organ health, the Arabic safety
    filters, the internal-label filter). The new USER message stores the scope it was answered with plus
@@ -1480,3 +1505,4 @@ docs/AI_CHAT_RAG_IMPLEMENTATION.md
 |------|----------|--------|
 | 2026-12-07 | REPHRASE follow-ups (E3): "explain it more simply", "in short", "اشرحها بشكل أبسط", "باختصار", "وضح أكثر" give the previous answer again as `SIMPLER`, `SHORTER` or `MORE_DETAIL`. The previous turn's validated scope is reused (reportId re-checked for ownership), the source data is prepared again, no `conversationContext` is sent, and the answer follows the current message's language. The turn keeps its route in `purpose` and adds `responseStyle`. A deterministic fallback of about ten English and ten Arabic/Gulf whole-message patterns recognizes the request until intent understanding supplies it through the same entry point (`FollowUpScopeResolver.rephrase`). | Phase A probe: "explain it more simply" was carried at full length (the answer grew), and "in short", "simpler please", "باختصار", "اختصر", "بسطها لي" lost their subject and were answered as a new subject-less question; ELI5 got the unknown-term message. Keeping `purpose` (not a new purpose value) leaves the existing follow-up rules that read it working after a rephrase. |
 | 2026-12-07 | Safety follow-up rule (E3, rule S): after an urgent, medication-decision, "can't diagnose" fallback or off-topic decline answer, a follow-up without its own subject ("why?", "ليش؟", "explain more", "وضح أكثر", "طيب وش أسوي؟") gets the same fixed response again, localized, with no provider call. The category is stored on the turn (`safetyResponse`) and never read back from assistant text. A message with its own health subject is a new question; the urgent and medication checks on the current message still run first. | Phase A probe: these follow-ups reached the model as general questions with the urgent or decline text in `conversationContext`, so the model could expand on an emergency, a dose question or an off-topic subject. |
+| 2026-12-07 | Compact report summary (E3b): a full report summary asked again `SHORTER` or `SIMPLER` keeps the summary line, every result outside the range, every unclassified or bounded row and the footer exactly as before, and replaces the within-range list and the missing list with one count line each plus "Ask “explain more” to see every result." `SHORTER` is backend-built with no provider call; `SIMPLER` keeps the styled explanation; `MORE_DETAIL` keeps the full list. | Live probe G6: "in short" after "Explain this report." returned the identical 1,030-character backend-built list, because the result list does not depend on the requested style. |

@@ -189,13 +189,134 @@ class RephraseFollowUpConversationTests {
         assertThat(route(send("Explain this report", "MEDICAL_REPORT", ATTACHED))).isEqualTo("FULL_REPORT_SUMMARY[] attached-kft");
         var shorter = send("in short");
         assertThat(route(shorter)).isEqualTo("FULL_REPORT_SUMMARY[] attached-kft");
-        assertThat(shorter.prompt().path("responseStyle").path("style").asText()).isEqualTo("SHORTER");
-        assertThat(shorter.prompt().path("responseStyle").path("maxWords").asInt()).isEqualTo(100);
-        assertThat(shorter.prompt().has("conversationContext")).isFalse();
+        // E3b: the summary in short is backend-built; no provider call.
+        assertThat(shorter.prompt()).isNull();
+        assertThat(shorter.scope().responseStyle()).isEqualTo("SHORTER");
+        assertThat(messages()).anyMatch(m -> m.equals(
+                "AI chat rephrase: route=FULL_REPORT_SUMMARY style=SHORTER maxWords=100 words=0"));
+        var simpler = send("simpler please");
+        assertThat(route(simpler)).isEqualTo("FULL_REPORT_SUMMARY[] attached-kft");
+        assertThat(simpler.prompt().path("responseStyle").path("style").asText()).isEqualTo("SIMPLER");
+        assertThat(simpler.prompt().has("conversationContext")).isFalse();
         // The app keeps MEDICAL_REPORT on every message of a report chat: the same report again.
         var again = send("باختصار", "MEDICAL_REPORT", ATTACHED);
         assertThat(route(again)).isEqualTo("FULL_REPORT_SUMMARY[] attached-kft");
-        assertThat(again.prompt().path("language").path("answerLanguage").asText()).isEqualTo("AR");
+        assertThat(again.prompt()).isNull();
+        assertThat(again.answer()).contains("جميع نتائجك ضمن المرجع.");
+    }
+
+    // ---- E3b: the compact report summary ------------------------------------------------------------------------
+
+    private static final String CBC_NORMAL = "cbc-normal";
+    private static final String CBC_TWO = "cbc-two";
+    /** Values of the within-range rows; none may appear in a compact summary. */
+    private static final List<String> NORMAL_VALUES = List.of("13.7", "4.85", "41.3", "88.4", "29.1", "33.2", "6.3", "251");
+
+    @Test
+    void anAllNormalCbcInShortIsTheCompactSummaryWithoutPerItemValuesOrAProviderCall() {
+        stubCbcReports();
+        var full = send("Explain this report", "MEDICAL_REPORT", CBC_NORMAL);
+        assertThat(route(full)).isEqualTo("FULL_REPORT_SUMMARY[] cbc-normal");
+        assertThat(full.answer()).contains("**Other results**", "**Not available in this report:**");
+        NORMAL_VALUES.forEach(v -> assertThat(full.answer()).contains(v));
+
+        var shorter = send("in short");
+        assertThat(route(shorter)).isEqualTo("FULL_REPORT_SUMMARY[] cbc-normal");
+        assertThat(shorter.prompt()).isNull();
+        assertThat(shorter.answer()).hasSizeLessThan(full.answer().length())
+                .startsWith("**Summary:** All your results are within the reference range.")
+                .contains("8 results within the reference range are not listed here.",
+                        "1 result is not available in this report.", "Ask “explain more” to see every result.")
+                .endsWith("_Informational only, not a diagnosis. Discuss your results with your doctor._")
+                .doesNotContain("**Other results**", "**Not available in this report:**", "\n- ");
+        NORMAL_VALUES.forEach(v -> assertThat(shorter.answer()).doesNotContain(v));
+
+        var arabic = send("باختصار");
+        assertThat(arabic.prompt()).isNull();
+        assertThat(arabic.answer()).startsWith("**الخلاصة:** جميع نتائجك ضمن المرجع.")
+                .contains(isolated("8") + " نتائج ضمن المرجع غير معروضة هنا.","نتيجة واحدة غير متوفرة في هذا التقرير.",
+                        "اكتب «وضح أكثر» لعرض كل النتائج.", "معلومات تثقيفية وليست تشخيصًا")
+                .doesNotContain("**باقي النتائج**", "**غير متوفرة في هذا التقرير:**", "\n- ");
+        NORMAL_VALUES.forEach(v -> assertThat(arabic.answer()).doesNotContain(v));
+    }
+
+    @Test
+    void everyResultOutsideTheRangeAndEveryBoundedValueKeepsItsLineUnchanged() {
+        stubCbcReports();
+        for (String[] turn : new String[][] {{"Explain this report", "in short", "simpler please"},
+                {"اشرح هذا التقرير", "باختصار", "بسطها لي"}}) {
+            stored.clear();
+            var full = send(turn[0], "MEDICAL_REPORT", CBC_TWO);
+            var kept = full.answer().lines().filter(l -> l.startsWith("- **") || l.contains("< 1")).toList();
+            // Two results outside the range and one bounded within-range value.
+            assertThat(kept).hasSize(3);
+            assertThat(kept.stream().filter(l -> l.contains("↑") || l.contains("↓"))).hasSize(2);
+
+            var shorter = send(turn[1]);
+            assertThat(shorter.prompt()).isNull();
+            assertThat(shorter.answer()).hasSizeLessThan(full.answer().length());
+            kept.forEach(line -> assertThat(shorter.answer()).contains(line));
+            assertThat(shorter.answer().lines().filter(l -> l.startsWith("- "))).hasSize(3);
+            NORMAL_VALUES.stream().filter(v -> !v.equals("13.7") && !v.equals("6.3"))
+                    .forEach(v -> assertThat(shorter.answer()).doesNotContain(v));
+
+            // SIMPLER: the model explanation in the requested style above the same compact list.
+            var simpler = send(turn[2]);
+            assertThat(simpler.prompt().path("responseStyle").path("style").asText()).isEqualTo("SIMPLER");
+            String styled = turn[0].startsWith("Explain") ? STYLED_EN : STYLED_AR;
+            String count = turn[0].startsWith("Explain") ? "5 results within the reference range are not listed here."
+                    : isolated("5") + " نتائج ضمن المرجع غير معروضة هنا.";
+            assertThat(simpler.answer()).contains(styled, count);
+            assertThat(simpler.answer().indexOf(styled)).isLessThan(simpler.answer().indexOf(count));
+            kept.forEach(line -> assertThat(simpler.answer()).contains(line));
+            assertThat(simpler.answer().lines().filter(l -> l.startsWith("- "))).hasSize(3);
+            NORMAL_VALUES.stream().filter(v -> !v.equals("13.7") && !v.equals("6.3"))
+                    .forEach(v -> assertThat(simpler.answer()).doesNotContain(v));
+        }
+    }
+
+    @Test
+    void moreDetailKeepsTheFullListAndTheCompactSummaryPointsToIt() {
+        stubCbcReports();
+        var full = send("Explain this report", "MEDICAL_REPORT", CBC_TWO);
+        send("in short");
+        // The phrase the compact summary suggests is itself a MORE_DETAIL rephrase: the full list again.
+        var more = send("explain more");
+        assertThat(more.prompt().path("responseStyle").path("style").asText()).isEqualTo("MORE_DETAIL");
+        assertThat(more.answer().replace(STYLED_EN, PLAIN_EN)).isEqualTo(full.answer());
+
+        stored.clear();
+        var fullAr = send("اشرح هذا التقرير", "MEDICAL_REPORT", CBC_NORMAL);
+        send("باختصار");
+        var moreAr = send("وضح أكثر");
+        assertThat(moreAr.answer().replace(STYLED_AR, PLAIN_AR)).isEqualTo(fullAr.answer());
+    }
+
+    /** An Arabic number as the formatter writes it: inside LEFT-TO-RIGHT ISOLATE and POP DIRECTIONAL ISOLATE. */
+    private static String isolated(String number) {
+        return (char) 0x2066 + number + (char) 0x2069;
+    }
+
+    private void stubCbcReports() {
+        when(personal.retrieveMedicalReport(owner, CBC_NORMAL)).thenAnswer(c -> cbc(CBC_NORMAL, List.of(
+                cbcRow("HGB", 13.7, "EQ", "g/dL", 13.0, 17.0, "NORMAL"),
+                cbcRow("RBC", 4.85, "EQ", "10^6/µL", 4.5, 5.5, "NORMAL"),
+                cbcRow("HCT", 41.3, "EQ", "%", 40.0, 50.0, "NORMAL"),
+                cbcRow("MCV", 88.4, "EQ", "fL", 83.0, 101.0, "NORMAL"),
+                cbcRow("MCH", 29.1, "EQ", "pg", 27.0, 32.0, "NORMAL"),
+                cbcRow("MCHC", 33.2, "EQ", "g/dL", 31.5, 34.5, "NORMAL"),
+                cbcRow("WBC", 6.3, "EQ", "10^3/µL", 4.0, 10.0, "NORMAL"),
+                cbcRow("PLT", 251.0, "EQ", "10^3/µL", 150.0, 410.0, "NORMAL"),
+                cbcRow("RDW_CV", null, null, "%", 11.6, 14.0, null))));
+        when(personal.retrieveMedicalReport(owner, CBC_TWO)).thenAnswer(c -> cbc(CBC_TWO, List.of(
+                cbcRow("HGB", 11.2, "EQ", "g/dL", 13.0, 17.0, "LOW"),
+                cbcRow("RBC", 4.85, "EQ", "10^6/µL", 4.5, 5.5, "NORMAL"),
+                cbcRow("HCT", 41.3, "EQ", "%", 40.0, 50.0, "NORMAL"),
+                cbcRow("MCV", 88.4, "EQ", "fL", 83.0, 101.0, "NORMAL"),
+                cbcRow("MCH", 29.1, "EQ", "pg", 27.0, 32.0, "NORMAL"),
+                cbcRow("WBC", 12.8, "EQ", "10^3/µL", 4.0, 10.0, "HIGH"),
+                cbcRow("PLT", 251.0, "EQ", "10^3/µL", 150.0, 410.0, "NORMAL"),
+                cbcRow("BASO_PCT", 1.0, "LT", "%", 0.0, 2.0, "NORMAL"))));
     }
 
     @Test
@@ -424,5 +545,15 @@ class RephraseFollowUpConversationTests {
     private static MedicalReportBiomarkerContext row(String code, double value, String unit, double min, double max,
             String flag) {
         return new MedicalReportBiomarkerContext(code, code, "KFT", value, "EQ", unit, min, max, "RANGE", flag);
+    }
+
+    private static RetrievedPersonalContext cbc(String id, List<MedicalReportBiomarkerContext> rows) {
+        return RetrievedPersonalContext.available("MEDICAL_REPORT", id, "PRIVATE_NAME", new MedicalReportContext(id,
+                "PRIVATE_NAME", "CBC", "COMPLETED", LocalDate.of(2026, 10, 1), rows));
+    }
+
+    private static MedicalReportBiomarkerContext cbcRow(String code, Double value, String comparator, String unit,
+            double min, double max, String flag) {
+        return new MedicalReportBiomarkerContext(code, code, "CBC", value, comparator, unit, min, max, "RANGE", flag);
     }
 }

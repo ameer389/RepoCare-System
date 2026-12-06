@@ -802,6 +802,11 @@ public class AiChatMessageService {
         String details = report ? formatting.reportDetails(context) : "";
         // Reserve room under the existing output protection. No partial report is advertised as complete.
         if (report && !formatting.canRenderReport(context)) return new Answer(formatting.limitation(context), List.of());
+        if (report && context.responseStyle() != null && context.responseStyle().style() == ResponseStyle.SHORTER) {
+            // E3b: a report summary asked SHORTER is the backend-built compact summary (no generated words).
+            logRephrase(context.purpose(), context.responseStyle(), "");
+            return new Answer(details, refs);
+        }
         // F: the model may say the user has no data only when an existence check says so.
         prepared = preparation.withPersonalDataAvailability(prepared, principal);
         prepared = new ResponseContextPreparationService.PreparedResponse(prepared.context().withEvidenceSource(evidence),

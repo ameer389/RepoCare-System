@@ -320,12 +320,24 @@ public final class PreparedAnswerFormatter {
                 + "\n\n" + String.join("\n", outside.stream().map(m -> "- **" + name(c, m) + ":** "
                         + value(c, m) + " — " + flag(c, m) + referenceSuffix(c, m, true)).toList()));
         if (!narrative.isBlank()) sections.add(narrative);
-        var other = c.measurements().stream().filter(m -> m.value() != null && !abnormal(m)).toList();
+        boolean brief = brief(c);
+        // E3b: a brief summary lists only rows that are not a plain within-range value (no stored flag, or a bound).
+        var other = c.measurements().stream().filter(m -> m.value() != null && !abnormal(m))
+                .filter(m -> !brief || !plainNormal(m)).toList();
         if (!other.isEmpty()) sections.add(choose(c, "**باقي النتائج**", "**Other results**") + "\n\n"
                 + String.join("\n", other.stream().map(m -> otherResult(c, m, compact)).toList()));
         if (!c.processedFacts().isEmpty()) sections.add(String.join("\n", processedFacts(c)));
-        String missing = missing(c);
-        if (!missing.isEmpty()) sections.add(missing);
+        if (brief) {
+            long normal = c.measurements().stream().filter(m -> m.value() != null && plainNormal(m)).count();
+            int absent = missingNames(c).size();
+            if (normal > 0) sections.add(unlistedNormalCount(c, normal));
+            if (absent > 0) sections.add(missingCount(c, absent));
+            if (normal > 0 || absent > 0) sections.add(choose(c, "اكتب «وضح أكثر» لعرض كل النتائج.",
+                    "Ask “explain more” to see every result."));
+        } else {
+            String missing = missing(c);
+            if (!missing.isEmpty()) sections.add(missing);
+        }
         sections.add(PersonalSourceFormatter.footer(c.language().answerLanguage()));
         String answer = String.join("\n\n", sections);
         if (answer.length() <= 8000) return answer;
@@ -338,6 +350,34 @@ public final class PreparedAnswerFormatter {
         }
         // Do not advertise an incomplete oversized result set as a complete report.
         return outputLimit(c);
+    }
+
+    /**
+     * E3b: a full report summary asked again SHORTER or SIMPLER (a REPHRASE). Every result outside the reference range,
+     * every result without a stored flag and every bounded value keeps its row exactly as in the full summary; plain
+     * within-range values and missing results become one count line each. MORE_DETAIL keeps the full list.
+     */
+    private static boolean brief(ResponseContext c) {
+        return c.purpose() == Purpose.FULL_REPORT_SUMMARY && c.responseStyle() != null
+                && c.responseStyle().style() != com.repocare.backend.ai.response.ResponseStyle.MORE_DETAIL;
+    }
+
+    /** A stored NORMAL value stated exactly (comparator EQ): the only rows a brief summary counts instead of listing. */
+    private static boolean plainNormal(Measurement m) {
+        return "NORMAL".equals(m.storedFlag()) && "EQ".equals(m.valueComparator());
+    }
+
+    private String unlistedNormalCount(ResponseContext c, long n) {
+        return choose(c, n == 1 ? "نتيجة واحدة ضمن المرجع غير معروضة هنا." : n == 2 ? "نتيجتان ضمن المرجع غير معروضتين هنا."
+                        : isolate(c, "" + n) + " نتائج ضمن المرجع غير معروضة هنا.",
+                n == 1 ? "1 result within the reference range is not listed here."
+                        : n + " results within the reference range are not listed here.");
+    }
+
+    private String missingCount(ResponseContext c, int n) {
+        return choose(c, n == 1 ? "نتيجة واحدة غير متوفرة في هذا التقرير." : n == 2 ? "نتيجتان غير متوفرتين في هذا التقرير."
+                        : isolate(c, "" + n) + " نتائج غير متوفرة في هذا التقرير.",
+                n == 1 ? "1 result is not available in this report." : n + " results are not available in this report.");
     }
 
     private String outputLimit(ResponseContext c) {
