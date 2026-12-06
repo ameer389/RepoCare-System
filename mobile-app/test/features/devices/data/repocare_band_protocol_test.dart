@@ -4,8 +4,8 @@ import 'package:mobile/features/devices/data/repocare_band/repocare_band_protoco
 import 'package:mobile/features/devices/data/repocare_band/repocare_band_repository.dart';
 import 'package:mobile/features/devices/data/repocare_band/repocare_band_transport.dart';
 
-// Vectors follow PROTOCOL.md / BandPacket.h in the RepoCare Band firmware
-// repository, and mirror dashboard/test/packet.test.mjs there.
+// Vectors follow PROTOCOL.md / BandPacket.h in hardware/repocare-band, and
+// mirror hardware/repocare-band/dashboard/test/packet.test.mjs.
 void main() {
   group('measurement (c002, v2)', () {
     test('decodes a hand-encoded fully valid packet byte for byte', () {

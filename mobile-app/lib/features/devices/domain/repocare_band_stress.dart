@@ -6,8 +6,8 @@ import '../data/repocare_band/repocare_band_protocol.dart';
 //
 // A physiological stress/arousal estimate relative to the user's OWN resting
 // baseline, computed on the phone from the PRV (RMSSD) and HR the band
-// publishes. A faithful port of dashboard/js/stress.js in the RepoCare Band
-// firmware repository (PROTOCOL.md, "Done on the phone/app"):
+// publishes. A faithful port of hardware/repocare-band/dashboard/js/stress.js
+// (hardware/repocare-band/PROTOCOL.md, "Done on the phone/app"):
 //
 //   zR  = (ln RMSSD - ln RMSSD_base) / 0.25
 //   zHR = (HR - HR_base) / 5 BPM

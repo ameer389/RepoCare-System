@@ -2,12 +2,15 @@
 
 This is the integration contract between the RepoCare Band firmware and the RepoCare-System Flutter app.
 
-- **Source of truth:** the RepoCare Band V1 firmware tree: `PROTOCOL.md`,
-  `firmware/RepoCareBand/src/ble/BandPacket.h`, `firmware/RepoCareBand/src/ble/BandBle.cpp` and the reference
-  decoder `dashboard/js/packet.js`. If this document and the firmware disagree, the firmware wins and this
-  document must be updated. The public repository `abdullah-t1d/repocare-band` (`main`) currently contains only the
-  USB-serial firmware (v2.2 / v3.0, no BLE); the V1 BLE tree described here has not been published there yet.
-- **Firmware ownership stays in the firmware repository.** Nothing here changes firmware behaviour or algorithms.
+- **Source of truth:** the RepoCare Band V1 firmware in [`hardware/repocare-band/`](../repocare-band/README.md):
+  [`PROTOCOL.md`](../repocare-band/PROTOCOL.md),
+  [`firmware/RepoCareBand/src/ble/BandPacket.h`](../repocare-band/firmware/RepoCareBand/src/ble/BandPacket.h),
+  [`firmware/RepoCareBand/src/ble/BandBle.cpp`](../repocare-band/firmware/RepoCareBand/src/ble/BandBle.cpp) and the
+  reference decoder [`dashboard/js/packet.js`](../repocare-band/dashboard/js/packet.js). If this document and the
+  firmware disagree, the firmware wins and this document must be updated.
+- **Drift check:** `mobile-app/test/features/devices/data/repocare_band_firmware_parity_test.dart` reads the firmware
+  headers and fails if the app's UUIDs, payload versions and sizes or Sleep / Wake bytes differ from them.
+- **Firmware behaviour and algorithms are defined in `hardware/repocare-band/`.** Nothing here changes them.
 - **Flutter implementation:** `mobile-app/lib/features/devices/data/repocare_band/repocare_band_protocol.dart`
   (decoders), `repocare_band_ble_service.dart` (native BLE), `presentation/controllers/repocare_band_controller.dart`
   (state, Sleep / Wake, uploads).
@@ -193,17 +196,21 @@ not break the BLE connection; it is retried at most once per minute and no readi
 ## 11. Stress Estimate (computed on the phone)
 
 Experimental, non-medical, not validated: a physiological stress/arousal estimate relative to the user's own
-baseline, never a diagnosis. The app ports the firmware repository's `dashboard/js/stress.js` exactly:
+baseline, never a diagnosis. The app ports [`hardware/repocare-band/dashboard/js/stress.js`](../repocare-band/dashboard/js/stress.js):
 
 - Calibration (once): ~120 s still with the fingertip on the sensor; at the first valid final 120 s window with ≥ 10
   valid HR samples, the resting RMSSD and mean HR become the personal baseline (stored per account in secure storage).
 - Check: ≥ 60 s of clean, still signal; `S = 0.7·(−zR) + 0.3·zHR`, `zR = (ln RMSSD − ln RMSSD_base)/0.25`,
   `zHR = (HR − HR_base)/5`. S < 0.5 Low, S < 1.5 Moderate, else High; score `round(clamp((S+1)/3·100, 0, 100))`.
 - Motion is a gate only (unavailable while moving). Skin temperature has no weight.
+- Two deliberate differences from `stress.js`, both safety fixes: **Recalibrate** also ends a check that is in
+  progress (`stress.js` keeps it and then reads the cleared baseline), and an RMSSD of 0 is treated as unavailable
+  (`ln 0` is undefined).
 
 ## 12. Emulator demo transport
 
 `flutter run --dart-define=REPOCARE_BAND_DEMO=true` replaces the BLE transport with a simulated band that emits
 packets built by a byte-exact mirror of the firmware encoders, so the same decoders and state machine run. It is
-labelled "Demo band" in the UI, keeps its stress baseline in memory only, and never registers or uploads to the
-backend. Without the flag (every normal and release build) the app always uses real BLE.
+labelled "Demo band" in the UI, with a "Simulated" tag on every value, keeps its stress baseline in memory only, and
+never registers or uploads to the backend. Without the flag the app always uses real BLE, and release builds ignore
+the flag.

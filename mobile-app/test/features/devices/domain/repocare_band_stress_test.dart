@@ -3,8 +3,8 @@ import 'package:mobile/features/devices/data/repocare_band/repocare_band_packet_
 import 'package:mobile/features/devices/data/repocare_band/repocare_band_protocol.dart';
 import 'package:mobile/features/devices/domain/repocare_band_stress.dart';
 
-// Port of dashboard/test/stress.test.mjs from the RepoCare Band firmware
-// repository: the app must score stress exactly like the band's dashboard.
+// Port of hardware/repocare-band/dashboard/test/stress.test.mjs: the app must
+// score stress exactly like the band's dashboard.
 BandMeasurement _pkt({
   bool sessionActive = false,
   int sessionSec = 0,

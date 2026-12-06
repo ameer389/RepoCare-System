@@ -2,9 +2,9 @@ import 'dart:typed_data';
 
 // RepoCare Band V1 BLE protocol: identifiers and pure payload decoders.
 //
-// Source of truth: the RepoCare Band firmware repository (PROTOCOL.md,
+// Source of truth: the band firmware in hardware/repocare-band (PROTOCOL.md,
 // firmware/RepoCareBand/src/ble/BandPacket.h, dashboard/js/packet.js). The
-// integration contract for this repository is
+// app-side integration contract is
 // hardware/protocols/REPOCARE_BAND_BLE_PROTOCOL.md. Nothing here depends on a
 // BLE library, so every decoder is unit-testable with plain bytes.
 //
