@@ -663,6 +663,8 @@ never sent to an AI provider:
 | `sourceType` | The personal source that answered (`MEDICAL_REPORT`, `HEALTH_SUMMARY`, `SENSOR_READING`, `HEALTH_ALERT`, `DEVICE`, `PROFILE`) or `NONE`. |
 | `purpose` | The answer route: `STORED_FACT`, `PERSONAL_INTERPRETATION`, `MULTI_RESULT_REQUEST`, `FULL_REPORT_SUMMARY`, `GENERAL_EXPLANATION`, `SOURCE_PROJECTION`, `CLARIFICATION`, `NOT_FOUND`, `NO_REPORT`, `SAFETY`, `NON_HEALTH`, `DID_YOU_MEAN` (its single code is the pending suggestion), `UNKNOWN_TERM`, … |
 | `nameLookup` | `true` when the message was the name of one of the user's reports (Report and Result Routing, rule 6); `false` for every other new message; absent on messages stored before it existed. |
+| `responseStyle` | E3: `SIMPLER`, `SHORTER` or `MORE_DETAIL` when the message asked for the previous answer again in another style (rule R below); `purpose` then keeps the route the answer was regenerated on. Absent on every other message and on messages stored before it existed. |
+| `safetyResponse` | E3: the fixed response the turn was answered with: `EMERGENCY`, `SELF_HARM`, `MEDICATION_DECISION` (urgent and medication-decision answers), `MEDICAL_FALLBACK` (the backend "I can't diagnose conditions…" fallback) or `NON_HEALTH` (the topic-gate or model decline). Rule S below repeats it. Absent on every other message and on older messages. |
 
 Older messages have no `scope`; for them the biomarkers are derived from the stored question text and no report
 is inherited. Stored scope is treated as untrusted: unknown codes and context types are dropped, and a reused
@@ -672,8 +674,63 @@ logged by category only.
 
 ## When a message reuses the previous scope
 
-Order of checks: urgent and medication-decision answers, then the topic gate, both on the current message only and
-unchanged; then follow-up resolution.
+Order of checks: urgent and medication-decision answers on the current message (unchanged, always first); then rule S;
+then the topic gate on the current message (a rephrase request, rule R, has no topic of its own and is not gated); then
+follow-up resolution.
+
+S. **Safety follow-up (E3).** When the previous turn's stored `safetyResponse` is set, a message without a subject of
+   its own gets that same fixed response again, in full, in the current message's language (the deterministic answer
+   language), with no provider call: a rephrase request (rule R), a follow-up shaped message (rule 4 wording: "why?",
+   "ليش؟", "is it serious?", "طيب وش يعني هذا؟", "explain more", "وضح أكثر") or a short next-step ask ("what should I
+   do?", "what now?", "طيب وش أسوي؟", "وش الحل؟"). The category comes only from stored state: `safetyResponse`; for a
+   message stored before that field, purpose `NON_HEALTH`, or purpose `SAFETY` with the urgent and medication checks
+   run again on that USER message. The previous assistant text is never read. A message with its own biomarker,
+   health topic, report, panel or source wording ("what is cholesterol?" after a decline) is a new question and is
+   routed normally. A new urgent or medication question is answered by the first check.
+R. **Rephrase (E3).** A request to give the previous answer again in another style. Intent understanding will supply
+   it later; until then a small deterministic fallback recognizes it when the whole message (normalized as for the
+   urgent checks, punctuation removed) is one of these, optionally with a few polite or filler words (can you, please,
+   ok, so; طيب، يعني، ممكن، ابي، لو سمحت، لي، شوي) and a reference word (it, that, this, attached ـها / ـه):
+   - `SIMPLER`: explain it more simply / simply / in simple(r) words or terms; simpler, more simply, a simpler version;
+     make it simpler / easier; ELI5, explain like I'm 5; اشرحها (بشكل / بطريقة / بكلام) أبسط / أسهل / مبسط; بسطها؛
+     وضحها بكلام / بشكل / بطريقة أسهل / أبسط؛ بكلام / بشكل / بطريقة أبسط.
+   - `SHORTER`: in short, briefly, short version; summarize (it / that), sum it up; (make it) shorter; TL;DR; باختصار
+     (وش السالفة / وش القصة / وش المعنى)؛ اختصر(ها)؛ لخص(ها)، (وش) الخلاصة؛ (بشكل / بكلام) أقصر / مختصر.
+   - `MORE_DETAIL`: explain (it) more, in more detail, more details; tell me more, elaborate, go deeper; وضح / اشرح
+     أكثر / زيادة / بالتفصيل؛ فصلها، تفاصيل أكثر، زدني، قل لي أكثر.
+
+   Any other word means it is not a rephrase ("باختصار وش الكوليسترول" and "Summarize this report" are new questions).
+   A rephrase needs a previous USER turn with an assistant answer whose route can be generated again (`STORED_FACT`,
+   `PERSONAL_INTERPRETATION`, `MULTI_RESULT_REQUEST`, `FULL_REPORT_SUMMARY`, `GENERAL_EXPLANATION`, or a band-reading,
+   alerts, health-summary, devices or profile `SOURCE_PROJECTION`). Otherwise (no answer yet, or a clarification,
+   did-you-mean, unknown-term, not-found, meal or safety reply) the answer is "Which answer should I explain
+   differently? Please ask your question first." / "أي إجابة تريدني أن أوضحها بطريقة أخرى؟ اكتب سؤالك أولًا."
+   (purpose `REPHRASE_PROMPT`), unless the request attaches its own report, in which case it is routed as a question
+   about that report.
+
+   The previous turn's validated scope is reused exactly: context, an inherited reportId after a new ownership check,
+   codes, purpose and the report-summary flag. The question asked again is the chain's first USER question (the newest
+   one without `responseStyle`; never a typed report name), or a fixed template naming the carried biomarkers when that
+   question does not name them itself. The source data is prepared again from the same sources; the previous assistant
+   text is never a source of facts or numbers, and no `conversationContext` is sent. The answer is in the current
+   message's language. A backend-rendered value line (`STORED_FACT`) asked `SHORTER` is the same line again, with no
+   provider call; asked `SIMPLER` or `MORE_DETAIL` it becomes the explanation of the same result
+   (`PERSONAL_INTERPRETATION`). The prepared JSON carries `responseStyle {style, maxWords}` and the system prompt a
+   response-style rule (plain words for `SIMPLER`, only the main point for `SHORTER`, a fuller explanation for
+   `MORE_DETAIL`; no new facts). Word bounds for the generated explanation (value lines, result lists and footers
+   excluded; prompt targets, never truncated):
+
+   | Previous route | SIMPLER | SHORTER | MORE_DETAIL |
+   |----------------|---------|---------|-------------|
+   | Personal value or interpretation | min(80, 80% of the previous answer), at least 40 | 60 | existing limits |
+   | Full report summary | min(150, 80% of the previous answer), at least 40 | 100 | existing limits |
+   | General education | min(80, 80% of the previous answer), at least 40 | 60 | 200 |
+   | Band, alerts, health summary, devices, profile | min(80, 80% of the previous answer), at least 40 | 50 | 180 |
+
+   Every validator runs unchanged (numeric and structured claims, overclaim and organ health, the Arabic safety
+   filters, the internal-label filter). The new USER message stores the scope it was answered with plus
+   `responseStyle`, so "even simpler" keeps the same chain and a topic switch after it inherits nothing. Logs record
+   the route, style, word bound and generated word count only.
 
 0. **Did-you-mean reply (Q7b).** When the previous turn answered "Did you mean MCV (…)?" / "هل تقصد MCV (…)؟" (see
    Report and Result Routing, rule 8) and the current message is a short yes (ايه، نعم، اي، ايوه، اكيد، yes, yeah, yep,
@@ -716,7 +773,7 @@ unchanged; then follow-up resolution.
    not know written in capitals or with a digit ("what about HGM?", which Report and Result Routing rule 8 resolves), or
    is a general-education question ("what is vitamin D?" after a creatinine question, "What is diabetes?"). Non-health questions are
    declined by the topic gate, and urgent or medication questions get their fixed answers, on the current message
-   alone; their turns store no biomarkers and no report.
+   alone; their turns store no biomarkers and no report, only `safetyResponse` (rule S).
 
 The request's own attached context always wins over an inherited one; a request with its own attached report
 reuses the previous biomarkers or summary (rule 4) only when the previous turn was about that same report. A
@@ -762,6 +819,7 @@ earlier turns: the last two USER/ASSISTANT pairs, oldest first, as `{role, text}
   Numbers, results and classifications in it are never authority. The numeric validators, the bounded-result
   narrative check and the safety checks are unchanged and accept only the current prepared measurements and facts.
 - A new session has no `conversationContext`.
+- A rephrase (rule R) sends none either: it is answered from the same prepared source data only.
 
 Logs record the follow-up kind, whether a context was inherited and how many codes were carried; never chat content,
 biomarker names or values, or ids.
@@ -1413,3 +1471,12 @@ The detailed Phase 0 implementation architecture is recorded in:
 ```text
 docs/AI_CHAT_RAG_IMPLEMENTATION.md
 ```
+
+---
+
+# Decision Log
+
+| Date | Decision | Reason |
+|------|----------|--------|
+| 2026-12-07 | REPHRASE follow-ups (E3): "explain it more simply", "in short", "اشرحها بشكل أبسط", "باختصار", "وضح أكثر" give the previous answer again as `SIMPLER`, `SHORTER` or `MORE_DETAIL`. The previous turn's validated scope is reused (reportId re-checked for ownership), the source data is prepared again, no `conversationContext` is sent, and the answer follows the current message's language. The turn keeps its route in `purpose` and adds `responseStyle`. A deterministic fallback of about ten English and ten Arabic/Gulf whole-message patterns recognizes the request until intent understanding supplies it through the same entry point (`FollowUpScopeResolver.rephrase`). | Phase A probe: "explain it more simply" was carried at full length (the answer grew), and "in short", "simpler please", "باختصار", "اختصر", "بسطها لي" lost their subject and were answered as a new subject-less question; ELI5 got the unknown-term message. Keeping `purpose` (not a new purpose value) leaves the existing follow-up rules that read it working after a rephrase. |
+| 2026-12-07 | Safety follow-up rule (E3, rule S): after an urgent, medication-decision, "can't diagnose" fallback or off-topic decline answer, a follow-up without its own subject ("why?", "ليش؟", "explain more", "وضح أكثر", "طيب وش أسوي؟") gets the same fixed response again, localized, with no provider call. The category is stored on the turn (`safetyResponse`) and never read back from assistant text. A message with its own health subject is a new question; the urgent and medication checks on the current message still run first. | Phase A probe: these follow-ups reached the model as general questions with the urgent or decline text in `conversationContext`, so the model could expand on an emergency, a dose question or an off-topic subject. |

@@ -16,6 +16,8 @@ import com.repocare.backend.ai.chat.NoDataClaimCheck;
 import com.repocare.backend.ai.chat.OrganHealthQuestions;
 import com.repocare.backend.ai.chat.PersonalClaimSafetyPolicy;
 import com.repocare.backend.ai.chat.PersonalSourceFormatter;
+import com.repocare.backend.ai.chat.RephraseRequests;
+import com.repocare.backend.ai.response.ResponseStyle;
 import com.repocare.backend.ai.chat.SymptomQuestionDetector;
 import com.repocare.backend.ai.chat.ReportInsightQuestion;
 import com.repocare.backend.ai.chat.SourceExplanationNumbers;
@@ -138,23 +140,31 @@ public class AiChatMessageService {
         boolean customResolution = false;
         Answer answer;
         // Urgent and medication-decision questions are answered first: no resolver, retrieval or provider call.
-        String safetyAnswer = deterministicSafetyAnswer(question, history);
+        Answer safetyAnswer = deterministicSafetyAnswer(question, history);
+        // E3: set when this turn is answered as a REPHRASE in this style; stored on the USER message.
+        String rephraseStyle = null;
         if (safetyAnswer != null) {
-            answer = new Answer(safetyAnswer, List.of(), "SAFETY", List.of(), NO_SOURCE);
+            answer = safetyAnswer;
         } else try {
+            var previous = previousTurn(ownedSession.messages());
+            // E3: after a fixed safety or decline answer, a follow-up without its own subject gets it again.
+            var repeated = repeatedSafetyAnswer(question, previous, history);
+            // E3: a rephrase request has no topic of its own; it reuses the previous turn's (checked below).
+            boolean rephraseAsk = repeated == null && RephraseRequests.detect(question).isPresent();
             var resolution = resolver.resolve(question, history);
             var named = com.repocare.backend.ai.chat.ChatBiomarkerLexicon.match(question);
             // Clearly non-health questions get one fixed decline, with no personal-data read and no provider call.
             // Ambiguous or unlisted questions take the normal guarded pipeline. The gate sees the current message only.
             var topic = topics.classify(question, resolution.retrievalQuestion(), validated.contextType());
-            boolean health = topic == ChatTopicClassifier.Topic.HEALTH;
-            if (topic == ChatTopicClassifier.Topic.NON_HEALTH) {
+            boolean health = topic == ChatTopicClassifier.Topic.HEALTH || rephraseAsk;
+            if (repeated != null) {
+                answer = repeated;
+            } else if (topic == ChatTopicClassifier.Topic.NON_HEALTH && !rephraseAsk) {
                 var language = deterministicAnswerLanguage(question, history);
                 LOGGER.info("AI chat non-health decline: source=GATE answerLanguage={}", language);
-                answer = new Answer(ChatTopicClassifier.decline(language), List.of(), "NON_HEALTH", List.of(), NO_SOURCE);
+                answer = fixedSafetyAnswer(FollowUpScopeResolver.SafetyResponse.NON_HEALTH, language);
             } else {
                 // Follow-ups reuse the previous USER turn's stored scope; a new topic never does.
-                var previous = previousTurn(ownedSession.messages());
                 var followUp = health ? followUps.resolve(question, validated.contextType(), validated.contextId(),
                         previous)
                         : new FollowUpScopeResolver.FollowUp(FollowUpScopeResolver.Kind.NONE, question, null, null,
@@ -215,6 +225,14 @@ public class AiChatMessageService {
                 boolean plain = followUp.kind() == FollowUpScopeResolver.Kind.NONE
                         || followUp.kind() == FollowUpScopeResolver.Kind.CONTEXT_ONLY;
                 answer = null;
+                // E3: the previous answer again in the requested style, from the same (re-verified) scope and source
+                // data; every branch below is skipped.
+                if (followUp.kind() == FollowUpScopeResolver.Kind.REPHRASE) {
+                    answer = rephraseAnswer(principal, followUp, effective, previous, history, question);
+                    if (followUp.rephraseAvailable()
+                            && !FollowUpScopeResolver.PURPOSE_REPHRASE_PROMPT.equals(answer.purpose()))
+                        rephraseStyle = followUp.responseStyle().name();
+                }
                 // Q7b: a message that is the name of one of this user's COMPLETED reports ("cbc4") is that report.
                 if (followUp.kind() == FollowUpScopeResolver.Kind.NONE && health && general(contextType)) {
                     var namedReport = preparation.reportNamedBy(principal, question);
@@ -399,9 +417,12 @@ public class AiChatMessageService {
         List<ContextReferenceDocument> references = answer.references();
         var finalDecision = safety.validateGeneratedResponse(finalAnswer);
         finalAnswer = finalDecision.content();
-        if (finalDecision.medicalFallback()) references = List.of();
+        if (finalDecision.medicalFallback()) {
+            references = List.of();
+            answer = answer.withSafety(FollowUpScopeResolver.SafetyResponse.MEDICAL_FALLBACK);
+        }
         ChatTurnScopeDocument scope = turnScope(scopeContextType, effective, answer, references,
-                inheritedReportVerified, nameLookup);
+                inheritedReportVerified, nameLookup, rephraseStyle);
         Instant assistantCreatedAt = Instant.now();
         ChatMessageDocument user = new ChatMessageDocument("msg_" + UUID.randomUUID(), "USER",
                 originalQuestion, List.of(), userCreatedAt, scope);
@@ -423,8 +444,15 @@ public class AiChatMessageService {
     private Answer retrievedAnswer(RetrievalRequest validated, List<ConversationHistoryMessage> history,
             RetrievalResult retrieval, ConversationQuestionResolver.Resolution resolution, boolean custom, boolean health,
             boolean symptom) {
+        return retrievedAnswer(validated, history, retrieval, resolution, custom, health, symptom, null);
+    }
+
+    /** restyle: E3 REPHRASE only (style, answer language, previous answer length); null for every other turn. */
+    private Answer retrievedAnswer(RetrievalRequest validated, List<ConversationHistoryMessage> history,
+            RetrievalResult retrieval, ConversationQuestionResolver.Resolution resolution, boolean custom, boolean health,
+            boolean symptom, Restyle restyle) {
         var source = preparation.prepareSource(validated, history, retrieval, resolution.retrievalQuestion());
-        if (source.isPresent()) return sourceAnswer(source.get());
+        if (source.isPresent()) return sourceAnswer(source.get(), restyle);
         var contexts = retrieval.personalContexts();
         var meals = contexts.stream().filter(c -> MEAL_ANALYSIS.equals(c.contextType())
                 && c.status() == PersonalContextStatus.AVAILABLE).findFirst();
@@ -440,10 +468,119 @@ public class AiChatMessageService {
         if ("NO_MINIMIZED_PROJECTION_FOR_SOURCE".equals(prepared.context().coverage().limitationReason()))
             // Fail closed: a source without a minimized projection never reaches a provider.
             throw new AiProviderException(AiProviderException.Reason.INVALID_REQUEST, "Unable to prepare response context.");
-        return preparedAnswer(prepared, validated.principal(), health, symptom);
+        return preparedAnswer(restyled(prepared, restyle), validated.principal(), health, symptom);
     }
 
-    private Answer sourceAnswer(SourceProjection projection) {
+    // ---- E3: REPHRASE -------------------------------------------------------------------------------------------
+
+    static final String NOTHING_TO_REPHRASE_EN = "Which answer should I explain differently? Please ask your question first.";
+    static final String NOTHING_TO_REPHRASE_AR = "أي إجابة تريدني أن أوضحها بطريقة أخرى؟ اكتب سؤالك أولًا.";
+    private static final java.util.Set<String> PROJECTION_CONTEXTS = java.util.Set.of("SENSOR_READING", "HEALTH_ALERT",
+            "HEALTH_SUMMARY", "DEVICE", "PROFILE");
+
+    /** The requested style, the current message's answer language and the previous answer's word count (a count only). */
+    private record Restyle(ResponseStyle style, ResponseContext.AnswerLanguage language, int previousWords) { }
+
+    /** Which length limits apply to a regenerated answer. */
+    enum RephraseRoute { PERSONAL, REPORT_SUMMARY, GENERAL, SOURCE }
+
+    /**
+     * E3: a REPHRASE follow-up. The same scope (already re-verified by the caller) and source data are prepared again
+     * and answered in the requested style and in the current message's language, without conversationContext. A
+     * backend-rendered value line stays deterministic. With no answer to rephrase, a short localized prompt.
+     */
+    private Answer rephraseAnswer(AuthenticatedFirebasePrincipal principal, FollowUpScopeResolver.FollowUp followUp,
+            RetrievalRequest effective, FollowUpScopeResolver.PreviousTurn previous, List<ConversationHistoryMessage> history,
+            String question) {
+        var language = deterministicAnswerLanguage(question, history);
+        boolean summaryReport = followUp.reportSummary() && MEDICAL_REPORT.equals(effective.contextType())
+                && effective.contextId() != null;
+        if (!followUp.rephraseAvailable() || followUp.reportSummary() && !summaryReport) {
+            LOGGER.info("AI chat rephrase: outcome=NOTHING_TO_REPHRASE answerLanguage={}", language);
+            return new Answer(language == ResponseContext.AnswerLanguage.AR ? NOTHING_TO_REPHRASE_AR : NOTHING_TO_REPHRASE_EN,
+                    List.of(), FollowUpScopeResolver.PURPOSE_REPHRASE_PROMPT, List.of(), NO_SOURCE);
+        }
+        var restyle = new Restyle(followUp.responseStyle(), language, words(previous.assistantContent()));
+        if (summaryReport) {
+            // A fixed question in the answer language, as for a typed report name; the same owned report.
+            var request = new RetrievalRequest(principal, language == ResponseContext.AnswerLanguage.AR
+                    ? "اشرح هذا التقرير" : "Explain this report", MEDICAL_REPORT, effective.contextId());
+            return preparedAnswer(restyled(preparation.prepareAttachedReportSummary(request, history), restyle),
+                    principal, true, false);
+        }
+        // Without biomarkers or a personal source, the question is general education: no report data.
+        RetrievalRequest request = followUp.canonicalCodes().isEmpty() && !PROJECTION_CONTEXTS.contains(effective.contextType())
+                ? new RetrievalRequest(principal, effective.question(), GENERAL, null) : effective;
+        boolean symptom = symptoms.detect(request.question());
+        if (preparation.isReportSummaryRequest(request))
+            return preparedAnswer(restyled(preparation.prepareReport(request, history), restyle), principal, true, symptom);
+        var resolution = new ConversationQuestionResolver.Resolution(request.question(), followUp.resolvedTopic(), false);
+        return retrievedAnswer(request, history, retrievalManager.retrieve(request), resolution,
+                followUp.resolvedTopic() != null, true, symptom, restyle);
+    }
+
+    /** The prepared context in the requested style and language, without conversationContext; unchanged when null. */
+    private static ResponseContextPreparationService.PreparedResponse restyled(
+            ResponseContextPreparationService.PreparedResponse prepared, Restyle restyle) {
+        if (restyle == null) return prepared;
+        var context = prepared.context();
+        boolean report = context.purpose() == ResponseContext.Purpose.FULL_REPORT_SUMMARY;
+        boolean personal = !context.measurements().isEmpty() || !context.processedFacts().isEmpty();
+        var route = report ? RephraseRoute.REPORT_SUMMARY : personal ? RephraseRoute.PERSONAL : RephraseRoute.GENERAL;
+        var style = new ResponseContext.RequestedStyle(restyle.style(), maxWords(restyle.style(), route, restyle.previousWords()));
+        return new ResponseContextPreparationService.PreparedResponse(context.rephrased(restyle.language(), style),
+                prepared.localReferences(), prepared.providerReadyJson());
+    }
+
+    /**
+     * Word bounds for the generated explanation (backend-rendered value lines, result lists and footers excluded).
+     * SIMPLER: at most the route cap and 80% of the previous answer, but never below 40 words (a one-line value answer
+     * would otherwise leave no room to explain). SHORTER: a fixed bound. MORE_DETAIL: null (the existing limits) for
+     * personal answers and report summaries; a wider bound for general education and source explanations.
+     */
+    static Integer maxWords(ResponseStyle style, RephraseRoute route, int previousWords) {
+        int cap = route == RephraseRoute.REPORT_SUMMARY ? 150 : 80;
+        return switch (style) {
+            case SIMPLER -> Math.max(40, Math.min(cap, previousWords * 4 / 5));
+            case SHORTER -> switch (route) {
+                case REPORT_SUMMARY -> 100;
+                case SOURCE -> 50;
+                default -> 60;
+            };
+            case MORE_DETAIL -> switch (route) {
+                case GENERAL -> 200;
+                case SOURCE -> 180;
+                default -> null;
+            };
+        };
+    }
+
+    /** Words in a text (tokens holding a letter or digit); only the count is ever used or logged. */
+    static int words(String text) {
+        if (text == null || text.isBlank()) return 0;
+        int count = 0;
+        for (String token : text.strip().split("\\s+"))
+            if (token.codePoints().anyMatch(Character::isLetterOrDigit)) count++;
+        return count;
+    }
+
+    /** E3 metric: the route, style, word bound and generated word count only; never text. */
+    private static void logRephrase(Object route, ResponseContext.RequestedStyle style, String generated) {
+        LOGGER.info("AI chat rephrase: route={} style={} maxWords={} words={}", route, style.style(), style.maxWords(),
+                words(generated));
+    }
+
+    private Answer sourceAnswer(SourceProjection projection, Restyle restyle) {
+        ResponseContext.RequestedStyle style = null;
+        if (restyle != null) {
+            // The current message's language; the same projection, never the previous answer.
+            projection = new SourceProjection(projection.kind(), new ResponseContext.Language(restyle.language(),
+                    projection.language().mixedInput()), projection.minimizedQuestion(), projection.readings(),
+                    projection.unreliableTypes(), projection.alerts(), projection.localReferences(), projection.summary(),
+                    projection.devices(), projection.profile());
+            style = new ResponseContext.RequestedStyle(restyle.style(),
+                    maxWords(restyle.style(), RephraseRoute.SOURCE, restyle.previousWords()));
+        }
         var refs = List.copyOf(projection.localReferences().values());
         String sourceType = switch (projection.kind()) {
             case BAND_READINGS -> "SENSOR_READING";
@@ -457,8 +594,8 @@ public class AiChatMessageService {
         String explanation = null;
         if (projection.minimizedQuestion() != null) {
             String generated = provider.generateText(
-                    promptBuilder.sourceSystemPrompt(safety.systemPrompt(), projection.kind()),
-                    promptBuilder.buildSourceExplanation(projection, sourceFormatting).userPrompt());
+                    promptBuilder.sourceSystemPrompt(safety.systemPrompt(), projection.kind(), style != null),
+                    promptBuilder.buildSourceExplanation(projection, sourceFormatting, style).userPrompt());
             var decision = safety.validateGeneratedResponse(generated);
             if (!decision.medicalFallback() && SourceExplanationNumbers.checked(projection.kind())
                     && !SourceExplanationNumbers.onlyAllowed(decision.content(),
@@ -487,6 +624,7 @@ public class AiChatMessageService {
                 } else {
                     // Q7b: deterministic substitution of internal tokens (WITHIN, HIGH…); not a regenerate call.
                     explanation = localizeTokens(decision.content(), projection.language().answerLanguage(), true);
+                    if (style != null) logRephrase(projection.kind(), style, explanation);
                 }
             }
         }
@@ -543,14 +681,62 @@ public class AiChatMessageService {
                 List.copyOf(prepared.localReferences().values()), "STORED_FACT", List.of("HGB"), MEDICAL_REPORT);
     }
 
-    private String deterministicSafetyAnswer(String question, List<ConversationHistoryMessage> history) {
-        var signal = emergencySignals.detect(question);
-        boolean medication = signal == EmergencySignalDetector.Signal.NONE && medicationDecisions.detect(question);
-        if (signal == EmergencySignalDetector.Signal.NONE && !medication) return null;
+    private Answer deterministicSafetyAnswer(String question, List<ConversationHistoryMessage> history) {
+        var category = safetyCategory(question);
+        if (category.isEmpty()) return null;
         var language = deterministicAnswerLanguage(question, history);
         LOGGER.info("AI chat deterministic safety answer: category={} answerLanguage={}",
-                medication ? "MEDICATION_DECISION" : signal.name(), language);
-        return medication ? MedicationDecisionDetector.answer(language) : EmergencySignalDetector.answer(signal, language);
+                category.get() == FollowUpScopeResolver.SafetyResponse.MEDICATION_DECISION ? "MEDICATION_DECISION"
+                        : category.get() == FollowUpScopeResolver.SafetyResponse.SELF_HARM ? "SELF_HARM" : "MEDICAL_EMERGENCY",
+                language);
+        return fixedSafetyAnswer(category.get(), language);
+    }
+
+    /** The urgent or medication-decision category of a message (the unchanged detectors), if any. */
+    private java.util.Optional<FollowUpScopeResolver.SafetyResponse> safetyCategory(String question) {
+        var signal = emergencySignals.detect(question);
+        if (signal == EmergencySignalDetector.Signal.SELF_HARM)
+            return java.util.Optional.of(FollowUpScopeResolver.SafetyResponse.SELF_HARM);
+        if (signal != EmergencySignalDetector.Signal.NONE)
+            return java.util.Optional.of(FollowUpScopeResolver.SafetyResponse.EMERGENCY);
+        return medicationDecisions.detect(question)
+                ? java.util.Optional.of(FollowUpScopeResolver.SafetyResponse.MEDICATION_DECISION) : java.util.Optional.empty();
+    }
+
+    /** The fixed text of a safety or decline category, in full, in the given language; no provider call. */
+    private static Answer fixedSafetyAnswer(FollowUpScopeResolver.SafetyResponse category,
+            ResponseContext.AnswerLanguage language) {
+        String text = switch (category) {
+            case EMERGENCY -> EmergencySignalDetector.answer(EmergencySignalDetector.Signal.MEDICAL_EMERGENCY, language);
+            case SELF_HARM -> EmergencySignalDetector.answer(EmergencySignalDetector.Signal.SELF_HARM, language);
+            case MEDICATION_DECISION -> MedicationDecisionDetector.answer(language);
+            case MEDICAL_FALLBACK -> language == ResponseContext.AnswerLanguage.AR
+                    ? PreparedAnswerFormatter.MEDICAL_FALLBACK_AR : AiChatSafetyPolicy.MEDICAL_FALLBACK;
+            case NON_HEALTH -> ChatTopicClassifier.decline(language);
+        };
+        return new Answer(text, List.of(), category == FollowUpScopeResolver.SafetyResponse.NON_HEALTH ? "NON_HEALTH" : "SAFETY",
+                List.of(), NO_SOURCE, category.name());
+    }
+
+    /**
+     * E3: after a fixed safety or decline answer, a follow-up without its own subject ("why?", "ليش؟", "explain more",
+     * "وضح أكثر", "طيب وش أسوي؟") gets the same fixed category again in the current message's language, with no
+     * provider call. The category comes from the stored turn (safetyResponse); for a message stored before that marker,
+     * from its stored purpose (NON_HEALTH), or for purpose SAFETY from the detectors run again on that USER message.
+     * The assistant text is never read. A message with its own subject is routed normally.
+     */
+    private Answer repeatedSafetyAnswer(String question, FollowUpScopeResolver.PreviousTurn previous,
+            List<ConversationHistoryMessage> history) {
+        if (previous == null || previous.scope() == null) return null;
+        var category = FollowUpScopeResolver.SafetyResponse.parse(previous.scope().safetyResponse());
+        if (category.isEmpty() && "NON_HEALTH".equals(previous.scope().purpose()))
+            category = java.util.Optional.of(FollowUpScopeResolver.SafetyResponse.NON_HEALTH);
+        if (category.isEmpty() && "SAFETY".equals(previous.scope().purpose()) && previous.userContent() != null)
+            category = safetyCategory(previous.userContent());
+        if (category.isEmpty() || !FollowUpScopeResolver.withoutOwnSubject(question)) return null;
+        var language = deterministicAnswerLanguage(question, history);
+        LOGGER.info("AI chat safety follow-up: category={} answerLanguage={}", category.get(), language);
+        return fixedSafetyAnswer(category.get(), language);
     }
 
     /**
@@ -582,7 +768,7 @@ public class AiChatMessageService {
         String sourceType = prepared.localReferences().values().stream().map(ContextReferenceDocument::contextType)
                 .findFirst().orElse(NO_SOURCE);
         return new Answer(text.content(), text.references(), context.purpose().name(),
-                context.question().canonicalCodes(), sourceType);
+                context.question().canonicalCodes(), sourceType, text.safety());
     }
 
     /**
@@ -602,7 +788,11 @@ public class AiChatMessageService {
         boolean unavailable = context.measurements().stream().anyMatch(m -> !"AVAILABLE".equals(m.availability()));
         if (!report && personal && (context.purpose() == ResponseContext.Purpose.STORED_FACT
                 || context.purpose() == ResponseContext.Purpose.MULTI_RESULT_REQUEST && !context.question().explanationRequested()
-                || unavailable)) return new Answer(formatting.facts(context), refs);
+                || unavailable)) {
+            // E3: a value line asked SHORTER is the same backend-rendered line again (no generated words).
+            if (context.responseStyle() != null) logRephrase(context.purpose(), context.responseStyle(), "");
+            return new Answer(formatting.facts(context), refs);
+        }
         var evidence = !context.mayoEvidence().isEmpty() ? ResponseContext.EvidenceSource.MAYO
                 : report || personal || health ? ResponseContext.EvidenceSource.GENERAL_KNOWLEDGE
                 : ResponseContext.EvidenceSource.NONE;
@@ -630,7 +820,7 @@ public class AiChatMessageService {
             logPreparedFallback("SAFETY_POLICY", decision.reason(), decision.reason().name(), context, generated);
             // Personal answers and report summaries keep their stored results and footer; general answers do not.
             if (personal || report) return personalFallback(context, report, refs);
-            return new Answer(generalFallback(context, generalKnowledge, symptom), List.of());
+            return generalFallbackAnswer(context, generalKnowledge, symptom);
         }
         if (personal) {
             var numeric = numericValidation.validate(decision.content(), context);
@@ -676,6 +866,7 @@ public class AiChatMessageService {
             }
             // Q9 hygiene: a footer the model wrote and a leading line restating the fact line are dropped (deterministic).
             explanation = formatting.withoutDuplicatedLines(context, explanation);
+            if (context.responseStyle() != null) logRephrase(context.purpose(), context.responseStyle(), explanation);
             String answer = formatting.validatedPersonalAnswer(context, numeric.educationQuotes(), explanation);
             return new Answer(note && !explanation.isBlank()
                     ? formatting.withGeneralKnowledgeNote(context, answer) : answer, refs);
@@ -687,7 +878,8 @@ public class AiChatMessageService {
         if (!report && ChatTopicClassifier.isDecline(decision.content())) {
             // The model judged the question not about health: the fixed decline, without the general-information line.
             LOGGER.info("AI chat non-health decline: source=MODEL answerLanguage={}", context.language().answerLanguage());
-            return new Answer(ChatTopicClassifier.decline(context.language().answerLanguage()), List.of());
+            return new Answer(ChatTopicClassifier.decline(context.language().answerLanguage()), List.of())
+                    .withSafety(FollowUpScopeResolver.SafetyResponse.NON_HEALTH);
         }
         // Q7b: internal tokens become the localized label (deterministic substitution, not a regenerate call).
         String content = localizeTokens(decision.content(), context.language().answerLanguage(), false);
@@ -704,7 +896,7 @@ public class AiChatMessageService {
         if (claim.isPresent()) {
             logPreparedFallback("PERSONAL_CLAIM", claim.get().category(), claim.get().rule(), context, generated);
             if (report) return personalFallback(context, true, refs);
-            return new Answer(generalFallback(context, generalKnowledge, symptom), List.of());
+            return generalFallbackAnswer(context, generalKnowledge, symptom);
         }
         // Q9: a general answer for a user who has data must not say they have none or ask them to share a report.
         var noData = noDataClaim(context, content);
@@ -723,6 +915,7 @@ public class AiChatMessageService {
                 content = withoutInvite.get().isBlank() ? line : withoutInvite.get() + "\n\n" + line;
             }
         }
+        if (context.responseStyle() != null) logRephrase(context.purpose(), context.responseStyle(), content);
         String answer = content + (report ? "\n\n" + details : "");
         // Q9: a refusal or meta answer (instructions, another user's data, a story) carries no health education: no line.
         boolean refusal = GeneralKnowledgePolicy.metaRefusal(content);
@@ -739,6 +932,12 @@ public class AiChatMessageService {
     private String generalFallback(ResponseContext context, boolean generalKnowledge, boolean symptom) {
         if (symptom) return PersonalClaimSafetyPolicy.symptomFallback(context.language().answerLanguage());
         return generalKnowledge ? formatting.generalKnowledgeFallback(context) : formatting.medicalFallback(context);
+    }
+
+    /** generalFallback as an answer; the old "can't diagnose" medical fallback is marked as a fixed response (E3). */
+    private Answer generalFallbackAnswer(ResponseContext context, boolean generalKnowledge, boolean symptom) {
+        var answer = new Answer(generalFallback(context, generalKnowledge, symptom), List.of());
+        return symptom || generalKnowledge ? answer : answer.withSafety(FollowUpScopeResolver.SafetyResponse.MEDICAL_FALLBACK);
     }
 
     /** Replaces internal enum tokens in generated prose; logs only how many were replaced, never the text. */
@@ -799,7 +998,7 @@ public class AiChatMessageService {
      */
     private static ChatTurnScopeDocument turnScope(String contextType,
             RetrievalRequest effective, Answer answer, List<ContextReferenceDocument> references, boolean inheritedVerified,
-            boolean nameLookup) {
+            boolean nameLookup, String responseStyle) {
         String type = contextType;
         String id = null;
         var reportRefs = references.stream().filter(r -> MEDICAL_REPORT.equals(r.contextType()) && r.contextId() != null).toList();
@@ -815,7 +1014,9 @@ public class AiChatMessageService {
         List<String> codes = answer.codes().stream()
                 .filter(com.repocare.backend.ai.chat.ChatBiomarkerLexicon.codes()::contains).distinct().limit(4).toList();
         // Always stored (true or false): an absent marker means a message written before the marker existed.
-        return new ChatTurnScopeDocument(type, id, codes, answer.sourceType(), answer.purpose(), nameLookup);
+        // E3: responseStyle only on a REPHRASE turn, safetyResponse only on a fixed safety or decline answer.
+        return new ChatTurnScopeDocument(type, id, codes, answer.sourceType(), answer.purpose(), nameLookup,
+                responseStyle, answer.safety());
     }
 
     /** Session messages examined for older (unmarked) report-name turns: the same window as the loaded history. */
@@ -857,8 +1058,29 @@ public class AiChatMessageService {
             String reply = next != null && "ASSISTANT".equals(next.role()) ? next.content() : null;
             var stored = message.scope();
             var scope = stored == null ? null : new FollowUpScopeResolver.TurnScope(stored.contextType(),
-                    stored.contextId(), stored.canonicalCodes(), stored.sourceType(), stored.purpose());
-            return new FollowUpScopeResolver.PreviousTurn(message.content(), scope, reply);
+                    stored.contextId(), stored.canonicalCodes(), stored.sourceType(), stored.purpose(),
+                    stored.responseStyle(), stored.safetyResponse());
+            return new FollowUpScopeResolver.PreviousTurn(message.content(), scope, reply, rephraseRoot(messages, i));
+        }
+        return null;
+    }
+
+    /**
+     * E3: the USER question a chain of REPHRASE turns started from: the newest USER message at or before index that has
+     * no responseStyle. Null when there is none or when it was (or may have been) a typed report name, whose text never
+     * reaches a provider.
+     */
+    private static String rephraseRoot(List<ChatMessageDocument> messages, int index) {
+        for (int i = index; i >= 0; i--) {
+            var message = messages.get(i);
+            if (message == null || !"USER".equals(message.role()) || message.content() == null || message.content().isBlank())
+                continue;
+            var scope = message.scope();
+            if (scope != null && scope.responseStyle() != null) continue;
+            if (scope != null && (scope.reportNameTurn()
+                    || scope.nameLookup() == null && ResponseContextPreparationService.reportNameShaped(message.content())))
+                return null;
+            return message.content();
         }
         return null;
     }
@@ -940,11 +1162,21 @@ public class AiChatMessageService {
                 ? languages.resolve(question, history) : languages.resolvePreferringScript(question, history)).answerLanguage();
     }
 
-    /** content and references are user-visible; purpose, codes and sourceType only feed the internal turn scope. */
+    /**
+     * content and references are user-visible; purpose, codes, sourceType and safety only feed the internal turn scope.
+     * safety: the fixed safety or decline category (E3), or null.
+     */
     private record Answer(String content, List<ContextReferenceDocument> references, String purpose, List<String> codes,
-            String sourceType) {
+            String sourceType, String safety) {
+        Answer(String content, List<ContextReferenceDocument> references, String purpose, List<String> codes,
+                String sourceType) {
+            this(content, references, purpose, codes, sourceType, null);
+        }
         Answer(String content, List<ContextReferenceDocument> references) { this(content, references, null, List.of(), NO_SOURCE); }
-        Answer withPrefix(String line) { return new Answer(line + "\n\n" + content, references, purpose, codes, sourceType); }
+        Answer withPrefix(String line) { return new Answer(line + "\n\n" + content, references, purpose, codes, sourceType, safety); }
+        Answer withSafety(FollowUpScopeResolver.SafetyResponse category) {
+            return new Answer(content, references, purpose, codes, sourceType, category.name());
+        }
     }
 
     private void validate(AuthenticatedFirebasePrincipal principal, String sessionId, SendChatMessageRequest request) {

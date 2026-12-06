@@ -283,7 +283,8 @@ public class FirestoreChatSessionRepository implements ChatSessionRepository {
                 ? values.stream().filter(String.class::isInstance).map(String.class::cast).toList() : List.of();
         return new ChatTurnScopeDocument(toStringValue(data.get("contextType")), toStringValue(data.get("contextId")),
                 codes, toStringValue(data.get("sourceType")), toStringValue(data.get("purpose")),
-                data.get("nameLookup") instanceof Boolean marker ? marker : null);
+                data.get("nameLookup") instanceof Boolean marker ? marker : null,
+                toStringValue(data.get("responseStyle")), toStringValue(data.get("safetyResponse")));
     }
 
     private List<ContextReferenceDocument> toContextReferences(Object value) {
@@ -321,6 +322,9 @@ public class FirestoreChatSessionRepository implements ChatSessionRepository {
             scope.put("purpose", message.scope().purpose());
             // true: a typed report name that must never reach an AI provider. Absent only on older messages.
             if (message.scope().nameLookup() != null) scope.put("nameLookup", message.scope().nameLookup());
+            // E3: written only when set, so ordinary turns keep the earlier shape.
+            if (message.scope().responseStyle() != null) scope.put("responseStyle", message.scope().responseStyle());
+            if (message.scope().safetyResponse() != null) scope.put("safetyResponse", message.scope().safetyResponse());
             data.put("scope", scope);
         }
         return data;

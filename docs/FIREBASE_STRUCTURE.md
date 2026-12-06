@@ -786,11 +786,14 @@ messages[]
     sourceType
     purpose
     nameLookup         true when the message was a typed report name (never sent to an AI provider); false otherwise; absent on older messages
+    responseStyle      SIMPLER | SHORTER | MORE_DETAIL on a rephrase follow-up (purpose keeps the regenerated route); absent otherwise and on older messages
+    safetyResponse     EMERGENCY | SELF_HARM | MEDICATION_DECISION | MEDICAL_FALLBACK | NON_HEALTH when the turn got a fixed safety or decline text; absent otherwise and on older messages
 contextReferences[]
 ```
 
 `scope` is the resolved scope of a USER turn, used only for follow-ups in the same session (see
 `shared/domain/ai-chat.md`, Follow-ups and Conversation Memory). It is backward compatible: older messages have none.
+`responseStyle` and `safetyResponse` (E3) are written only when set, so other turns keep the earlier shape.
 
 Rules:
 

@@ -5,6 +5,8 @@ import com.repocare.backend.ai.chat.ChatBiomarkerLexicon;
 import com.repocare.backend.ai.chat.ChatTermQuestions;
 import com.repocare.backend.ai.chat.ChatTopicClassifier;
 import com.repocare.backend.ai.chat.EmergencySignalDetector;
+import com.repocare.backend.ai.chat.RephraseRequests;
+import com.repocare.backend.ai.response.ResponseStyle;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -43,19 +45,56 @@ public final class FollowUpScopeResolver {
      * نعم / yes" after a did-you-mean suggestion: the original question for the suggested code, in the same report.
      */
     public enum Kind { NONE, CARRY, NEW_BIOMARKER, REPORT_BIOMARKER, CLARIFICATION_REPLY, CONTEXT_ONLY, REPORT_TERM,
-        SUGGESTION_ACCEPTED }
+        SUGGESTION_ACCEPTED,
+        /**
+         * E3: "explain it more simply", "in short", "باختصار", "وضح أكثر": the previous answer again in the style
+         * {@link FollowUp#responseStyle()}, regenerated from the same scope and source data. A REPHRASE with a null
+         * style means there is no answer to rephrase; the caller asks what to explain.
+         */
+        REPHRASE }
 
     /** Purpose stored on a turn answered with a did-you-mean suggestion; its single code is only for acceptance. */
     public static final String PURPOSE_DID_YOU_MEAN = "DID_YOU_MEAN";
+    /** E3: purpose stored on the "which answer should I explain differently?" reply (no answer to rephrase). */
+    public static final String PURPOSE_REPHRASE_PROMPT = "REPHRASE_PROMPT";
+
+    /**
+     * E3: the fixed safety or decline text a turn was answered with. Stored on the turn (safetyResponse) so a follow-up
+     * without its own subject gets the same category again, localized, with no provider call.
+     */
+    public enum SafetyResponse {
+        EMERGENCY, SELF_HARM, MEDICATION_DECISION, MEDICAL_FALLBACK, NON_HEALTH;
+
+        /** The stored value of an untrusted turn scope; anything else is no category. */
+        public static java.util.Optional<SafetyResponse> parse(String value) {
+            if (value == null) return java.util.Optional.empty();
+            for (SafetyResponse category : values()) if (category.name().equals(value)) return java.util.Optional.of(category);
+            return java.util.Optional.empty();
+        }
+    }
 
     /** Scope stored on (or, for older messages, derived from) the previous USER turn. Untrusted until validated. */
     public record TurnScope(String contextType, String contextId, List<String> canonicalCodes, String sourceType,
-            String purpose) {
+            String purpose, String responseStyle, String safetyResponse) {
         public TurnScope { canonicalCodes = canonicalCodes == null ? List.of() : List.copyOf(canonicalCodes); }
+        public TurnScope(String contextType, String contextId, List<String> canonicalCodes, String sourceType,
+                String purpose) {
+            this(contextType, contextId, canonicalCodes, sourceType, purpose, null, null);
+        }
     }
 
-    /** The previous USER message of the session, its stored scope (null for older messages) and the reply after it. */
-    public record PreviousTurn(String userContent, TurnScope scope, String assistantContent) { }
+    /**
+     * The previous USER message of the session, its stored scope (null for older messages) and the reply after it.
+     *
+     * @param rephraseRoot E3: the question a chain of REPHRASE turns started from (the newest USER message before them
+     *                     without a responseStyle; the previous message itself when it is not a REPHRASE), or null when
+     *                     it is unknown or must not be forwarded (a typed report name)
+     */
+    public record PreviousTurn(String userContent, TurnScope scope, String assistantContent, String rephraseRoot) {
+        public PreviousTurn(String userContent, TurnScope scope, String assistantContent) {
+            this(userContent, scope, assistantContent, userContent);
+        }
+    }
 
     /**
      * @param question             the question to route (the current one, or previous question + reply)
@@ -65,13 +104,22 @@ public final class FollowUpScopeResolver {
      * @param inheritedContextId   reportId to reuse; the caller must re-run the ownership check
      * @param canonicalCodes       carried or new biomarker codes
      * @param reportSummary        reuse the previous full report summary of the same report
+     * @param responseStyle        E3 REPHRASE only: the requested style; null on a REPHRASE with nothing to rephrase
      */
     public record FollowUp(Kind kind, String question, String retrievalQuestion, String resolvedTopic,
-            String inheritedContextType, String inheritedContextId, List<String> canonicalCodes, boolean reportSummary) {
+            String inheritedContextType, String inheritedContextId, List<String> canonicalCodes, boolean reportSummary,
+            ResponseStyle responseStyle) {
         public FollowUp { canonicalCodes = canonicalCodes == null ? List.of() : List.copyOf(canonicalCodes); }
+        public FollowUp(Kind kind, String question, String retrievalQuestion, String resolvedTopic,
+                String inheritedContextType, String inheritedContextId, List<String> canonicalCodes, boolean reportSummary) {
+            this(kind, question, retrievalQuestion, resolvedTopic, inheritedContextType, inheritedContextId, canonicalCodes,
+                    reportSummary, null);
+        }
         static FollowUp none(String question) {
             return new FollowUp(Kind.NONE, question, null, null, null, null, List.of(), false);
         }
+        /** E3: a REPHRASE request with an answer to rephrase (otherwise the caller asks what to explain). */
+        public boolean rephraseAvailable() { return kind == Kind.REPHRASE && responseStyle != null; }
     }
 
     private static final String GENERAL = "GENERAL";
@@ -167,7 +215,12 @@ public final class FollowUpScopeResolver {
      *                         previous biomarkers or summary only when the previous turn was about that same report.
      */
     public FollowUp resolve(String question, String requestContextType, String requestContextId, PreviousTurn previous) {
-        if (previous == null || question == null || question.isBlank()) return FollowUp.none(question);
+        if (question == null || question.isBlank()) return FollowUp.none(question);
+        // E3: the deterministic fallback for "explain it more simply" / "باختصار" (used while intent understanding does
+        // not supply the request); the whole message must be the request, so no new subject is lost.
+        var style = RephraseRequests.detect(question);
+        if (style.isPresent()) return rephrase(question, requestContextType, requestContextId, previous, style.get());
+        if (previous == null) return FollowUp.none(question);
         String text = EmergencySignalDetector.normalize(question);
         List<String> tokens = text.isBlank() ? List.of() : Arrays.asList(text.split(" "));
         if (tokens.isEmpty()) return FollowUp.none(question);
@@ -263,6 +316,110 @@ public final class FollowUpScopeResolver {
         return contextOnly(question);
     }
 
+    /** Routes whose answer can be generated again from the same scope in another style. */
+    private static final Set<String> REPHRASABLE = Set.of("STORED_FACT", "PERSONAL_INTERPRETATION", "MULTI_RESULT_REQUEST",
+            "FULL_REPORT_SUMMARY", "GENERAL_EXPLANATION", PURPOSE_SOURCE_PROJECTION);
+
+    /**
+     * E3, the single entry point for a REPHRASE follow-up: the deterministic fallback above calls it, and intent
+     * understanding can call it with its own validated style. It reuses the previous turn's validated scope exactly
+     * (context, an inherited reportId the caller re-checks for ownership, codes, purpose, report-summary flag). The
+     * question routed again is the chain's first question, or a fixed template naming the carried biomarkers; never
+     * the previous answer. A backend-rendered value line asked SHORTER is the same value line again; asked SIMPLER or
+     * MORE_DETAIL it becomes the interpretation of the same result.
+     *
+     * <p>No answer to rephrase (none yet, or a clarification, did-you-mean, unknown-term, not-found or safety reply):
+     * a REPHRASE with a null style, unless the request attaches its own context, which then routes as a new question.
+     * The caller answers fixed safety and decline turns before this.
+     */
+    public static FollowUp rephrase(String question, String requestContextType, String requestContextId,
+            PreviousTurn previous, ResponseStyle style) {
+        boolean general = requestContextType == null || GENERAL.equals(requestContextType);
+        if (previous == null || previous.assistantContent() == null || previous.assistantContent().isBlank())
+            return general ? nothingToRephrase(question) : FollowUp.none(question);
+        TurnScope scope = sanitize(previous.scope(), previous.userContent());
+        String purpose = scope.purpose();
+        if (scope.safetyResponse() != null || previous.scope() != null && (purpose == null || !REPHRASABLE.contains(purpose))
+                || PURPOSE_SOURCE_PROJECTION.equals(purpose) && !PROJECTION_SOURCES.contains(scope.sourceType()))
+            return nothingToRephrase(question);
+        // An attached request about another report (or a new attachment) routes on its own.
+        if (!general && (requestContextId == null || !requestContextId.equals(scope.contextId()))) return FollowUp.none(question);
+        boolean report = reportScope(scope);
+        String inheritedType = general && report ? MEDICAL_REPORT : null;
+        String inheritedId = general && report ? scope.contextId() : null;
+        String root = previous.rephraseRoot();
+        if ("FULL_REPORT_SUMMARY".equals(purpose)) {
+            // The same owned report's summary; the caller asks it with a fixed question in the answer language.
+            if (report) return new FollowUp(Kind.REPHRASE, question, null, null, inheritedType, inheritedId, List.of(),
+                    true, style);
+            return root == null ? nothingToRephrase(question)
+                    : new FollowUp(Kind.REPHRASE, root, null, null, null, null, List.of(), false, style);
+        }
+        List<String> codes = scope.canonicalCodes();
+        if (!codes.isEmpty()) {
+            String routed;
+            if ("STORED_FACT".equals(purpose) || "MULTI_RESULT_REQUEST".equals(purpose)) {
+                routed = style == ResponseStyle.SHORTER ? "What is my " + subject(codes) + "?"
+                        : "Explain my " + subject(codes) + plural(codes, " result.", " results.");
+            } else if (root != null && namesExactly(root, codes) && !(scope.responseStyle() != null
+                    && "PERSONAL_INTERPRETATION".equals(purpose))) {
+                // Inside a chain the stored purpose may differ from the first question's own route (a value line
+                // asked SIMPLER became an interpretation): the template below keeps the chain's route.
+                routed = root;
+            } else {
+                routed = template(EmergencySignalDetector.normalize(root == null ? "" : root), codes,
+                        personal(scope, previous, root == null ? "" : root));
+            }
+            if (!routed.equals(root) && !roundTrips(routed, codes)) return nothingToRephrase(question);
+            return new FollowUp(Kind.REPHRASE, routed, routed, topic(codes), inheritedType, inheritedId, codes, false, style);
+        }
+        if (root == null) return nothingToRephrase(question);
+        if (PURPOSE_SOURCE_PROJECTION.equals(purpose))
+            return new FollowUp(Kind.REPHRASE, root, null, null, general ? scope.sourceType() : null, null, List.of(),
+                    false, style);
+        // General education without a biomarker (or an older message without scope): the same question, no report.
+        return new FollowUp(Kind.REPHRASE, root, null, null, null, null, List.of(), false, style);
+    }
+
+    private static FollowUp nothingToRephrase(String question) {
+        return new FollowUp(Kind.REPHRASE, question, null, null, null, null, List.of(), false, null);
+    }
+
+    /** The question names exactly the carried biomarkers itself, so it routes to the same scope on its own. */
+    private static boolean namesExactly(String question, List<String> codes) {
+        var match = ChatBiomarkerLexicon.match(question);
+        return !match.ambiguous() && match.codes().equals(new java.util.LinkedHashSet<>(codes));
+    }
+
+    /** "what should I do?", "وش أسوي؟": a next-step ask with no subject of its own. */
+    private static final Pattern NEXT_STEP = Pattern.compile(
+            "\\b(?:what (?:should|do|can|could) i do|what now|now what|what next|then what)\\b"
+                    + "|" + AR_START + "(?:(?:وش|ايش|شو|ماذا|كيف) (?:اسوي|افعل|اعمل|اتصرف)|شسوي|وش المفروض|(?:وش|ايش|ما) الحل)"
+                    + AR_END);
+
+    /**
+     * E3: true when the message is a follow-up without a subject of its own: a rephrase request, a follow-up shaped
+     * message ("why?", "ليش؟", "is it serious?", "طيب وش يعني هذا؟") or a short next-step ask ("what should I do?", "طيب
+     * وش أسوي؟"). False when it names a biomarker, health topic, report, panel or personal source, or a test name the
+     * lexicon does not know. After a fixed safety or decline answer, such a message gets the same fixed answer again.
+     */
+    public static boolean withoutOwnSubject(String question) {
+        if (question == null || question.isBlank()) return false;
+        if (RephraseRequests.detect(question).isPresent()) return true;
+        String text = EmergencySignalDetector.normalize(question);
+        List<String> tokens = text.isBlank() ? List.of() : Arrays.asList(text.split(" "));
+        if (tokens.isEmpty()) return false;
+        var own = ChatBiomarkerLexicon.match(question);
+        var profile = MedicalQuestionProfile.analyze(question);
+        if (!own.codes().isEmpty() || own.ambiguous() || !profile.topicIds().isEmpty()) return false;
+        if (profile.latestReportWording() || profile.namesPanel() || profile.personalSource() != null
+                || SOURCE_WORDS.matcher(text).find() || ChatTermQuestions.unknownTerms(question).strong()) return false;
+        boolean healthWords = ChatTopicClassifier.healthVocabulary(question);
+        if (tokens.size() <= 6 && NEXT_STEP.matcher(text).find() && !healthWords) return true;
+        return tokens.stream().allMatch(FollowUpScopeResolver::followUpWord)
+                || tokens.size() <= 8 && REFERENCE.matcher(text).find() && !DUMMY_IT.matcher(text).find() && !healthWords;
+    }
+
     /** True when an assistant message is the fixed "which result or topic?" clarification, in either language. */
     public static boolean clarification(String assistantContent) {
         if (assistantContent == null) return false;
@@ -299,7 +456,9 @@ public final class FollowUpScopeResolver {
                 && !stored.contextId().isBlank() ? stored.contextId() : null;
         List<String> codes = stored.canonicalCodes().stream().filter(ChatBiomarkerLexicon.codes()::contains)
                 .distinct().limit(MAX_CODES).toList();
-        return new TurnScope(type, id, codes, stored.sourceType(), stored.purpose());
+        return new TurnScope(type, id, codes, stored.sourceType(), stored.purpose(),
+                ResponseStyle.parse(stored.responseStyle()).map(Enum::name).orElse(null),
+                SafetyResponse.parse(stored.safetyResponse()).map(Enum::name).orElse(null));
     }
 
     private static boolean reportScope(TurnScope scope) {

@@ -10,7 +10,7 @@ import java.util.List;
 public record ResponseContext(Purpose purpose, Language language, Question question,
         List<Measurement> measurements, List<Fact> processedFacts, List<MayoEvidence> mayoEvidence,
         Coverage coverage, Guidance guidance, Boolean personalDataAvailable, EvidenceSource evidenceSource,
-        List<ConversationTurn> conversationContext) {
+        List<ConversationTurn> conversationContext, RequestedStyle responseStyle) {
     public ResponseContext {
         conversationContext = conversationContext == null ? List.of() : List.copyOf(conversationContext);
         measurements = List.copyOf(measurements);
@@ -20,6 +20,13 @@ public record ResponseContext(Purpose purpose, Language language, Question quest
         if (evidenceSource == null) evidenceSource = mayoEvidence.isEmpty() ? EvidenceSource.GENERAL_KNOWLEDGE : EvidenceSource.MAYO;
         if (mayoEvidence.isEmpty() == (evidenceSource == EvidenceSource.MAYO))
             throw new IllegalArgumentException("Evidence source does not match the supplied evidence.");
+    }
+    /** No responseStyle: every answer except an E3 REPHRASE follow-up. */
+    public ResponseContext(Purpose purpose, Language language, Question question, List<Measurement> measurements,
+            List<Fact> processedFacts, List<MayoEvidence> mayoEvidence, Coverage coverage, Guidance guidance,
+            Boolean personalDataAvailable, EvidenceSource evidenceSource, List<ConversationTurn> conversationContext) {
+        this(purpose, language, question, measurements, processedFacts, mayoEvidence, coverage, guidance,
+                personalDataAvailable, evidenceSource, conversationContext, null);
     }
     public ResponseContext(Purpose purpose, Language language, Question question, List<Measurement> measurements,
             List<Fact> processedFacts, List<MayoEvidence> mayoEvidence, Coverage coverage, Guidance guidance,
@@ -40,11 +47,29 @@ public record ResponseContext(Purpose purpose, Language language, Question quest
     }
     public ResponseContext withPersonalDataAvailable(Boolean available) {
         return new ResponseContext(purpose, language, question, measurements, processedFacts, mayoEvidence, coverage,
-                guidance, available, evidenceSource, conversationContext);
+                guidance, available, evidenceSource, conversationContext, responseStyle);
     }
     public ResponseContext withEvidenceSource(EvidenceSource source) {
         return new ResponseContext(purpose, language, question, measurements, processedFacts, mayoEvidence, coverage,
-                guidance, personalDataAvailable, source, conversationContext);
+                guidance, personalDataAvailable, source, conversationContext, responseStyle);
+    }
+    /**
+     * E3 REPHRASE: the same prepared data answered again in the requested style, in the language of the current
+     * message, without conversationContext (the previous answer is never a source of facts or numbers).
+     */
+    public ResponseContext rephrased(AnswerLanguage answerLanguage, RequestedStyle style) {
+        return new ResponseContext(purpose, new Language(answerLanguage, language.mixedInput()), question, measurements,
+                processedFacts, mayoEvidence, coverage, guidance, personalDataAvailable, evidenceSource, List.of(), style);
+    }
+    /**
+     * E3: the style a REPHRASE follow-up asked for. maxWords bounds the generated explanation (backend-rendered value
+     * lines, result lists and footers excluded); null means the existing limits apply.
+     */
+    public record RequestedStyle(ResponseStyle style, Integer maxWords) {
+        public RequestedStyle {
+            if (style == null) throw new IllegalArgumentException("A requested style needs a style.");
+            if (maxWords != null && maxWords < 1) throw new IllegalArgumentException("maxWords must be positive.");
+        }
     }
     /** One minimized prior turn: role USER or ASSISTANT, oldest first. No ids, no stored scope. */
     public record ConversationTurn(String role, String text) { }

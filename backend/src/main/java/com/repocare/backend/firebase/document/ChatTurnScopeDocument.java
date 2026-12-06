@@ -14,11 +14,22 @@ import java.util.List;
  * @param nameLookup    true when the message text was the name of one of the user's reports (Q7b): that text never
  *                      reaches an AI provider, not even as later conversation context. False for other new messages;
  *                      null only for messages stored before the marker existed.
+ * @param responseStyle E3: SIMPLER, SHORTER or MORE_DETAIL when the turn asked for the previous answer again in another
+ *                      style (a REPHRASE follow-up); purpose then keeps the route the answer was regenerated on. Null for
+ *                      every other turn and for messages stored before the field existed.
+ * @param safetyResponse E3: the fixed response category when the turn was answered with a fixed safety or decline text
+ *                      (EMERGENCY, SELF_HARM, MEDICATION_DECISION, MEDICAL_FALLBACK, NON_HEALTH): a follow-up without its
+ *                      own subject gets that category again. Null for every other turn and for older messages.
  */
 public record ChatTurnScopeDocument(String contextType, String contextId, List<String> canonicalCodes,
-        String sourceType, String purpose, Boolean nameLookup) {
+        String sourceType, String purpose, Boolean nameLookup, String responseStyle, String safetyResponse) {
     public ChatTurnScopeDocument {
         canonicalCodes = canonicalCodes == null ? List.of() : List.copyOf(canonicalCodes);
+    }
+
+    public ChatTurnScopeDocument(String contextType, String contextId, List<String> canonicalCodes,
+            String sourceType, String purpose, Boolean nameLookup) {
+        this(contextType, contextId, canonicalCodes, sourceType, purpose, nameLookup, null, null);
     }
 
     public ChatTurnScopeDocument(String contextType, String contextId, List<String> canonicalCodes,

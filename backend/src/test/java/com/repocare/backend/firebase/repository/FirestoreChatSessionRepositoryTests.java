@@ -458,6 +458,32 @@ class FirestoreChatSessionRepositoryTests {
     }
 
     @Test
+    @SuppressWarnings("unchecked")
+    void e3ResponseStyleAndSafetyMarkersAreWrittenOnlyWhenSetAndReadBack() {
+        var fixture = new TransactionFixture();
+        Map<String, Object> stored = messageDataWithId("stored");
+        stored.put("scope", new LinkedHashMap<>(Map.of("contextType", "GENERAL", "canonicalCodes", List.of(),
+                "sourceType", "NONE", "purpose", "SAFETY", "nameLookup", false, "safetyResponse", "EMERGENCY")));
+        fixture.data.put("messages", List.of(stored));
+        var rephrased = new com.repocare.backend.firebase.document.ChatTurnScopeDocument("GENERAL", null,
+                List.of("CREATININE"), "MEDICAL_REPORT", "PERSONAL_INTERPRETATION", false, "SIMPLER", null);
+        var user = new ChatMessageDocument("new-user", "USER", "simpler please", List.of(),
+                Instant.parse("2026-12-01T00:00:00Z"), rephrased);
+        var result = fixture.repository.appendExchange(UID, new ChatSessionDocument("resolved-doc", UID, "session-1",
+                "Title", Instant.EPOCH, Instant.EPOCH, List.of(), List.of()), user, fixture.assistant);
+        assertThat(result.messages().get(0).scope().safetyResponse()).isEqualTo("EMERGENCY");
+        assertThat(result.messages().get(0).scope().responseStyle()).isNull();
+        assertThat(result.messages().get(1).scope()).isEqualTo(rephrased);
+        ArgumentCaptor<Map<String, Object>> captured = ArgumentCaptor.forClass(Map.class);
+        verify(fixture.transaction).update(eq(fixture.reference), captured.capture());
+        var written = (List<Map<String, Object>>) captured.getValue().get("messages");
+        assertThat((Map<String, Object>) written.get(0).get("scope")).containsEntry("safetyResponse", "EMERGENCY")
+                .doesNotContainKey("responseStyle");
+        assertThat((Map<String, Object>) written.get(1).get("scope")).containsEntry("responseStyle", "SIMPLER")
+                .doesNotContainKey("safetyResponse");
+    }
+
+    @Test
     void transactionAllowsExactly100AndClearsStaleSessionReferences() {
         var fixture = new TransactionFixture();
         fixture.data.put("messages", Collections.nCopies(98, messageData()));

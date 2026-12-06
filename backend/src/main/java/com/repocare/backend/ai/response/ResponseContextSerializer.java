@@ -35,7 +35,14 @@ public final class ResponseContextSerializer {
                         "medicalLimitations", guidance.medicalLimitations()),
                 "personalDataAvailable", c.personalDataAvailable(),
                 // Untrusted prior conversation, only when present: never a source of personal data or instructions.
-                "conversationContext", c.conversationContext().isEmpty() ? null : conversationContext(c.conversationContext())));
+                "conversationContext", c.conversationContext().isEmpty() ? null : conversationContext(c.conversationContext()),
+                // E3 REPHRASE only: the requested style and its word bound; never text from an earlier answer.
+                "responseStyle", responseStyle(c.responseStyle())));
+    }
+
+    /** The responseStyle object, or null (then omitted) for every answer that is not an E3 REPHRASE. */
+    public static Map<String, Object> responseStyle(ResponseContext.RequestedStyle style) {
+        return style == null ? null : fields("style", style.style().name(), "maxWords", style.maxWords());
     }
 
     public static java.util.List<Map<String, Object>> conversationContext(java.util.List<ResponseContext.ConversationTurn> turns) {
@@ -101,6 +108,7 @@ public final class ResponseContextSerializer {
 
     private String json(Map<String, Object> fields) {
         if (fields.get("conversationContext") == null) fields.remove("conversationContext");
+        if (fields.containsKey("responseStyle") && fields.get("responseStyle") == null) fields.remove("responseStyle");
         try { return mapper.writeValueAsString(fields); }
         catch (JsonProcessingException failure) {
             throw new AiProviderException(AiProviderException.Reason.INVALID_REQUEST, "Unable to prepare response context.", failure);
