@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/routing/app_router.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/app_info_note.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../providers/glucose_data_providers.dart';
 import 'glucose_analytics_section.dart';
@@ -21,9 +23,10 @@ class GlucoseTrendsTab extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final sources = ref.watch(glucoseSourcesProvider).asData?.value;
     if (sources != null && !sources.hasData) {
-      return MealCard(
+      return AppInfoNote(
         key: const ValueKey('glucose-trends-no-data'),
-        child: Text(l10n.glucoseTrendsNoData, style: mealBodyStyle(context)),
+        text: l10n.glucoseTrendsNoData,
+        icon: Icons.insights_rounded,
       );
     }
     return Column(
@@ -39,9 +42,12 @@ class GlucoseTrendsTab extends ConsumerWidget {
                 l10n.glucoseCompareActionBody,
                 style: mealBodyStyle(context),
               ),
-              const SizedBox(height: AppSpacing.sm),
-              FilledButton.icon(
+              const SizedBox(height: AppSpacing.md),
+              AppButton(
                 key: const ValueKey('glucose-compare-open'),
+                label: l10n.glucoseCompareTitle,
+                icon: Icons.compare_arrows_rounded,
+                variant: AppButtonVariant.secondary,
                 onPressed: () {
                   // Keep the period length and source chosen on Trends.
                   final trends = ref
@@ -56,8 +62,6 @@ class GlucoseTrendsTab extends ConsumerWidget {
                       );
                   context.push(AppRoutes.devicesGlucoseInsightsCompare);
                 },
-                icon: const Icon(Icons.compare_arrows_rounded),
-                label: Text(l10n.glucoseCompareTitle),
               ),
             ],
           ),

@@ -3,6 +3,12 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mobile/core/widgets/app_button.dart';
+import 'package:mobile/core/widgets/app_confirm_dialog.dart';
+import 'package:mobile/core/widgets/app_empty_state.dart';
+import 'package:mobile/core/widgets/app_info_note.dart';
+import 'package:mobile/core/widgets/app_list_group.dart';
+import 'package:mobile/core/widgets/app_metric_tile.dart';
 import 'package:mobile/features/devices/data/google_health_exception.dart';
 import 'package:mobile/features/devices/data/models/get_devices_response.dart';
 import 'package:mobile/features/devices/data/models/google_health_models.dart';
@@ -15,6 +21,7 @@ import 'package:mobile/features/devices/presentation/providers/nightscout_provid
 import 'package:mobile/features/profile/presentation/providers/profile_providers.dart';
 import 'package:mobile/l10n/app_localizations.dart';
 
+import '../devices_test_helpers.dart';
 import '../google_health_fakes.dart';
 import '../nightscout_fakes.dart';
 
@@ -52,13 +59,26 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const ValueKey('google-health-connected')), findsOne);
+    // The header carries the one "Connected" chip.
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('device-header')),
+        matching: find.byKey(const ValueKey('device-status-connected')),
+      ),
+      findsOneWidget,
+    );
     expect(find.text('Connected'), findsOneWidget);
     expect(find.textContaining('Connected since'), findsOneWidget);
     for (final scope in ['Activity & fitness', 'Health metrics', 'Sleep']) {
       expect(find.text(scope), findsWidgets);
     }
 
-    // PARTIAL is explained, not hidden.
+    // Sync card: when it last synced, in big words; PARTIAL is explained.
+    final sync = find.byKey(const ValueKey('google-health-sync'));
+    expect(
+      find.descendant(of: sync, matching: find.textContaining('Last synced')),
+      findsOneWidget,
+    );
     expect(
       find.byKey(const ValueKey('google-health-last-result-partial')),
       findsOneWidget,
@@ -67,12 +87,33 @@ void main() {
       find.byKey(const ValueKey('google-health-partial-hint')),
       findsOneWidget,
     );
+    expect(
+      tester
+          .widget<AppButton>(
+            find.byKey(const ValueKey('google-health-sync-now')),
+          )
+          .variant,
+      AppButtonVariant.soft,
+    );
 
-    // Latest real values with units and when they were measured.
-    expect(find.text('9,100 steps'), findsOneWidget);
-    expect(find.text('66 bpm'), findsOneWidget);
+    // Latest real values with their units, as metric tiles two per row; a
+    // value and its unit are one left-to-right run.
+    expect(findRendered('9,100 steps'), findsOneWidget);
+    expect(findRendered('66 bpm'), findsOneWidget);
     expect(find.text('8 h 0 min'), findsOneWidget);
-    expect(find.text('81.2 kg'), findsOneWidget);
+    expect(findRendered('81.2 kg'), findsOneWidget);
+    expect(renderedText(tester, findRendered('66 bpm')), startsWith('\u2066'));
+    final steps = find.byKey(const ValueKey('google-health-metric-steps'));
+    expect(
+      find.descendant(of: steps, matching: find.byType(AppMetricTile)),
+      findsOneWidget,
+    );
+    final tops = <double>[
+      for (final element in findKeyPrefix('google-health-metric-').evaluate())
+        tester.getTopLeft(find.byWidget(element.widget)).dy,
+    ];
+    expect(tops.toSet().length, lessThan(tops.length));
+    expect(tester.getSize(steps).width, lessThan(430 / 2));
 
     // Wearable data and manual entries are labeled differently.
     expect(
@@ -108,20 +149,27 @@ void main() {
       findsOneWidget,
     );
 
-    // NO_DATA and UNKNOWN are listed with their own labels, never as values.
+    // NO_DATA and UNKNOWN are listed in compact rows with their own labels,
+    // never as values.
     expect(
-      find.byKey(
-        const ValueKey('google-health-availability-body_fat-noData'),
+      find.descendant(
+        of: find.byKey(const ValueKey('google-health-other-metrics')),
+        matching: find.byType(AppListRow),
       ),
+      findsNWidgets(3),
+    );
+    expect(
+      find.byKey(const ValueKey('google-health-availability-body_fat-noData')),
       findsOneWidget,
     );
     expect(
-      find.byKey(
-        const ValueKey('google-health-availability-vo2_max-unknown'),
-      ),
+      find.byKey(const ValueKey('google-health-availability-vo2_max-unknown')),
       findsOneWidget,
     );
-    expect(find.byKey(const ValueKey('google-health-metric-body_fat')), findsNothing);
+    expect(
+      find.byKey(const ValueKey('google-health-metric-body_fat')),
+      findsNothing,
+    );
 
     // Values are requested only for metrics with data.
     expect(
@@ -150,7 +198,9 @@ void main() {
       _app(
         const GoogleHealthPage(),
         FakeGoogleHealthRepository(
-          statusJson: connectedStatus(metrics: {'heart_rate_samples': 'HAS_DATA'}),
+          statusJson: connectedStatus(
+            metrics: {'heart_rate_samples': 'HAS_DATA'},
+          ),
         ),
       ),
     );
@@ -158,7 +208,9 @@ void main() {
 
     expect(
       find.descendant(
-        of: find.byKey(const ValueKey('google-health-metric-heart_rate_samples')),
+        of: find.byKey(
+          const ValueKey('google-health-metric-heart_rate_samples'),
+        ),
         matching: find.text('No recent value. Sync to update.'),
       ),
       findsOneWidget,
@@ -185,7 +237,14 @@ void main() {
 
     await tester.pumpWidget(_app(const GoogleHealthPage(), repository));
     await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('google-health-no-data')), findsOneWidget);
+    expect(
+      tester
+          .widget<AppEmptyState>(
+            find.byKey(const ValueKey('google-health-no-data')),
+          )
+          .dense,
+      isTrue,
+    );
 
     await tester.tap(find.byKey(const ValueKey('google-health-sync-now')));
     await tester.pump();
@@ -203,7 +262,12 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Sync complete.'), findsOneWidget);
-    expect(find.text('4,200 steps'), findsOneWidget);
+    expect(
+      noteTone(tester, 'google-health-sync-feedback'),
+      AppInfoNoteTone.success,
+    );
+    expect(findRendered('4,200 steps'), findsOneWidget);
+    expect(find.byKey(const ValueKey('google-health-no-data')), findsNothing);
     expect(_syncButton(tester).onPressed, isNotNull);
     expect(repository.calls.where((call) => call == 'sync'), hasLength(1));
   });
@@ -228,6 +292,10 @@ void main() {
         'Part of your data was synced. Sync again in a minute to continue.',
       ),
       findsOneWidget,
+    );
+    expect(
+      noteTone(tester, 'google-health-sync-feedback'),
+      AppInfoNoteTone.warning,
     );
   });
 
@@ -289,8 +357,26 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.byKey(const ValueKey('google-health-reconnect')), findsOne);
-    expect(find.text('Reconnect required'), findsOneWidget);
+    final banner = find.byKey(const ValueKey('google-health-reconnect'));
+    expect(
+      noteTone(tester, 'google-health-reconnect'),
+      AppInfoNoteTone.warning,
+    );
+    // The action lives inside the amber banner.
+    expect(
+      find.descendant(
+        of: banner,
+        matching: find.byKey(const ValueKey('google-health-reconnect-action')),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('device-header')),
+        matching: find.text('Reconnect required'),
+      ),
+      findsOneWidget,
+    );
     expect(_syncButton(tester).onPressed, isNull);
   });
 
@@ -354,9 +440,71 @@ void main() {
       findsOneWidget,
     );
     expect(
-      find.descendant(of: card, matching: find.textContaining('Last synced')),
+      find.descendant(
+        of: card,
+        matching: find.textContaining('Connected · last synced'),
+      ),
       findsOneWidget,
     );
+  });
+
+  testWidgets('Disconnect asks in the themed destructive dialog that stored '
+      'data is kept; Cancel changes nothing', (tester) async {
+    await _setSurface(tester);
+    final repository = FakeGoogleHealthRepository(
+      statusJson: connectedStatus(),
+    );
+    await tester.pumpWidget(_app(const GoogleHealthPage(), repository));
+    await tester.pumpAndSettle();
+
+    final disconnect = find.byKey(const ValueKey('google-health-disconnect'));
+    expect(
+      tester.widget<AppButton>(disconnect).variant,
+      AppButtonVariant.destructiveSoft,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('google-health-account')),
+        matching: disconnect,
+      ),
+      findsOneWidget,
+    );
+    await tester.ensureVisible(disconnect);
+    await tester.tap(disconnect);
+    await tester.pumpAndSettle();
+
+    final dialog = tester.widget<AppConfirmDialog>(
+      find.byKey(const ValueKey('google-health-disconnect-dialog')),
+    );
+    expect(dialog.destructive, isTrue);
+    expect(find.text('Disconnect Google Health?'), findsOneWidget);
+    expect(
+      find.textContaining('Health data already synced stays in RepoCare.'),
+      findsOneWidget,
+    );
+
+    await tester.tap(
+      find.byKey(const ValueKey('google-health-disconnect-cancel')),
+    );
+    await tester.pumpAndSettle();
+    expect(repository.calls, isNot(contains('disconnect')));
+    expect(find.byKey(const ValueKey('google-health-connected')), findsOne);
+  });
+
+  testWidgets('a confirmed connection notice is a green note', (tester) async {
+    await _setSurface(tester);
+    await tester.pumpWidget(
+      _app(
+        const GoogleHealthPage(
+          authorizationResult: GoogleHealthAuthorizationResult.connected,
+        ),
+        FakeGoogleHealthRepository(statusJson: connectedStatus()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Google Health connected.'), findsOneWidget);
+    expect(noteTone(tester, 'google-health-notice'), AppInfoNoteTone.success);
   });
 
   testWidgets('connected view fits Arabic and large text without overflow', (
@@ -408,14 +556,7 @@ FakeGoogleHealthRepository _richRepository() {
         _daily('steps', 2026, 11, 12, 9100),
       ],
       'weight': [
-        _daily(
-          'weight',
-          2026,
-          11,
-          10,
-          81.2,
-          origin: HealthDataOrigin.manual,
-        ),
+        _daily('weight', 2026, 11, 10, 81.2, origin: HealthDataOrigin.manual),
       ],
     },
     heartRate: [
@@ -496,7 +637,10 @@ Widget _app(
   return ProviderScope(
     overrides: [
       googleHealthRepositoryProvider.overrideWith((ref) => repository),
-      googleHealthClockProvider.overrideWith((ref) => () => _now),
+      googleHealthClockProvider.overrideWith(
+        (ref) =>
+            () => _now,
+      ),
       devicesRepositoryProvider.overrideWith((ref) => const _NoDevices()),
       nightscoutRepositoryProvider.overrideWith(
         (ref) => FakeNightscoutRepository(),

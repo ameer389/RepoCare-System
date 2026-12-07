@@ -4,17 +4,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../../core/lifecycle/route_lifecycle_listener.dart';
 import '../../../../core/routing/app_router.dart';
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/widgets/app_page_header.dart';
+import '../../../../core/widgets/app_segmented_tabs.dart';
 import '../../../../l10n/app_localizations.dart';
-import '../../../dashboard/presentation/widgets/dashboard_bottom_navigation.dart';
 import '../controllers/glucose_comparison_controller.dart';
 import '../providers/glucose_data_providers.dart';
 import '../providers/glucose_meal_providers.dart';
 import '../providers/nightscout_providers.dart';
-import '../widgets/devices_header.dart';
+import '../widgets/device_detail_frame.dart';
 import '../widgets/glucose_meals_tab.dart';
 import '../widgets/glucose_overview_tab.dart';
 import '../widgets/glucose_trends_tab.dart';
@@ -33,9 +32,9 @@ class GlucoseInsightsPage extends ConsumerWidget {
 
     // Back from a detail screen: only what can change there. The views keep
     // their periods and sources; imports and syncs refresh their own data.
-    void refreshVisible() {
-      unawaited(nightscout.refresh());
+    Future<void> refreshVisible() async {
       ref.invalidate(mealPromptsProvider);
+      await nightscout.refresh();
     }
 
     Future<void> refreshAll() async {
@@ -48,98 +47,58 @@ class GlucoseInsightsPage extends ConsumerWidget {
       ]);
     }
 
-    return RouteLifecycleListener(
+    return DeviceDetailFrame(
+      title: l10n.glucoseInsightsTitle,
+      listKey: const ValueKey('glucose-insights'),
+      onRefresh: refreshAll,
       onVisibleAgain: refreshVisible,
-      onResumed: refreshVisible,
-      child: Scaffold(
-        extendBody: true,
-        backgroundColor: AppColors.background,
-        body: Stack(
-          children: [
-            Positioned.fill(
-              child: SafeArea(
-                child: RefreshIndicator(
-                  onRefresh: refreshAll,
-                  child: ListView(
-                    key: const ValueKey('glucose-insights'),
-                    padding: devicesPagePadding,
-                    children: [
-                      DevicesHeader(
-                        title: l10n.glucoseInsightsTitle,
-                        onBack: () => context.canPop()
-                            ? context.pop()
-                            : context.go(AppRoutes.devices),
-                        trailing: IconButton(
-                          key: const ValueKey('glucose-data-sources-open'),
-                          tooltip: l10n.glucoseDataSourcesTitle,
-                          onPressed: () => context.push(
-                            AppRoutes.devicesGlucoseInsightsSources,
-                          ),
-                          icon: const Icon(Icons.sensors_rounded),
-                          color: Colors.white,
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.md),
-                      GlucoseInsightsTabs(selected: tab),
-                      const SizedBox(height: AppSpacing.md),
-                      switch (tab) {
-                        GlucoseInsightsTab.overview =>
-                          const GlucoseOverviewTab(),
-                        GlucoseInsightsTab.trends => const GlucoseTrendsTab(),
-                        GlucoseInsightsTab.meals => const GlucoseMealsTab(),
-                      },
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            PositionedDirectional(
-              start: AppSpacing.lg,
-              end: AppSpacing.lg,
-              bottom: MediaQuery.paddingOf(context).bottom + AppSpacing.md,
-              child: const DashboardBottomNavigation(
-                activeTab: DashboardBottomNavTab.devices,
-              ),
-            ),
-          ],
-        ),
+      headerTrailing: AppHeaderButton(
+        key: const ValueKey('glucose-data-sources-open'),
+        icon: Icons.sensors_rounded,
+        semanticLabel: l10n.glucoseDataSourcesTitle,
+        onPressed: () => context.push(AppRoutes.devicesGlucoseInsightsSources),
       ),
+      children: [
+        GlucoseInsightsTabs(selected: tab),
+        const SizedBox(height: AppSpacing.md),
+        switch (tab) {
+          GlucoseInsightsTab.overview => const GlucoseOverviewTab(),
+          GlucoseInsightsTab.trends => const GlucoseTrendsTab(),
+          GlucoseInsightsTab.meals => const GlucoseMealsTab(),
+        },
+      ],
     );
   }
 }
 
-// The in-feature view selector (not a global navigation bar).
+// The in-feature view selector (not a global navigation bar), in the
+// shared segmented style.
 class GlucoseInsightsTabs extends ConsumerWidget {
   const GlucoseInsightsTabs({required this.selected, super.key});
 
   final GlucoseInsightsTab selected;
 
+  static const _tabs = GlucoseInsightsTab.values;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    return SegmentedButton<GlucoseInsightsTab>(
+    return AppSegmentedTabs(
       key: const ValueKey('glucose-insights-tabs'),
-      showSelectedIcon: false,
-      expandedInsets: EdgeInsets.zero,
-      segments: [
-        for (final (tab, label) in [
-          (GlucoseInsightsTab.overview, l10n.glucoseTabOverview),
-          (GlucoseInsightsTab.trends, l10n.glucoseTabTrends),
-          (GlucoseInsightsTab.meals, l10n.glucoseTabMeals),
-        ])
-          ButtonSegment(
-            value: tab,
-            label: Text(
-              label,
-              key: ValueKey('glucose-tab-${tab.name}'),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
+      labels: [
+        for (final tab in _tabs)
+          switch (tab) {
+            GlucoseInsightsTab.overview => l10n.glucoseTabOverview,
+            GlucoseInsightsTab.trends => l10n.glucoseTabTrends,
+            GlucoseInsightsTab.meals => l10n.glucoseTabMeals,
+          },
       ],
-      selected: {selected},
-      onSelectionChanged: (value) =>
-          ref.read(glucoseInsightsTabProvider.notifier).select(value.first),
+      segmentKeys: [
+        for (final tab in _tabs) ValueKey('glucose-tab-${tab.name}'),
+      ],
+      selectedIndex: _tabs.indexOf(selected),
+      onChanged: (index) =>
+          ref.read(glucoseInsightsTabProvider.notifier).select(_tabs[index]),
     );
   }
 }

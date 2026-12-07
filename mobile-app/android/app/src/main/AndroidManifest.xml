@@ -1,7 +1,19 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- RepoCare Band (BLE). Android 12+ (API 31): scan and connect permissions. RepoCare never derives
+         location from scans, so BLUETOOTH_SCAN is declared neverForLocation. -->
+    <uses-permission
+        android:name="android.permission.BLUETOOTH_SCAN"
+        android:usesPermissionFlags="neverForLocation" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <!-- Android 11 (API 30) and older: legacy Bluetooth permissions, and BLE scanning requires location. -->
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" android:maxSdkVersion="30" />
+    <!-- BLE is optional: the app still installs on phones without it (the band screen reports it). -->
+    <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
     <application
-        android:label="mobile"
+        android:label="RepoCare"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <meta-data

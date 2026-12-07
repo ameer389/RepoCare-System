@@ -8,9 +8,14 @@ import 'package:intl/intl.dart' as intl;
 import '../../../../core/routing/app_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
-import '../../../../core/theme/app_shadows.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/app_card.dart';
+import '../../../../core/widgets/app_confirm_dialog.dart';
+import '../../../../core/widgets/app_icon_tile.dart';
+import '../../../../core/widgets/app_info_note.dart';
+import '../../../../core/widgets/app_list_group.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../data/glucose_data_exception.dart';
 import '../../data/models/glucose_data_models.dart';
@@ -18,7 +23,7 @@ import '../../domain/carelink_export_guide.dart';
 import '../controllers/carelink_import_controller.dart';
 import '../providers/glucose_data_providers.dart';
 import '../widgets/carelink_formatting.dart';
-import '../widgets/devices_header.dart';
+import '../widgets/device_detail_frame.dart';
 
 // Imports a CareLink Personal CSV export: choose the file, confirm the time
 // zone its local times are in, import, then see what was saved.
@@ -52,27 +57,18 @@ class _CareLinkImportPageState extends ConsumerState<CareLinkImportPage> {
 
   Future<void> _confirmZoneChange(String previous, String selected) async {
     final l10n = AppLocalizations.of(context);
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        key: const ValueKey('carelink-zone-mismatch-dialog'),
-        title: Text(l10n.careLinkTimeZoneMismatchTitle),
-        content: Text(l10n.careLinkTimeZoneMismatchMessage(previous, selected)),
-        actions: [
-          TextButton(
-            key: const ValueKey('carelink-zone-mismatch-cancel'),
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(l10n.cancel),
-          ),
-          TextButton(
-            key: const ValueKey('carelink-zone-mismatch-confirm'),
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text(l10n.careLinkTimeZoneMismatchConfirm),
-          ),
-        ],
-      ),
+    final confirmed = await showAppConfirmDialog(
+      context,
+      title: l10n.careLinkTimeZoneMismatchTitle,
+      message: l10n.careLinkTimeZoneMismatchMessage(previous, selected),
+      confirmLabel: l10n.careLinkTimeZoneMismatchConfirm,
+      cancelLabel: l10n.cancel,
+      icon: Icons.schedule_rounded,
+      dialogKey: const ValueKey('carelink-zone-mismatch-dialog'),
+      cancelKey: const ValueKey('carelink-zone-mismatch-cancel'),
+      confirmKey: const ValueKey('carelink-zone-mismatch-confirm'),
     );
-    if (confirmed == true && mounted) {
+    if (confirmed && mounted) {
       await ref
           .read(careLinkImportControllerProvider.notifier)
           .submit(confirmTimeZoneChange: true);
@@ -99,143 +95,129 @@ class _CareLinkImportPageState extends ConsumerState<CareLinkImportPage> {
 
     final result = state.result;
     final error = state.error;
-    final textTheme = Theme.of(context).textTheme;
-    final body = textTheme.bodyMedium?.copyWith(
-      color: AppColors.textPrimary,
-      fontWeight: FontWeight.w600,
-      height: 1.35,
-    );
+    const body = AppTextStyles.body;
 
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      body: SafeArea(
-        child: ListView(
-          key: const ValueKey('carelink-import'),
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.lg,
-            AppSpacing.md,
-            AppSpacing.lg,
-            AppSpacing.xl,
-          ),
+    return DeviceDetailFrame(
+      title: l10n.careLinkImportTitle,
+      listKey: const ValueKey('carelink-import'),
+      fallbackRoute: AppRoutes.devicesGlucoseInsights,
+      children: [
+        Text(l10n.careLinkImportIntro, style: AppTextStyles.bodySecondary),
+        const SizedBox(height: AppSpacing.md),
+        // The export guide, as a navigation row.
+        AppListGroup(
           children: [
-            DevicesHeader(
-              title: l10n.careLinkImportTitle,
-              onBack: () => context.canPop()
-                  ? context.pop()
-                  : context.go(AppRoutes.devicesGlucoseInsights),
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            Text(l10n.careLinkImportIntro, style: body),
-            const SizedBox(height: AppSpacing.xs),
-            TextButton(
+            AppListRow(
               key: const ValueKey('carelink-import-guide'),
-              onPressed: () =>
+              onTap: () =>
                   context.push(AppRoutes.devicesGlucoseInsightsCareLinkGuide),
-              style: TextButton.styleFrom(
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
-                alignment: AlignmentDirectional.centerStart,
+              leading: const AppIconTile(
+                icon: Icons.menu_book_outlined,
+                size: 36,
+                iconSize: 18,
               ),
-              child: Text(
+              title: Text(
                 l10n.careLinkExportGuideLink,
-                style: textTheme.bodyMedium?.copyWith(
-                  color: AppColors.primary,
-                  fontWeight: FontWeight.w700,
-                  decoration: TextDecoration.underline,
-                  decorationColor: AppColors.primary,
-                ),
+                style: AppTextStyles.itemTitle,
               ),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            _Card(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  AppButton(
-                    key: const ValueKey('carelink-choose-file'),
-                    label: state.fileName == null
-                        ? l10n.careLinkChooseFile
-                        : l10n.careLinkChangeFile,
-                    icon: Icons.folder_open_rounded,
-                    variant: AppButtonVariant.secondary,
-                    onPressed: state.busy
-                        ? null
-                        : () => unawaited(controller.pickFile()),
-                  ),
-                  if (state.fileName case final name?) ...[
-                    const SizedBox(height: AppSpacing.sm),
-                    Text(
-                      l10n.careLinkSelectedFile(name),
-                      key: const ValueKey('carelink-selected-file'),
-                      style: body,
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            _TimeZoneCard(state: state, controller: controller),
-            const SizedBox(height: AppSpacing.md),
-            AppButton(
-              key: const ValueKey('carelink-import-submit'),
-              label: l10n.careLinkImportSubmit,
-              icon: Icons.upload_rounded,
-              isLoading: state.busy,
-              onPressed: state.canImport
-                  ? () => unawaited(controller.submit())
-                  : null,
-            ),
-            if (state.busy) ...[
-              const SizedBox(height: AppSpacing.md),
-              LinearProgressIndicator(
-                key: const ValueKey('carelink-progress'),
-                value: state.phase == CareLinkImportPhase.uploading
-                    ? state.progress
-                    : null,
-              ),
-              const SizedBox(height: AppSpacing.xs),
-              Text(
-                state.phase == CareLinkImportPhase.uploading
-                    ? l10n.careLinkUploading((state.progress * 100).round())
-                    : l10n.careLinkProcessing,
-                key: const ValueKey('carelink-progress-text'),
-                style: body,
-              ),
-            ],
-            if (error != null &&
-                error != GlucoseDataErrorKind.timezoneMismatch &&
-                result == null) ...[
-              const SizedBox(height: AppSpacing.md),
-              _Banner(
-                key: const ValueKey('carelink-error'),
-                message: careLinkErrorMessage(error, l10n),
-                warning: true,
-              ),
-            ],
-            if (result != null) ...[
-              const SizedBox(height: AppSpacing.md),
-              _Summary(
-                result: result,
-                onRetry:
-                    result.outcome == CareLinkImportOutcome.partialFailure &&
-                        !state.busy
-                    ? () => unawaited(controller.submit())
-                    : null,
-              ),
-            ],
-            const SizedBox(height: AppSpacing.md),
-            Text(
-              l10n.careLinkPrivacyNote,
-              key: const ValueKey('carelink-privacy-note'),
-              textAlign: TextAlign.center,
-              style: textTheme.bodySmall?.copyWith(
-                color: AppColors.textSecondary,
-                fontWeight: FontWeight.w600,
-                height: 1.3,
+              trailing: const Icon(
+                Icons.chevron_right_rounded,
+                color: AppColors.textTertiary,
               ),
             ),
           ],
         ),
-      ),
+        const SizedBox(height: AppSpacing.sm),
+        _Card(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              AppButton(
+                key: const ValueKey('carelink-choose-file'),
+                label: state.fileName == null
+                    ? l10n.careLinkChooseFile
+                    : l10n.careLinkChangeFile,
+                icon: Icons.folder_open_rounded,
+                variant: AppButtonVariant.secondary,
+                onPressed: state.busy
+                    ? null
+                    : () => unawaited(controller.pickFile()),
+              ),
+              if (state.fileName case final name?) ...[
+                const SizedBox(height: AppSpacing.sm),
+                Text(
+                  l10n.careLinkSelectedFile(name),
+                  key: const ValueKey('carelink-selected-file'),
+                  style: body,
+                ),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(height: AppSpacing.md),
+        _TimeZoneCard(state: state, controller: controller),
+        const SizedBox(height: AppSpacing.md),
+        AppButton(
+          key: const ValueKey('carelink-import-submit'),
+          label: l10n.careLinkImportSubmit,
+          icon: Icons.upload_rounded,
+          isLoading: state.busy,
+          onPressed: state.canImport
+              ? () => unawaited(controller.submit())
+              : null,
+        ),
+        if (state.busy) ...[
+          const SizedBox(height: AppSpacing.md),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(AppRadius.pill),
+            child: LinearProgressIndicator(
+              key: const ValueKey('carelink-progress'),
+              minHeight: 6,
+              color: AppColors.brand,
+              backgroundColor: AppColors.brandTint,
+              value: state.phase == CareLinkImportPhase.uploading
+                  ? state.progress
+                  : null,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            state.phase == CareLinkImportPhase.uploading
+                ? l10n.careLinkUploading((state.progress * 100).round())
+                : l10n.careLinkProcessing,
+            key: const ValueKey('carelink-progress-text'),
+            style: AppTextStyles.caption,
+          ),
+        ],
+        if (error != null &&
+            error != GlucoseDataErrorKind.timezoneMismatch &&
+            result == null) ...[
+          const SizedBox(height: AppSpacing.md),
+          _Banner(
+            key: const ValueKey('carelink-error'),
+            message: careLinkErrorMessage(error, l10n),
+            warning: true,
+          ),
+        ],
+        if (result != null) ...[
+          const SizedBox(height: AppSpacing.md),
+          _Summary(
+            result: result,
+            onRetry:
+                result.outcome == CareLinkImportOutcome.partialFailure &&
+                    !state.busy
+                ? () => unawaited(controller.submit())
+                : null,
+          ),
+        ],
+        const SizedBox(height: AppSpacing.md),
+        Text(
+          l10n.careLinkPrivacyNote,
+          key: const ValueKey('carelink-privacy-note'),
+          textAlign: TextAlign.center,
+          style: AppTextStyles.caption,
+        ),
+      ],
     );
   }
 }
@@ -249,7 +231,6 @@ class _TimeZoneCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final textTheme = Theme.of(context).textTheme;
     final selected = state.timeZone;
     final zones = [
       ...careLinkTimeZones,
@@ -259,28 +240,25 @@ class _TimeZoneCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            l10n.careLinkTimeZoneTitle,
-            style: textTheme.titleSmall?.copyWith(
-              color: AppColors.textPrimary,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
+          Text(l10n.careLinkTimeZoneTitle, style: AppTextStyles.itemTitle),
           const SizedBox(height: AppSpacing.xs),
-          Text(
-            l10n.careLinkTimeZoneHelp,
-            style: textTheme.bodySmall?.copyWith(
-              color: AppColors.textSecondary,
-              fontWeight: FontWeight.w600,
-              height: 1.3,
-            ),
-          ),
+          Text(l10n.careLinkTimeZoneHelp, style: AppTextStyles.caption),
           const SizedBox(height: AppSpacing.sm),
           DropdownButton<String>(
             key: const ValueKey('carelink-time-zone'),
             isExpanded: true,
             value: selected,
-            hint: Text(l10n.careLinkTimeZoneHint),
+            style: AppTextStyles.body,
+            borderRadius: BorderRadius.circular(AppRadius.md),
+            underline: const Divider(
+              height: 1,
+              thickness: 1,
+              color: AppColors.border,
+            ),
+            hint: Text(
+              l10n.careLinkTimeZoneHint,
+              style: AppTextStyles.bodySecondary,
+            ),
             items: [
               for (final zone in zones)
                 DropdownMenuItem(
@@ -303,16 +281,14 @@ class _TimeZoneCard extends StatelessWidget {
               key: const ValueKey('carelink-time-zone-confirm'),
               contentPadding: EdgeInsets.zero,
               controlAffinity: ListTileControlAffinity.leading,
+              activeColor: AppColors.brand,
               value: state.timeZoneConfirmed,
               onChanged: selected == null || state.busy
                   ? null
                   : (value) => controller.confirmTimeZone(value ?? false),
               title: Text(
                 l10n.careLinkTimeZoneConfirm,
-                style: textTheme.bodyMedium?.copyWith(
-                  color: AppColors.textPrimary,
-                  fontWeight: FontWeight.w600,
-                ),
+                style: AppTextStyles.body,
               ),
             ),
           ),
@@ -331,34 +307,19 @@ class _Summary extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final textTheme = Theme.of(context).textTheme;
     final date = intl.DateFormat.yMMMd(l10n.localeName);
     final from = result.observedFrom;
     final to = result.observedTo;
     final partial = result.outcome == CareLinkImportOutcome.partialFailure;
-    final line = textTheme.bodyMedium?.copyWith(
-      color: AppColors.textPrimary,
-      fontWeight: FontWeight.w600,
-      height: 1.35,
-    );
-    final caption = textTheme.bodySmall?.copyWith(
-      color: AppColors.textSecondary,
-      fontWeight: FontWeight.w600,
-      height: 1.3,
-    );
+    const line = AppTextStyles.body;
+    const caption = AppTextStyles.caption;
 
     return _Card(
       key: const ValueKey('carelink-summary'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            l10n.careLinkSummaryTitle,
-            style: textTheme.titleSmall?.copyWith(
-              color: AppColors.textPrimary,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
+          Text(l10n.careLinkSummaryTitle, style: AppTextStyles.itemTitle),
           const SizedBox(height: AppSpacing.sm),
           _Banner(
             key: ValueKey('carelink-outcome-${result.outcome.name}'),
@@ -435,37 +396,13 @@ class _Banner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final accent = warning ? const Color(0xFFB46A00) : AppColors.blue;
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        color: warning
-            ? const Color(0xFFFFF0C2)
-            : AppColors.blue.withValues(alpha: 0.10),
-        borderRadius: BorderRadius.circular(AppRadius.md),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(
-            warning ? Icons.info_outline_rounded : Icons.check_circle_outline,
-            color: accent,
-            size: 20,
-          ),
-          const SizedBox(width: AppSpacing.sm),
-          Expanded(
-            child: Text(
-              message,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: AppColors.textPrimary,
-                fontWeight: FontWeight.w600,
-                height: 1.35,
-              ),
-            ),
-          ),
-        ],
-      ),
+    return AppInfoNote(
+      text: message,
+      icon: warning
+          ? Icons.info_outline_rounded
+          : Icons.check_circle_outline_rounded,
+      tone: warning ? AppInfoNoteTone.warning : AppInfoNoteTone.success,
+      liveRegion: true,
     );
   }
 }
@@ -477,15 +414,10 @@ class _Card extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    // The shared design-system card, full width.
+    return SizedBox(
       width: double.infinity,
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        boxShadow: AppShadows.card,
-      ),
-      child: child,
+      child: AppCard(child: child),
     );
   }
 }

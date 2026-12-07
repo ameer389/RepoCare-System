@@ -3,9 +3,16 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/routing/app_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/app_choice_chip.dart';
+import '../../../../core/widgets/app_info_note.dart';
+import '../../../../core/widgets/app_segmented_tabs.dart';
+import '../../../../core/widgets/app_skeleton.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../data/glucose_data_exception.dart';
 import '../../data/models/glucose_analytics_models.dart';
@@ -14,6 +21,7 @@ import '../../data/models/glucose_data_models.dart';
 import '../controllers/glucose_comparison_controller.dart';
 import '../providers/glucose_data_providers.dart';
 import '../providers/nightscout_providers.dart';
+import '../widgets/device_detail_frame.dart';
 import '../widgets/glucose_comparison_formatting.dart';
 import '../widgets/glucose_meals_section.dart' show MealCard;
 import '../widgets/meal_formatting.dart';
@@ -42,18 +50,29 @@ class GlucoseComparisonPage extends ConsumerWidget {
 
     final Widget body;
     if (problem != null) {
-      body = MealCard(
+      // A date choice the comparison cannot use: explained, never sent.
+      body = AppInfoNote(
         key: const ValueKey('glucose-compare-problem'),
-        child: Text(_problemText(problem, l10n), style: mealBodyStyle(context)),
+        text: _problemText(problem, l10n),
+        icon: Icons.event_busy_rounded,
+        tone: AppInfoNoteTone.warning,
       );
     } else if (zone.hasError) {
       body = _Failure(onRetry: () => ref.invalidate(glucoseSourcesProvider));
     } else if (result == null || result.isLoading) {
       body = const MealCard(
         key: ValueKey('glucose-compare-loading'),
-        child: SizedBox(
-          height: 120,
-          child: Center(child: CircularProgressIndicator()),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            AppSkeleton.line(width: 180, height: 14),
+            SizedBox(height: AppSpacing.md),
+            AppSkeleton.line(),
+            SizedBox(height: AppSpacing.sm),
+            AppSkeleton.line(width: 220),
+            SizedBox(height: AppSpacing.md),
+            AppSkeleton.box(width: double.infinity, height: 14, radius: 7),
+          ],
         ),
       );
     } else if (result.hasError) {
@@ -65,26 +84,22 @@ class GlucoseComparisonPage extends ConsumerWidget {
       body = _Result(comparison: result.requireValue, sources: sources);
     }
 
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.glucoseCompareTitle)),
-      body: SafeArea(
-        child: ListView(
-          key: const ValueKey('glucose-compare'),
-          padding: const EdgeInsets.all(AppSpacing.md),
-          children: [
-            _Controls(selection: selection, today: today, sources: sources),
-            const SizedBox(height: AppSpacing.md),
-            body,
-            const SizedBox(height: AppSpacing.md),
-            Text(
-              l10n.glucoseCompareDisclaimer,
-              key: const ValueKey('glucose-compare-disclaimer'),
-              style: mealCaptionStyle(context),
-            ),
-            const SizedBox(height: AppSpacing.lg),
-          ],
+    return DeviceDetailFrame(
+      title: l10n.glucoseCompareTitle,
+      listKey: const ValueKey('glucose-compare'),
+      fallbackRoute: AppRoutes.devicesGlucoseInsights,
+      children: [
+        _Controls(selection: selection, today: today, sources: sources),
+        const SizedBox(height: AppSpacing.md),
+        body,
+        const SizedBox(height: AppSpacing.md),
+        Text(
+          l10n.glucoseCompareDisclaimer,
+          key: const ValueKey('glucose-compare-disclaimer'),
+          textAlign: TextAlign.center,
+          style: mealCaptionStyle(context),
         ),
-      ),
+      ],
     );
   }
 }
@@ -170,15 +185,16 @@ class _Controls extends ConsumerWidget {
                   : l10n.glucoseComparePeriodBStart,
               style: mealCaptionStyle(context),
             ),
-            OutlinedButton.icon(
+            const SizedBox(height: AppSpacing.xs),
+            AppButton(
               key: ValueKey('glucose-compare-${a ? 'a' : 'b'}-start'),
+              label: start == null || end == null
+                  ? l10n.glucoseComparePickDate
+                  : f.range(start, end),
+              icon: Icons.calendar_today_rounded,
+              variant: AppButtonVariant.secondary,
+              dense: true,
               onPressed: () => unawaited(pick(a)),
-              icon: const Icon(Icons.calendar_today_rounded, size: 18),
-              label: Text(
-                start == null || end == null
-                    ? l10n.glucoseComparePickDate
-                    : f.range(start, end),
-              ),
             ),
           ],
         ),
@@ -190,67 +206,67 @@ class _Controls extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(l10n.glucoseCompareLength, style: mealCaptionStyle(context)),
-          Wrap(
-            spacing: AppSpacing.sm,
-            children: [
-              for (final days in glucoseAnalyticsPresets)
-                ChoiceChip(
-                  key: ValueKey('glucose-compare-days-$days'),
-                  label: Text(l10n.glucoseAnalyticsDays(days)),
-                  selected: selection.days == days,
-                  onSelected: (_) => controller.selectDays(days, today),
-                ),
-            ],
-          ),
+          Text(l10n.glucoseCompareLength, style: _label),
           const SizedBox(height: AppSpacing.sm),
-          Text(l10n.glucoseComparePeriods, style: mealCaptionStyle(context)),
-          Wrap(
-            spacing: AppSpacing.sm,
-            children: [
-              ChoiceChip(
-                key: const ValueKey('glucose-compare-mode-auto'),
-                label: Text(l10n.glucoseCompareModeAutomatic),
-                selected: !selection.custom,
-                onSelected: (_) => controller.setCustom(false, today),
-              ),
-              ChoiceChip(
-                key: const ValueKey('glucose-compare-mode-custom'),
-                label: Text(l10n.glucoseCompareModeCustom),
-                selected: selection.custom,
-                onSelected: (_) => controller.setCustom(true, today),
-              ),
+          AppSegmentedTabs(
+            labels: [
+              for (final days in glucoseAnalyticsPresets)
+                l10n.glucoseAnalyticsDays(days),
             ],
+            segmentKeys: [
+              for (final days in glucoseAnalyticsPresets)
+                ValueKey('glucose-compare-days-$days'),
+            ],
+            selectedIndex: glucoseAnalyticsPresets.indexOf(selection.days),
+            onChanged: (index) =>
+                controller.selectDays(glucoseAnalyticsPresets[index], today),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Text(l10n.glucoseComparePeriods, style: _label),
+          const SizedBox(height: AppSpacing.sm),
+          AppSegmentedTabs(
+            labels: [
+              l10n.glucoseCompareModeAutomatic,
+              l10n.glucoseCompareModeCustom,
+            ],
+            segmentKeys: const [
+              ValueKey('glucose-compare-mode-auto'),
+              ValueKey('glucose-compare-mode-custom'),
+            ],
+            selectedIndex: selection.custom ? 1 : 0,
+            onChanged: (index) => controller.setCustom(index == 1, today),
           ),
           if (selection.custom) ...[dateRow(true), dateRow(false)],
           if (withData.isNotEmpty) ...[
+            const SizedBox(height: AppSpacing.md),
+            Text(l10n.glucoseCompareSource, style: _label),
             const SizedBox(height: AppSpacing.sm),
-            Text(l10n.glucoseCompareSource, style: mealCaptionStyle(context)),
             Wrap(
               spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.sm,
               children: [
-                ChoiceChip(
+                AppChoiceChip(
                   key: const ValueKey('glucose-compare-source-auto'),
-                  label: Text(l10n.glucoseAnalyticsSourceAuto),
+                  label: l10n.glucoseAnalyticsSourceAuto,
                   selected: selection.source == 'AUTO',
-                  onSelected: (_) => controller.selectSource('AUTO'),
+                  dense: true,
+                  onSelected: () => controller.selectSource('AUTO'),
                 ),
                 for (final (index, source) in withData.indexed)
-                  ChoiceChip(
+                  AppChoiceChip(
                     key: ValueKey('glucose-compare-source-$index'),
-                    label: Text(
-                      comparisonSourceLabel(
-                        source.provider,
-                        source.sourceId,
-                        sources,
-                        l10n,
-                      ),
+                    label: comparisonSourceLabel(
+                      source.provider,
+                      source.sourceId,
+                      sources,
+                      l10n,
                     ),
+                    dense: true,
                     selected:
                         selection.source == _apiProvider(source.provider) &&
                         (selection.sourceId == null ||
                             selection.sourceId == source.sourceId),
-                    onSelected: (_) => controller.selectSource(
+                    onSelected: () => controller.selectSource(
                       _apiProvider(source.provider),
                       sourceId: source.sourceId,
                     ),
@@ -288,11 +304,27 @@ class _Failure extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(message, style: mealBodyStyle(context)),
-          TextButton(
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Icon(
+                Icons.cloud_off_rounded,
+                size: 20,
+                color: AppColors.textSecondary,
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(child: Text(message, style: mealBodyStyle(context))),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          AppButton(
             key: const ValueKey('glucose-compare-retry'),
+            label: l10n.retry,
+            icon: Icons.refresh_rounded,
+            variant: AppButtonVariant.soft,
+            dense: true,
+            expand: false,
             onPressed: onRetry,
-            child: Text(l10n.retry),
           ),
         ],
       ),
@@ -320,6 +352,7 @@ class _Result extends StatelessWidget {
           const SizedBox(height: AppSpacing.sm),
           _PeriodBlock(period: c.b, format: f),
           const SizedBox(height: AppSpacing.sm),
+          const Divider(height: AppSpacing.md, color: AppColors.divider),
           Text(
             l10n.glucoseCompareDirection,
             key: const ValueKey('glucose-compare-direction'),
@@ -698,7 +731,7 @@ class _TirBars extends StatelessWidget {
               borderRadius: BorderRadius.circular(AppRadius.sm),
               child: Stack(
                 children: [
-                  Container(height: 14, color: AppColors.background),
+                  Container(height: 14, color: AppColors.segmentedTrack),
                   FractionallySizedBox(
                     widthFactor: ((value ?? 0) / 100).clamp(0, 1),
                     child: Container(height: 14, color: color),
@@ -733,12 +766,8 @@ class _TirBars extends StatelessWidget {
             children: [
               Text(l10n.glucoseCompareTirTitle, style: mealTitleStyle(context)),
               const SizedBox(height: AppSpacing.xs),
-              bar(l10n.glucoseCompareShortA, tirA, AppColors.blue),
-              bar(
-                l10n.glucoseCompareShortB,
-                tirB,
-                AppColors.blue.withValues(alpha: 0.45),
-              ),
+              bar(l10n.glucoseCompareShortA, tirA, AppColors.brand),
+              bar(l10n.glucoseCompareShortB, tirB, AppColors.neutralMark),
               if (delta != null)
                 Text(
                   l10n.glucoseCompareTirChange(format.signed(delta!)),
@@ -824,3 +853,6 @@ class _Patterns extends StatelessWidget {
     );
   }
 }
+
+// Small label above a control group.
+const TextStyle _label = AppTextStyles.label;

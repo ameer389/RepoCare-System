@@ -1,0 +1,14 @@
+{
+  "name": "repocare-band-v1-dashboard",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Local Web Bluetooth dashboard for the RepoCare Band V1 prototype",
+  "scripts": {
+    "start": "node serve.mjs",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

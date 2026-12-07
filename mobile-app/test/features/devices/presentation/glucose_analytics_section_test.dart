@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'dart:ui' show Tristate;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mobile/core/widgets/app_choice_chip.dart';
 import 'package:mobile/features/devices/data/glucose_data_exception.dart';
 import 'package:mobile/features/devices/presentation/controllers/glucose_analytics_controller.dart';
 import 'package:mobile/features/devices/presentation/providers/glucose_data_providers.dart';
@@ -177,10 +179,17 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(glucose.calls, contains('analytics:30:Asia/Riyadh'));
-    final chip = tester.widget<ChoiceChip>(
-      find.byKey(const ValueKey('glucose-analytics-days-30')),
+    // The 30-day segment is now the selected tab.
+    final semantics = tester.ensureSemantics();
+    await tester.pump();
+    expect(
+      tester
+          .getSemantics(find.byKey(const ValueKey('glucose-analytics-days-30')))
+          .flagsCollection
+          .isSelected,
+      Tristate.isTrue,
     );
-    expect(chip.selected, isTrue);
+    semantics.dispose();
   });
 
   testWidgets('no readings shows the empty state; a sync source is not '
@@ -287,7 +296,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(glucose.calls, contains('analytics:14:Asia/Riyadh:NIGHTSCOUT'));
-    final chip = tester.widget<ChoiceChip>(
+    final chip = tester.widget<AppChoiceChip>(
       find.byKey(const ValueKey('glucose-analytics-source-NIGHTSCOUT')),
     );
     expect(chip.selected, isTrue);

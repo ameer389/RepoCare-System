@@ -1,16 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../../core/routing/app_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
-import '../../../../core/theme/app_shadows.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/widgets/app_list_group.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/carelink_export_guide.dart';
 import '../providers/nightscout_providers.dart';
-import '../widgets/devices_header.dart';
+import '../widgets/device_detail_frame.dart';
 
 // "How to export your glucose data?": four steps to get a CSV from CareLink
 // Personal. The CareLink link opens in the system browser.
@@ -20,8 +20,6 @@ class CareLinkExportGuidePage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final textTheme = Theme.of(context).textTheme;
-
     Future<void> open() async {
       final messenger = ScaffoldMessenger.maybeOf(context);
       var opened = false;
@@ -39,43 +37,17 @@ class CareLinkExportGuidePage extends ConsumerWidget {
       }
     }
 
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      body: SafeArea(
-        child: ListView(
-          key: const ValueKey('carelink-guide'),
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.lg,
-            AppSpacing.md,
-            AppSpacing.lg,
-            AppSpacing.xl,
-          ),
-          children: [
-            DevicesHeader(
-              title: l10n.careLinkGuideTitle,
-              onBack: () => context.canPop()
-                  ? context.pop()
-                  : context.go(AppRoutes.devicesGlucoseInsights),
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            Text(
-              l10n.careLinkGuideIntro,
-              style: textTheme.bodyMedium?.copyWith(
-                color: AppColors.textSecondary,
-                fontWeight: FontWeight.w600,
-                height: 1.35,
-              ),
-            ),
-            for (final step in careLinkGuideSteps(l10n)) ...[
-              const SizedBox(height: AppSpacing.md),
-              _StepCard(
-                step: step,
-                onOpenCareLink: step.number == 1 ? open : null,
-              ),
-            ],
-          ],
-        ),
-      ),
+    return DeviceDetailFrame(
+      title: l10n.careLinkGuideTitle,
+      listKey: const ValueKey('carelink-guide'),
+      fallbackRoute: AppRoutes.devicesGlucoseInsights,
+      children: [
+        Text(l10n.careLinkGuideIntro, style: AppTextStyles.bodySecondary),
+        for (final step in careLinkGuideSteps(l10n)) ...[
+          const SizedBox(height: AppSpacing.md),
+          _StepCard(step: step, onOpenCareLink: step.number == 1 ? open : null),
+        ],
+      ],
     );
   }
 }
@@ -86,72 +58,98 @@ class _StepCard extends StatelessWidget {
   final CareLinkGuideStep step;
   final Future<void> Function()? onOpenCareLink;
 
+  static const double _circle = 28;
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final textTheme = Theme.of(context).textTheme;
     final screenshot = step.screenshot;
     final open = onOpenCareLink;
 
-    return Container(
+    // One card per step; the CareLink link is a row of the same card.
+    return AppListGroup(
       key: ValueKey('carelink-guide-step-${step.number}'),
-      width: double.infinity,
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        boxShadow: AppShadows.card,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            l10n.careLinkGuideStepLabel(step.number),
-            style: textTheme.labelLarge?.copyWith(
-              color: AppColors.blue,
-              fontWeight: FontWeight.w900,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          Text(
-            step.text,
-            style: textTheme.bodyMedium?.copyWith(
-              color: AppColors.textPrimary,
-              fontWeight: FontWeight.w600,
-              height: 1.35,
-            ),
-          ),
-          // Verified screenshot slot: empty until a screenshot is verified.
-          if (screenshot != null) ...[
-            const SizedBox(height: AppSpacing.md),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(AppRadius.md),
-              child: Image.asset(screenshot),
-            ),
-          ],
-          if (open != null) ...[
-            const SizedBox(height: AppSpacing.sm),
-            TextButton.icon(
-              key: const ValueKey('carelink-guide-open-carelink'),
-              onPressed: open,
-              style: TextButton.styleFrom(
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
-                alignment: AlignmentDirectional.centerStart,
+      children: [
+        Padding(
+          padding: const EdgeInsets.all(AppSpacing.cardPadding),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // The step number in a brand circle, as in the device
+                  // steps timeline; the "Step n" label stays for readers.
+                  Semantics(
+                    excludeSemantics: true,
+                    child: Container(
+                      width: _circle,
+                      height: _circle,
+                      alignment: Alignment.center,
+                      decoration: const BoxDecoration(
+                        color: AppColors.brand,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Text(
+                        '${step.number}',
+                        style: AppTextStyles.label.copyWith(
+                          color: AppColors.onDark,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          l10n.careLinkGuideStepLabel(step.number),
+                          style: AppTextStyles.label.copyWith(
+                            color: AppColors.brand,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: AppSpacing.xs),
+                        Text(step.text, style: AppTextStyles.body),
+                      ],
+                    ),
+                  ),
+                ],
               ),
-              icon: const Icon(Icons.open_in_new_rounded, size: 18),
-              label: Text(
+              // Verified screenshot slot: empty until a screenshot is verified.
+              if (screenshot != null) ...[
+                const SizedBox(height: AppSpacing.md),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(AppRadius.md),
+                  child: Image.asset(screenshot),
+                ),
+              ],
+            ],
+          ),
+        ),
+        if (open != null)
+          Semantics(
+            key: const ValueKey('carelink-guide-open-carelink'),
+            link: true,
+            child: AppListRow(
+              onTap: open,
+              title: Text(
                 l10n.careLinkGuideOpenCareLink,
-                style: textTheme.bodyMedium?.copyWith(
-                  color: AppColors.primary,
-                  fontWeight: FontWeight.w700,
-                  decoration: TextDecoration.underline,
-                  decorationColor: AppColors.primary,
+                style: AppTextStyles.label.copyWith(
+                  color: AppColors.brand,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
+              trailing: const Icon(
+                Icons.open_in_new_rounded,
+                size: 18,
+                color: AppColors.brand,
+              ),
             ),
-          ],
-        ],
-      ),
+          ),
+      ],
     );
   }
 }

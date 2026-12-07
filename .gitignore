@@ -34,3 +34,7 @@ firebase-debug.log
 # Synthetic Health Summary PDF kit: committed specs, local-only generated output
 !backend/src/test/resources/health-summary-kit/specs/*.json
 local-test-data/
+
+# RepoCare Band dashboard manifest and lockfile (no dependencies, no credentials or personal data)
+!hardware/repocare-band/dashboard/package.json
+!hardware/repocare-band/dashboard/package-lock.json

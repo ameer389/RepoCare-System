@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/app_info_note.dart';
 
-// Small inline error text used by authentication forms.
+/// An authentication error (sign-in failed, registration not completed…) as
+/// a red [AppInfoNote]; announced to screen readers when it appears.
 class AuthInlineError extends StatelessWidget {
   const AuthInlineError(this.message, {super.key});
 
@@ -10,13 +11,11 @@ class AuthInlineError extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Text(
-      message,
-      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-        color: AppColors.error,
-        fontWeight: FontWeight.w700,
-        height: 1.25,
-      ),
+    return AppInfoNote(
+      text: message,
+      tone: AppInfoNoteTone.error,
+      icon: Icons.error_outline_rounded,
+      liveRegion: true,
     );
   }
 }

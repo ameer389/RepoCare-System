@@ -5,11 +5,21 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/routing/app_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/app_confirm_dialog.dart';
+import '../../../../core/widgets/app_error_state.dart';
+import '../../../../core/widgets/app_info_note.dart';
+import '../../../../core/widgets/app_page_header.dart';
+import '../../../../core/widgets/app_skeleton.dart';
+import '../../../../core/widgets/app_text_field.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../data/models/glucose_meal_models.dart';
 import '../providers/glucose_meal_providers.dart';
+import '../widgets/device_detail_frame.dart';
 import '../widgets/glucose_meals_section.dart' show MealCard, MealQuestionCard;
 import '../widgets/meal_context_sheet.dart';
 import '../widgets/meal_curve_chart.dart';
@@ -29,13 +39,14 @@ class MealDetailPage extends ConsumerWidget {
     final async = ref.watch(mealResponseProvider(logId));
     final response = async.asData?.value;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(response?.log.mealName ?? l10n.mealsDetailTitle),
-        actions: [
-          if (response != null)
-            PopupMenuButton<String>(
+    return DeviceDetailFrame(
+      title: response?.log.mealName ?? l10n.mealsDetailTitle,
+      fallbackRoute: AppRoutes.devicesGlucoseMeals,
+      headerTrailing: response == null
+          ? null
+          : PopupMenuButton<String>(
               key: const ValueKey('meal-detail-menu'),
+              tooltip: MaterialLocalizations.of(context).showMenuTooltip,
               onSelected: (value) =>
                   unawaited(_menu(context, ref, value, response.log, l10n)),
               itemBuilder: (_) => [
@@ -49,39 +60,40 @@ class MealDetailPage extends ConsumerWidget {
                   child: Text(l10n.mealsDeleteLog),
                 ),
               ],
+              child: const _HeaderMenuIcon(),
             ),
-        ],
-      ),
-      body: SafeArea(
-        child: RefreshIndicator(
-          onRefresh: () async {
-            refreshMealDataFromWidget(ref, logId: logId);
-            await ref
-                .read(mealResponseProvider(logId).future)
-                .catchError((Object _) => response!);
-          },
-          child: async.when(
-            loading: () => const Center(child: CircularProgressIndicator()),
-            error: (error, _) => ListView(
-              padding: const EdgeInsets.all(AppSpacing.md),
-              children: [
-                Text(
-                  error is MealException && error.kind == MealErrorKind.notFound
-                      ? l10n.mealsLogNotFound
-                      : l10n.mealsResponseFailed,
-                  key: const ValueKey('meal-detail-failed'),
-                  style: mealBodyStyle(context),
-                ),
-                TextButton(
-                  onPressed: () => ref.invalidate(mealResponseProvider(logId)),
-                  child: Text(l10n.mealsRetry),
-                ),
-              ],
-            ),
-            data: (data) => _Detail(response: data),
+      onRefresh: () async {
+        refreshMealDataFromWidget(ref, logId: logId);
+        await ref
+            .read(mealResponseProvider(logId).future)
+            .catchError((Object _) => response!);
+      },
+      children: [
+        async.when(
+          loading: () => const Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              AppSkeleton.box(width: double.infinity, height: 120),
+              SizedBox(height: AppSpacing.md),
+              AppSkeleton.box(width: double.infinity, height: 200),
+            ],
           ),
+          error: (error, _) => MealCard(
+            child: AppErrorState(
+              key: const ValueKey('meal-detail-failed'),
+              title:
+                  error is MealException && error.kind == MealErrorKind.notFound
+                  ? l10n.mealsLogNotFound
+                  : l10n.mealsResponseFailed,
+              retryLabel: l10n.mealsRetry,
+              onRetry: () => ref.invalidate(mealResponseProvider(logId)),
+              expand: false,
+              dense: true,
+            ),
+          ),
+          data: (data) => _Detail(response: data),
         ),
-      ),
+      ],
     );
   }
 
@@ -97,24 +109,17 @@ class MealDetailPage extends ConsumerWidget {
     try {
       switch (action) {
         case 'delete':
-          final confirmed = await showDialog<bool>(
-            context: context,
-            builder: (dialog) => AlertDialog(
-              content: Text(l10n.mealsDeleteConfirm),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.of(dialog).pop(false),
-                  child: Text(l10n.mealsCancel),
-                ),
-                FilledButton(
-                  key: const ValueKey('meal-delete-confirm'),
-                  onPressed: () => Navigator.of(dialog).pop(true),
-                  child: Text(l10n.mealsDeleteLog),
-                ),
-              ],
-            ),
+          final confirmed = await showAppConfirmDialog(
+            context,
+            title: l10n.mealsDeleteLog,
+            message: l10n.mealsDeleteConfirm,
+            confirmLabel: l10n.mealsDeleteLog,
+            cancelLabel: l10n.mealsCancel,
+            icon: Icons.delete_outline_rounded,
+            destructive: true,
+            confirmKey: const ValueKey('meal-delete-confirm'),
           );
-          if (confirmed ?? false) {
+          if (confirmed) {
             await repository.deleteLog(log.logId);
             refreshMealDataFromWidget(ref);
             if (context.mounted) {
@@ -177,12 +182,13 @@ class MealDetailPage extends ConsumerWidget {
     return showDialog<String>(
       context: context,
       builder: (dialog) => AlertDialog(
-        title: Text(title),
-        content: TextField(
+        title: Text(title, style: AppTextStyles.title),
+        content: AppTextField(
           key: const ValueKey('meal-edit-field'),
           controller: controller,
           maxLength: maxLength,
           autofocus: true,
+          suffixText: numeric ? l10n.mealsGramsUnit : null,
           keyboardType: numeric
               ? const TextInputType.numberWithOptions(decimal: true)
               : TextInputType.text,
@@ -190,15 +196,31 @@ class MealDetailPage extends ConsumerWidget {
               ? [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))]
               : null,
         ),
+        actionsPadding: const EdgeInsets.fromLTRB(
+          AppSpacing.md,
+          0,
+          AppSpacing.md,
+          AppSpacing.md,
+        ),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialog).pop(),
-            child: Text(l10n.mealsCancel),
-          ),
-          FilledButton(
-            key: const ValueKey('meal-edit-save'),
-            onPressed: () => Navigator.of(dialog).pop(controller.text),
-            child: Text(l10n.mealsSave),
+          Row(
+            children: [
+              Expanded(
+                child: AppButton(
+                  label: l10n.mealsCancel,
+                  variant: AppButtonVariant.secondary,
+                  onPressed: () => Navigator.of(dialog).pop(),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: AppButton(
+                  key: const ValueKey('meal-edit-save'),
+                  label: l10n.mealsSave,
+                  onPressed: () => Navigator.of(dialog).pop(controller.text),
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -219,9 +241,9 @@ class _Detail extends ConsumerWidget {
     final full = response.full;
     final contextLine = contextSentence(response, l10n);
 
-    return ListView(
+    return Column(
       key: const ValueKey('meal-detail'),
-      padding: const EdgeInsets.all(AppSpacing.md),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         MealCard(
           key: const ValueKey('meal-detail-summary'),
@@ -286,7 +308,7 @@ class _Detail extends ConsumerWidget {
           ),
         ),
         if (response.curve.length >= 2) ...[
-          const SizedBox(height: AppSpacing.sm),
+          const SizedBox(height: AppSpacing.md),
           MealCard(
             child: MealCurveChart(
               points: response.curve,
@@ -299,7 +321,7 @@ class _Detail extends ConsumerWidget {
             ),
           ),
         ],
-        const SizedBox(height: AppSpacing.sm),
+        const SizedBox(height: AppSpacing.md),
         MealCard(
           key: const ValueKey('meal-detail-insight'),
           child: Column(
@@ -320,10 +342,10 @@ class _Detail extends ConsumerWidget {
           ),
         ),
         if (response.question != null) ...[
-          const SizedBox(height: AppSpacing.sm),
+          const SizedBox(height: AppSpacing.md),
           MealQuestionCard(question: response.question!),
         ],
-        const SizedBox(height: AppSpacing.sm),
+        const SizedBox(height: AppSpacing.md),
         MealCard(
           key: const ValueKey('meal-detail-milestones'),
           child: Column(
@@ -416,9 +438,14 @@ class _Detail extends ConsumerWidget {
             ),
           ),
         ],
-        const SizedBox(height: AppSpacing.sm),
-        OutlinedButton.icon(
+        const SizedBox(height: AppSpacing.md),
+        AppButton(
           key: const ValueKey('meal-detail-add-context'),
+          label: log.context == null
+              ? l10n.mealsAddContext
+              : l10n.mealsChangeContext,
+          icon: Icons.edit_note_rounded,
+          variant: AppButtonVariant.secondary,
           onPressed: () => unawaited(
             showMealContextSheet(
               context,
@@ -427,17 +454,15 @@ class _Detail extends ConsumerWidget {
               around: log.eatenAt,
             ),
           ),
-          icon: const Icon(Icons.edit_note_rounded),
-          label: Text(
-            log.context == null
-                ? l10n.mealsAddContext
-                : l10n.mealsChangeContext,
-          ),
         ),
-        const SizedBox(height: AppSpacing.sm),
+        const SizedBox(height: AppSpacing.md),
         _Comparison(mealId: log.mealId, logId: log.logId),
-        const SizedBox(height: AppSpacing.sm),
-        Text(l10n.mealsSafetyNote, style: mealCaptionStyle(context)),
+        const SizedBox(height: AppSpacing.md),
+        AppInfoNote(
+          key: const ValueKey('meal-detail-safety'),
+          icon: Icons.health_and_safety_outlined,
+          text: l10n.mealsSafetyNote,
+        ),
       ],
     );
   }
@@ -456,10 +481,8 @@ class _Comparison extends ConsumerWidget {
     return MealCard(
       key: const ValueKey('meal-comparison'),
       child: async.when(
-        loading: () => const SizedBox(
-          height: 48,
-          child: Center(child: CircularProgressIndicator()),
-        ),
+        loading: () =>
+            const AppSkeleton.box(width: double.infinity, height: 48),
         error: (_, _) =>
             Text(l10n.mealsComparisonFailed, style: mealCaptionStyle(context)),
         data: (comparison) => comparison.outsideHorizon
@@ -535,6 +558,31 @@ class _Comparison extends ConsumerWidget {
                   ),
                 ],
               ),
+      ),
+    );
+  }
+}
+
+// The menu trigger, drawn like the shared square header buttons
+// (AppHeaderButton); the PopupMenuButton around it handles the tap.
+class _HeaderMenuIcon extends StatelessWidget {
+  const _HeaderMenuIcon();
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox.square(
+      dimension: AppHeaderButton.size,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(AppHeaderButton.radius),
+          border: Border.all(color: AppColors.border),
+        ),
+        child: const Icon(
+          Icons.more_horiz_rounded,
+          size: 20,
+          color: AppColors.ink,
+        ),
       ),
     );
   }

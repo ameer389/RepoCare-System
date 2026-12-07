@@ -1,0 +1,19 @@
+# arduino-cli sketch project file: pins the board core and library versions the
+# RepoCare Band firmware is built and tested with.
+#
+#   arduino-cli compile --profile repocare_band hardware/repocare-band/firmware/RepoCareBand
+#
+# The Arduino IDE uses default_fqbn; install the same versions through its
+# Boards Manager and Library Manager (see hardware/repocare-band/README.md).
+default_fqbn: Seeeduino:mbed:xiaonRF52840Sense
+
+profiles:
+  repocare_band:
+    notes: Seeed Studio XIAO nRF52840 Sense (mbed core), RepoCare Band V1
+    fqbn: Seeeduino:mbed:xiaonRF52840Sense
+    platforms:
+      - platform: Seeeduino:mbed (2.9.3)
+        platform_index_url: https://files.seeedstudio.com/arduino/package_seeeduino_boards_index.json
+    libraries:
+      - ArduinoBLE (2.1.1)
+      - Seeed Arduino LSM6DS3 (2.0.7)

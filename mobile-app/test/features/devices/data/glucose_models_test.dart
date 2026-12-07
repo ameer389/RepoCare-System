@@ -56,14 +56,32 @@ void main() {
     });
 
     test('drops entries without a time, a finite value or mg/dL', () {
-      Map<String, dynamic> json(Object? at, Object? value, [Object? unit = 'mg/dL']) =>
-          {'recordedAt': at, 'value': value, 'unit': unit};
-      expect(GlucoseReading.fromJson(json('2026-11-22T10:00:00Z', 120)), isNotNull);
+      Map<String, dynamic> json(
+        Object? at,
+        Object? value, [
+        Object? unit = 'mg/dL',
+      ]) => {'recordedAt': at, 'value': value, 'unit': unit};
+      expect(
+        GlucoseReading.fromJson(json('2026-11-22T10:00:00Z', 120)),
+        isNotNull,
+      );
       expect(GlucoseReading.fromJson(json(null, 120)), isNull);
-      expect(GlucoseReading.fromJson(json('2026-11-22T10:00:00Z', null)), isNull);
-      expect(GlucoseReading.fromJson(json('2026-11-22T10:00:00Z', '120')), isNull);
-      expect(GlucoseReading.fromJson(json('2026-11-22T10:00:00Z', double.nan)), isNull);
-      expect(GlucoseReading.fromJson(json('2026-11-22T10:00:00Z', 6.7, 'mmol/L')), isNull);
+      expect(
+        GlucoseReading.fromJson(json('2026-11-22T10:00:00Z', null)),
+        isNull,
+      );
+      expect(
+        GlucoseReading.fromJson(json('2026-11-22T10:00:00Z', '120')),
+        isNull,
+      );
+      expect(
+        GlucoseReading.fromJson(json('2026-11-22T10:00:00Z', double.nan)),
+        isNull,
+      );
+      expect(
+        GlucoseReading.fromJson(json('2026-11-22T10:00:00Z', 6.7, 'mmol/L')),
+        isNull,
+      );
     });
   });
 
@@ -96,20 +114,25 @@ void main() {
       expect(history.statistics.count, 2);
       expect(history.statistics.average, 130);
       expect(history.statistics.coveragePercent, 5.6);
-      expect(() => history.readings.add(history.readings.first), throwsUnsupportedError);
+      expect(
+        () => history.readings.add(history.readings.first),
+        throwsUnsupportedError,
+      );
     });
 
     test('an invalid window is rejected; missing statistics are empty', () {
       expect(
-        GlucoseHistory.fromJson({'from': '2026-11-22T12:00:00Z', 'to': '2026-11-22T09:00:00Z'},
-            GlucosePeriod.hours3),
+        GlucoseHistory.fromJson({
+          'from': '2026-11-22T12:00:00Z',
+          'to': '2026-11-22T09:00:00Z',
+        }, GlucosePeriod.hours3),
         isNull,
       );
       expect(GlucoseHistory.fromJson({}, GlucosePeriod.hours3), isNull);
-      final empty = GlucoseHistory.fromJson(
-        {'from': '2026-11-22T09:00:00Z', 'to': '2026-11-22T12:00:00Z'},
-        GlucosePeriod.hours3,
-      )!;
+      final empty = GlucoseHistory.fromJson({
+        'from': '2026-11-22T09:00:00Z',
+        'to': '2026-11-22T12:00:00Z',
+      }, GlucosePeriod.hours3)!;
       expect(empty.readings, isEmpty);
       expect(empty.statistics.count, 0);
       expect(empty.statistics.min, isNull);
@@ -118,7 +141,12 @@ void main() {
     });
 
     test('periods map to the API values with a 24h default', () {
-      expect(GlucosePeriod.values.map((p) => p.apiValue), ['3h', '6h', '12h', '24h']);
+      expect(GlucosePeriod.values.map((p) => p.apiValue), [
+        '3h',
+        '6h',
+        '12h',
+        '24h',
+      ]);
       expect(GlucosePeriod.defaultPeriod, GlucosePeriod.hours24);
     });
   });

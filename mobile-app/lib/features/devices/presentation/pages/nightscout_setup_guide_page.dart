@@ -1,16 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../../core/routing/app_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
-import '../../../../core/theme/app_shadows.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/widgets/app_info_note.dart';
+import '../../../../core/widgets/app_list_group.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/nightscout_setup_guide.dart';
 import '../providers/nightscout_providers.dart';
-import '../widgets/devices_header.dart';
+import '../widgets/device_detail_frame.dart';
 
 // Secondary screen, opened only from the "How to set up Nightscout?" link.
 // Links open in the system browser.
@@ -37,77 +38,23 @@ class NightscoutSetupGuidePage extends ConsumerWidget {
       }
     }
 
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      body: SafeArea(
-        child: ListView(
-          key: const ValueKey('nightscout-guide'),
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.lg,
-            AppSpacing.md,
-            AppSpacing.lg,
-            AppSpacing.xl,
-          ),
-          children: [
-            DevicesHeader(
-              title: l10n.nightscoutGuideTitle,
-              onBack: () => context.canPop()
-                  ? context.pop()
-                  : context.go(AppRoutes.devicesGlucoseInsights),
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            Text(
-              l10n.nightscoutGuideIntro,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: AppColors.textSecondary,
-                fontWeight: FontWeight.w600,
-                height: 1.35,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            _CredentialsNotice(message: l10n.nightscoutGuideCredentialsNotice),
-            for (final section in sections) ...[
-              const SizedBox(height: AppSpacing.md),
-              _GuideSectionCard(section: section, onOpen: open),
-            ],
-          ],
+    return DeviceDetailFrame(
+      title: l10n.nightscoutGuideTitle,
+      listKey: const ValueKey('nightscout-guide'),
+      fallbackRoute: AppRoutes.devicesGlucoseInsights,
+      children: [
+        Text(l10n.nightscoutGuideIntro, style: AppTextStyles.bodySecondary),
+        const SizedBox(height: AppSpacing.md),
+        AppInfoNote(
+          key: const ValueKey('nightscout-guide-credentials-notice'),
+          text: l10n.nightscoutGuideCredentialsNotice,
+          icon: Icons.shield_outlined,
         ),
-      ),
-    );
-  }
-}
-
-class _CredentialsNotice extends StatelessWidget {
-  const _CredentialsNotice({required this.message});
-
-  final String message;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      key: const ValueKey('nightscout-guide-credentials-notice'),
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        color: AppColors.blue.withValues(alpha: 0.10),
-        borderRadius: BorderRadius.circular(AppRadius.md),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Icon(Icons.shield_outlined, color: AppColors.blue, size: 20),
-          const SizedBox(width: AppSpacing.sm),
-          Expanded(
-            child: Text(
-              message,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: AppColors.textPrimary,
-                fontWeight: FontWeight.w700,
-                height: 1.35,
-              ),
-            ),
-          ),
+        for (final section in sections) ...[
+          const SizedBox(height: AppSpacing.md),
+          _GuideSectionCard(section: section, onOpen: open),
         ],
-      ),
+      ],
     );
   }
 }
@@ -120,115 +67,126 @@ class _GuideSectionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
     final screenshot = section.screenshot;
     final note = section.note;
 
-    return Container(
+    // One card per section: the steps, then its links as list rows.
+    return AppListGroup(
       key: ValueKey('nightscout-guide-section-${section.key}'),
-      width: double.infinity,
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        boxShadow: AppShadows.card,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            section.title,
-            style: textTheme.titleMedium?.copyWith(
-              color: AppColors.textPrimary,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          for (var index = 0; index < section.steps.length; index++) ...[
-            if (index > 0) const SizedBox(height: AppSpacing.sm),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  width: 24,
-                  height: 24,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: AppColors.blue.withValues(alpha: 0.1),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Text(
-                    '${index + 1}',
-                    style: textTheme.labelMedium?.copyWith(
-                      color: AppColors.blue,
-                      fontWeight: FontWeight.w900,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(
-                  child: Text(
-                    section.steps[index],
-                    style: textTheme.bodyMedium?.copyWith(
-                      color: AppColors.textPrimary,
-                      fontWeight: FontWeight.w600,
-                      height: 1.35,
-                    ),
+      children: [
+        Padding(
+          padding: const EdgeInsets.all(AppSpacing.cardPadding),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(section.title, style: AppTextStyles.title),
+              const SizedBox(height: AppSpacing.md),
+              for (var index = 0; index < section.steps.length; index++) ...[
+                if (index > 0) const SizedBox(height: 10),
+                _NumberedStep(number: index + 1, text: section.steps[index]),
+              ],
+              // Verified screenshot slot: empty until a screenshot is verified.
+              if (screenshot != null) ...[
+                const SizedBox(height: AppSpacing.md),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(AppRadius.md),
+                  child: Image.asset(
+                    screenshot,
+                    key: ValueKey('nightscout-guide-screenshot-${section.key}'),
                   ),
                 ),
               ],
-            ),
-          ],
-          // Verified screenshot slot: empty until a screenshot is verified.
-          if (screenshot != null) ...[
-            const SizedBox(height: AppSpacing.md),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(AppRadius.md),
-              child: Image.asset(
-                screenshot,
-                key: ValueKey('nightscout-guide-screenshot-${section.key}'),
-              ),
-            ),
-          ],
-          if (note != null) ...[
-            const SizedBox(height: AppSpacing.md),
-            Text(
-              note,
-              key: ValueKey('nightscout-guide-note-${section.key}'),
-              style: textTheme.bodySmall?.copyWith(
-                color: const Color(0xFFB46A00),
-                fontWeight: FontWeight.w700,
-                height: 1.35,
-              ),
-            ),
-          ],
-          if (section.links.isNotEmpty) ...[
-            const SizedBox(height: AppSpacing.sm),
-            for (final link in section.links)
-              TextButton.icon(
-                key: ValueKey(
-                  'nightscout-guide-link-${section.key}-${link.key}',
+              if (note != null) ...[
+                const SizedBox(height: AppSpacing.md),
+                AppInfoNote(
+                  key: ValueKey('nightscout-guide-note-${section.key}'),
+                  text: note,
+                  icon: Icons.warning_amber_rounded,
+                  tone: AppInfoNoteTone.warning,
                 ),
-                onPressed: () => onOpen(link.url),
-                style: TextButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.xs,
-                  ),
-                  alignment: AlignmentDirectional.centerStart,
-                ),
-                icon: const Icon(Icons.open_in_new_rounded, size: 18),
-                label: Text(
-                  link.label,
-                  style: textTheme.bodyMedium?.copyWith(
-                    color: AppColors.primary,
-                    fontWeight: FontWeight.w700,
-                    decoration: TextDecoration.underline,
-                    decorationColor: AppColors.primary,
-                  ),
-                ),
-              ),
-          ],
-        ],
+              ],
+            ],
+          ),
+        ),
+        for (final link in section.links)
+          _GuideLinkRow(
+            key: ValueKey('nightscout-guide-link-${section.key}-${link.key}'),
+            label: link.label,
+            onTap: () => onOpen(link.url),
+          ),
+      ],
+    );
+  }
+}
+
+// A numbered step: a brand circle at the start edge, as in the device steps
+// timeline.
+class _NumberedStep extends StatelessWidget {
+  const _NumberedStep({required this.number, required this.text});
+
+  final int number;
+  final String text;
+
+  static const double _circle = 24;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: _circle,
+          height: _circle,
+          alignment: Alignment.center,
+          decoration: const BoxDecoration(
+            color: AppColors.brand,
+            shape: BoxShape.circle,
+          ),
+          child: Text(
+            '$number',
+            style: AppTextStyles.micro.copyWith(
+              color: AppColors.onDark,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Text(text, style: AppTextStyles.body),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+// An external link, opened in the system browser.
+class _GuideLinkRow extends StatelessWidget {
+  const _GuideLinkRow({required this.label, required this.onTap, super.key});
+
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      link: true,
+      child: AppListRow(
+        onTap: onTap,
+        title: Text(
+          label,
+          style: AppTextStyles.label.copyWith(
+            color: AppColors.brand,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        trailing: const Icon(
+          Icons.open_in_new_rounded,
+          size: 18,
+          color: AppColors.brand,
+        ),
       ),
     );
   }

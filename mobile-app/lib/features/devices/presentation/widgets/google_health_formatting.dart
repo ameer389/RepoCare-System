@@ -48,16 +48,19 @@ IconData googleHealthMetricIcon(String key) {
     'steps' => Icons.directions_walk_rounded,
     'distance' => Icons.route_rounded,
     'active_zone_minutes' || 'active_minutes' => Icons.bolt_rounded,
-    'total_calories' || 'active_calories' => Icons.local_fire_department_outlined,
+    'total_calories' ||
+    'active_calories' => Icons.local_fire_department_outlined,
     'floors' || 'elevation_gain' => Icons.stairs_outlined,
     'exercise_sessions' => Icons.fitness_center_rounded,
-    'heart_rate_samples' || 'resting_heart_rate' => Icons.favorite_border_rounded,
+    'heart_rate_samples' ||
+    'resting_heart_rate' => Icons.favorite_border_rounded,
     'hrv' => Icons.monitor_heart_outlined,
     'spo2' => Icons.air_rounded,
     'respiratory_rate' => Icons.waves_rounded,
     'vo2_max' => Icons.speed_rounded,
     'sleep_sessions' => Icons.bedtime_outlined,
-    'sleep_temperature' || 'core_temperature_samples' => Icons.thermostat_rounded,
+    'sleep_temperature' ||
+    'core_temperature_samples' => Icons.thermostat_rounded,
     'weight' || 'body_fat' => Icons.monitor_weight_outlined,
     'height' => Icons.height_rounded,
     'glucose_samples' => Icons.water_drop_outlined,
@@ -65,27 +68,22 @@ IconData googleHealthMetricIcon(String key) {
   };
 }
 
-// Group accents reuse the existing reading-card palette.
-({Color background, Color accent}) googleHealthGroupColors(
-  GoogleHealthMetricGroup group,
-) {
-  return switch (group) {
-    GoogleHealthMetricGroup.activity => (
-      background: const Color(0xFFF0FFFC),
-      accent: AppColors.teal,
-    ),
-    GoogleHealthMetricGroup.heart => (
-      background: const Color(0xFFFFF4F7),
-      accent: const Color(0xFFFF3366),
-    ),
-    GoogleHealthMetricGroup.sleep => (
-      background: const Color(0xFFF4F9FF),
-      accent: AppColors.blue,
-    ),
-    GoogleHealthMetricGroup.body => (
-      background: const Color(0xFFFAF7FF),
-      accent: const Color(0xFF7C4DFF),
-    ),
+// Vital colour of a metric's icon: heart in red, oxygen in violet,
+// temperatures in amber; other metrics use their group's colour (activity
+// green, sleep brand blue, body violet).
+Color googleHealthMetricColor(GoogleHealthMetricDefinition definition) {
+  return switch (definition.key) {
+    'heart_rate_samples' ||
+    'resting_heart_rate' ||
+    'hrv' => AppColors.heartRate,
+    'spo2' => AppColors.spo2,
+    'sleep_temperature' || 'core_temperature_samples' => AppColors.temperature,
+    _ => switch (definition.group) {
+      GoogleHealthMetricGroup.activity => AppColors.normal,
+      GoogleHealthMetricGroup.heart => AppColors.heartRate,
+      GoogleHealthMetricGroup.sleep => AppColors.brand,
+      GoogleHealthMetricGroup.body => AppColors.fluctuating,
+    },
   };
 }
 

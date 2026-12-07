@@ -6,9 +6,12 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/routing/app_router.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_radius.dart';
-import '../../../../core/theme/app_shadows.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/app_card.dart';
+import '../../../../core/widgets/app_icon_tile.dart';
+import '../../../../core/widgets/app_list_group.dart';
+import '../../../../core/widgets/app_section_header.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../data/models/glucose_meal_models.dart';
 import '../providers/glucose_meal_providers.dart';
@@ -41,31 +44,27 @@ class GlucoseMealsSection extends ConsumerWidget {
       key: const ValueKey('glucose-meals'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          l10n.mealsTitle,
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-            color: AppColors.textPrimary,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-        const SizedBox(height: AppSpacing.sm),
+        AppSectionHeader(title: l10n.mealsTitle),
+        const SizedBox(height: 10),
         Row(
           children: [
             Expanded(
-              child: FilledButton.icon(
+              child: AppButton(
                 key: const ValueKey('meals-log'),
+                label: l10n.mealsLogMeal,
+                icon: Icons.add_rounded,
+                useGradient: true,
                 onPressed: () => context.push(AppRoutes.devicesGlucoseMealsLog),
-                icon: const Icon(Icons.add_rounded),
-                label: Text(l10n.mealsLogMeal),
               ),
             ),
             const SizedBox(width: AppSpacing.sm),
             Expanded(
-              child: OutlinedButton.icon(
+              child: AppButton(
                 key: const ValueKey('meals-my-meals'),
+                label: l10n.mealsMyMeals,
+                icon: Icons.restaurant_menu_rounded,
+                variant: AppButtonVariant.secondary,
                 onPressed: () => context.push(AppRoutes.devicesGlucoseMeals),
-                icon: const Icon(Icons.restaurant_menu_rounded),
-                label: Text(l10n.mealsMyMeals),
               ),
             ),
           ],
@@ -147,7 +146,7 @@ class _MealSuggestionCardState extends ConsumerState<MealSuggestionCard> {
               formatGrams(suggestion.carbsGrams, l10n),
               formatAgo(suggestion.eventAt, now, l10n),
             ),
-            style: mealBodyStyle(context),
+            style: mealTitleStyle(context),
           ),
           const SizedBox(height: AppSpacing.xs),
           Text(l10n.mealsSuggestionNote, style: mealCaptionStyle(context)),
@@ -161,14 +160,17 @@ class _MealSuggestionCardState extends ConsumerState<MealSuggestionCard> {
               style: mealBodyStyle(context),
             ),
             const SizedBox(height: AppSpacing.xs),
-            OutlinedButton(
+            AppButton(
               key: const ValueKey('meals-suggestion-link'),
+              label: l10n.mealsSuggestionLink,
+              variant: AppButtonVariant.secondary,
+              dense: true,
+              expand: false,
               onPressed: _busy
                   ? null
                   : () => _run(
                       () => controller.link(suggestion, candidate.logId),
                     ),
-              child: Text(l10n.mealsSuggestionLink),
             ),
           ],
           const SizedBox(height: AppSpacing.sm),
@@ -176,40 +178,50 @@ class _MealSuggestionCardState extends ConsumerState<MealSuggestionCard> {
             spacing: AppSpacing.sm,
             runSpacing: AppSpacing.xs,
             children: [
-              FilledButton(
+              AppButton(
                 key: const ValueKey('meals-suggestion-confirm'),
+                label: l10n.mealsSuggestionWhatDidYouEat,
+                dense: true,
+                expand: false,
                 onPressed: _busy
                     ? null
                     : () => context.push(
                         AppRoutes.devicesGlucoseMealsLog,
                         extra: suggestion,
                       ),
-                child: Text(l10n.mealsSuggestionWhatDidYouEat),
               ),
-              TextButton(
+              AppButton(
                 key: const ValueKey('meals-suggestion-not-meal'),
+                label: l10n.mealsSuggestionNotAMeal,
+                variant: AppButtonVariant.soft,
+                dense: true,
+                expand: false,
                 onPressed: _busy
                     ? null
                     : () => _run(
                         () => controller.decide(suggestion, 'NOT_A_MEAL'),
                       ),
-                child: Text(l10n.mealsSuggestionNotAMeal),
               ),
-              TextButton(
+              AppButton(
                 key: const ValueKey('meals-suggestion-skip'),
+                label: l10n.mealsSkip,
+                variant: AppButtonVariant.secondary,
+                dense: true,
+                expand: false,
                 onPressed: _busy
                     ? null
                     : () =>
                           _run(() => controller.decide(suggestion, 'SKIPPED')),
-                child: Text(l10n.mealsSkip),
               ),
             ],
           ),
-          if (widget.more > 0)
+          if (widget.more > 0) ...[
+            const SizedBox(height: AppSpacing.xs),
             Text(
               l10n.mealsSuggestionMore(widget.more),
               style: mealCaptionStyle(context),
             ),
+          ],
           if (_failed)
             Text(
               l10n.mealsActionFailed,
@@ -244,14 +256,18 @@ class MealQuestionCard extends ConsumerWidget {
             question.high
                 ? l10n.mealsQuestionHigh(name, from, to)
                 : l10n.mealsQuestionLow(name, from, to),
-            style: mealBodyStyle(context),
+            style: mealTitleStyle(context),
           ),
           const SizedBox(height: AppSpacing.sm),
           Wrap(
             spacing: AppSpacing.sm,
+            runSpacing: AppSpacing.xs,
             children: [
-              FilledButton(
+              AppButton(
                 key: const ValueKey('meals-question-answer'),
+                label: l10n.mealsQuestionAnswer,
+                dense: true,
+                expand: false,
                 onPressed: () => unawaited(
                   showMealContextSheet(
                     context,
@@ -259,17 +275,19 @@ class MealQuestionCard extends ConsumerWidget {
                     viaQuestion: true,
                   ),
                 ),
-                child: Text(l10n.mealsQuestionAnswer),
               ),
-              TextButton(
+              AppButton(
                 key: const ValueKey('meals-question-skip'),
+                label: l10n.mealsSkip,
+                variant: AppButtonVariant.secondary,
+                dense: true,
+                expand: false,
                 onPressed: () => unawaited(
                   ref
                       .read(mealPromptsProvider.notifier)
                       .skipQuestion(question.logId)
                       .catchError((Object _) {}),
                 ),
-                child: Text(l10n.mealsSkip),
               ),
             ],
           ),
@@ -286,15 +304,48 @@ class MealCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    // The shared design-system card, full width.
+    return SizedBox(
       width: double.infinity,
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        boxShadow: AppShadows.card,
+      child: AppCard(child: child),
+    );
+  }
+}
+
+// One logged meal in a list (Meals view, My meals): name, time and the
+// carbohydrate amount (or that it was not recorded); opens its detail.
+class MealLogRow extends StatelessWidget {
+  const MealLogRow({required this.log, super.key});
+
+  final MealLogItem log;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return AppListRow(
+      leading: const AppIconTile(
+        icon: Icons.restaurant_rounded,
+        size: 40,
+        iconSize: 20,
       ),
-      child: child,
+      title: Text(
+        log.mealName ?? l10n.mealsUnnamed,
+        style: mealTitleStyle(context),
+      ),
+      subtitle: Text(
+        [
+          formatDateTime(log.eatenAt, l10n),
+          log.carbsGrams == null
+              ? l10n.mealsCarbsNotRecorded
+              : formatGrams(log.carbsGrams!, l10n),
+        ].join(' · '),
+        style: mealCaptionStyle(context),
+      ),
+      trailing: const Icon(
+        Icons.chevron_right_rounded,
+        color: AppColors.textTertiary,
+      ),
+      onTap: () => context.push(AppRoutes.devicesGlucoseMealDetail(log.logId)),
     );
   }
 }

@@ -3,20 +3,34 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart' as intl;
 
-import '../../../../core/routing/app_router.dart';
 import '../../../../core/lifecycle/route_lifecycle_listener.dart';
+import '../../../../core/routing/app_router.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_gradients.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_shadows.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/widgets/app_card.dart';
+import '../../../../core/widgets/app_choice_chip.dart';
+import '../../../../core/widgets/app_empty_state.dart';
+import '../../../../core/widgets/app_error_state.dart';
+import '../../../../core/widgets/app_icon_tile.dart';
+import '../../../../core/widgets/app_page_header.dart';
+import '../../../../core/widgets/app_skeleton.dart';
+import '../../../../core/widgets/app_status_chip.dart';
+import '../../../../core/widgets/bidi_text.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../dashboard/presentation/widgets/dashboard_bottom_navigation.dart';
 import '../../data/models/get_medical_reports_response.dart';
 import '../controllers/reports_controller.dart';
 import '../providers/reports_providers.dart';
+import '../report_formatting.dart';
+import '../report_presentation.dart';
 
+/// The Reports tab: upload action, optional panel filter and the user's
+/// reports grouped by month.
 class ReportsPage extends ConsumerWidget {
   const ReportsPage({super.key});
 
@@ -40,22 +54,35 @@ class ReportsPage extends ConsumerWidget {
         body: Stack(
           children: [
             Positioned.fill(
+              // The list pads itself past the floating navigation and the
+              // bottom safe area (see _listPadding).
               child: SafeArea(
+                bottom: false,
                 child: reportsState.hasValue
                     ? _ReportsContent(state: reportsState.requireValue)
                     : reportsState.hasError
-                    ? _ReportsError(
-                        onRetry: () => ref
-                            .read(reportsControllerProvider.notifier)
-                            .retry(),
+                    ? _ReportsStateView(
+                        child: AppErrorState(
+                          title: AppLocalizations.of(
+                            context,
+                          ).unableToLoadReports,
+                          message: AppLocalizations.of(context).tryAgain,
+                          icon: Icons.cloud_off_rounded,
+                          retryKey: const ValueKey('reports-retry-button'),
+                          onRetry: () => ref
+                              .read(reportsControllerProvider.notifier)
+                              .retry(),
+                        ),
                       )
-                    : const _ReportsLoading(),
+                    : const _ReportsStateView(child: _ReportsSkeleton()),
               ),
             ),
             PositionedDirectional(
-              start: AppSpacing.lg,
-              end: AppSpacing.lg,
-              bottom: MediaQuery.paddingOf(context).bottom + AppSpacing.md,
+              start: AppSpacing.navHorizontalInset,
+              end: AppSpacing.navHorizontalInset,
+              bottom:
+                  MediaQuery.paddingOf(context).bottom +
+                  AppSpacing.navBottomInset,
               child: const DashboardBottomNavigation(
                 activeTab: DashboardBottomNavTab.reports,
               ),
@@ -67,490 +94,406 @@ class ReportsPage extends ConsumerWidget {
   }
 }
 
-class _ReportsContent extends ConsumerWidget {
+EdgeInsets _listPadding(BuildContext context) {
+  return EdgeInsets.fromLTRB(
+    AppSpacing.screenPadding,
+    AppSpacing.md,
+    AppSpacing.screenPadding,
+    DashboardBottomNavigation.scrollClearance(context),
+  );
+}
+
+/// Header, upload action and a loading or error body.
+class _ReportsStateView extends StatelessWidget {
+  const _ReportsStateView({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      key: const ValueKey('reports-list'),
+      padding: _listPadding(context),
+      children: [
+        const _ReportsHeader(),
+        const SizedBox(height: AppSpacing.lg),
+        const _UploadReportCard(),
+        const SizedBox(height: AppSpacing.lg),
+        child,
+      ],
+    );
+  }
+}
+
+class _ReportsContent extends ConsumerStatefulWidget {
   const _ReportsContent({required this.state});
 
   final ReportsState state;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_ReportsContent> createState() => _ReportsContentState();
+}
+
+class _ReportsContentState extends ConsumerState<_ReportsContent> {
+  /// Selected panel filter; null shows every report.
+  String? _panel;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final reports = widget.state.reports;
+    final panels = reportListPanels(reports);
+    final showFilter = panels.length >= 2;
+    // A filter whose panel left the list (after a refresh) shows everything.
+    final panel = showFilter && panels.contains(_panel) ? _panel : null;
+    final groups = groupReportsByMonth([
+      for (final report in reports)
+        if (reportMatchesPanel(report, panel)) report,
+    ]);
+
     return RefreshIndicator(
       onRefresh: () => ref.read(reportsControllerProvider.notifier).refetch(),
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.md,
-          AppSpacing.md,
-          AppSpacing.md,
-          128,
-        ),
+        key: const ValueKey('reports-list'),
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: _listPadding(context),
         children: [
           const _ReportsHeader(),
           const SizedBox(height: AppSpacing.lg),
-          const _UploadReportButton(),
-          const SizedBox(height: AppSpacing.md),
-          if (state.isEmpty)
-            const _ReportsEmptyState()
-          else
-            for (final report in state.reports) ...[
-              _ReportCard(report: report),
+          if (widget.state.isEmpty) ...[
+            AppEmptyState(
+              key: const ValueKey('reports-empty-state'),
+              title: l10n.noReportsYet,
+              message: l10n.uploadMedicalReportToSeeHere,
+              icon: Icons.description_outlined,
+            ),
+            const _UploadReportCard(),
+          ] else ...[
+            const _UploadReportCard(),
+            if (showFilter) ...[
               const SizedBox(height: AppSpacing.md),
+              _PanelFilterRow(
+                panels: panels,
+                selected: panel,
+                onSelected: (value) => setState(() => _panel = value),
+              ),
             ],
+            for (final group in groups) ...[
+              const SizedBox(height: AppSpacing.lg),
+              _MonthHeading(month: group.month),
+              const SizedBox(height: 10),
+              for (var i = 0; i < group.reports.length; i++) ...[
+                if (i > 0) const SizedBox(height: 10),
+                _ReportRow(report: group.reports[i]),
+              ],
+            ],
+          ],
         ],
       ),
     );
   }
 }
 
-class _ReportsLoading extends StatelessWidget {
-  const _ReportsLoading();
-
-  @override
-  Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.md,
-        AppSpacing.md,
-        AppSpacing.md,
-        128,
-      ),
-      children: const [
-        _ReportsHeader(),
-        SizedBox(height: AppSpacing.lg),
-        _UploadReportButton(),
-        SizedBox(height: 160),
-        Center(child: CircularProgressIndicator()),
-      ],
-    );
-  }
-}
-
-class _ReportsError extends StatelessWidget {
-  const _ReportsError({required this.onRetry});
-
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.md,
-        AppSpacing.md,
-        AppSpacing.md,
-        128,
-      ),
-      children: [
-        const _ReportsHeader(),
-        const SizedBox(height: AppSpacing.lg),
-        const _UploadReportButton(),
-        const SizedBox(height: 112),
-        Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(
-                Icons.cloud_off_rounded,
-                color: AppColors.textSecondary,
-                size: 48,
-              ),
-              const SizedBox(height: AppSpacing.md),
-              Text(
-                l10n.unableToLoadReports,
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  color: AppColors.textPrimary,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.xs),
-              Text(
-                l10n.tryAgain,
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: AppColors.textSecondary,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.md),
-              FilledButton.icon(
-                onPressed: onRetry,
-                icon: const Icon(Icons.refresh_rounded),
-                label: Text(l10n.retry),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-}
-
+/// Large "Reports" title and its subtitle; no back button (it is a tab).
 class _ReportsHeader extends StatelessWidget {
   const _ReportsHeader();
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    return AppPageHeader(
+      key: const ValueKey('reports-header'),
+      showBack: false,
+      largeTitle: l10n.reports,
+      subtitle: l10n.reportsSubtitle,
+    );
+  }
+}
 
-    return Container(
-      height: 58,
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [AppColors.sky, AppColors.blue],
-          begin: Alignment.centerLeft,
-          end: Alignment.centerRight,
+/// The screen's brand moment: a full-width gradient upload card.
+class _UploadReportCard extends StatelessWidget {
+  const _UploadReportCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final radius = BorderRadius.circular(AppRadius.lg);
+
+    // One button node that reads its title and subtitle (InkWell taps it).
+    return Semantics(
+      container: true,
+      button: true,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: AppGradients.brandButton,
+          borderRadius: radius,
+          boxShadow: AppShadows.logo,
         ),
-        borderRadius: BorderRadius.circular(28),
-        boxShadow: AppShadows.card,
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.14),
-              shape: BoxShape.circle,
-            ),
-            child: IconButton(
-              tooltip: l10n.backTooltip,
-              onPressed: () => context.go(AppRoutes.dashboard),
-              icon: const BackButtonIcon(),
-              color: Colors.white,
-            ),
-          ),
-          const SizedBox(width: AppSpacing.xs),
-          Expanded(
-            child: Text(
-              l10n.reports,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                color: Colors.white,
-                fontWeight: FontWeight.w900,
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            key: const ValueKey('reports-upload-button'),
+            onTap: () => context.push(AppRoutes.reportsUpload),
+            borderRadius: radius,
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.cardPadding),
+              child: Row(
+                children: [
+                  const AppIconTile(
+                    icon: Icons.upload_rounded,
+                    color: AppColors.onDark,
+                    tint: AppColors.onDarkGlass,
+                    size: 44,
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          l10n.dashboardUploadTitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTextStyles.title.copyWith(
+                            color: AppColors.onDark,
+                          ),
+                        ),
+                        Text(
+                          l10n.dashboardUploadSubtitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTextStyles.caption.copyWith(
+                            color: AppColors.onDarkBody,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                  // Mirrors in RTL through matchTextDirection.
+                  const Icon(
+                    Icons.arrow_forward_rounded,
+                    size: 20,
+                    color: AppColors.onDarkBody,
+                  ),
+                ],
               ),
             ),
           ),
-        ],
-      ),
-    );
-  }
-}
-
-class _UploadReportButton extends StatelessWidget {
-  const _UploadReportButton();
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-
-    return SizedBox(
-      height: 56,
-      width: double.infinity,
-      child: FilledButton.icon(
-        key: const ValueKey('reports-upload-button'),
-        onPressed: () => context.push(AppRoutes.reportsUpload),
-        style: FilledButton.styleFrom(
-          backgroundColor: AppColors.blue,
-          foregroundColor: Colors.white,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppRadius.md),
-          ),
-        ),
-        icon: const Icon(Icons.add_rounded, size: 24),
-        label: Text(
-          l10n.uploadReport,
-          style: const TextStyle(fontWeight: FontWeight.w900),
         ),
       ),
     );
   }
 }
 
-class _ReportsEmptyState extends StatelessWidget {
-  const _ReportsEmptyState();
+/// "All" plus one chip per panel in the list, scrolling horizontally.
+class _PanelFilterRow extends StatelessWidget {
+  const _PanelFilterRow({
+    required this.panels,
+    required this.selected,
+    required this.onSelected,
+  });
+
+  final List<String> panels;
+  final String? selected;
+  final ValueChanged<String?> onSelected;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
 
-    return Padding(
-      padding: const EdgeInsets.only(top: 112),
-      child: Column(
+    // A handful of panels at most: one non-lazy row.
+    return SingleChildScrollView(
+      key: const ValueKey('reports-panel-filter'),
+      scrollDirection: Axis.horizontal,
+      child: Row(
         children: [
-          Container(
-            width: 64,
-            height: 64,
-            decoration: BoxDecoration(
-              color: AppColors.sky.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(AppRadius.lg),
-            ),
-            child: const Icon(
-              Icons.description_outlined,
-              color: AppColors.blue,
-              size: 32,
-            ),
+          AppChoiceChip(
+            key: const ValueKey('reports-filter-all'),
+            label: l10n.reportsFilterAll,
+            selected: selected == null,
+            dense: true,
+            onSelected: () => onSelected(null),
           ),
-          const SizedBox(height: AppSpacing.md),
-          Text(
-            l10n.noReportsYet,
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-              color: AppColors.textPrimary,
-              fontWeight: FontWeight.w900,
+          for (final panel in panels) ...[
+            const SizedBox(width: AppSpacing.sm),
+            AppChoiceChip(
+              key: ValueKey('reports-filter-$panel'),
+              label: reportPanelLabel(panel, l10n),
+              selected: selected == panel,
+              dense: true,
+              leading: Icon(
+                reportPanelIdentity(panel).icon,
+                size: 16,
+                color: reportPanelIdentity(panel).color,
+              ),
+              onSelected: () => onSelected(panel),
             ),
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          Text(
-            l10n.uploadMedicalReportToSeeHere,
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: AppColors.textSecondary,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
+          ],
         ],
       ),
     );
   }
 }
 
-class _ReportCard extends StatelessWidget {
-  const _ReportCard({required this.report});
+class _MonthHeading extends StatelessWidget {
+  const _MonthHeading({required this.month});
+
+  /// Null for reports without a usable date.
+  final DateTime? month;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final month = this.month;
+    final keySuffix = month == null
+        ? 'none'
+        : '${month.year}-${month.month.toString().padLeft(2, '0')}';
+
+    return Semantics(
+      header: true,
+      child: Text(
+        month == null
+            ? l10n.reportsNoDate
+            : bidiIsolate(formatReportMonth(month, l10n.localeName)),
+        key: ValueKey('reports-month-$keySuffix'),
+        style: AppTextStyles.subheading.copyWith(
+          color: AppColors.textSecondary,
+        ),
+      ),
+    );
+  }
+}
+
+/// One report: panel tile · name, date, panels · status chip and chevron.
+class _ReportRow extends StatelessWidget {
+  const _ReportRow({required this.report});
 
   final MedicalReportSummary report;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final status = report.status.toUpperCase();
-    final typeLabel = status == 'UNSUPPORTED'
-        ? null
-        : _displayType(report, l10n);
+    final identity = reportPanelIdentity(report.reportType);
+    final date = reportListDate(report);
+    final panelLabels = reportListPanelLabels(report, l10n);
+    final status = report.status.trim().toUpperCase();
 
-    return Container(
+    return AppCard(
       key: ValueKey('report-card-${report.reportId}'),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        boxShadow: AppShadows.card,
-      ),
-      child: Material(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        child: InkWell(
-          onTap: () => context.push(AppRoutes.reportDetails(report.reportId)),
-          borderRadius: BorderRadius.circular(AppRadius.lg),
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.md),
-            child: Row(
+      padding: const EdgeInsetsDirectional.fromSTEB(14, 14, 10, 14),
+      onTap: () => context.push(AppRoutes.reportDetails(report.reportId)),
+      child: Row(
+        children: [
+          AppIconTile(
+            key: ValueKey('report-panel-icon-${report.reportId}'),
+            icon: identity.icon,
+            color: identity.color,
+            tint: identity.tint,
+            size: 44,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Container(
-                  width: 56,
-                  height: 56,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFEAF4FF),
-                    borderRadius: BorderRadius.circular(AppRadius.sm),
+                BidiNameText(
+                  reportDisplayName(report, l10n),
+                  key: ValueKey('report-name-${report.reportId}'),
+                  maxLines: 2,
+                  style: AppTextStyles.itemTitle,
+                ),
+                if (date != null)
+                  Text(
+                    bidiIsolate(formatReportDay(date, l10n.localeName)),
+                    key: ValueKey('report-date-${report.reportId}'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyles.caption,
                   ),
-                  child: Text(
-                    _initialForReport(report, typeLabel),
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      color: AppColors.blue,
-                      fontWeight: FontWeight.w900,
+                if (panelLabels != null)
+                  BidiText(
+                    [
+                      for (var i = 0; i < panelLabels.length; i++) ...[
+                        if (i > 0) const BidiSegment(' · '),
+                        BidiSegment.isolated(panelLabels[i]),
+                      ],
+                    ],
+                    key: ValueKey('report-panels-${report.reportId}'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyles.caption.copyWith(
+                      color: AppColors.textTertiary,
                     ),
                   ),
-                ),
-                const SizedBox(width: AppSpacing.md),
+              ],
+            ),
+          ),
+          // Completed is the normal state: only the other statuses get a
+          // chip, so processing and failed reports stand out.
+          if (status.isNotEmpty && status != 'COMPLETED') ...[
+            const SizedBox(width: AppSpacing.sm),
+            AppStatusChip(
+              key: ValueKey('report-status-$status'),
+              tone: reportStatusTone(status),
+              label: reportStatusLabel(status, l10n),
+              icon: status == 'FAILED' ? Icons.error_outline_rounded : null,
+              busy: status == 'PROCESSING',
+              dense: true,
+            ),
+          ],
+          const SizedBox(width: 4),
+          // Points to the end edge; mirrors in RTL via matchTextDirection.
+          const Icon(
+            Icons.chevron_right_rounded,
+            size: 22,
+            color: AppColors.textTertiary,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Placeholder rows while the list loads: icon tile and two lines each.
+class _ReportsSkeleton extends StatelessWidget {
+  const _ReportsSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      key: const ValueKey('reports-loading-skeleton'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: AppSkeleton.line(width: 96, height: 14),
+        ),
+        for (var i = 0; i < 4; i++) ...[
+          const SizedBox(height: 10),
+          const AppCard(
+            padding: EdgeInsets.all(14),
+            child: Row(
+              children: [
+                AppSkeleton.box(width: 44, height: 44, radius: 14),
+                SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        report.reportName.trim().isEmpty
-                            ? _displayType(report, l10n)
-                            : report.reportName.trim(),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.titleMedium
-                            ?.copyWith(
-                              color: AppColors.textPrimary,
-                              fontWeight: FontWeight.w900,
-                              height: 1.05,
-                            ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        _formatDate(report.reportDate, l10n.localeName),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: AppColors.textSecondary,
-                          fontWeight: FontWeight.w600,
-                          height: 1.1,
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.xs),
-                      Wrap(
-                        spacing: AppSpacing.sm,
-                        runSpacing: AppSpacing.xs,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          if (typeLabel != null)
-                            Text(
-                              typeLabel,
-                              style: Theme.of(context).textTheme.bodyMedium
-                                  ?.copyWith(
-                                    color: AppColors.textSecondary,
-                                    fontWeight: FontWeight.w700,
-                                    height: 1.1,
-                                  ),
-                            ),
-                          _StatusPill(status: status),
-                        ],
-                      ),
+                      AppSkeleton.line(width: 170, height: 14),
+                      SizedBox(height: 8),
+                      AppSkeleton.line(width: 96, height: 10),
                     ],
                   ),
                 ),
               ],
             ),
           ),
-        ),
-      ),
+        ],
+      ],
     );
   }
-}
-
-class _StatusPill extends StatelessWidget {
-  const _StatusPill({required this.status});
-
-  final String status;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final colors = _statusColors(status);
-
-    return Container(
-      key: ValueKey('report-status-$status'),
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-      decoration: BoxDecoration(
-        color: colors.background,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Text(
-        _statusLabel(status, l10n),
-        style: Theme.of(context).textTheme.labelMedium?.copyWith(
-          color: colors.foreground,
-          fontWeight: FontWeight.w900,
-          height: 1.1,
-        ),
-      ),
-    );
-  }
-}
-
-({Color background, Color foreground}) _statusColors(String status) {
-  return switch (status) {
-    'COMPLETED' => (
-      background: const Color(0xFFD8F8E5),
-      foreground: const Color(0xFF00833E),
-    ),
-    'PROCESSING' => (
-      background: const Color(0xFFE2F0FF),
-      foreground: AppColors.blue,
-    ),
-    'FAILED' => (
-      background: const Color(0xFFFFE1EA),
-      foreground: const Color(0xFFE91E63),
-    ),
-    'UNSUPPORTED' => (
-      background: const Color(0xFFFFF0C2),
-      foreground: const Color(0xFFB46A00),
-    ),
-    _ => (
-      background: const Color(0xFFE8EEF6),
-      foreground: AppColors.textSecondary,
-    ),
-  };
-}
-
-String _statusLabel(String status, AppLocalizations l10n) {
-  return switch (status) {
-    'COMPLETED' => l10n.completed,
-    'PROCESSING' => l10n.processing,
-    'FAILED' => l10n.failed,
-    'UNSUPPORTED' => l10n.unsupported,
-    _ => status,
-  };
-}
-
-String _displayType(MedicalReportSummary report, AppLocalizations l10n) {
-  final detected = report.detectedReportTypes
-      .map((type) => type.trim().toUpperCase())
-      .where((type) => type.isNotEmpty && type != 'MIXED')
-      .toList(growable: false);
-
-  if (detected.isNotEmpty) {
-    final useCompact = detected.length > 1;
-    return detected
-        .map((type) => _reportTypeLabel(type, l10n, compact: useCompact))
-        .join(' • ');
-  }
-
-  return _reportTypeLabel(report.reportType, l10n);
-}
-
-String _reportTypeLabel(
-  String reportType,
-  AppLocalizations l10n, {
-  bool compact = false,
-}) {
-  final normalized = reportType.trim().toUpperCase();
-  final useCompactCodes =
-      compact && !l10n.localeName.toLowerCase().startsWith('ar');
-
-  if (useCompactCodes) {
-    return switch (normalized) {
-      'CBC' => 'CBC',
-      'LFT' => 'LFT',
-      'KFT' => 'KFT',
-      'LIPID_PROFILE' => l10n.lipidProfile,
-      'BLOOD_GLUCOSE' => l10n.bloodGlucose,
-      _ => normalized,
-    };
-  }
-
-  return switch (normalized) {
-    'CBC' => l10n.completeBloodCount,
-    'LFT' => l10n.liverFunction,
-    'KFT' => l10n.kidneyFunction,
-    'LIPID_PROFILE' => l10n.lipidProfile,
-    'BLOOD_GLUCOSE' => l10n.bloodGlucose,
-    'MIXED' => l10n.mixedReport,
-    _ => normalized,
-  };
-}
-
-String _formatDate(String value, String localeName) {
-  final parsed = DateTime.tryParse(value);
-  if (parsed == null) {
-    return value;
-  }
-
-  return intl.DateFormat.yMMMd(localeName).format(parsed);
-}
-
-String _initialForReport(MedicalReportSummary report, String? typeLabel) {
-  final source = report.reportName.trim().isNotEmpty
-      ? report.reportName.trim()
-      : typeLabel ?? report.reportType.trim();
-
-  if (source.isEmpty) {
-    return '?';
-  }
-
-  return String.fromCharCode(source.runes.first).toUpperCase();
 }

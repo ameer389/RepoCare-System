@@ -1,0 +1,17 @@
+# Local build output (arduino-cli --build-path, Arduino IDE export) and host test binaries
+build/
+*.bin
+*.hex
+*.elf
+*.uf2
+*.o
+*.exe
+prv_test
+power_test
+
+# Dashboard dependencies (none today) and local logs
+node_modules/
+*.log
+
+# Recorded sessions may contain personal health data: keep them out of the repository
+*.csv

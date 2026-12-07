@@ -6,8 +6,12 @@ import 'package:intl/intl.dart' as intl;
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
-import '../../../../core/theme/app_shadows.dart';
+import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/widgets/app_card.dart';
+import '../../../../core/widgets/app_section_header.dart';
+import '../../../../core/widgets/app_segmented_tabs.dart';
+import '../../../../core/widgets/app_skeleton.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../data/models/glucose_data_models.dart';
 import '../../data/models/glucose_models.dart';
@@ -28,8 +32,8 @@ class GlucoseHistorySection extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(l10n.glucoseHistoryTitle, style: _sectionStyle(context)),
-        const SizedBox(height: AppSpacing.sm),
+        AppSectionHeader(title: l10n.glucoseHistoryTitle),
+        const SizedBox(height: 10),
         const GlucoseSourcesCard(),
         const SizedBox(height: AppSpacing.md),
         const _HistoryCard(),
@@ -102,7 +106,7 @@ class _SourceRow extends StatelessWidget {
           children: [
             Text(
               providerLabel(source.provider, l10n),
-              style: _bodyStyle(context)?.copyWith(fontWeight: FontWeight.w800),
+              style: AppTextStyles.label,
             ),
             if (source.imported)
               Text(
@@ -158,10 +162,7 @@ class _HistoryCard extends ConsumerWidget {
                 key: const ValueKey('glucose-history-failed'),
                 style: _bodyStyle(context),
               )
-            : const SizedBox(
-                height: 120,
-                child: Center(child: CircularProgressIndicator()),
-              ),
+            : const _ChartSkeleton(),
       );
     }
 
@@ -170,10 +171,7 @@ class _HistoryCard extends ConsumerWidget {
     final locale = l10n.localeName;
     final Widget content;
     if (state.loading) {
-      content = const SizedBox(
-        height: 120,
-        child: Center(child: CircularProgressIndicator()),
-      );
+      content = const _ChartSkeleton();
     } else if (state.failed) {
       content = Text(
         l10n.glucoseHistoryFailed,
@@ -197,20 +195,19 @@ class _HistoryCard extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Wrap(
-            spacing: AppSpacing.sm,
-            runSpacing: AppSpacing.xs,
-            children: [
+          AppSegmentedTabs(
+            key: const ValueKey('glucose-periods'),
+            labels: [
               for (final period in GlucosePeriod.values)
-                ChoiceChip(
-                  key: ValueKey('glucose-period-${period.apiValue}'),
-                  label: Text(
-                    l10n.nightscoutPeriodHours(period.duration.inHours),
-                  ),
-                  selected: state.period == period,
-                  onSelected: (_) => unawaited(controller.selectPeriod(period)),
-                ),
+                l10n.nightscoutPeriodHours(period.duration.inHours),
             ],
+            segmentKeys: [
+              for (final period in GlucosePeriod.values)
+                ValueKey('glucose-period-${period.apiValue}'),
+            ],
+            selectedIndex: GlucosePeriod.values.indexOf(state.period),
+            onChanged: (index) =>
+                unawaited(controller.selectPeriod(GlucosePeriod.values[index])),
           ),
           const SizedBox(height: AppSpacing.sm),
           // Earlier on the left, later on the right, like the chart's time axis
@@ -226,6 +223,7 @@ class _HistoryCard extends ConsumerWidget {
                       ? () => unawaited(controller.earlier())
                       : null,
                   // Time runs left to right in both languages.
+                  color: AppColors.brand,
                   icon: const Icon(Icons.chevron_left_rounded),
                 ),
                 Expanded(
@@ -246,6 +244,7 @@ class _HistoryCard extends ConsumerWidget {
                   onPressed: state.canGoLater
                       ? () => unawaited(controller.later())
                       : null,
+                  color: AppColors.brand,
                   icon: const Icon(Icons.chevron_right_rounded),
                 ),
               ],
@@ -308,39 +307,30 @@ class _Card extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    // The shared design-system card, full width.
+    return SizedBox(
       width: double.infinity,
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        boxShadow: AppShadows.card,
-      ),
-      child: child,
+      child: AppCard(child: child),
     );
   }
 }
 
-TextStyle? _sectionStyle(BuildContext context) => Theme.of(context)
-    .textTheme
-    .titleMedium
-    ?.copyWith(color: AppColors.textPrimary, fontWeight: FontWeight.w800);
+// Chart-sized placeholder while a period loads.
+class _ChartSkeleton extends StatelessWidget {
+  const _ChartSkeleton();
 
-TextStyle? _titleStyle(BuildContext context) => Theme.of(context)
-    .textTheme
-    .titleSmall
-    ?.copyWith(color: AppColors.textPrimary, fontWeight: FontWeight.w800);
-
-TextStyle? _bodyStyle(BuildContext context) =>
-    Theme.of(context).textTheme.bodyMedium?.copyWith(
-      color: AppColors.textPrimary,
-      fontWeight: FontWeight.w600,
-      height: 1.3,
+  @override
+  Widget build(BuildContext context) {
+    return const AppSkeleton.box(
+      width: double.infinity,
+      height: GlucoseChart.chartHeight,
+      radius: AppRadius.md,
     );
+  }
+}
 
-TextStyle? _captionStyle(BuildContext context) =>
-    Theme.of(context).textTheme.bodySmall?.copyWith(
-      color: AppColors.textSecondary,
-      fontWeight: FontWeight.w600,
-      height: 1.3,
-    );
+TextStyle? _titleStyle(BuildContext context) => AppTextStyles.itemTitle;
+
+TextStyle? _bodyStyle(BuildContext context) => AppTextStyles.body;
+
+TextStyle? _captionStyle(BuildContext context) => AppTextStyles.caption;

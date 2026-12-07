@@ -48,7 +48,9 @@ class GlucoseReading {
     final recordedAt = _instant(json['recordedAt']);
     final value = _number(json['value']);
     final unit = json['unit'];
-    if (recordedAt == null || value == null || (unit != null && unit != 'mg/dL')) {
+    if (recordedAt == null ||
+        value == null ||
+        (unit != null && unit != 'mg/dL')) {
       return null;
     }
     return GlucoseReading(
@@ -185,4 +187,5 @@ double? _number(Object? value) {
   return null;
 }
 
-int? _int(Object? value) => value is num && value.isFinite ? value.toInt() : null;
+int? _int(Object? value) =>
+    value is num && value.isFinite ? value.toInt() : null;

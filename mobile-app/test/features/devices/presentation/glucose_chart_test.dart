@@ -9,7 +9,9 @@ void main() {
   final now = DateTime.utc(2026, 11, 22, 12);
 
   GlucoseReading at(int minute, double value) => GlucoseReading(
-    recordedAt: now.subtract(const Duration(hours: 3)).add(Duration(minutes: minute)),
+    recordedAt: now
+        .subtract(const Duration(hours: 3))
+        .add(Duration(minutes: minute)),
     value: value,
   );
 
@@ -27,16 +29,24 @@ void main() {
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       home: Scaffold(
-        body: SizedBox(width: 360, child: GlucoseChart(history: data, now: now)),
+        body: SizedBox(
+          width: 360,
+          child: GlucoseChart(history: data, now: now),
+        ),
       ),
     );
   }
 
   group('chart gaps', () {
     test('readings further apart than 15 minutes are not joined', () {
-      final segments = glucoseSegments(
-        [at(0, 100), at(5, 100), at(10, 100), at(40, 100), at(45, 100), at(90, 100)],
-      );
+      final segments = glucoseSegments([
+        at(0, 100),
+        at(5, 100),
+        at(10, 100),
+        at(40, 100),
+        at(45, 100),
+        at(90, 100),
+      ]);
       expect(segments.map((s) => s.length), [3, 2, 1]);
     });
 
@@ -47,15 +57,22 @@ void main() {
     });
   });
 
-  testWidgets('tapping the chart shows the nearest real reading', (tester) async {
-    await tester.pumpWidget(app(history([at(0, 110), at(90, 140), at(175, 180)])));
+  testWidgets('tapping the chart shows the nearest real reading', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      app(history([at(0, 110), at(90, 140), at(175, 180)])),
+    );
 
     expect(find.byKey(const ValueKey('glucose-chart-selection')), findsNothing);
     final chart = find.byKey(const ValueKey('glucose-chart'));
     await tester.tapAt(tester.getTopRight(chart) + const Offset(-10, 50));
     await tester.pump();
 
-    expect(find.byKey(const ValueKey('glucose-chart-selection')), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('glucose-chart-selection')),
+      findsOneWidget,
+    );
     expect(find.textContaining('180 mg/dL'), findsOneWidget);
   });
 

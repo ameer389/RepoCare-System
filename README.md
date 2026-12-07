@@ -18,7 +18,7 @@ It does not diagnose diseases, prescribe treatment, replace licensed medical pro
 RepoCare-System/
 ├── mobile-app/   # Flutter mobile client
 ├── backend/      # Spring Boot API and processing services
-├── hardware/     # BLE, sensors, Raspberry Pi, and gateway integration notes
+├── hardware/     # RepoCare Band firmware and dashboard, BLE protocol, Raspberry Pi and gateway notes
 ├── docs/         # Architecture and engineering documentation
 ├── shared/       # Cross-team API contracts and shared specs
 └── README.md
@@ -164,6 +164,8 @@ Health Summary / Alerts / Trends / AI Context
 ```
 
 The current selected hardware is XIAO nRF52840 Sense with MAX30102 heart-rate/SpO2, AS6221 wrist temperature, and DRV2605L plus a 3V vibration motor for haptic capability. Raspberry Pi/gateway ingestion remains optional/future.
+
+The RepoCare Band firmware, its Web Bluetooth test dashboard and its BLE protocol live in [`hardware/repocare-band/`](hardware/repocare-band/README.md).
 
 Hardware must not write directly to Firestore.
 

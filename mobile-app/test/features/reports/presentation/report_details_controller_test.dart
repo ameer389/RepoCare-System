@@ -149,6 +149,38 @@ void main() {
     );
   });
 
+  test('report fails first, automatic retry succeeds, insight loads', () async {
+    final repository = _DetailsRepository(
+      reportResults: [Exception('network'), _report()],
+      insightResult: _insight(),
+    );
+    final container = ProviderContainer(
+      overrides: [reportsRepositoryProvider.overrideWith((ref) => repository)],
+      retry: (count, error) =>
+          count < 3 ? const Duration(milliseconds: 1) : null,
+    );
+    addTearDown(container.dispose);
+    _watchDetails(container);
+
+    container.read(reportDetailsControllerProvider('rep-1'));
+    await container.pump();
+    expect(
+      container.read(reportDetailsControllerProvider('rep-1')).hasError,
+      isTrue,
+    );
+
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    await _settleInsight(container);
+
+    final state = container
+        .read(reportDetailsControllerProvider('rep-1'))
+        .requireValue;
+    expect(repository.getReportCallCount, 2);
+    expect(repository.getInsightCallCount, 1);
+    expect(state.insightStatus, ReportInsightStatus.available);
+    expect(state.insight?.summary, 'Backend summary.');
+  });
+
   test('insight success updates insight state', () async {
     final repository = _DetailsRepository(
       reportResults: [_report()],

@@ -1,9 +1,16 @@
 import 'dart:async';
 
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mobile/core/widgets/app_choice_chip.dart';
+import 'package:mobile/core/widgets/app_info_note.dart';
+import 'package:mobile/core/widgets/app_status_chip.dart';
+import 'package:mobile/features/authentication/presentation/providers/auth_providers.dart';
+import 'package:mobile/features/dashboard/presentation/widgets/dashboard_bottom_navigation.dart';
 import 'package:mobile/features/devices/data/models/get_devices_response.dart';
+import 'package:mobile/features/devices/data/models/google_health_models.dart';
 import 'package:mobile/features/devices/data/repositories/devices_repository.dart';
 import 'package:mobile/features/devices/presentation/pages/google_health_page.dart';
 import 'package:mobile/features/devices/presentation/pages/repocare_band_page.dart';
@@ -12,13 +19,18 @@ import 'package:mobile/features/devices/presentation/providers/google_health_pro
 import 'package:mobile/features/profile/presentation/providers/profile_providers.dart';
 import 'package:mobile/l10n/app_localizations.dart';
 
+import '../devices_test_helpers.dart';
 import '../google_health_fakes.dart';
 
 void main() {
-  testWidgets('Google Health page lists data types, notes availability, '
-      'and enables Connect once the backend says not connected', (
-    tester,
-  ) async {
+  const primary = ValueKey('device-primary-action');
+  Finder inHero(String source, Finder matching) => find.descendant(
+    of: find.byKey(ValueKey('device-hero-$source')),
+    matching: matching,
+  );
+
+  testWidgets('Google Health: hero, pills, steps timeline and an enabled '
+      'sticky Connect once the backend says not connected', (tester) async {
     await _setSurface(tester);
 
     await tester.pumpWidget(
@@ -26,8 +38,35 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Google Health'), findsWidgets);
+    // Header: back + the source name as the small title.
+    expect(find.byKey(const ValueKey('app-page-header-back')), findsOneWidget);
+    expect(
+      tester
+          .widget<Text>(find.byKey(const ValueKey('device-header-title')))
+          .data,
+      'Google Health',
+    );
+
+    // Hero: identity, status and what connecting does.
+    expect(inHero('googleHealth', find.text('Google Health')), findsOneWidget);
+    expect(inHero('googleHealth', find.text('Fitbit')), findsOneWidget);
+    expect(
+      inHero(
+        'googleHealth',
+        find.byKey(const ValueKey('device-status-notConnected')),
+      ),
+      findsOneWidget,
+    );
     expect(find.text('Not connected'), findsOneWidget);
+    expect(
+      inHero(
+        'googleHealth',
+        find.text('Sync supported health data from your Fitbit account.'),
+      ),
+      findsOneWidget,
+    );
+
+    // What it provides: read-only pills, one per data type.
     for (final type in [
       'steps',
       'sleep',
@@ -35,7 +74,9 @@ void main() {
       'heartRateVariability',
       'spo2',
     ]) {
-      expect(find.byKey(ValueKey('device-data-$type')), findsOneWidget);
+      final pill = find.byKey(ValueKey('device-data-$type'));
+      expect(pill, findsOneWidget);
+      expect(tester.widget<AppChoiceChip>(pill).onSelected, isNull);
     }
     expect(find.byKey(const ValueKey('device-data-glucose')), findsNothing);
     expect(
@@ -44,15 +85,35 @@ void main() {
       ),
       findsOneWidget,
     );
+
+    // How it works: three numbered steps, top to bottom.
+    for (var i = 0; i < 3; i++) {
+      final step = find.byKey(ValueKey('device-step-$i'));
+      expect(
+        find.descendant(of: step, matching: find.text('${i + 1}')),
+        findsOneWidget,
+      );
+      if (i > 0) {
+        expect(
+          tester.getTopLeft(step).dy,
+          greaterThan(
+            tester.getTopLeft(find.byKey(ValueKey('device-step-${i - 1}'))).dy,
+          ),
+        );
+      }
+    }
     expect(find.text('Sign in with your Google account.'), findsOneWidget);
+
+    // One primary action, enabled, outside the scrolling list.
     expect(find.text('Connect Google Health'), findsOneWidget);
-    final connect = tester.widget<FilledButton>(
+    expect(buttonEnabled(tester, 'device-primary-action'), isTrue);
+    expect(
       find.descendant(
-        of: find.byKey(const ValueKey('device-primary-action')),
-        matching: find.byType(FilledButton),
+        of: find.byKey(const ValueKey('device-details-googleHealth')),
+        matching: find.byKey(primary),
       ),
+      findsNothing,
     );
-    expect(connect.onPressed, isNotNull);
     expect(
       find.text(
         'Connecting this source will be available in an upcoming update.',
@@ -66,9 +127,73 @@ void main() {
     );
   });
 
-  testWidgets('RepoCare Band page shows backend status, sync, and battery', (
+  testWidgets('the primary action stays above the floating navigation', (
     tester,
   ) async {
+    await _setSurface(tester, height: 700);
+
+    await tester.pumpWidget(
+      _app(const GoogleHealthPage(), _FakeRepository(const [])),
+    );
+    await tester.pumpAndSettle();
+
+    final nav = find.byType(DashboardBottomNavigation);
+    expect(
+      tester.getBottomLeft(find.byKey(primary)).dy,
+      lessThanOrEqualTo(tester.getTopLeft(nav).dy),
+    );
+
+    // Scrolling the content does not move it.
+    final before = tester.getTopLeft(find.byKey(primary));
+    await tester.drag(
+      find.byKey(const ValueKey('device-details-googleHealth')),
+      const Offset(0, -400),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(find.byKey(primary)), before);
+  });
+
+  testWidgets('RepoCare Band: hero says not connected, V1 data types with '
+      'stress and an enabled sticky Connect Band', (tester) async {
+    await _setSurface(tester);
+
+    await tester.pumpWidget(
+      _app(const RepoCareBandPage(), _FakeRepository(const [])),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      inHero(
+        'repoCareBand',
+        find.byKey(const ValueKey('device-status-notConnected')),
+      ),
+      findsOneWidget,
+    );
+    for (final type in ['heartRate', 'spo2', 'wristTemperature', 'stress']) {
+      final pill = find.byKey(ValueKey('device-data-$type'));
+      expect(pill, findsOneWidget);
+      expect(tester.widget<AppChoiceChip>(pill).onSelected, isNull);
+    }
+    expect(find.byKey(const ValueKey('device-data-steps')), findsNothing);
+    expect(find.byKey(const ValueKey('device-step-2')), findsOneWidget);
+
+    // BLE connection is implemented: Connect Band is enabled.
+    expect(find.text('Connect Band'), findsOneWidget);
+    expect(buttonEnabled(tester, 'device-primary-action'), isTrue);
+    expect(find.text('Coming soon'), findsNothing);
+    expect(
+      find.text(
+        'Connecting this source will be available in an upcoming update.',
+      ),
+      findsNothing,
+    );
+    // No fake pairing UI and no last sync without a band record.
+    expect(find.byKey(const ValueKey('device-hero-last-sync')), findsNothing);
+    expect(find.byType(Switch), findsNothing);
+  });
+
+  testWidgets('RepoCare Band with a backend record shows its status, last '
+      'sync and battery; Connect Band stays available', (tester) async {
     await _setSurface(tester);
 
     await tester.pumpWidget(
@@ -86,16 +211,18 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('RepoCare Band'), findsWidgets);
+    expect(
+      inHero(
+        'repoCareBand',
+        find.byKey(const ValueKey('device-status-synced')),
+      ),
+      findsOneWidget,
+    );
     expect(find.text('Synced'), findsOneWidget);
-    expect(find.text('Battery 76%'), findsOneWidget);
+    expect(find.byKey(const ValueKey('device-hero-last-sync')), findsOneWidget);
     expect(find.textContaining('Last synced'), findsOneWidget);
-    for (final type in ['heartRate', 'spo2', 'wristTemperature']) {
-      expect(find.byKey(ValueKey('device-data-$type')), findsOneWidget);
-    }
-    expect(find.byKey(const ValueKey('device-data-steps')), findsNothing);
-    expect(find.text('Pair RepoCare Band'), findsOneWidget);
-    _expectPrimaryActionDisabled(tester);
+    expect(inHero('repoCareBand', findRendered('76%')), findsOneWidget);
+    expect(buttonEnabled(tester, 'device-primary-action'), isTrue);
   });
 
   testWidgets('Google Health is never shown as connected from other records', (
@@ -119,7 +246,30 @@ void main() {
     expect(find.text('Synced'), findsNothing);
   });
 
-  testWidgets('shows checking status while device status loads', (
+  testWidgets('a returned authorization result is shown under the action as '
+      'an amber note', (tester) async {
+    await _setSurface(tester);
+
+    await tester.pumpWidget(
+      _app(
+        const GoogleHealthPage(
+          authorizationResult: GoogleHealthAuthorizationResult.denied,
+        ),
+        _FakeRepository(const []),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final message = find.byKey(const ValueKey('device-action-message'));
+    expect(message, findsOneWidget);
+    expect(noteTone(tester, 'device-action-message'), AppInfoNoteTone.warning);
+    expect(
+      tester.getTopLeft(message).dy,
+      greaterThan(tester.getBottomLeft(find.byKey(primary)).dy),
+    );
+  });
+
+  testWidgets('shows a busy "checking" status while device status loads', (
     tester,
   ) async {
     await _setSurface(tester);
@@ -131,11 +281,22 @@ void main() {
     await tester.pump();
 
     expect(find.text('Checking status…'), findsOneWidget);
-    expect(find.text('Not connected'), findsNothing);
+    expect(find.byKey(AppStatusChip.busyIndicatorKey), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('device-status-comingSoon')),
+      findsNothing,
+    );
 
     completer.complete(const GetDevicesResponse());
     await tester.pumpAndSettle();
-    expect(find.text('Not connected'), findsOneWidget);
+    expect(find.text('Checking status…'), findsNothing);
+    expect(
+      inHero(
+        'repoCareBand',
+        find.byKey(const ValueKey('device-status-notConnected')),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('error shows status unavailable and retry reloads', (
@@ -150,19 +311,21 @@ void main() {
     expect(find.text('Unable to load device status.'), findsOneWidget);
     expect(find.text('Status unavailable'), findsOneWidget);
 
-    await tester.tap(find.text('Retry'));
+    await tester.tap(find.byKey(const ValueKey('devices-error-retry')));
     await tester.pumpAndSettle();
 
     expect(repository.callCount, 2);
     expect(find.text('Unable to load device status.'), findsNothing);
-    expect(find.text('Not connected'), findsOneWidget);
+    expect(find.text('Status unavailable'), findsNothing);
   });
 
-  testWidgets('renders Arabic strings on all three pages', (tester) async {
+  testWidgets('Arabic on both source pages, with the steps timeline in RTL', (
+    tester,
+  ) async {
     await _setSurface(tester);
     const expectations = <(Widget, String)>[
       (GoogleHealthPage(), 'ربط Google Health'),
-      (RepoCareBandPage(), 'إقران سوار RepoCare'),
+      (RepoCareBandPage(), 'توصيل السوار'),
     ];
 
     for (final (page, actionLabel) in expectations) {
@@ -173,8 +336,19 @@ void main() {
 
       expect(find.text('ما يوفره'), findsOneWidget);
       expect(find.text('كيف يعمل'), findsOneWidget);
-      expect(find.text('غير متصل'), findsOneWidget);
       expect(find.text(actionLabel), findsOneWidget);
+
+      // The numbered circle is at the start edge: right of the step text.
+      final step = find.byKey(const ValueKey('device-step-0'));
+      final number = tester.getCenter(
+        find.descendant(of: step, matching: find.text('1')),
+      );
+      final text = tester.getCenter(
+        find.descendant(of: step, matching: find.byType(Text)).last,
+      );
+      expect(number.dx, greaterThan(text.dx));
+      // No source reads "Coming soon": the band connects over Bluetooth.
+      expect(find.text('قريبًا'), findsNothing);
     }
   });
 
@@ -187,10 +361,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     for (final locale in const [Locale('en'), Locale('ar')]) {
-      for (final page in const [
-        GoogleHealthPage(),
-        RepoCareBandPage(),
-      ]) {
+      for (final page in const [GoogleHealthPage(), RepoCareBandPage()]) {
         await tester.pumpWidget(
           _app(
             page,
@@ -208,24 +379,14 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(tester.takeException(), isNull);
+        expect(tester.takeException(), isNull, reason: '$page $locale');
       }
     }
   });
 }
 
-void _expectPrimaryActionDisabled(WidgetTester tester) {
-  final button = tester.widget<FilledButton>(
-    find.descendant(
-      of: find.byKey(const ValueKey('device-primary-action')),
-      matching: find.byType(FilledButton),
-    ),
-  );
-  expect(button.onPressed, isNull);
-}
-
-Future<void> _setSurface(WidgetTester tester) async {
-  tester.view.physicalSize = const Size(430, 1800);
+Future<void> _setSurface(WidgetTester tester, {double height = 1800}) async {
+  tester.view.physicalSize = Size(430, height);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
@@ -240,6 +401,10 @@ Widget _app(
   return ProviderScope(
     overrides: [
       devicesRepositoryProvider.overrideWith((ref) => repository),
+      // A signed-in account for the account-scoped sources (RepoCare Band).
+      authStateChangesProvider.overrideWith(
+        (ref) => Stream<User?>.value(_FakeUser('user-a')),
+      ),
       googleHealthRepositoryProvider.overrideWith(
         (ref) => FakeGoogleHealthRepository(),
       ),
@@ -313,4 +478,11 @@ class _FailOnceRepository implements DevicesRepository {
     }
     return const GetDevicesResponse();
   }
+}
+
+class _FakeUser extends Fake implements User {
+  _FakeUser(this.uid);
+
+  @override
+  final String uid;
 }

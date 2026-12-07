@@ -3,12 +3,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/routing/app_router.dart';
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/app_empty_state.dart';
+import '../../../../core/widgets/app_error_state.dart';
+import '../../../../core/widgets/app_info_note.dart';
+import '../../../../core/widgets/app_list_group.dart';
+import '../../../../core/widgets/app_section_header.dart';
+import '../../../../core/widgets/app_skeleton.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../providers/glucose_meal_providers.dart';
 import 'glucose_meals_section.dart';
-import 'meal_formatting.dart';
 
 // How many recent logs the Meals view lists; My meals has the full history.
 const _recentLogs = 5;
@@ -25,12 +30,9 @@ class GlucoseMealsTab extends ConsumerWidget {
     final prompts = ref.watch(mealPromptsProvider);
     final state = prompts.asData?.value;
     if (state != null && !state.available) {
-      return MealCard(
+      return AppInfoNote(
         key: const ValueKey('glucose-meals-unavailable'),
-        child: Text(
-          l10n.glucoseMealsUnavailable,
-          style: mealBodyStyle(context),
-        ),
+        text: l10n.glucoseMealsUnavailable,
       );
     }
     final logs = ref.watch(mealLogsProvider);
@@ -40,72 +42,53 @@ class GlucoseMealsTab extends ConsumerWidget {
       children: [
         const GlucoseMealsSection(),
         const SizedBox(height: AppSpacing.lg),
-        Text(
-          l10n.glucoseMealsRecentTitle,
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-            color: AppColors.textPrimary,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-        const SizedBox(height: AppSpacing.sm),
+        AppSectionHeader(title: l10n.glucoseMealsRecentTitle),
+        const SizedBox(height: 10),
         logs.when(
           loading: () =>
-              const MealCard(child: Center(child: CircularProgressIndicator())),
+              const AppSkeleton.box(width: double.infinity, height: 120),
           error: (_, _) => MealCard(
             key: const ValueKey('glucose-meals-recent-failed'),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(l10n.mealsHistoryFailed, style: mealBodyStyle(context)),
-                TextButton(
-                  onPressed: () => ref.invalidate(mealLogsProvider),
-                  child: Text(l10n.mealsRetry),
-                ),
-              ],
+            child: AppErrorState(
+              title: l10n.mealsHistoryFailed,
+              retryLabel: l10n.mealsRetry,
+              onRetry: () => ref.invalidate(mealLogsProvider),
+              expand: false,
+              dense: true,
             ),
           ),
-          data: (items) => MealCard(
-            key: const ValueKey('glucose-meals-recent'),
-            child: items.isEmpty
-                ? Text(l10n.mealsHistoryEmpty, style: mealBodyStyle(context))
-                : Material(
-                    type: MaterialType.transparency,
-                    child: Column(
-                      children: [
-                        for (final log in items.take(_recentLogs))
-                          ListTile(
-                            key: ValueKey('glucose-meals-recent-${log.logId}'),
-                            contentPadding: EdgeInsets.zero,
-                            title: Text(
-                              log.mealName ?? l10n.mealsUnnamed,
-                              style: mealBodyStyle(context),
-                            ),
-                            subtitle: Text(
-                              [
-                                formatDateTime(log.eatenAt, l10n),
-                                log.carbsGrams == null
-                                    ? l10n.mealsCarbsNotRecorded
-                                    : formatGrams(log.carbsGrams!, l10n),
-                              ].join(' · '),
-                              style: mealCaptionStyle(context),
-                            ),
-                            trailing: const Icon(Icons.chevron_right_rounded),
-                            onTap: () => context.push(
-                              AppRoutes.devicesGlucoseMealDetail(log.logId),
-                            ),
-                          ),
-                      ],
-                    ),
+          data: (items) => items.isEmpty
+              ? MealCard(
+                  key: const ValueKey('glucose-meals-recent'),
+                  child: AppEmptyState(
+                    title: l10n.mealsHistoryEmpty,
+                    icon: Icons.restaurant_outlined,
+                    expand: false,
+                    dense: true,
                   ),
-          ),
+                )
+              : AppListGroup(
+                  key: const ValueKey('glucose-meals-recent'),
+                  children: [
+                    for (final log in items.take(_recentLogs))
+                      MealLogRow(
+                        key: ValueKey('glucose-meals-recent-${log.logId}'),
+                        log: log,
+                      ),
+                  ],
+                ),
         ),
+        const SizedBox(height: AppSpacing.sm),
         Align(
           alignment: AlignmentDirectional.centerStart,
-          child: TextButton.icon(
+          child: AppButton(
             key: const ValueKey('glucose-meals-all'),
+            label: l10n.glucoseMealsAllAndSettings,
+            icon: Icons.tune_rounded,
+            variant: AppButtonVariant.soft,
+            dense: true,
+            expand: false,
             onPressed: () => context.push(AppRoutes.devicesGlucoseMeals),
-            icon: const Icon(Icons.tune_rounded),
-            label: Text(l10n.glucoseMealsAllAndSettings),
           ),
         ),
       ],

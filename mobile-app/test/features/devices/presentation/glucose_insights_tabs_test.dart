@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'dart:ui' show Tristate;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -221,7 +222,7 @@ void main() {
         findsOneWidget,
       );
 
-      await tester.tap(find.byTooltip('Back'));
+      await tester.tap(find.byKey(const ValueKey('app-page-header-back')));
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('glucose-meals-tab')), findsOneWidget);
     });
@@ -241,12 +242,19 @@ void main() {
       // Trends shows 14 days by default: the comparison starts with 14 (the
       // 7-day request before it is the Overview highlight's).
       expect(_compareCalls(glucose).last, 'compare:14:-:-:AUTO');
-      final chip = tester.widget<ChoiceChip>(
-        find.byKey(const ValueKey('glucose-compare-days-14')),
+      // The 14-day segment is the selected tab.
+      final semantics = tester.ensureSemantics();
+      await tester.pump();
+      expect(
+        tester
+            .getSemantics(find.byKey(const ValueKey('glucose-compare-days-14')))
+            .flagsCollection
+            .isSelected,
+        Tristate.isTrue,
       );
-      expect(chip.selected, isTrue);
+      semantics.dispose();
 
-      await tester.pageBack();
+      await tester.tap(find.byKey(const ValueKey('app-page-header-back')));
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('glucose-trends')), findsOneWidget);
     });
@@ -459,7 +467,7 @@ void main() {
       // The same question is asked once: Overview and the comparison share it.
       expect(_compareCalls(glucose), ['compare:7:-:-:AUTO']);
 
-      await tester.pageBack();
+      await tester.tap(find.byKey(const ValueKey('app-page-header-back')));
       await tester.pumpAndSettle();
       await tester.ensureVisible(low);
       await tester.tap(low);

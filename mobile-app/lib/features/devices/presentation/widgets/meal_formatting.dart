@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart' as intl;
 
-import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_text_styles.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../data/models/glucose_meal_models.dart';
 
@@ -174,21 +174,9 @@ String recurrenceSentence(MealRecurrence recurrence, AppLocalizations l10n) {
   return l10n.mealsRecurrenceInsufficient + notCounted;
 }
 
-TextStyle? mealBodyStyle(BuildContext context) =>
-    Theme.of(context).textTheme.bodyMedium?.copyWith(
-      color: AppColors.textPrimary,
-      fontWeight: FontWeight.w600,
-      height: 1.3,
-    );
+// Meal and glucose text in the shared type scale (AppTextStyles).
+TextStyle? mealBodyStyle(BuildContext context) => AppTextStyles.body;
 
-TextStyle? mealCaptionStyle(BuildContext context) =>
-    Theme.of(context).textTheme.bodySmall?.copyWith(
-      color: AppColors.textSecondary,
-      fontWeight: FontWeight.w600,
-      height: 1.3,
-    );
+TextStyle? mealCaptionStyle(BuildContext context) => AppTextStyles.caption;
 
-TextStyle? mealTitleStyle(BuildContext context) => Theme.of(context)
-    .textTheme
-    .titleSmall
-    ?.copyWith(color: AppColors.textPrimary, fontWeight: FontWeight.w800);
+TextStyle? mealTitleStyle(BuildContext context) => AppTextStyles.itemTitle;

@@ -3,8 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/routing/app_router.dart';
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/widgets/app_info_note.dart';
+import '../../../../core/widgets/app_section_header.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../data/nightscout_exception.dart';
 import '../../domain/device_source.dart';
@@ -49,6 +51,13 @@ class GlucoseDataSourcesPage extends ConsumerWidget {
         : DeviceSourceStatus.checking;
     final notice = loaded?.notice;
     final connectError = loaded?.connectError;
+    // Outcome of the last load or disconnect. Shown in the page itself: with
+    // an in-page action area the scaffold has no sticky action bar.
+    final message = error is NightscoutException && !featureOff
+        ? nightscoutErrorMessage(error.kind, l10n)
+        : notice == null
+        ? null
+        : nightscoutNoticeMessage(notice, l10n);
 
     Future<void> refreshAll() async {
       ref.invalidate(glucoseSourcesProvider);
@@ -68,41 +77,32 @@ class GlucoseDataSourcesPage extends ConsumerWidget {
       steps: const [],
       actionLabel: l10n.nightscoutConnect,
       actionIcon: Icons.link_rounded,
-      message: error is NightscoutException && !featureOff
-          ? nightscoutErrorMessage(error.kind, l10n)
-          : notice == null
-          ? null
-          : nightscoutNoticeMessage(notice, l10n),
       actionArea: Column(
         key: const ValueKey('glucose-insights-options'),
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (message != null) ...[
+            AppInfoNote(
+              key: const ValueKey('device-action-message'),
+              text: message,
+              tone: AppInfoNoteTone.warning,
+              liveRegion: true,
+            ),
+            const SizedBox(height: AppSpacing.md),
+          ],
           Text(
             l10n.glucoseInsightsChooseSource,
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: AppColors.textSecondary,
-              fontWeight: FontWeight.w600,
-            ),
+            style: AppTextStyles.bodySecondary,
           ),
-          const SizedBox(height: AppSpacing.sm),
+          const SizedBox(height: 10),
           const CareLinkImportEntry(),
           const SizedBox(height: AppSpacing.lg),
-          Text(
-            l10n.nightscoutOptionTitle,
-            style: Theme.of(context).textTheme.titleSmall?.copyWith(
-              color: AppColors.textPrimary,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.sm),
+          AppSectionHeader(title: l10n.nightscoutOptionTitle),
+          const SizedBox(height: 10),
           if (featureOff)
-            Text(
-              l10n.glucoseDataSourcesNightscoutOff,
+            AppInfoNote(
               key: const ValueKey('nightscout-not-available'),
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: AppColors.textSecondary,
-                fontWeight: FontWeight.w600,
-              ),
+              text: l10n.glucoseDataSourcesNightscoutOff,
             )
           else
             NightscoutConnectForm(

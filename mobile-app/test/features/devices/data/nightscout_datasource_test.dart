@@ -147,12 +147,12 @@ void main() {
     test('maps statuses without a code', () async {
       expect((await failure(400, null)).kind, NightscoutErrorKind.validation);
       // The backend's standard validation response: 422 with FIELD errors.
-      final validation = await _datasource(
-        _Adapter((_) => _fieldError(422)),
-      ).connect(siteUrl: '', accessKey: '').then<NightscoutException?>(
-        (_) => null,
-        onError: (Object error) => error as NightscoutException,
-      );
+      final validation = await _datasource(_Adapter((_) => _fieldError(422)))
+          .connect(siteUrl: '', accessKey: '')
+          .then<NightscoutException?>(
+            (_) => null,
+            onError: (Object error) => error as NightscoutException,
+          );
       expect(validation?.kind, NightscoutErrorKind.validation);
       expect(
         (await failure(401, null)).kind,

@@ -6,10 +6,17 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/routing/app_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/app_choice_chip.dart';
+import '../../../../core/widgets/app_info_note.dart';
+import '../../../../core/widgets/app_section_header.dart';
+import '../../../../core/widgets/app_status_chip.dart';
+import '../../../../core/widgets/app_text_field.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../data/models/glucose_meal_models.dart';
 import '../providers/glucose_meal_providers.dart';
 import '../providers/nightscout_providers.dart';
+import '../widgets/device_detail_frame.dart';
 import '../widgets/glucose_meals_section.dart' show MealCard;
 import '../widgets/meal_formatting.dart';
 
@@ -180,128 +187,177 @@ class _LogMealPageState extends ConsumerState<LogMealPage> {
     final carbsRecorded =
         suggestion != null && carbs != null && carbs == suggestion.carbsGrams;
 
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.mealsLogMeal)),
-      body: SafeArea(
-        child: ListView(
-          key: const ValueKey('log-meal'),
-          padding: const EdgeInsets.all(AppSpacing.md),
-          children: [
-            if (suggestion != null) ...[
-              MealCard(
-                child: Text(
-                  l10n.mealsRecordedEntry(
-                    formatGrams(suggestion.carbsGrams, l10n),
-                    formatDateTime(suggestion.eventAt, l10n),
+    return DeviceDetailFrame(
+      title: l10n.mealsLogMeal,
+      listKey: const ValueKey('log-meal'),
+      fallbackRoute: AppRoutes.devicesGlucoseInsights,
+      hideNavigationWhileTyping: true,
+      actionBar: DeviceActionBar(
+        children: [
+          AppButton(
+            key: const ValueKey('log-meal-save'),
+            label: l10n.mealsSave,
+            icon: Icons.check_rounded,
+            useGradient: true,
+            isLoading: _saving,
+            onPressed: _meal == null || _saving ? null : () => _save(l10n),
+          ),
+        ],
+      ),
+      children: [
+        if (suggestion != null) ...[
+          AppInfoNote(
+            key: const ValueKey('log-meal-recorded'),
+            icon: Icons.receipt_long_outlined,
+            text: l10n.mealsRecordedEntry(
+              formatGrams(suggestion.carbsGrams, l10n),
+              formatDateTime(suggestion.eventAt, l10n),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+        ],
+        AppSectionHeader(title: l10n.mealsWhichMeal),
+        const SizedBox(height: 10),
+        MealCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (_meal != null)
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: AppChoiceChip.readOnly(
+                    key: const ValueKey('log-meal-selected'),
+                    label: _meal!.name,
+                    dense: false,
+                    tone: AppStatusTone.info,
+                    leading: const Icon(Icons.restaurant_rounded, size: 18),
+                    trailing: IconButton(
+                      visualDensity: VisualDensity.compact,
+                      tooltip: MaterialLocalizations.of(
+                        context,
+                      ).deleteButtonTooltip,
+                      icon: const Icon(Icons.close_rounded, size: 18),
+                      onPressed: () => setState(() => _meal = null),
+                    ),
                   ),
-                  key: const ValueKey('log-meal-recorded'),
+                )
+              else ...[
+                AppTextField(
+                  key: const ValueKey('log-meal-search'),
+                  controller: _search,
+                  maxLength: 60,
+                  label: l10n.mealsSearchOrCreate,
+                  prefixIcon: Icons.search_rounded,
+                  textInputAction: TextInputAction.search,
+                  onChanged: (_) => setState(() {}),
+                ),
+                if (library.hasError) ...[
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(
+                    l10n.mealsLibraryFailed,
+                    style: mealCaptionStyle(context),
+                  ),
+                ],
+                if (meals.isNotEmpty) ...[
+                  const SizedBox(height: AppSpacing.sm),
+                  Wrap(
+                    spacing: AppSpacing.sm,
+                    runSpacing: AppSpacing.sm,
+                    children: [
+                      for (final meal in meals.take(12))
+                        AppChoiceChip(
+                          key: ValueKey('log-meal-choose-${meal.mealId}'),
+                          label: meal.name,
+                          selected: false,
+                          onSelected: () => setState(() => _meal = meal),
+                        ),
+                    ],
+                  ),
+                ],
+                if (query.isNotEmpty && !exact) ...[
+                  const SizedBox(height: AppSpacing.sm),
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: AppButton(
+                      key: const ValueKey('log-meal-create'),
+                      label: l10n.mealsCreateNamed(query),
+                      icon: Icons.add_rounded,
+                      variant: AppButtonVariant.soft,
+                      dense: true,
+                      expand: false,
+                      onPressed: () => _create(query, l10n),
+                    ),
+                  ),
+                ],
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(height: AppSpacing.lg),
+        AppSectionHeader(title: l10n.mealsWhenEaten),
+        const SizedBox(height: 10),
+        MealCard(
+          child: Row(
+            children: [
+              const Icon(
+                Icons.schedule_rounded,
+                size: 20,
+                color: AppColors.textSecondary,
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: Text(
+                  formatDateTime(_eatenAt, l10n),
+                  key: const ValueKey('log-meal-time'),
                   style: mealBodyStyle(context),
                 ),
               ),
-              const SizedBox(height: AppSpacing.md),
-            ],
-            Text(l10n.mealsWhichMeal, style: mealTitleStyle(context)),
-            const SizedBox(height: AppSpacing.xs),
-            if (_meal != null)
-              InputChip(
-                key: const ValueKey('log-meal-selected'),
-                label: Text(_meal!.name),
-                onDeleted: () => setState(() => _meal = null),
-              )
-            else ...[
-              TextField(
-                key: const ValueKey('log-meal-search'),
-                controller: _search,
-                maxLength: 60,
-                decoration: InputDecoration(
-                  labelText: l10n.mealsSearchOrCreate,
-                  prefixIcon: const Icon(Icons.search_rounded),
-                ),
-                onChanged: (_) => setState(() {}),
-              ),
-              if (library.hasError)
-                Text(l10n.mealsLibraryFailed, style: mealCaptionStyle(context)),
-              Wrap(
-                spacing: AppSpacing.sm,
-                runSpacing: AppSpacing.xs,
-                children: [
-                  for (final meal in meals.take(12))
-                    ActionChip(
-                      key: ValueKey('log-meal-choose-${meal.mealId}'),
-                      label: Text(meal.name),
-                      onPressed: () => setState(() => _meal = meal),
-                    ),
-                ],
-              ),
-              if (query.isNotEmpty && !exact)
-                Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: TextButton.icon(
-                    key: const ValueKey('log-meal-create'),
-                    onPressed: () => _create(query, l10n),
-                    icon: const Icon(Icons.add_rounded),
-                    label: Text(l10n.mealsCreateNamed(query)),
-                  ),
-                ),
-            ],
-            const SizedBox(height: AppSpacing.md),
-            Text(l10n.mealsWhenEaten, style: mealTitleStyle(context)),
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    formatDateTime(_eatenAt, l10n),
-                    key: const ValueKey('log-meal-time'),
-                    style: mealBodyStyle(context),
-                  ),
-                ),
-                TextButton(
-                  key: const ValueKey('log-meal-change-time'),
-                  onPressed: _pickTime,
-                  child: Text(l10n.mealsChangeTime),
-                ),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.md),
-            TextField(
-              key: const ValueKey('log-meal-carbs'),
-              controller: _carbs,
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
-              ),
-              inputFormatters: [
-                FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
-              ],
-              decoration: InputDecoration(
-                labelText: l10n.mealsCarbsOptional,
-                suffixText: l10n.mealsGramsUnit,
-                helperText: suggestion == null
-                    ? l10n.mealsCarbsUnknownHint
-                    : carbsRecorded
-                    ? l10n.mealsCarbsRecordedHint
-                    : l10n.mealsCarbsEditedHint,
-              ),
-              onChanged: (_) => setState(() {}),
-            ),
-            if (_error != null) ...[
-              const SizedBox(height: AppSpacing.sm),
-              Text(
-                _error!,
-                key: const ValueKey('log-meal-error'),
-                style: mealCaptionStyle(
-                  context,
-                )?.copyWith(color: AppColors.error),
+              AppButton(
+                key: const ValueKey('log-meal-change-time'),
+                label: l10n.mealsChangeTime,
+                variant: AppButtonVariant.secondary,
+                dense: true,
+                expand: false,
+                onPressed: _pickTime,
               ),
             ],
-            const SizedBox(height: AppSpacing.md),
-            FilledButton(
-              key: const ValueKey('log-meal-save'),
-              onPressed: _meal == null || _saving ? null : () => _save(l10n),
-              child: Text(l10n.mealsSave),
-            ),
-          ],
+          ),
         ),
-      ),
+        const SizedBox(height: AppSpacing.lg),
+        AppTextField(
+          key: const ValueKey('log-meal-carbs'),
+          controller: _carbs,
+          label: l10n.mealsCarbsOptional,
+          suffixText: l10n.mealsGramsUnit,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          inputFormatters: [
+            FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
+          ],
+          onChanged: (_) => setState(() {}),
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        Padding(
+          padding: const EdgeInsetsDirectional.only(start: AppSpacing.xs),
+          child: Text(
+            suggestion == null
+                ? l10n.mealsCarbsUnknownHint
+                : carbsRecorded
+                ? l10n.mealsCarbsRecordedHint
+                : l10n.mealsCarbsEditedHint,
+            style: mealCaptionStyle(context),
+          ),
+        ),
+        if (_error != null) ...[
+          const SizedBox(height: AppSpacing.md),
+          AppInfoNote(
+            key: const ValueKey('log-meal-error'),
+            text: _error!,
+            icon: Icons.error_outline_rounded,
+            tone: AppInfoNoteTone.error,
+            liveRegion: true,
+          ),
+        ],
+      ],
     );
   }
 }

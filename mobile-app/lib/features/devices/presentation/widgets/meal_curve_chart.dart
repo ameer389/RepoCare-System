@@ -64,7 +64,7 @@ class _CurvePainter extends CustomPainter {
 
     canvas.drawRect(
       Rect.fromLTRB(0, y(180), size.width, y(70)),
-      Paint()..color = AppColors.teal.withValues(alpha: 0.10),
+      Paint()..color = AppColors.normal.withValues(alpha: 0.10),
     );
     if (overlapFrom != null && overlapFrom! < _maxMinute) {
       canvas.drawRect(
@@ -89,7 +89,7 @@ class _CurvePainter extends CustomPainter {
       }
     }
     final line = Paint()
-      ..color = AppColors.primary
+      ..color = AppColors.brand
       ..strokeWidth = 2
       ..style = PaintingStyle.stroke;
     Path? path;
@@ -104,7 +104,7 @@ class _CurvePainter extends CustomPainter {
           canvas.drawPath(path, line);
         }
         path = Path()..moveTo(offset.dx, offset.dy);
-        canvas.drawCircle(offset, 1.5, Paint()..color = AppColors.primary);
+        canvas.drawCircle(offset, 1.5, Paint()..color = AppColors.brand);
       } else {
         path.lineTo(offset.dx, offset.dy);
       }

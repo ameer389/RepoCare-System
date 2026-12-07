@@ -161,7 +161,10 @@ class GoogleHealthController extends AsyncNotifier<GoogleHealthState> {
         await _reload(notice: GoogleHealthConnectionNotice.connected);
         return;
       }
-      notice = _noticeFor(error.kind, GoogleHealthConnectionNotice.connectFailed);
+      notice = _noticeFor(
+        error.kind,
+        GoogleHealthConnectionNotice.connectFailed,
+      );
     } catch (_) {
       notice = GoogleHealthConnectionNotice.connectFailed;
     }

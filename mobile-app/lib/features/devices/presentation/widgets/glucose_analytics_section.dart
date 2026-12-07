@@ -5,9 +5,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' as intl;
 
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_radius.dart';
-import '../../../../core/theme/app_shadows.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/widgets/app_card.dart';
+import '../../../../core/widgets/app_choice_chip.dart';
+import '../../../../core/widgets/app_info_note.dart';
+import '../../../../core/widgets/app_metric_tile.dart';
+import '../../../../core/widgets/app_section_header.dart';
+import '../../../../core/widgets/app_segmented_tabs.dart';
+import '../../../../core/widgets/app_skeleton.dart';
+import '../../../../core/widgets/app_stacked_bar.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../data/models/glucose_analytics_models.dart';
 import '../providers/glucose_data_providers.dart';
@@ -31,9 +38,11 @@ class GlucoseAnalyticsSection extends ConsumerWidget {
     final Widget body;
     if (state == null) {
       body = async.hasError
-          ? _Card(
+          ? AppInfoNote(
               key: const ValueKey('glucose-analytics-failed'),
-              child: Text(l10n.glucoseAnalyticsFailed, style: _body(context)),
+              text: l10n.glucoseAnalyticsFailed,
+              icon: Icons.cloud_off_rounded,
+              tone: AppInfoNoteTone.warning,
             )
           : const _Card(child: _Loading());
     } else {
@@ -41,35 +50,39 @@ class GlucoseAnalyticsSection extends ConsumerWidget {
       body = Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Wrap(
-            spacing: AppSpacing.sm,
-            children: [
+          AppSegmentedTabs(
+            key: const ValueKey('glucose-analytics-period'),
+            labels: [
               for (final days in glucoseAnalyticsPresets)
-                ChoiceChip(
-                  key: ValueKey('glucose-analytics-days-$days'),
-                  label: Text(l10n.glucoseAnalyticsDays(days)),
-                  selected: state.days == days,
-                  onSelected: (_) => unawaited(controller.selectDays(days)),
-                ),
+                l10n.glucoseAnalyticsDays(days),
             ],
+            segmentKeys: [
+              for (final days in glucoseAnalyticsPresets)
+                ValueKey('glucose-analytics-days-$days'),
+            ],
+            selectedIndex: glucoseAnalyticsPresets.indexOf(state.days),
+            onChanged: (index) => unawaited(
+              controller.selectDays(glucoseAnalyticsPresets[index]),
+            ),
           ),
           if (state.source != 'AUTO' ||
               (data?.excludedSources.isNotEmpty ?? false)) ...[
-            const SizedBox(height: AppSpacing.xs),
+            const SizedBox(height: AppSpacing.sm),
             Wrap(
               spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.sm,
               children: [
                 for (final (value, label) in [
                   ('AUTO', l10n.glucoseAnalyticsSourceAuto),
                   ('NIGHTSCOUT', l10n.glucoseSourceNightscout),
                   ('CARELINK_CSV', l10n.glucoseSourceCareLinkImport),
                 ])
-                  ChoiceChip(
+                  AppChoiceChip(
                     key: ValueKey('glucose-analytics-source-$value'),
-                    label: Text(label),
+                    label: label,
                     selected: state.source == value,
-                    onSelected: (_) =>
-                        unawaited(controller.selectSource(value)),
+                    dense: true,
+                    onSelected: () => unawaited(controller.selectSource(value)),
                   ),
               ],
             ),
@@ -78,9 +91,11 @@ class GlucoseAnalyticsSection extends ConsumerWidget {
           if (state.loading)
             const _Card(child: _Loading())
           else if (state.failed || data == null)
-            _Card(
+            AppInfoNote(
               key: const ValueKey('glucose-analytics-failed'),
-              child: Text(l10n.glucoseAnalyticsFailed, style: _body(context)),
+              text: l10n.glucoseAnalyticsFailed,
+              icon: Icons.cloud_off_rounded,
+              tone: AppInfoNoteTone.warning,
             )
           else
             _Analytics(data: data),
@@ -91,14 +106,8 @@ class GlucoseAnalyticsSection extends ConsumerWidget {
       key: const ValueKey('glucose-analytics'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          l10n.glucoseAnalyticsTitle,
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-            color: AppColors.textPrimary,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-        const SizedBox(height: AppSpacing.sm),
+        AppSectionHeader(title: l10n.glucoseAnalyticsTitle),
+        const SizedBox(height: 10),
         body,
       ],
     );
@@ -233,31 +242,31 @@ class _Analytics extends StatelessWidget {
                 ),
                 style: _body(context),
               ),
+              const SizedBox(height: AppSpacing.md),
+              _MetricGrid(
+                tiles: [
+                  _metric(
+                    l10n.glucoseAnalyticsMean,
+                    l10n.glucoseAnalyticsMgDl(f.whole(data.meanMgDl!)),
+                  ),
+                  _metric(
+                    l10n.glucoseAnalyticsSd,
+                    l10n.glucoseAnalyticsMgDl(f.whole(data.sdMgDl!)),
+                  ),
+                  _metric(l10n.glucoseAnalyticsCv, f.percent(data.cvPercent!)),
+                  // GMI only when the backend found the period eligible.
+                  if (data.gmiPercent != null)
+                    _metric(
+                      l10n.glucoseAnalyticsGmi,
+                      f.percent(data.gmiPercent!),
+                      key: 'glucose-analytics-gmi',
+                    ),
+                ],
+              ),
               const SizedBox(height: AppSpacing.sm),
-              _metric(
-                context,
-                l10n.glucoseAnalyticsMean,
-                l10n.glucoseAnalyticsMgDl(f.whole(data.meanMgDl!)),
-              ),
-              _metric(
-                context,
-                l10n.glucoseAnalyticsSd,
-                l10n.glucoseAnalyticsMgDl(f.whole(data.sdMgDl!)),
-              ),
-              _metric(
-                context,
-                l10n.glucoseAnalyticsCv,
-                f.percent(data.cvPercent!),
-              ),
-              if (data.gmiPercent != null) ...[
-                _metric(
-                  context,
-                  l10n.glucoseAnalyticsGmi,
-                  f.percent(data.gmiPercent!),
-                  key: 'glucose-analytics-gmi',
-                ),
-                _caption(context, l10n.glucoseAnalyticsGmiNote),
-              ] else
+              if (data.gmiPercent != null)
+                _caption(context, l10n.glucoseAnalyticsGmiNote)
+              else
                 _caption(
                   context,
                   l10n.glucoseAnalyticsGmiSuppressed,
@@ -506,12 +515,14 @@ class _Comparison extends StatelessWidget {
   }
 }
 
+// The five ranges in the shared status palette: lows in red (darkest for
+// very low), in range in green, highs in amber (darkest for very high).
 Color _bandColor(GlucoseBand band) => switch (band) {
-  GlucoseBand.veryHigh => const Color(0xFFE8833A),
-  GlucoseBand.high => const Color(0xFFF2B84B),
-  GlucoseBand.inRange => AppColors.teal,
-  GlucoseBand.low => const Color(0xFFE0524F),
-  GlucoseBand.veryLow => const Color(0xFF9E1C1C),
+  GlucoseBand.veryHigh => AppColors.lowText,
+  GlucoseBand.high => AppColors.low,
+  GlucoseBand.inRange => AppColors.normal,
+  GlucoseBand.low => AppColors.high,
+  GlucoseBand.veryLow => AppColors.highText,
 };
 
 class _DistributionBar extends StatelessWidget {
@@ -521,25 +532,16 @@ class _DistributionBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final shares = [
-      for (final share in ranges)
-        if (share.percent > 0) share,
-    ];
-    return ClipRRect(
+    return AppStackedBar(
       key: const ValueKey('glucose-analytics-distribution'),
-      borderRadius: BorderRadius.circular(AppRadius.sm),
-      child: SizedBox(
-        height: 14,
-        child: Row(
-          children: [
-            for (final share in shares)
-              Expanded(
-                flex: (share.percent * 10).round().clamp(1, 1000),
-                child: ColoredBox(color: _bandColor(share.band)),
-              ),
-          ],
-        ),
-      ),
+      height: 14,
+      segments: [
+        for (final share in ranges)
+          AppStackedBarSegment(
+            value: share.percent,
+            color: _bandColor(share.band),
+          ),
+      ],
     );
   }
 }
@@ -585,8 +587,9 @@ class _DailyTir extends StatelessWidget {
                               day.status == 'NOT_OBSERVED' || day.readings == 0
                               ? Container(
                                   height: 3,
-                                  color: AppColors.textSecondary.withValues(
-                                    alpha: 0.35,
+                                  decoration: BoxDecoration(
+                                    color: AppColors.neutralMark,
+                                    borderRadius: BorderRadius.circular(2),
                                   ),
                                 )
                               : FractionallySizedBox(
@@ -595,7 +598,14 @@ class _DailyTir extends StatelessWidget {
                                     1.0,
                                   ),
                                   alignment: Alignment.bottomCenter,
-                                  child: Container(color: AppColors.teal),
+                                  child: Container(
+                                    decoration: const BoxDecoration(
+                                      color: AppColors.normal,
+                                      borderRadius: BorderRadius.vertical(
+                                        top: Radius.circular(3),
+                                      ),
+                                    ),
+                                  ),
                                 ),
                         ),
                       ),
@@ -627,25 +637,14 @@ class _RangeRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final (label, color) = switch (share.band) {
-      GlucoseBand.veryHigh => (
-        l10n.glucoseAnalyticsBandVeryHigh,
-        const Color(0xFFE8833A),
-      ),
-      GlucoseBand.high => (
-        l10n.glucoseAnalyticsBandHigh,
-        const Color(0xFFF2B84B),
-      ),
-      GlucoseBand.inRange => (l10n.glucoseAnalyticsBandInRange, AppColors.teal),
-      GlucoseBand.low => (
-        l10n.glucoseAnalyticsBandLow,
-        const Color(0xFFE0524F),
-      ),
-      GlucoseBand.veryLow => (
-        l10n.glucoseAnalyticsBandVeryLow,
-        const Color(0xFF9E1C1C),
-      ),
+    final label = switch (share.band) {
+      GlucoseBand.veryHigh => l10n.glucoseAnalyticsBandVeryHigh,
+      GlucoseBand.high => l10n.glucoseAnalyticsBandHigh,
+      GlucoseBand.inRange => l10n.glucoseAnalyticsBandInRange,
+      GlucoseBand.low => l10n.glucoseAnalyticsBandLow,
+      GlucoseBand.veryLow => l10n.glucoseAnalyticsBandVeryLow,
     };
+    final color = _bandColor(share.band);
     return Padding(
       key: ValueKey('glucose-analytics-band-${share.band.name}'),
       padding: const EdgeInsets.symmetric(vertical: 2),
@@ -658,7 +657,10 @@ class _RangeRow extends StatelessWidget {
           ),
           const SizedBox(width: AppSpacing.sm),
           Expanded(child: Text(label, style: _body(context))),
-          Text(format.percent(share.percent), style: _body(context)),
+          Text(
+            format.percent(share.percent),
+            style: AppTextStyles.label.copyWith(fontWeight: FontWeight.w600),
+          ),
         ],
       ),
     );
@@ -699,21 +701,46 @@ class _Format {
 
 String _hour(int hour) => '${hour.toString().padLeft(2, '0')}:00';
 
-Widget _metric(
-  BuildContext context,
-  String label,
-  String value, {
-  String? key,
-}) => Padding(
+// One metric in the shared tile; the value is already a complete localized
+// string (number and unit), so it is shown as is.
+Widget _metric(String label, String value, {String? key}) => AppMetricTile(
   key: key == null ? null : ValueKey(key),
-  padding: const EdgeInsets.symmetric(vertical: 2),
-  child: Row(
-    children: [
-      Expanded(child: Text(label, style: _body(context))),
-      Text(value, style: _body(context)?.copyWith(fontWeight: FontWeight.w800)),
-    ],
-  ),
+  label: label,
+  value: value,
+  valueStyle: AppTextStyles.metricS,
+  isolateValue: false,
+  labelMaxLines: 2,
 );
+
+// Metric tiles two per row.
+class _MetricGrid extends StatelessWidget {
+  const _MetricGrid({required this.tiles});
+
+  final List<Widget> tiles;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        for (var i = 0; i < tiles.length; i += 2) ...[
+          if (i > 0) const SizedBox(height: AppSpacing.md),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: tiles[i]),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: i + 1 < tiles.length
+                    ? tiles[i + 1]
+                    : const SizedBox.shrink(),
+              ),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+}
 
 Widget _row(BuildContext context, String label, String value) => Padding(
   padding: const EdgeInsets.symmetric(vertical: 2),
@@ -742,9 +769,17 @@ class _Loading extends StatelessWidget {
   const _Loading();
 
   @override
-  Widget build(BuildContext context) => const SizedBox(
-    height: 120,
-    child: Center(child: CircularProgressIndicator()),
+  Widget build(BuildContext context) => const Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      AppSkeleton.line(width: 160, height: 14),
+      SizedBox(height: AppSpacing.md),
+      AppSkeleton.line(),
+      SizedBox(height: AppSpacing.sm),
+      AppSkeleton.line(width: 220),
+      SizedBox(height: AppSpacing.md),
+      AppSkeleton.box(width: double.infinity, height: 14, radius: 7),
+    ],
   );
 }
 
@@ -755,34 +790,17 @@ class _Card extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    // The shared design-system card, full width.
+    return SizedBox(
       width: double.infinity,
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        boxShadow: AppShadows.card,
-      ),
-      child: child,
+      child: AppCard(child: child),
     );
   }
 }
 
-TextStyle? _title(BuildContext context) => Theme.of(context)
-    .textTheme
-    .titleSmall
-    ?.copyWith(color: AppColors.textPrimary, fontWeight: FontWeight.w800);
+// The shared type scale.
+TextStyle? _title(BuildContext context) => AppTextStyles.itemTitle;
 
-TextStyle? _body(BuildContext context) =>
-    Theme.of(context).textTheme.bodyMedium?.copyWith(
-      color: AppColors.textPrimary,
-      fontWeight: FontWeight.w600,
-      height: 1.3,
-    );
+TextStyle? _body(BuildContext context) => AppTextStyles.body;
 
-TextStyle? _captionStyle(BuildContext context) =>
-    Theme.of(context).textTheme.bodySmall?.copyWith(
-      color: AppColors.textSecondary,
-      fontWeight: FontWeight.w600,
-      height: 1.3,
-    );
+TextStyle? _captionStyle(BuildContext context) => AppTextStyles.caption;

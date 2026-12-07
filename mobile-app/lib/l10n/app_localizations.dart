@@ -113,7 +113,7 @@ abstract class AppLocalizations {
   /// No description provided for @repoCareBrand.
   ///
   /// In en, this message translates to:
-  /// **'repoCare'**
+  /// **'RepoCare'**
   String get repoCareBrand;
 
   /// No description provided for @smartHealthcare.
@@ -167,7 +167,7 @@ abstract class AppLocalizations {
   /// No description provided for @splashDisclaimer.
   ///
   /// In en, this message translates to:
-  /// **'repoCare provides educational information, not medical diagnosis. Always consult a clinician.'**
+  /// **'RepoCare provides educational information, not medical diagnosis. Always consult a clinician.'**
   String get splashDisclaimer;
 
   /// No description provided for @heartRate.
@@ -530,12 +530,6 @@ abstract class AppLocalizations {
   /// **'Understand Medical Reports'**
   String get goalUnderstandMedicalReports;
 
-  /// No description provided for @goalAddOther.
-  ///
-  /// In en, this message translates to:
-  /// **'+ Other'**
-  String get goalAddOther;
-
   /// No description provided for @addConditionHint.
   ///
   /// In en, this message translates to:
@@ -728,11 +722,59 @@ abstract class AppLocalizations {
   /// **'Something went wrong. Please try again.'**
   String get authErrorDefault;
 
-  /// No description provided for @passwordResetEmailSent.
+  /// No description provided for @forgotPasswordTitle.
   ///
   /// In en, this message translates to:
-  /// **'Password reset email sent.'**
-  String get passwordResetEmailSent;
+  /// **'Reset your password'**
+  String get forgotPasswordTitle;
+
+  /// No description provided for @forgotPasswordSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'We\'ll email you a reset link.'**
+  String get forgotPasswordSubtitle;
+
+  /// No description provided for @forgotPasswordSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send link'**
+  String get forgotPasswordSend;
+
+  /// No description provided for @forgotPasswordSuccessTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your email'**
+  String get forgotPasswordSuccessTitle;
+
+  /// No description provided for @forgotPasswordSuccessBody.
+  ///
+  /// In en, this message translates to:
+  /// **'We sent a reset link to {email}'**
+  String forgotPasswordSuccessBody(String email);
+
+  /// No description provided for @done.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get done;
+
+  /// No description provided for @privacyPolicy.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy policy'**
+  String get privacyPolicy;
+
+  /// No description provided for @privacyPolicyUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to open the privacy policy'**
+  String get privacyPolicyUnavailable;
+
+  /// No description provided for @emailAddressCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Email address copied'**
+  String get emailAddressCopied;
 
   /// No description provided for @showPasswordTooltip.
   ///
@@ -1013,7 +1055,7 @@ abstract class AppLocalizations {
   /// No description provided for @editProfileInfoNote.
   ///
   /// In en, this message translates to:
-  /// **'This information helps repoCare read your reports in context. It is stored on your account only.'**
+  /// **'This information helps RepoCare read your reports in context. It is stored on your account only.'**
   String get editProfileInfoNote;
 
   /// No description provided for @noChronicConditionsAdded.
@@ -1088,6 +1130,18 @@ abstract class AppLocalizations {
   /// **'العربية'**
   String get languageArabic;
 
+  /// No description provided for @languageSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto'**
+  String get languageSystem;
+
+  /// No description provided for @languageSystemHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Follows your device'**
+  String get languageSystemHint;
+
   /// No description provided for @signOut.
   ///
   /// In en, this message translates to:
@@ -1111,6 +1165,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{age} years old'**
   String yearsOld(int age);
+
+  /// No description provided for @profileNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get profileNone;
+
+  /// No description provided for @profileLanguageHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes the whole app language'**
+  String get profileLanguageHint;
+
+  /// No description provided for @editProfileEmailLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Your email can\'t be changed here'**
+  String get editProfileEmailLocked;
 
   /// No description provided for @goodMorning.
   ///
@@ -1205,7 +1277,7 @@ abstract class AppLocalizations {
   /// No description provided for @supportedReportFileTypes.
   ///
   /// In en, this message translates to:
-  /// **'PDF, JPG, JPEG, PNG'**
+  /// **'PDF · JPG · JPEG · PNG'**
   String get supportedReportFileTypes;
 
   /// No description provided for @pdf.
@@ -1229,7 +1301,7 @@ abstract class AppLocalizations {
   /// No description provided for @askRepoCare.
   ///
   /// In en, this message translates to:
-  /// **'Ask repoCare'**
+  /// **'Ask RepoCare'**
   String get askRepoCare;
 
   /// No description provided for @mealAnalysis.
@@ -1393,6 +1465,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'e.g. Annual Lab Report'**
   String get reportNameHint;
+
+  /// No description provided for @chooseFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a file'**
+  String get chooseFile;
 
   /// No description provided for @changeFile.
   ///
@@ -1934,42 +2012,6 @@ abstract class AppLocalizations {
   /// **'View Trends'**
   String get trendViewTrends;
 
-  /// No description provided for @trendExplore.
-  ///
-  /// In en, this message translates to:
-  /// **'Explore'**
-  String get trendExplore;
-
-  /// No description provided for @trendLab.
-  ///
-  /// In en, this message translates to:
-  /// **'Lab'**
-  String get trendLab;
-
-  /// No description provided for @trendSensor.
-  ///
-  /// In en, this message translates to:
-  /// **'Sensor'**
-  String get trendSensor;
-
-  /// No description provided for @trendHealthScore.
-  ///
-  /// In en, this message translates to:
-  /// **'Health Score'**
-  String get trendHealthScore;
-
-  /// No description provided for @trendIncreasing.
-  ///
-  /// In en, this message translates to:
-  /// **'Increasing'**
-  String get trendIncreasing;
-
-  /// No description provided for @trendDecreasing.
-  ///
-  /// In en, this message translates to:
-  /// **'Decreasing'**
-  String get trendDecreasing;
-
   /// No description provided for @trendStable.
   ///
   /// In en, this message translates to:
@@ -1981,18 +2023,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Fluctuating'**
   String get trendFluctuating;
-
-  /// No description provided for @trendDirectionUnavailable.
-  ///
-  /// In en, this message translates to:
-  /// **'Direction unavailable'**
-  String get trendDirectionUnavailable;
-
-  /// No description provided for @trendDataPoints.
-  ///
-  /// In en, this message translates to:
-  /// **'data points'**
-  String get trendDataPoints;
 
   /// No description provided for @trendNoTrendsYet.
   ///
@@ -2018,12 +2048,6 @@ abstract class AppLocalizations {
   /// **'Trend no longer available'**
   String get trendNoLongerAvailable;
 
-  /// No description provided for @trendChartUnavailable.
-  ///
-  /// In en, this message translates to:
-  /// **'Chart unavailable for these points'**
-  String get trendChartUnavailable;
-
   /// No description provided for @trendTapChartPoint.
   ///
   /// In en, this message translates to:
@@ -2033,62 +2057,14 @@ abstract class AppLocalizations {
   /// No description provided for @trendHistory.
   ///
   /// In en, this message translates to:
-  /// **'Point history'**
+  /// **'History'**
   String get trendHistory;
-
-  /// No description provided for @trendReportFlag.
-  ///
-  /// In en, this message translates to:
-  /// **'Report flag'**
-  String get trendReportFlag;
-
-  /// No description provided for @trendQuality.
-  ///
-  /// In en, this message translates to:
-  /// **'Reading quality'**
-  String get trendQuality;
-
-  /// No description provided for @trendSourceId.
-  ///
-  /// In en, this message translates to:
-  /// **'Source ID'**
-  String get trendSourceId;
-
-  /// No description provided for @trendQualityValid.
-  ///
-  /// In en, this message translates to:
-  /// **'Valid'**
-  String get trendQualityValid;
-
-  /// No description provided for @trendQualitySuspect.
-  ///
-  /// In en, this message translates to:
-  /// **'Suspect'**
-  String get trendQualitySuspect;
-
-  /// No description provided for @trendQualityUnknown.
-  ///
-  /// In en, this message translates to:
-  /// **'Unknown'**
-  String get trendQualityUnknown;
 
   /// No description provided for @heartHealthScore.
   ///
   /// In en, this message translates to:
   /// **'Health Score'**
   String get heartHealthScore;
-
-  /// No description provided for @heartScoreSemantic.
-  ///
-  /// In en, this message translates to:
-  /// **'Health Score: {score} out of 100'**
-  String heartScoreSemantic(int score);
-
-  /// No description provided for @heartScoreScope.
-  ///
-  /// In en, this message translates to:
-  /// **'Estimated from available BMI, blood lipid, and glucose factors.'**
-  String get heartScoreScope;
 
   /// No description provided for @heartScoreDisclaimer.
   ///
@@ -2102,23 +2078,11 @@ abstract class AppLocalizations {
   /// **'View Details'**
   String get heartScoreViewDetails;
 
-  /// No description provided for @heartScoreUnavailable.
-  ///
-  /// In en, this message translates to:
-  /// **'Score unavailable'**
-  String get heartScoreUnavailable;
-
   /// No description provided for @heartScoreBreakdown.
   ///
   /// In en, this message translates to:
   /// **'Score breakdown'**
   String get heartScoreBreakdown;
-
-  /// No description provided for @heartScoreOverallStatus.
-  ///
-  /// In en, this message translates to:
-  /// **'Overall status'**
-  String get heartScoreOverallStatus;
 
   /// No description provided for @heartStatusGood.
   ///
@@ -2165,14 +2129,8 @@ abstract class AppLocalizations {
   /// No description provided for @heartScoreUsed.
   ///
   /// In en, this message translates to:
-  /// **'Used'**
+  /// **'Included'**
   String get heartScoreUsed;
-
-  /// No description provided for @heartScorePoints.
-  ///
-  /// In en, this message translates to:
-  /// **'Points: {points}'**
-  String heartScorePoints(String points);
 
   /// No description provided for @heartScoreComponentUnavailable.
   ///
@@ -2216,35 +2174,11 @@ abstract class AppLocalizations {
   /// **'This factor is unavailable for the score.'**
   String get heartScoreReasonUnknown;
 
-  /// No description provided for @heartScoreSource.
-  ///
-  /// In en, this message translates to:
-  /// **'Source'**
-  String get heartScoreSource;
-
-  /// No description provided for @heartScoreSourceProfile.
-  ///
-  /// In en, this message translates to:
-  /// **'Profile'**
-  String get heartScoreSourceProfile;
-
-  /// No description provided for @heartScoreSourceReport.
-  ///
-  /// In en, this message translates to:
-  /// **'Medical report'**
-  String get heartScoreSourceReport;
-
   /// No description provided for @heartScoreAttentionItems.
   ///
   /// In en, this message translates to:
   /// **'Items needing attention'**
   String get heartScoreAttentionItems;
-
-  /// No description provided for @heartScoreProfileAttention.
-  ///
-  /// In en, this message translates to:
-  /// **'Attention evidence is associated with BMI profile data.'**
-  String get heartScoreProfileAttention;
 
   /// No description provided for @heartScoreReportAttention.
   ///
@@ -2257,12 +2191,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Evidence details unavailable'**
   String get heartScoreEvidenceUnavailable;
-
-  /// No description provided for @heartScoreResultCount.
-  ///
-  /// In en, this message translates to:
-  /// **'Results: {count}'**
-  String heartScoreResultCount(int count);
 
   /// No description provided for @heartScoreLatestSummary.
   ///
@@ -2306,6 +2234,66 @@ abstract class AppLocalizations {
   /// **'Device readings are informational and do not replace medical advice.'**
   String get devicesInformationalNotice;
 
+  /// No description provided for @devicesSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect your health data sources so their readings appear in RepoCare'**
+  String get devicesSubtitle;
+
+  /// No description provided for @devicesConnectedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 connected} other{{count} connected}}'**
+  String devicesConnectedCount(int count);
+
+  /// No description provided for @deviceStatusLineConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected · last synced {time}'**
+  String deviceStatusLineConnected(String time);
+
+  /// No description provided for @deviceStatusLineNotSynced.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected · not synced yet'**
+  String get deviceStatusLineNotSynced;
+
+  /// No description provided for @deviceStatusLineReconnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs reconnecting'**
+  String get deviceStatusLineReconnect;
+
+  /// No description provided for @deviceStatusLineDisconnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnected · reconnect to sync again'**
+  String get deviceStatusLineDisconnected;
+
+  /// No description provided for @deviceProvidesGoogleHealth.
+  ///
+  /// In en, this message translates to:
+  /// **'Heart rate, sleep, steps…'**
+  String get deviceProvidesGoogleHealth;
+
+  /// No description provided for @deviceProvidesRepoCareBand.
+  ///
+  /// In en, this message translates to:
+  /// **'Heart rate, SpO₂, temperature'**
+  String get deviceProvidesRepoCareBand;
+
+  /// No description provided for @deviceProvidesGlucoseInsights.
+  ///
+  /// In en, this message translates to:
+  /// **'Glucose readings'**
+  String get deviceProvidesGlucoseInsights;
+
+  /// No description provided for @deviceBandComingSoonLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Pairing arrives in a future update'**
+  String get deviceBandComingSoonLine;
+
   /// No description provided for @unableToLoadDevices.
   ///
   /// In en, this message translates to:
@@ -2345,7 +2333,7 @@ abstract class AppLocalizations {
   /// No description provided for @repoCareBandDescription.
   ///
   /// In en, this message translates to:
-  /// **'Pair the RepoCare wearable to record heart rate, SpO₂, and temperature.'**
+  /// **'Connect the RepoCare wearable to see heart rate, an SpO₂ estimate, wrist skin temperature and a stress estimate.'**
   String get repoCareBandDescription;
 
   /// No description provided for @deviceStatusNotConnected.
@@ -2489,19 +2477,19 @@ abstract class AppLocalizations {
   /// No description provided for @repoCareBandStep2.
   ///
   /// In en, this message translates to:
-  /// **'Pair the band with RepoCare.'**
+  /// **'Tap Connect Band and allow Bluetooth access. No pairing in Settings is needed.'**
   String get repoCareBandStep2;
 
   /// No description provided for @repoCareBandStep3.
   ///
   /// In en, this message translates to:
-  /// **'Wear the band to record your readings.'**
+  /// **'For heart rate and SpO₂, rest a fingertip lightly on the sensor and keep still.'**
   String get repoCareBandStep3;
 
   /// No description provided for @repoCareBandPair.
   ///
   /// In en, this message translates to:
-  /// **'Pair RepoCare Band'**
+  /// **'Connect Band'**
   String get repoCareBandPair;
 
   /// No description provided for @deviceStatusReconnectRequired.
@@ -3083,26 +3071,26 @@ abstract class AppLocalizations {
   /// No description provided for @chatNew.
   ///
   /// In en, this message translates to:
-  /// **'New Chat'**
+  /// **'New chat'**
   String get chatNew;
 
   /// No description provided for @chatHistory.
   ///
   /// In en, this message translates to:
-  /// **'Chat History'**
+  /// **'Chat history'**
   String get chatHistory;
 
   /// No description provided for @chatHistorySubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Your previous conversations with repoCare'**
+  /// **'Your previous conversations with RepoCare'**
   String get chatHistorySubtitle;
 
   /// No description provided for @chatConversationCount.
   ///
   /// In en, this message translates to:
-  /// **'{count} conversations'**
-  String chatConversationCount(String count);
+  /// **'{count, plural, =0{No conversations} =1{1 conversation} other{{count} conversations}}'**
+  String chatConversationCount(int count);
 
   /// No description provided for @chatTimestampToday.
   ///
@@ -3143,7 +3131,7 @@ abstract class AppLocalizations {
   /// No description provided for @chatTyping.
   ///
   /// In en, this message translates to:
-  /// **'repoCare is preparing a response...'**
+  /// **'RepoCare is preparing a response...'**
   String get chatTyping;
 
   /// No description provided for @chatPlaceholder.
@@ -3185,7 +3173,7 @@ abstract class AppLocalizations {
   /// No description provided for @chatSuggested.
   ///
   /// In en, this message translates to:
-  /// **'Suggested'**
+  /// **'Try asking'**
   String get chatSuggested;
 
   /// No description provided for @chatSuggestionReport.
@@ -3199,12 +3187,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'What does my Health Score mean?'**
   String get chatSuggestionScore;
-
-  /// No description provided for @chatSuggestionHemoglobin.
-  ///
-  /// In en, this message translates to:
-  /// **'What is hemoglobin?'**
-  String get chatSuggestionHemoglobin;
 
   /// No description provided for @chatCharacters.
   ///
@@ -3245,7 +3227,7 @@ abstract class AppLocalizations {
   /// No description provided for @chatGenerationError.
   ///
   /// In en, this message translates to:
-  /// **'repoCare could not generate a response. Please try again.'**
+  /// **'RepoCare could not generate a response. Please try again.'**
   String get chatGenerationError;
 
   /// No description provided for @chatTimeout.
@@ -3272,17 +3254,23 @@ abstract class AppLocalizations {
   /// **'Educational information only. For medical advice, consult a clinician.'**
   String get chatDisclaimer;
 
-  /// No description provided for @chatInsightQuestion.
+  /// No description provided for @chatBiomarkerHighQuestion.
   ///
   /// In en, this message translates to:
-  /// **'Please explain the following information about {biomarker} from my medical report in more detail: {insight}'**
-  String chatInsightQuestion(String biomarker, String insight);
+  /// **'What does my high {biomarker} result mean?'**
+  String chatBiomarkerHighQuestion(String biomarker);
 
-  /// No description provided for @chatBiomarkerQuestion.
+  /// No description provided for @chatBiomarkerLowQuestion.
   ///
   /// In en, this message translates to:
-  /// **'Please explain {biomarker} in my medical report in more detail.'**
-  String chatBiomarkerQuestion(String biomarker);
+  /// **'What does my low {biomarker} result mean?'**
+  String chatBiomarkerLowQuestion(String biomarker);
+
+  /// No description provided for @chatBiomarkerResultQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'What does my {biomarker} result mean?'**
+  String chatBiomarkerResultQuestion(String biomarker);
 
   /// No description provided for @chatReportQuestion.
   ///
@@ -3290,65 +3278,167 @@ abstract class AppLocalizations {
   /// **'Please explain the insights in this medical report in more detail.'**
   String get chatReportQuestion;
 
-  /// No description provided for @glucoseTrendRisingFast.
+  /// No description provided for @chatGreeting.
   ///
   /// In en, this message translates to:
-  /// **'Rising quickly'**
-  String get glucoseTrendRisingFast;
+  /// **'Hi {name},\nhow can I help you today?'**
+  String chatGreeting(String name);
 
-  /// No description provided for @glucoseTrendRising.
+  /// No description provided for @chatGreetingNoName.
   ///
   /// In en, this message translates to:
-  /// **'Rising'**
-  String get glucoseTrendRising;
+  /// **'Hi there,\nhow can I help you today?'**
+  String get chatGreetingNoName;
 
-  /// No description provided for @glucoseTrendRisingSlowly.
+  /// No description provided for @chatCapabilityReports.
   ///
   /// In en, this message translates to:
-  /// **'Rising slowly'**
-  String get glucoseTrendRisingSlowly;
+  /// **'Your reports'**
+  String get chatCapabilityReports;
 
-  /// No description provided for @glucoseTrendSteady.
+  /// No description provided for @chatCapabilityReadings.
   ///
   /// In en, this message translates to:
-  /// **'Steady'**
-  String get glucoseTrendSteady;
+  /// **'Your readings'**
+  String get chatCapabilityReadings;
 
-  /// No description provided for @glucoseTrendFallingSlowly.
+  /// No description provided for @chatCapabilitySources.
   ///
   /// In en, this message translates to:
-  /// **'Falling slowly'**
-  String get glucoseTrendFallingSlowly;
+  /// **'Trusted sources'**
+  String get chatCapabilitySources;
 
-  /// No description provided for @glucoseTrendFalling.
+  /// No description provided for @chatSuggestionMeal.
   ///
   /// In en, this message translates to:
-  /// **'Falling'**
-  String get glucoseTrendFalling;
+  /// **'What do you think of my last meal?'**
+  String get chatSuggestionMeal;
 
-  /// No description provided for @glucoseTrendFallingFast.
+  /// No description provided for @chatSuggestionHeartRate.
   ///
   /// In en, this message translates to:
-  /// **'Falling quickly'**
-  String get glucoseTrendFallingFast;
+  /// **'How have my heart rate readings been?'**
+  String get chatSuggestionHeartRate;
 
-  /// No description provided for @glucoseChartSemantics.
+  /// No description provided for @chatReportName.
   ///
   /// In en, this message translates to:
-  /// **'Glucose chart with {count} readings from {from} to {to}.'**
-  String glucoseChartSemantics(int count, String from, String to);
+  /// **'Report {name}'**
+  String chatReportName(String name);
 
-  /// No description provided for @glucoseChartPointSemantics.
+  /// No description provided for @chatHintReportGeneric.
   ///
   /// In en, this message translates to:
-  /// **'{value} at {time}'**
-  String glucoseChartPointSemantics(String value, String time);
+  /// **'Your uploaded reports'**
+  String get chatHintReportGeneric;
 
-  /// No description provided for @glucoseValueMgDl.
+  /// No description provided for @chatHintScore.
   ///
   /// In en, this message translates to:
-  /// **'{value} mg/dL'**
-  String glucoseValueMgDl(String value);
+  /// **'Heart health · {score} of 100'**
+  String chatHintScore(int score);
+
+  /// No description provided for @chatHintScoreGeneric.
+  ///
+  /// In en, this message translates to:
+  /// **'Heart health'**
+  String get chatHintScoreGeneric;
+
+  /// No description provided for @chatHintMeal.
+  ///
+  /// In en, this message translates to:
+  /// **'Last meal ≈ {calories} kcal'**
+  String chatHintMeal(int calories);
+
+  /// No description provided for @chatHintMealGeneric.
+  ///
+  /// In en, this message translates to:
+  /// **'From your meal analyses'**
+  String get chatHintMealGeneric;
+
+  /// No description provided for @chatHintHeartRate.
+  ///
+  /// In en, this message translates to:
+  /// **'From your wearable readings'**
+  String get chatHintHeartRate;
+
+  /// No description provided for @chatContextBasedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Based on {label}'**
+  String chatContextBasedOn(String label);
+
+  /// No description provided for @chatContextBasedOnReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Based on report {name}'**
+  String chatContextBasedOnReport(String name);
+
+  /// No description provided for @chatContextReportGeneric.
+  ///
+  /// In en, this message translates to:
+  /// **'Based on your report'**
+  String get chatContextReportGeneric;
+
+  /// No description provided for @chatCopyReply.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy reply'**
+  String get chatCopyReply;
+
+  /// No description provided for @chatReplyCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Reply copied'**
+  String get chatReplyCopied;
+
+  /// No description provided for @chatFollowUpSimpler.
+  ///
+  /// In en, this message translates to:
+  /// **'Explain it more simply'**
+  String get chatFollowUpSimpler;
+
+  /// No description provided for @chatFollowUpDoctor.
+  ///
+  /// In en, this message translates to:
+  /// **'What should I ask my doctor?'**
+  String get chatFollowUpDoctor;
+
+  /// No description provided for @chatHistoryToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get chatHistoryToday;
+
+  /// No description provided for @chatHistoryYesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday'**
+  String get chatHistoryYesterday;
+
+  /// No description provided for @chatHistoryPrevious7Days.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous 7 days'**
+  String get chatHistoryPrevious7Days;
+
+  /// No description provided for @chatStartChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Start a chat'**
+  String get chatStartChat;
+
+  /// No description provided for @relativeMinutesAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes, plural, =0{Just now} =1{1 minute ago} other{{minutes} minutes ago}}'**
+  String relativeMinutesAgo(int minutes);
+
+  /// No description provided for @relativeHoursAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours, plural, =1{1 hour ago} other{{hours} hours ago}}'**
+  String relativeHoursAgo(int hours);
 
   /// No description provided for @aboutThisTest.
   ///
@@ -3365,7 +3455,7 @@ abstract class AppLocalizations {
   /// No description provided for @mealExample.
   ///
   /// In en, this message translates to:
-  /// **'EXAMPLE'**
+  /// **'Example'**
   String get mealExample;
 
   /// No description provided for @mealPhotoTip.
@@ -3455,7 +3545,7 @@ abstract class AppLocalizations {
   /// No description provided for @mealAnalyzing.
   ///
   /// In en, this message translates to:
-  /// **'Analyzing your meal...'**
+  /// **'Analyzing your meal…'**
   String get mealAnalyzing;
 
   /// No description provided for @mealComplete.
@@ -3515,7 +3605,7 @@ abstract class AppLocalizations {
   /// No description provided for @mealNutrition.
   ///
   /// In en, this message translates to:
-  /// **'repoCare Nutrition Overview'**
+  /// **'RepoCare\'s nutrition take'**
   String get mealNutrition;
 
   /// No description provided for @mealNoSummary.
@@ -3865,6 +3955,1421 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Wrist temperature'**
   String get bodyTemperatureDashboard;
+
+  /// No description provided for @scoreOutOf100.
+  ///
+  /// In en, this message translates to:
+  /// **'of 100'**
+  String get scoreOutOf100;
+
+  /// No description provided for @designSystemDev.
+  ///
+  /// In en, this message translates to:
+  /// **'Design System (dev)'**
+  String get designSystemDev;
+
+  /// No description provided for @dashboardHeroTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Heart health'**
+  String get dashboardHeroTitle;
+
+  /// No description provided for @dashboardHeroFactorCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 factor} other{{count} factors}}'**
+  String dashboardHeroFactorCount(int count);
+
+  /// No description provided for @dashboardHeroAskLowest.
+  ///
+  /// In en, this message translates to:
+  /// **'{factor} is affecting your score the most. Want to understand why?'**
+  String dashboardHeroAskLowest(String factor);
+
+  /// No description provided for @dashboardHeroAskGeneral.
+  ///
+  /// In en, this message translates to:
+  /// **'Want to understand your heart health score?'**
+  String get dashboardHeroAskGeneral;
+
+  /// No description provided for @dashboardHeroQuestionLowest.
+  ///
+  /// In en, this message translates to:
+  /// **'Please explain why {factor} is affecting my health score the most.'**
+  String dashboardHeroQuestionLowest(String factor);
+
+  /// No description provided for @dashboardHeroQuestionGeneral.
+  ///
+  /// In en, this message translates to:
+  /// **'Please explain my health score and the factors behind it.'**
+  String get dashboardHeroQuestionGeneral;
+
+  /// No description provided for @dashboardAttentionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'From your reports · needs attention'**
+  String get dashboardAttentionTitle;
+
+  /// No description provided for @dashboardAttentionAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get dashboardAttentionAll;
+
+  /// No description provided for @dashboardWhatDoesItMean.
+  ///
+  /// In en, this message translates to:
+  /// **'What does it mean?'**
+  String get dashboardWhatDoesItMean;
+
+  /// No description provided for @dashboardAllInRange.
+  ///
+  /// In en, this message translates to:
+  /// **'All results in your latest report are within range'**
+  String get dashboardAllInRange;
+
+  /// No description provided for @dashboardUploadTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload a report'**
+  String get dashboardUploadTitle;
+
+  /// No description provided for @dashboardUploadSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'PDF or photo'**
+  String get dashboardUploadSubtitle;
+
+  /// No description provided for @dashboardMealTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Snap your meal'**
+  String get dashboardMealTitle;
+
+  /// No description provided for @dashboardMealSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Analyze a meal photo'**
+  String get dashboardMealSubtitle;
+
+  /// No description provided for @dashboardMealLastCalories.
+  ///
+  /// In en, this message translates to:
+  /// **'Last meal ≈ {kcal} kcal'**
+  String dashboardMealLastCalories(String kcal);
+
+  /// No description provided for @reportDonutResults.
+  ///
+  /// In en, this message translates to:
+  /// **'results'**
+  String get reportDonutResults;
+
+  /// No description provided for @reportResultsSummarySemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'{total} results: {normal} normal, {high} high, {low} low'**
+  String reportResultsSummarySemantics(
+    int total,
+    int normal,
+    int high,
+    int low,
+  );
+
+  /// No description provided for @reportTabOutOfRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Out of range · {count}'**
+  String reportTabOutOfRange(int count);
+
+  /// No description provided for @reportTabNormal.
+  ///
+  /// In en, this message translates to:
+  /// **'Normal · {count}'**
+  String reportTabNormal(int count);
+
+  /// No description provided for @reportTabAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All · {count}'**
+  String reportTabAll(int count);
+
+  /// No description provided for @reportWithinRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Within range'**
+  String get reportWithinRange;
+
+  /// No description provided for @reportOtherResults.
+  ///
+  /// In en, this message translates to:
+  /// **'Other results'**
+  String get reportOtherResults;
+
+  /// No description provided for @reportNoOutOfRangeResults.
+  ///
+  /// In en, this message translates to:
+  /// **'No results are out of range.'**
+  String get reportNoOutOfRangeResults;
+
+  /// No description provided for @reportNoNormalResults.
+  ///
+  /// In en, this message translates to:
+  /// **'No results are within range.'**
+  String get reportNoNormalResults;
+
+  /// No description provided for @reportAskAboutReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask about this report'**
+  String get reportAskAboutReport;
+
+  /// No description provided for @reportAskAboutResult.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask about this result'**
+  String get reportAskAboutResult;
+
+  /// No description provided for @reportHideExplanation.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide'**
+  String get reportHideExplanation;
+
+  /// No description provided for @reportWhatDoesItMean.
+  ///
+  /// In en, this message translates to:
+  /// **'What does it mean?'**
+  String get reportWhatDoesItMean;
+
+  /// No description provided for @reportsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'All your lab reports in one place'**
+  String get reportsSubtitle;
+
+  /// No description provided for @reportsFilterAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get reportsFilterAll;
+
+  /// No description provided for @reportsNoDate.
+  ///
+  /// In en, this message translates to:
+  /// **'No date'**
+  String get reportsNoDate;
+
+  /// No description provided for @trendsExplainer.
+  ///
+  /// In en, this message translates to:
+  /// **'See how your lab results and wearable readings change with each new report and reading.'**
+  String get trendsExplainer;
+
+  /// No description provided for @trendsUpdatedAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Updated {time}'**
+  String trendsUpdatedAt(String time);
+
+  /// No description provided for @trendsTabLab.
+  ///
+  /// In en, this message translates to:
+  /// **'Lab tests · {count}'**
+  String trendsTabLab(int count);
+
+  /// No description provided for @trendsTabWearable.
+  ///
+  /// In en, this message translates to:
+  /// **'Wearable · {count}'**
+  String trendsTabWearable(int count);
+
+  /// No description provided for @trendsBiggestChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Biggest change'**
+  String get trendsBiggestChange;
+
+  /// No description provided for @trendsAskQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'What does my {name} trend mean?'**
+  String trendsAskQuestion(String name);
+
+  /// No description provided for @trendsFromWearable.
+  ///
+  /// In en, this message translates to:
+  /// **'From your wearable'**
+  String get trendsFromWearable;
+
+  /// No description provided for @trendsLast7Days.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 7 days'**
+  String get trendsLast7Days;
+
+  /// No description provided for @trendsFromLab.
+  ///
+  /// In en, this message translates to:
+  /// **'From your lab tests'**
+  String get trendsFromLab;
+
+  /// No description provided for @trendsMarkerCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 marker} other{{count} markers}}'**
+  String trendsMarkerCount(int count);
+
+  /// No description provided for @trendsShowMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Show {count} more'**
+  String trendsShowMore(int count);
+
+  /// No description provided for @trendsNotEnoughNote.
+  ///
+  /// In en, this message translates to:
+  /// **'“Not enough readings” means there are still too few readings, or their dates aren\'t clear. Each new report you upload makes the direction clearer.'**
+  String get trendsNotEnoughNote;
+
+  /// No description provided for @trendReadingCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 reading} other{{count} readings}}'**
+  String trendReadingCount(int count);
+
+  /// No description provided for @trendTwoReadingsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'2 readings · one more needed'**
+  String get trendTwoReadingsNote;
+
+  /// No description provided for @trendRising.
+  ///
+  /// In en, this message translates to:
+  /// **'Rising'**
+  String get trendRising;
+
+  /// No description provided for @trendFalling.
+  ///
+  /// In en, this message translates to:
+  /// **'Falling'**
+  String get trendFalling;
+
+  /// No description provided for @trendUpAndDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Up and down'**
+  String get trendUpAndDown;
+
+  /// No description provided for @trendUpAndDownShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Up and down'**
+  String get trendUpAndDownShort;
+
+  /// No description provided for @trendNotEnoughReadings.
+  ///
+  /// In en, this message translates to:
+  /// **'Not enough readings'**
+  String get trendNotEnoughReadings;
+
+  /// No description provided for @trendChangeFromTo.
+  ///
+  /// In en, this message translates to:
+  /// **'From {first} to {last} over {period}'**
+  String trendChangeFromTo(String first, String last, String period);
+
+  /// No description provided for @trendChangeSameDay.
+  ///
+  /// In en, this message translates to:
+  /// **'From {first} to {last} on the same day'**
+  String trendChangeSameDay(String first, String last);
+
+  /// No description provided for @trendOneReading.
+  ///
+  /// In en, this message translates to:
+  /// **'One reading so far: {value}'**
+  String trendOneReading(String value);
+
+  /// No description provided for @trendPeriodDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 day} other{{count} days}}'**
+  String trendPeriodDays(int count);
+
+  /// No description provided for @trendPeriodWeeks.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 week} other{{count} weeks}}'**
+  String trendPeriodWeeks(int count);
+
+  /// No description provided for @trendPeriodMonths.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 month} other{{count} months}}'**
+  String trendPeriodMonths(int count);
+
+  /// No description provided for @trendPeriodYears.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 year} other{{count} years}}'**
+  String trendPeriodYears(int count);
+
+  /// No description provided for @trendLegendNoFlag.
+  ///
+  /// In en, this message translates to:
+  /// **'No flag'**
+  String get trendLegendNoFlag;
+
+  /// No description provided for @trendSourceReport.
+  ///
+  /// In en, this message translates to:
+  /// **'From a lab report'**
+  String get trendSourceReport;
+
+  /// No description provided for @heartScoreHistoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Score over time'**
+  String get heartScoreHistoryTitle;
+
+  /// No description provided for @heartScoreContributes.
+  ///
+  /// In en, this message translates to:
+  /// **'This factor contributes {points} out of 100'**
+  String heartScoreContributes(String points);
+
+  /// No description provided for @heartScoreUnavailableNeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Unavailable — we need {what} to calculate it'**
+  String heartScoreUnavailableNeed(String what);
+
+  /// No description provided for @heartScoreNeedProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'your height and weight in your profile'**
+  String get heartScoreNeedProfile;
+
+  /// No description provided for @heartScoreNeedLipidsTest.
+  ///
+  /// In en, this message translates to:
+  /// **'a blood lipids test'**
+  String get heartScoreNeedLipidsTest;
+
+  /// No description provided for @heartScoreNeedGlucoseTest.
+  ///
+  /// In en, this message translates to:
+  /// **'a blood glucose test'**
+  String get heartScoreNeedGlucoseTest;
+
+  /// No description provided for @heartScoreFromReport.
+  ///
+  /// In en, this message translates to:
+  /// **'From a report · {date}'**
+  String heartScoreFromReport(String date);
+
+  /// No description provided for @heartScoreFromReportNoDate.
+  ///
+  /// In en, this message translates to:
+  /// **'From a report'**
+  String get heartScoreFromReportNoDate;
+
+  /// No description provided for @heartScoreFromProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'From your profile'**
+  String get heartScoreFromProfile;
+
+  /// No description provided for @heartScoreAttentionResults.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 result needs attention} other{{count} results need attention}}'**
+  String heartScoreAttentionResults(int count);
+
+  /// No description provided for @heartScoreCantCalculate.
+  ///
+  /// In en, this message translates to:
+  /// **'Your score can\'t be calculated yet'**
+  String get heartScoreCantCalculate;
+
+  /// No description provided for @heartScoreMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Missing: {missing}'**
+  String heartScoreMissing(String missing);
+
+  /// No description provided for @heartScoreListSeparator.
+  ///
+  /// In en, this message translates to:
+  /// **', '**
+  String get heartScoreListSeparator;
+
+  /// No description provided for @heartScoreUploadAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload a report'**
+  String get heartScoreUploadAction;
+
+  /// No description provided for @heartScoreCompleteProfileAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete profile'**
+  String get heartScoreCompleteProfileAction;
+
+  /// No description provided for @alertsUnreadCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 unread alert} other{{count} unread alerts}}'**
+  String alertsUnreadCount(int count);
+
+  /// No description provided for @alertsEmptyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'We\'ll let you know when something needs your attention.'**
+  String get alertsEmptyMessage;
+
+  /// No description provided for @alertSeverityHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'Important'**
+  String get alertSeverityHigh;
+
+  /// No description provided for @alertSeverityLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Info'**
+  String get alertSeverityLow;
+
+  /// No description provided for @alertAbnormalTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Results need your attention'**
+  String get alertAbnormalTitle;
+
+  /// No description provided for @alertAbnormalMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Some results in your report are outside the reference range.'**
+  String get alertAbnormalMessage;
+
+  /// No description provided for @alertReportFailedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Report couldn\'t be processed'**
+  String get alertReportFailedTitle;
+
+  /// No description provided for @alertReportFailedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Try uploading the report again with a clearer file.'**
+  String get alertReportFailedMessage;
+
+  /// No description provided for @alertUnsupportedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsupported report type'**
+  String get alertUnsupportedTitle;
+
+  /// No description provided for @alertUnsupportedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t find supported tests in this report.'**
+  String get alertUnsupportedMessage;
+
+  /// No description provided for @alertProfileTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete your health profile'**
+  String get alertProfileTitle;
+
+  /// No description provided for @alertProfileMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Some details help us calculate your score accurately.'**
+  String get alertProfileMessage;
+
+  /// No description provided for @alertBatteryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Device battery is low'**
+  String get alertBatteryTitle;
+
+  /// No description provided for @alertBatteryMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Charge your device to keep readings coming.'**
+  String get alertBatteryMessage;
+
+  /// No description provided for @alertNoReadingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No new readings'**
+  String get alertNoReadingsTitle;
+
+  /// No description provided for @alertNoReadingsMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Check that your device is connected.'**
+  String get alertNoReadingsMessage;
+
+  /// No description provided for @alertMealTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A note about your meal'**
+  String get alertMealTitle;
+
+  /// No description provided for @alertMealMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Your meal relates to results in your reports.'**
+  String get alertMealMessage;
+
+  /// No description provided for @alertGenericTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New alert'**
+  String get alertGenericTitle;
+
+  /// No description provided for @alertActionViewMeal.
+  ///
+  /// In en, this message translates to:
+  /// **'View meal'**
+  String get alertActionViewMeal;
+
+  /// No description provided for @mealFromGallery.
+  ///
+  /// In en, this message translates to:
+  /// **'From gallery'**
+  String get mealFromGallery;
+
+  /// No description provided for @mealAnalyzingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'This may take a few seconds.'**
+  String get mealAnalyzingHint;
+
+  /// No description provided for @mealUnnamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Meal'**
+  String get mealUnnamed;
+
+  /// No description provided for @mealDetailsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Meal details'**
+  String get mealDetailsTitle;
+
+  /// No description provided for @mealKcal.
+  ///
+  /// In en, this message translates to:
+  /// **'kcal'**
+  String get mealKcal;
+
+  /// No description provided for @mealCaloriesUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t estimate calories'**
+  String get mealCaloriesUnavailable;
+
+  /// No description provided for @mealFoodCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No foods} =1{1 food} other{{count} foods}}'**
+  String mealFoodCount(int count);
+
+  /// No description provided for @mealLinkedToReports.
+  ///
+  /// In en, this message translates to:
+  /// **'Linked to your reports'**
+  String get mealLinkedToReports;
+
+  /// No description provided for @mealNotRecognized.
+  ///
+  /// In en, this message translates to:
+  /// **'Not recognized'**
+  String get mealNotRecognized;
+
+  /// No description provided for @mealLinkedNotesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Linked to your report results'**
+  String get mealLinkedNotesTitle;
+
+  /// No description provided for @mealLinkedExplain.
+  ///
+  /// In en, this message translates to:
+  /// **'That\'s why this meal is marked “Linked to your reports”.'**
+  String get mealLinkedExplain;
+
+  /// No description provided for @mealNoteFallback.
+  ///
+  /// In en, this message translates to:
+  /// **'This meal relates to your {biomarker} result.'**
+  String mealNoteFallback(String biomarker);
+
+  /// No description provided for @mealNoteSourceLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Source: {source}'**
+  String mealNoteSourceLine(String source);
+
+  /// No description provided for @mealAskAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask about this meal'**
+  String get mealAskAbout;
+
+  /// No description provided for @mealAskQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'What do you think of this meal?'**
+  String get mealAskQuestion;
+
+  /// No description provided for @mealTryAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get mealTryAgain;
+
+  /// No description provided for @deviceDataStress.
+  ///
+  /// In en, this message translates to:
+  /// **'Stress Estimate'**
+  String get deviceDataStress;
+
+  /// No description provided for @bandPhaseDisconnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnected'**
+  String get bandPhaseDisconnected;
+
+  /// No description provided for @bandPhaseScanning.
+  ///
+  /// In en, this message translates to:
+  /// **'Searching for RepoCare Band…'**
+  String get bandPhaseScanning;
+
+  /// No description provided for @bandPhaseConnecting.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting…'**
+  String get bandPhaseConnecting;
+
+  /// No description provided for @bandPhaseConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected'**
+  String get bandPhaseConnected;
+
+  /// No description provided for @bandPhaseReconnecting.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconnecting… ({attempt} of {total})'**
+  String bandPhaseReconnecting(int attempt, int total);
+
+  /// No description provided for @bandPhaseSleeping.
+  ///
+  /// In en, this message translates to:
+  /// **'Sleeping'**
+  String get bandPhaseSleeping;
+
+  /// No description provided for @bandPhaseWaking.
+  ///
+  /// In en, this message translates to:
+  /// **'Waking…'**
+  String get bandPhaseWaking;
+
+  /// No description provided for @bandPhaseSleepPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Going to sleep…'**
+  String get bandPhaseSleepPending;
+
+  /// No description provided for @bandPhaseNoData.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected – no data'**
+  String get bandPhaseNoData;
+
+  /// No description provided for @bandActionSleep.
+  ///
+  /// In en, this message translates to:
+  /// **'Sleep Band'**
+  String get bandActionSleep;
+
+  /// No description provided for @bandActionWake.
+  ///
+  /// In en, this message translates to:
+  /// **'Wake Band'**
+  String get bandActionWake;
+
+  /// No description provided for @bandActionDisconnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnect'**
+  String get bandActionDisconnect;
+
+  /// No description provided for @bandActionCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get bandActionCancel;
+
+  /// No description provided for @bandBatteryUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Battery unavailable'**
+  String get bandBatteryUnavailable;
+
+  /// No description provided for @bandBatteryCharging.
+  ///
+  /// In en, this message translates to:
+  /// **'Charging'**
+  String get bandBatteryCharging;
+
+  /// No description provided for @bandLiveReadings.
+  ///
+  /// In en, this message translates to:
+  /// **'Live readings'**
+  String get bandLiveReadings;
+
+  /// No description provided for @bandMetricHeartRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Heart Rate'**
+  String get bandMetricHeartRate;
+
+  /// No description provided for @bandMetricSpo2.
+  ///
+  /// In en, this message translates to:
+  /// **'SpO₂ Estimate'**
+  String get bandMetricSpo2;
+
+  /// No description provided for @bandMetricSkinTemp.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrist Skin Temperature'**
+  String get bandMetricSkinTemp;
+
+  /// No description provided for @bandMetricStress.
+  ///
+  /// In en, this message translates to:
+  /// **'Stress Estimate'**
+  String get bandMetricStress;
+
+  /// No description provided for @bandUnitBpm.
+  ///
+  /// In en, this message translates to:
+  /// **'BPM'**
+  String get bandUnitBpm;
+
+  /// No description provided for @bandConfidenceHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'High confidence'**
+  String get bandConfidenceHigh;
+
+  /// No description provided for @bandConfidenceMedium.
+  ///
+  /// In en, this message translates to:
+  /// **'Medium confidence'**
+  String get bandConfidenceMedium;
+
+  /// No description provided for @bandConfidenceLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Low confidence'**
+  String get bandConfidenceLow;
+
+  /// No description provided for @bandSpo2Note.
+  ///
+  /// In en, this message translates to:
+  /// **'Uncalibrated prototype estimate'**
+  String get bandSpo2Note;
+
+  /// No description provided for @bandTempStabilizing.
+  ///
+  /// In en, this message translates to:
+  /// **'Stabilizing'**
+  String get bandTempStabilizing;
+
+  /// No description provided for @bandTempReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready'**
+  String get bandTempReady;
+
+  /// No description provided for @bandTempDeviceHeat.
+  ///
+  /// In en, this message translates to:
+  /// **'Device warming'**
+  String get bandTempDeviceHeat;
+
+  /// No description provided for @bandTempNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Skin surface temperature, not core body temperature.'**
+  String get bandTempNote;
+
+  /// No description provided for @bandValueUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Unavailable'**
+  String get bandValueUnavailable;
+
+  /// No description provided for @bandReasonNoContact.
+  ///
+  /// In en, this message translates to:
+  /// **'Rest a fingertip lightly on the sensor'**
+  String get bandReasonNoContact;
+
+  /// No description provided for @bandReasonSettling.
+  ///
+  /// In en, this message translates to:
+  /// **'Settling…'**
+  String get bandReasonSettling;
+
+  /// No description provided for @bandReasonMeasuring.
+  ///
+  /// In en, this message translates to:
+  /// **'Measuring…'**
+  String get bandReasonMeasuring;
+
+  /// No description provided for @bandReasonSensorMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Pulse sensor not detected'**
+  String get bandReasonSensorMissing;
+
+  /// No description provided for @bandReasonMotion.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep still'**
+  String get bandReasonMotion;
+
+  /// No description provided for @bandStressLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Low'**
+  String get bandStressLow;
+
+  /// No description provided for @bandStressModerate.
+  ///
+  /// In en, this message translates to:
+  /// **'Moderate'**
+  String get bandStressModerate;
+
+  /// No description provided for @bandStressHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'High'**
+  String get bandStressHigh;
+
+  /// No description provided for @bandStressScore.
+  ///
+  /// In en, this message translates to:
+  /// **'{score} / 100'**
+  String bandStressScore(int score);
+
+  /// No description provided for @bandStressBaselineNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Compared with your personal baseline'**
+  String get bandStressBaselineNote;
+
+  /// No description provided for @bandStressDisclaimer.
+  ///
+  /// In en, this message translates to:
+  /// **'Experimental physiological estimate, not a diagnosis.'**
+  String get bandStressDisclaimer;
+
+  /// No description provided for @bandStressLastResult.
+  ///
+  /// In en, this message translates to:
+  /// **'Last result: {level} ({score})'**
+  String bandStressLastResult(String level, String score);
+
+  /// No description provided for @bandStressMsgSensorMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Pulse sensor not detected'**
+  String get bandStressMsgSensorMissing;
+
+  /// No description provided for @bandStressMsgMovement.
+  ///
+  /// In en, this message translates to:
+  /// **'Movement detected – keep still'**
+  String get bandStressMsgMovement;
+
+  /// No description provided for @bandStressMsgNotCalibrated.
+  ///
+  /// In en, this message translates to:
+  /// **'Not calibrated yet – rest a fingertip on the sensor and sit still for 2 minutes'**
+  String get bandStressMsgNotCalibrated;
+
+  /// No description provided for @bandStressMsgPlaceFinger.
+  ///
+  /// In en, this message translates to:
+  /// **'Rest a fingertip on the sensor and keep still for a 60 s check'**
+  String get bandStressMsgPlaceFinger;
+
+  /// No description provided for @bandStressMsgCalibrating.
+  ///
+  /// In en, this message translates to:
+  /// **'Calibrating – sit still, {seconds} s left'**
+  String bandStressMsgCalibrating(int seconds);
+
+  /// No description provided for @bandStressMsgWaitingHr.
+  ///
+  /// In en, this message translates to:
+  /// **'Calibrating – waiting for valid heart rate'**
+  String get bandStressMsgWaitingHr;
+
+  /// No description provided for @bandStressMsgWaitingWindow.
+  ///
+  /// In en, this message translates to:
+  /// **'Calibrating – waiting for a clean 2-minute window'**
+  String get bandStressMsgWaitingWindow;
+
+  /// No description provided for @bandStressMsgCalibrationSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Baseline saved – keep still {seconds} s more'**
+  String bandStressMsgCalibrationSaved(int seconds);
+
+  /// No description provided for @bandStressMsgMeasuring.
+  ///
+  /// In en, this message translates to:
+  /// **'Measuring – keep still, {seconds} s left'**
+  String bandStressMsgMeasuring(int seconds);
+
+  /// No description provided for @bandStressMsgWaitingBeats.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for clean beats'**
+  String get bandStressMsgWaitingBeats;
+
+  /// No description provided for @bandStressMsgStable.
+  ///
+  /// In en, this message translates to:
+  /// **'Stable result'**
+  String get bandStressMsgStable;
+
+  /// No description provided for @bandStressMsgPreliminary.
+  ///
+  /// In en, this message translates to:
+  /// **'Preliminary – keep still for a stable result'**
+  String get bandStressMsgPreliminary;
+
+  /// No description provided for @bandStressMsgSleeping.
+  ///
+  /// In en, this message translates to:
+  /// **'Band is sleeping'**
+  String get bandStressMsgSleeping;
+
+  /// No description provided for @bandStressMsgDisconnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Band not connected'**
+  String get bandStressMsgDisconnected;
+
+  /// No description provided for @bandSignalGood.
+  ///
+  /// In en, this message translates to:
+  /// **'Good signal'**
+  String get bandSignalGood;
+
+  /// No description provided for @bandSignalFair.
+  ///
+  /// In en, this message translates to:
+  /// **'Fair signal'**
+  String get bandSignalFair;
+
+  /// No description provided for @bandSignalWeak.
+  ///
+  /// In en, this message translates to:
+  /// **'Weak signal'**
+  String get bandSignalWeak;
+
+  /// No description provided for @bandSignalNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No signal'**
+  String get bandSignalNone;
+
+  /// No description provided for @bandStill.
+  ///
+  /// In en, this message translates to:
+  /// **'Still'**
+  String get bandStill;
+
+  /// No description provided for @bandMoving.
+  ///
+  /// In en, this message translates to:
+  /// **'Moving'**
+  String get bandMoving;
+
+  /// No description provided for @bandUpdatedNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Updated now'**
+  String get bandUpdatedNow;
+
+  /// No description provided for @bandUpdatedAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'Updated {seconds} s ago'**
+  String bandUpdatedAgo(int seconds);
+
+  /// No description provided for @bandFingertipHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Use light, steady fingertip contact. Do not press the sensor hard.'**
+  String get bandFingertipHint;
+
+  /// No description provided for @bandSleepingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The band is in standby. Measurements are paused and Bluetooth stays connected.'**
+  String get bandSleepingHint;
+
+  /// No description provided for @bandWakingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Restarting sensors. Readings settle again before they appear.'**
+  String get bandWakingHint;
+
+  /// No description provided for @bandSessionProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Measurement session {seconds} s'**
+  String bandSessionProgress(int seconds);
+
+  /// No description provided for @bandSavedReadings.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} readings saved to RepoCare'**
+  String bandSavedReadings(int count);
+
+  /// No description provided for @bandSavingFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Some readings could not be saved. They are not retried.'**
+  String get bandSavingFailed;
+
+  /// No description provided for @bandRegistering.
+  ///
+  /// In en, this message translates to:
+  /// **'Linking the band to your account…'**
+  String get bandRegistering;
+
+  /// No description provided for @bandRegistrationFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not link the band to your account. Readings are not saved yet.'**
+  String get bandRegistrationFailed;
+
+  /// No description provided for @bandDemoNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Demo band (emulator). Values are simulated and never saved.'**
+  String get bandDemoNotice;
+
+  /// No description provided for @bandDemoSimulateLoss.
+  ///
+  /// In en, this message translates to:
+  /// **'Simulate signal loss'**
+  String get bandDemoSimulateLoss;
+
+  /// No description provided for @bandDemoSimulatedTag.
+  ///
+  /// In en, this message translates to:
+  /// **'Simulated'**
+  String get bandDemoSimulatedTag;
+
+  /// No description provided for @bandIssueBluetoothUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'Bluetooth is not available on this device.'**
+  String get bandIssueBluetoothUnsupported;
+
+  /// No description provided for @bandIssueBluetoothOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Bluetooth is off. Turn it on and try again.'**
+  String get bandIssueBluetoothOff;
+
+  /// No description provided for @bandIssuePermissionDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Bluetooth permission was denied. Allow “Nearby devices” for RepoCare in Settings, then try again.'**
+  String get bandIssuePermissionDenied;
+
+  /// No description provided for @bandIssueLocationOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on Location services to scan for the band (required on this Android version).'**
+  String get bandIssueLocationOff;
+
+  /// No description provided for @bandIssueDeviceNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'RepoCare Band was not found. Make sure it is charged and nearby.'**
+  String get bandIssueDeviceNotFound;
+
+  /// No description provided for @bandIssueConnectionFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not connect to the band. Try again.'**
+  String get bandIssueConnectionFailed;
+
+  /// No description provided for @bandIssueConnectionLost.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection to the band was lost.'**
+  String get bandIssueConnectionLost;
+
+  /// No description provided for @bandIssueProtocolUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'This band sends an unsupported data format. Update the band firmware or the app.'**
+  String get bandIssueProtocolUnsupported;
+
+  /// No description provided for @bandIssueMissingCharacteristics.
+  ///
+  /// In en, this message translates to:
+  /// **'This device does not provide the RepoCare Band service.'**
+  String get bandIssueMissingCharacteristics;
+
+  /// No description provided for @bandIssueCommandFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The command could not be sent. Try again.'**
+  String get bandIssueCommandFailed;
+
+  /// No description provided for @bandIssueCommandNotConfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'The band did not confirm the command. Check the connection and try again.'**
+  String get bandIssueCommandNotConfirmed;
+
+  /// No description provided for @bandIssueCommandRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'The band did not accept the command.'**
+  String get bandIssueCommandRejected;
+
+  /// No description provided for @bandIssueWakeNoData.
+  ///
+  /// In en, this message translates to:
+  /// **'The band woke up but has not sent measurements yet.'**
+  String get bandIssueWakeNoData;
+
+  /// No description provided for @bandTechnicalDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Technical details'**
+  String get bandTechnicalDetails;
+
+  /// No description provided for @bandTechPpgState.
+  ///
+  /// In en, this message translates to:
+  /// **'PPG state'**
+  String get bandTechPpgState;
+
+  /// No description provided for @bandTechSignalQuality.
+  ///
+  /// In en, this message translates to:
+  /// **'Signal quality'**
+  String get bandTechSignalQuality;
+
+  /// No description provided for @bandTechHrConfidence.
+  ///
+  /// In en, this message translates to:
+  /// **'HR confidence'**
+  String get bandTechHrConfidence;
+
+  /// No description provided for @bandTechRhythm.
+  ///
+  /// In en, this message translates to:
+  /// **'Rhythm check (autocorrelation)'**
+  String get bandTechRhythm;
+
+  /// No description provided for @bandTechPrv.
+  ///
+  /// In en, this message translates to:
+  /// **'PRV (RMSSD)'**
+  String get bandTechPrv;
+
+  /// No description provided for @bandTechPrvWindow.
+  ///
+  /// In en, this message translates to:
+  /// **'PRV window'**
+  String get bandTechPrvWindow;
+
+  /// No description provided for @bandTechCoverage.
+  ///
+  /// In en, this message translates to:
+  /// **'Beat coverage'**
+  String get bandTechCoverage;
+
+  /// No description provided for @bandTechRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Rejected beats'**
+  String get bandTechRejected;
+
+  /// No description provided for @bandTechSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Session time'**
+  String get bandTechSession;
+
+  /// No description provided for @bandTechSpo2Ratio.
+  ///
+  /// In en, this message translates to:
+  /// **'SpO₂ ratio (R)'**
+  String get bandTechSpo2Ratio;
+
+  /// No description provided for @bandTechPerfusion.
+  ///
+  /// In en, this message translates to:
+  /// **'Perfusion index'**
+  String get bandTechPerfusion;
+
+  /// No description provided for @bandTechMotion.
+  ///
+  /// In en, this message translates to:
+  /// **'Motion RMS'**
+  String get bandTechMotion;
+
+  /// No description provided for @bandTechTempState.
+  ///
+  /// In en, this message translates to:
+  /// **'Temperature state'**
+  String get bandTechTempState;
+
+  /// No description provided for @bandTechBatteryVoltage.
+  ///
+  /// In en, this message translates to:
+  /// **'Battery voltage'**
+  String get bandTechBatteryVoltage;
+
+  /// No description provided for @bandTechUptime.
+  ///
+  /// In en, this message translates to:
+  /// **'Uptime'**
+  String get bandTechUptime;
+
+  /// No description provided for @bandTechBootId.
+  ///
+  /// In en, this message translates to:
+  /// **'Boot ID'**
+  String get bandTechBootId;
+
+  /// No description provided for @bandTechSequence.
+  ///
+  /// In en, this message translates to:
+  /// **'Packet sequence'**
+  String get bandTechSequence;
+
+  /// No description provided for @bandTechMissed.
+  ///
+  /// In en, this message translates to:
+  /// **'Missed packets'**
+  String get bandTechMissed;
+
+  /// No description provided for @bandTechPacketVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Packet version'**
+  String get bandTechPacketVersion;
+
+  /// No description provided for @bandTechBaseline.
+  ///
+  /// In en, this message translates to:
+  /// **'Stress baseline'**
+  String get bandTechBaseline;
+
+  /// No description provided for @bandTechBaselineNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Not calibrated'**
+  String get bandTechBaselineNone;
+
+  /// No description provided for @bandTechBaselineNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Kept for this connection only (could not be saved)'**
+  String get bandTechBaselineNotSaved;
+
+  /// No description provided for @bandRecalibrate.
+  ///
+  /// In en, this message translates to:
+  /// **'Recalibrate stress baseline'**
+  String get bandRecalibrate;
+
+  /// No description provided for @glucoseTrendRisingFast.
+  ///
+  /// In en, this message translates to:
+  /// **'Rising quickly'**
+  String get glucoseTrendRisingFast;
+
+  /// No description provided for @glucoseTrendRising.
+  ///
+  /// In en, this message translates to:
+  /// **'Rising'**
+  String get glucoseTrendRising;
+
+  /// No description provided for @glucoseTrendRisingSlowly.
+  ///
+  /// In en, this message translates to:
+  /// **'Rising slowly'**
+  String get glucoseTrendRisingSlowly;
+
+  /// No description provided for @glucoseTrendSteady.
+  ///
+  /// In en, this message translates to:
+  /// **'Steady'**
+  String get glucoseTrendSteady;
+
+  /// No description provided for @glucoseTrendFallingSlowly.
+  ///
+  /// In en, this message translates to:
+  /// **'Falling slowly'**
+  String get glucoseTrendFallingSlowly;
+
+  /// No description provided for @glucoseTrendFalling.
+  ///
+  /// In en, this message translates to:
+  /// **'Falling'**
+  String get glucoseTrendFalling;
+
+  /// No description provided for @glucoseTrendFallingFast.
+  ///
+  /// In en, this message translates to:
+  /// **'Falling quickly'**
+  String get glucoseTrendFallingFast;
+
+  /// No description provided for @glucoseChartSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Glucose chart with {count} readings from {from} to {to}.'**
+  String glucoseChartSemantics(int count, String from, String to);
+
+  /// No description provided for @glucoseChartPointSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'{value} at {time}'**
+  String glucoseChartPointSemantics(String value, String time);
+
+  /// No description provided for @glucoseValueMgDl.
+  ///
+  /// In en, this message translates to:
+  /// **'{value} mg/dL'**
+  String glucoseValueMgDl(String value);
 
   /// No description provided for @glucoseInsightsTitle.
   ///

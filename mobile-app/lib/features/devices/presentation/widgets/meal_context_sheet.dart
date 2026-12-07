@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/app_choice_chip.dart';
+import '../../../../core/widgets/app_info_note.dart';
+import '../../../../core/widgets/app_text_field.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../data/models/glucose_meal_models.dart';
 import '../providers/glucose_meal_providers.dart';
@@ -28,6 +32,7 @@ Future<void> showMealContextSheet(
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
+    useSafeArea: true,
     builder: (_) => MealContextSheet(
       logId: logId,
       viaQuestion: viaQuestion,
@@ -139,11 +144,11 @@ class _MealContextSheetState extends ConsumerState<MealContextSheet> {
     ];
     return SafeArea(
       child: Padding(
-        padding: EdgeInsets.only(
-          left: AppSpacing.md,
-          right: AppSpacing.md,
-          top: AppSpacing.md,
-          bottom: MediaQuery.viewInsetsOf(context).bottom + AppSpacing.md,
+        padding: EdgeInsets.fromLTRB(
+          AppSpacing.screenPadding,
+          0,
+          AppSpacing.screenPadding,
+          MediaQuery.viewInsetsOf(context).bottom + AppSpacing.md,
         ),
         child: SingleChildScrollView(
           child: Column(
@@ -151,26 +156,29 @@ class _MealContextSheetState extends ConsumerState<MealContextSheet> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(l10n.mealsContextTitle, style: mealTitleStyle(context)),
+              Semantics(
+                header: true,
+                child: Text(l10n.mealsContextTitle, style: AppTextStyles.title),
+              ),
               const SizedBox(height: AppSpacing.xs),
               Text(l10n.mealsContextNote, style: mealCaptionStyle(context)),
-              const SizedBox(height: AppSpacing.sm),
-              RadioGroup<String>(
-                groupValue: _answer,
-                onChanged: (value) => setState(() => _answer = value),
-                child: Column(
-                  children: [
-                    for (final (value, label) in answers)
-                      RadioListTile<String>(
-                        key: ValueKey('meals-answer-$value'),
-                        value: value,
-                        title: Text(label, style: mealBodyStyle(context)),
-                        contentPadding: EdgeInsets.zero,
-                      ),
-                  ],
-                ),
+              const SizedBox(height: AppSpacing.md),
+              Wrap(
+                spacing: AppSpacing.sm,
+                runSpacing: AppSpacing.sm,
+                children: [
+                  for (final (value, label) in answers)
+                    AppChoiceChip(
+                      key: ValueKey('meals-answer-$value'),
+                      label: label,
+                      selected: _answer == value,
+                      showCheck: true,
+                      onSelected: () => setState(() => _answer = value),
+                    ),
+                ],
               ),
               if (_answer == 'ADDITIONAL_FOOD') ...[
+                const SizedBox(height: AppSpacing.md),
                 Row(
                   children: [
                     Expanded(
@@ -183,58 +191,70 @@ class _MealContextSheetState extends ConsumerState<MealContextSheet> {
                         style: mealBodyStyle(context),
                       ),
                     ),
-                    TextButton(
+                    AppButton(
                       key: const ValueKey('meals-food-time'),
+                      label: l10n.mealsFoodTimePick,
+                      variant: AppButtonVariant.secondary,
+                      dense: true,
+                      expand: false,
                       onPressed: _pickTime,
-                      child: Text(l10n.mealsFoodTimePick),
                     ),
                   ],
                 ),
-                TextField(
+                const SizedBox(height: AppSpacing.sm),
+                AppTextField(
                   key: const ValueKey('meals-food-description'),
                   controller: _description,
                   maxLength: 120,
-                  decoration: InputDecoration(
-                    labelText: l10n.mealsFoodDescription,
-                  ),
+                  label: l10n.mealsFoodDescription,
                 ),
               ],
               if (_answer == 'OTHER_FACTOR') ...[
+                const SizedBox(height: AppSpacing.md),
                 Wrap(
                   spacing: AppSpacing.sm,
+                  runSpacing: AppSpacing.sm,
                   children: [
                     for (final factor in mealContextFactors)
-                      FilterChip(
+                      AppChoiceChip(
                         key: ValueKey('meals-factor-$factor'),
-                        label: Text(_factorLabel(factor, l10n)),
+                        label: _factorLabel(factor, l10n),
                         selected: _factors.contains(factor),
-                        onSelected: (selected) => setState(() {
-                          selected
-                              ? _factors.add(factor)
-                              : _factors.remove(factor);
+                        showCheck: true,
+                        exclusive: false,
+                        dense: true,
+                        onSelected: () => setState(() {
+                          _factors.contains(factor)
+                              ? _factors.remove(factor)
+                              : _factors.add(factor);
                         }),
                       ),
                   ],
                 ),
-                TextField(
+                const SizedBox(height: AppSpacing.sm),
+                AppTextField(
                   key: const ValueKey('meals-factor-note'),
                   controller: _note,
                   maxLength: 200,
-                  decoration: InputDecoration(labelText: l10n.mealsNoteLabel),
+                  maxLines: 3,
+                  label: l10n.mealsNoteLabel,
                 ),
               ],
-              if (_failed)
-                Text(
-                  l10n.mealsActionFailed,
-                  style: mealCaptionStyle(
-                    context,
-                  )?.copyWith(color: AppColors.error),
+              if (_failed) ...[
+                const SizedBox(height: AppSpacing.sm),
+                AppInfoNote(
+                  text: l10n.mealsActionFailed,
+                  icon: Icons.error_outline_rounded,
+                  tone: AppInfoNoteTone.error,
+                  liveRegion: true,
                 ),
-              const SizedBox(height: AppSpacing.sm),
-              FilledButton(
+              ],
+              const SizedBox(height: AppSpacing.md),
+              AppButton(
                 key: const ValueKey('meals-context-save'),
+                label: l10n.mealsSave,
+                isLoading: _saving,
                 onPressed: _answer == null || _saving ? null : _save,
-                child: Text(l10n.mealsSave),
               ),
             ],
           ),

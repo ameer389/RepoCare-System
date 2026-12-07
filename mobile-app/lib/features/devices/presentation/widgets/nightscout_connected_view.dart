@@ -5,15 +5,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart' as intl;
 
-import '../../../../core/lifecycle/route_lifecycle_listener.dart';
 import '../../../../core/routing/app_router.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_radius.dart';
-import '../../../../core/theme/app_shadows.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/app_card.dart';
+import '../../../../core/widgets/app_confirm_dialog.dart';
+import '../../../../core/widgets/app_info_note.dart';
+import '../../../../core/widgets/app_status_chip.dart';
 import '../../../../l10n/app_localizations.dart';
-import '../../../dashboard/presentation/widgets/dashboard_bottom_navigation.dart';
 import '../../data/models/nightscout_models.dart';
 import '../../domain/device_source.dart';
 import '../controllers/nightscout_controller.dart';
@@ -21,8 +22,8 @@ import '../providers/nightscout_providers.dart';
 import '../providers/glucose_data_providers.dart';
 import '../providers/glucose_meal_providers.dart';
 import 'carelink_import_entry.dart';
-import 'device_source_card.dart';
-import 'devices_header.dart';
+import 'device_detail_frame.dart';
+import 'device_source_hero.dart';
 import 'glucose_formatting.dart';
 import 'nightscout_connect_form.dart';
 import 'nightscout_formatting.dart';
@@ -45,127 +46,89 @@ class NightscoutConnectedView extends ConsumerWidget {
     final connectError = state.connectError;
     final siteHost = status.siteHost;
 
-    return RouteLifecycleListener(
-      onVisibleAgain: () => unawaited(controller.refresh()),
-      onResumed: () => unawaited(controller.refresh()),
-      child: Scaffold(
-        extendBody: true,
-        backgroundColor: AppColors.background,
-        body: Stack(
-          children: [
-            Positioned.fill(
-              child: SafeArea(
-                child: RefreshIndicator(
-                  onRefresh: () => _refreshAll(ref, controller),
-                  child: ListView(
-                    key: const ValueKey('nightscout-connected'),
-                    padding: devicesPagePadding,
-                    children: [
-                      DevicesHeader(
-                        title: l10n.glucoseDataSourcesTitle,
-                        onBack: () => context.canPop()
-                            ? context.pop()
-                            : context.go(AppRoutes.devices),
-                      ),
-                      const SizedBox(height: AppSpacing.lg),
-                      DeviceSourceCard(
-                        source: DeviceSource.glucoseInsights,
-                        status: nightscoutSourceStatus(status),
-                        lastSyncedAt: status.lastSyncAt,
-                      ),
-                      if (state.notice case final notice?) ...[
-                        const SizedBox(height: AppSpacing.md),
-                        _Banner(
-                          key: const ValueKey('nightscout-notice'),
-                          message: nightscoutNoticeMessage(notice, l10n),
-                          warning: notice == NightscoutNotice.disconnectFailed,
-                        ),
-                      ],
-                      if (authFailed) ...[
-                        const SizedBox(height: AppSpacing.md),
-                        _Banner(
-                          key: const ValueKey('nightscout-auth-failed'),
-                          message: l10n.nightscoutAuthFailedNotice,
-                          warning: true,
-                        ),
-                        const SizedBox(height: AppSpacing.sm),
-                        NightscoutConnectForm(
-                          key: const ValueKey('nightscout-reconnect-form'),
-                          submitLabel: l10n.nightscoutReconnect,
-                          enabled: !state.busy,
-                          loading: state.connecting,
-                          initialSiteUrl: siteHost == null
-                              ? null
-                              : 'https://$siteHost',
-                          errorMessage: connectError == null
-                              ? null
-                              : nightscoutErrorMessage(connectError, l10n),
-                          onSubmit: (siteUrl, accessKey) => controller.connect(
-                            siteUrl: siteUrl,
-                            accessKey: accessKey,
-                          ),
-                          onOpenGuide: () => context.push(
-                            AppRoutes.devicesGlucoseInsightsGuide,
-                          ),
-                        ),
-                      ],
-                      const SizedBox(height: AppSpacing.lg),
-                      _SyncCard(
-                        state: state,
-                        onSync:
-                            authFailed ||
-                                state.connecting ||
-                                state.disconnecting
-                            ? null
-                            : controller.sync,
-                      ),
-                      const SizedBox(height: AppSpacing.md),
-                      const CareLinkImportEntry(),
-                      const SizedBox(height: AppSpacing.md),
-                      _ConnectionCard(
-                        status: status,
-                        disconnecting: state.disconnecting,
-                        onDisconnect: state.busy
-                            ? null
-                            : () => unawaited(
-                                _confirmDisconnect(context, controller),
-                              ),
-                      ),
-                      const SizedBox(height: AppSpacing.lg),
-                      _Banner(
-                        key: const ValueKey('nightscout-safety-notice'),
-                        message: l10n.glucoseInsightsSafetyNotice,
-                        warning: false,
-                        icon: Icons.info_outline_rounded,
-                      ),
-                      const SizedBox(height: AppSpacing.md),
-                      Text(
-                        l10n.nightscoutProvenanceNote,
-                        textAlign: TextAlign.center,
-                        style: _captionStyle(context),
-                      ),
-                      const SizedBox(height: AppSpacing.sm),
-                      Text(
-                        l10n.devicesInformationalNotice,
-                        textAlign: TextAlign.center,
-                        style: _captionStyle(context),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            PositionedDirectional(
-              start: AppSpacing.lg,
-              end: AppSpacing.lg,
-              bottom: MediaQuery.paddingOf(context).bottom + AppSpacing.md,
-              child: const DashboardBottomNavigation(
-                activeTab: DashboardBottomNavTab.devices,
-              ),
-            ),
-          ],
+    return DeviceDetailFrame(
+      title: l10n.glucoseDataSourcesTitle,
+      listKey: const ValueKey('nightscout-connected'),
+      fallbackRoute: AppRoutes.devicesGlucoseInsights,
+      // The status is shown once, in the source hero below.
+      onRefresh: () => _refreshAll(ref, controller),
+      onVisibleAgain: controller.refresh,
+      // The reconnect form has text fields.
+      hideNavigationWhileTyping: authFailed,
+      children: [
+        DeviceSourceHero(
+          source: DeviceSource.glucoseInsights,
+          status: nightscoutSourceStatus(status),
+          now: ref.watch(nightscoutClockProvider)(),
         ),
-      ),
+        if (state.notice case final notice?) ...[
+          const SizedBox(height: AppSpacing.md),
+          _Banner(
+            key: const ValueKey('nightscout-notice'),
+            message: nightscoutNoticeMessage(notice, l10n),
+            warning: notice == NightscoutNotice.disconnectFailed,
+          ),
+        ],
+        if (authFailed) ...[
+          const SizedBox(height: AppSpacing.md),
+          _Banner(
+            key: const ValueKey('nightscout-auth-failed'),
+            message: l10n.nightscoutAuthFailedNotice,
+            warning: true,
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          NightscoutConnectForm(
+            key: const ValueKey('nightscout-reconnect-form'),
+            submitLabel: l10n.nightscoutReconnect,
+            enabled: !state.busy,
+            loading: state.connecting,
+            initialSiteUrl: siteHost == null ? null : 'https://$siteHost',
+            errorMessage: connectError == null
+                ? null
+                : nightscoutErrorMessage(connectError, l10n),
+            onSubmit: (siteUrl, accessKey) =>
+                controller.connect(siteUrl: siteUrl, accessKey: accessKey),
+            onOpenGuide: () =>
+                context.push(AppRoutes.devicesGlucoseInsightsGuide),
+          ),
+        ],
+        const SizedBox(height: AppSpacing.lg),
+        _SyncCard(
+          state: state,
+          onSync: authFailed || state.connecting || state.disconnecting
+              ? null
+              : controller.sync,
+        ),
+        const SizedBox(height: AppSpacing.md),
+        const CareLinkImportEntry(),
+        const SizedBox(height: AppSpacing.md),
+        _ConnectionCard(
+          status: status,
+          disconnecting: state.disconnecting,
+          onDisconnect: state.busy
+              ? null
+              : () => unawaited(_confirmDisconnect(context, controller)),
+        ),
+        const SizedBox(height: AppSpacing.lg),
+        _Banner(
+          key: const ValueKey('nightscout-safety-notice'),
+          message: l10n.glucoseInsightsSafetyNotice,
+          warning: false,
+          icon: Icons.info_outline_rounded,
+        ),
+        const SizedBox(height: AppSpacing.md),
+        Text(
+          l10n.nightscoutProvenanceNote,
+          textAlign: TextAlign.center,
+          style: _captionStyle(context),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        Text(
+          l10n.devicesInformationalNotice,
+          textAlign: TextAlign.center,
+          style: _captionStyle(context),
+        ),
+      ],
     );
   }
 }
@@ -183,28 +146,18 @@ Future<void> _confirmDisconnect(
   NightscoutController controller,
 ) async {
   final l10n = AppLocalizations.of(context);
-  final confirmed = await showDialog<bool>(
-    context: context,
-    builder: (dialogContext) => AlertDialog(
-      key: const ValueKey('nightscout-disconnect-dialog'),
-      title: Text(l10n.nightscoutDisconnectTitle),
-      content: Text(l10n.nightscoutDisconnectMessage),
-      actions: [
-        TextButton(
-          key: const ValueKey('nightscout-disconnect-cancel'),
-          onPressed: () => Navigator.of(dialogContext).pop(false),
-          child: Text(l10n.cancel),
-        ),
-        TextButton(
-          key: const ValueKey('nightscout-disconnect-confirm'),
-          onPressed: () => Navigator.of(dialogContext).pop(true),
-          style: TextButton.styleFrom(foregroundColor: const Color(0xFFE91E63)),
-          child: Text(l10n.nightscoutDisconnect),
-        ),
-      ],
-    ),
+  final confirmed = await showAppConfirmDialog(
+    context,
+    title: l10n.nightscoutDisconnectTitle,
+    message: l10n.nightscoutDisconnectMessage,
+    confirmLabel: l10n.nightscoutDisconnect,
+    icon: Icons.link_off_rounded,
+    destructive: true,
+    dialogKey: const ValueKey('nightscout-disconnect-dialog'),
+    cancelKey: const ValueKey('nightscout-disconnect-cancel'),
+    confirmKey: const ValueKey('nightscout-disconnect-confirm'),
   );
-  if (confirmed == true) {
+  if (confirmed) {
     await controller.disconnect();
   }
 }
@@ -272,7 +225,7 @@ class NightscoutLatestReadingCard extends StatelessWidget {
                 ),
               ),
               Flexible(
-                child: _Pill(
+                child: AppStatusChip(
                   key: ValueKey(
                     current
                         ? 'nightscout-reading-current'
@@ -281,12 +234,10 @@ class NightscoutLatestReadingCard extends StatelessWidget {
                   label: current
                       ? l10n.nightscoutReadingCurrent
                       : l10n.nightscoutReadingNotCurrent,
-                  background: current
-                      ? const Color(0xFFD8F8E5)
-                      : const Color(0xFFFFF0C2),
-                  foreground: current
-                      ? const Color(0xFF00833E)
-                      : const Color(0xFFB46A00),
+                  tone: current
+                      ? AppStatusTone.normal
+                      : AppStatusTone.fluctuating,
+                  dense: true,
                 ),
               ),
             ],
@@ -295,10 +246,7 @@ class NightscoutLatestReadingCard extends StatelessWidget {
           Text(
             l10n.glucoseValueMgDl(formatMgDl(reading.valueMgDl, locale)),
             key: const ValueKey('nightscout-latest-value'),
-            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-              color: accent,
-              fontWeight: FontWeight.w900,
-            ),
+            style: AppTextStyles.metricL.copyWith(color: accent),
           ),
           Text(
             l10n.glucoseOverviewLatestSource(l10n.glucoseSourceNightscout),
@@ -470,74 +418,19 @@ class _Banner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final accent = warning ? const Color(0xFFB46A00) : AppColors.blue;
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        color: warning
-            ? const Color(0xFFFFF0C2)
-            : AppColors.blue.withValues(alpha: 0.10),
-        borderRadius: BorderRadius.circular(AppRadius.md),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(
-            icon ??
-                (warning
-                    ? Icons.info_outline_rounded
-                    : Icons.check_circle_outline),
-            color: accent,
-            size: 20,
-          ),
-          const SizedBox(width: AppSpacing.sm),
-          Expanded(
-            child: Text(
-              message,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: AppColors.textPrimary,
-                fontWeight: FontWeight.w600,
-                height: 1.35,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _Pill extends StatelessWidget {
-  const _Pill({
-    required this.label,
-    required this.background,
-    required this.foreground,
-    super.key,
-  });
-
-  final String label;
-  final Color background;
-  final Color foreground;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-      decoration: BoxDecoration(
-        color: background,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Text(
-        label,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: Theme.of(context).textTheme.labelMedium?.copyWith(
-          color: foreground,
-          fontWeight: FontWeight.w900,
-          height: 1.1,
-        ),
-      ),
+    return AppInfoNote(
+      text: message,
+      icon:
+          icon ??
+          (warning
+              ? Icons.info_outline_rounded
+              : Icons.check_circle_outline_rounded),
+      tone: warning
+          ? AppInfoNoteTone.warning
+          : icon == null
+          ? AppInfoNoteTone.success
+          : AppInfoNoteTone.info,
+      liveRegion: icon == null,
     );
   }
 }
@@ -549,38 +442,16 @@ class _Card extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    // The shared design-system card, full width.
+    return SizedBox(
       width: double.infinity,
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        boxShadow: AppShadows.card,
-      ),
-      child: child,
+      child: AppCard(child: child),
     );
   }
 }
 
-TextStyle? _titleStyle(BuildContext context) {
-  return Theme.of(context).textTheme.titleSmall?.copyWith(
-    color: AppColors.textPrimary,
-    fontWeight: FontWeight.w800,
-  );
-}
+TextStyle? _titleStyle(BuildContext context) => AppTextStyles.itemTitle;
 
-TextStyle? _bodyStyle(BuildContext context) {
-  return Theme.of(context).textTheme.bodyMedium?.copyWith(
-    color: AppColors.textPrimary,
-    fontWeight: FontWeight.w600,
-    height: 1.3,
-  );
-}
+TextStyle? _bodyStyle(BuildContext context) => AppTextStyles.body;
 
-TextStyle? _captionStyle(BuildContext context) {
-  return Theme.of(context).textTheme.bodySmall?.copyWith(
-    color: AppColors.textSecondary,
-    fontWeight: FontWeight.w600,
-    height: 1.3,
-  );
-}
+TextStyle? _captionStyle(BuildContext context) => AppTextStyles.caption;

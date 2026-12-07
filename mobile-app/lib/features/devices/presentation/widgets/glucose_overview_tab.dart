@@ -6,6 +6,12 @@ import 'package:intl/intl.dart' as intl;
 import '../../../../core/routing/app_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/app_card.dart';
+import '../../../../core/widgets/app_icon_tile.dart';
+import '../../../../core/widgets/app_section_header.dart';
+import '../../../../core/widgets/app_skeleton.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../data/models/glucose_analytics_models.dart';
 import '../../data/models/glucose_comparison_models.dart';
@@ -122,14 +128,18 @@ class _SourceStatusCard extends ConsumerWidget {
           ...lines,
           if (lines.isNotEmpty) const SizedBox(height: AppSpacing.xs),
           Text(l10n.glucoseOverviewNotLive, style: mealCaptionStyle(context)),
+          const SizedBox(height: AppSpacing.sm),
           Align(
             alignment: AlignmentDirectional.centerStart,
-            child: TextButton.icon(
+            child: AppButton(
               key: const ValueKey('glucose-overview-manage-sources'),
+              label: l10n.glucoseDataSourcesManage,
+              icon: Icons.sensors_rounded,
+              variant: AppButtonVariant.soft,
+              dense: true,
+              expand: false,
               onPressed: () =>
                   context.push(AppRoutes.devicesGlucoseInsightsSources),
-              icon: const Icon(Icons.sensors_rounded),
-              label: Text(l10n.glucoseDataSourcesManage),
             ),
           ),
         ],
@@ -150,24 +160,38 @@ class _NoDataCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(l10n.glucoseOverviewNoDataTitle, style: mealTitleStyle(context)),
-          const SizedBox(height: AppSpacing.xs),
-          Text(l10n.glucoseOverviewNoDataBody, style: mealBodyStyle(context)),
+          const Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: AppIconTile(
+              icon: Icons.water_drop_outlined,
+              color: AppColors.fluctuating,
+              tint: AppColors.fluctuatingTint,
+            ),
+          ),
           const SizedBox(height: AppSpacing.md),
-          FilledButton.icon(
+          Text(l10n.glucoseOverviewNoDataTitle, style: AppTextStyles.title),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            l10n.glucoseOverviewNoDataBody,
+            style: AppTextStyles.bodySecondary,
+          ),
+          const SizedBox(height: AppSpacing.md),
+          AppButton(
             key: const ValueKey('glucose-overview-import'),
+            label: l10n.glucoseOverviewImportCsv,
+            icon: Icons.upload_file_rounded,
+            useGradient: true,
             onPressed: () =>
                 context.push(AppRoutes.devicesGlucoseInsightsImport),
-            icon: const Icon(Icons.upload_file_rounded),
-            label: Text(l10n.glucoseOverviewImportCsv),
           ),
           const SizedBox(height: AppSpacing.sm),
-          OutlinedButton.icon(
+          AppButton(
             key: const ValueKey('glucose-overview-connect'),
+            label: l10n.glucoseOverviewConnectNightscout,
+            icon: Icons.link_rounded,
+            variant: AppButtonVariant.secondary,
             onPressed: () =>
                 context.push(AppRoutes.devicesGlucoseInsightsSources),
-            icon: const Icon(Icons.link_rounded),
-            label: Text(l10n.glucoseOverviewConnectNightscout),
           ),
         ],
       ),
@@ -199,9 +223,9 @@ class _StoredLatestCard extends ConsumerWidget {
           Text(
             l10n.glucoseValueMgDl(formatMgDl(latest.value, l10n.localeName)),
             key: const ValueKey('glucose-overview-latest-value'),
-            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+            // Muted: a stored value, never presented as live.
+            style: AppTextStyles.metricL.copyWith(
               color: AppColors.textSecondary,
-              fontWeight: FontWeight.w900,
             ),
           ),
           Text(
@@ -254,7 +278,7 @@ class _OverviewPrompts extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const SizedBox(height: AppSpacing.lg),
-        Text(l10n.glucoseOverviewMealsTitle, style: _sectionStyle(context)),
+        AppSectionHeader(title: l10n.glucoseOverviewMealsTitle),
         if (suggestion != null) ...[
           const SizedBox(height: AppSpacing.sm),
           MealSuggestionCard(
@@ -266,14 +290,19 @@ class _OverviewPrompts extends ConsumerWidget {
           const SizedBox(height: AppSpacing.sm),
           MealQuestionCard(question: question),
         ],
+        const SizedBox(height: AppSpacing.sm),
         Align(
           alignment: AlignmentDirectional.centerStart,
-          child: TextButton(
+          child: AppButton(
             key: const ValueKey('glucose-overview-open-meals'),
+            label: l10n.glucoseOverviewOpenMeals,
+            icon: Icons.restaurant_outlined,
+            variant: AppButtonVariant.soft,
+            dense: true,
+            expand: false,
             onPressed: () => ref
                 .read(glucoseInsightsTabProvider.notifier)
                 .select(GlucoseInsightsTab.meals),
-            child: Text(l10n.glucoseOverviewOpenMeals),
           ),
         ),
       ],
@@ -321,8 +350,8 @@ class GlucoseHighlights extends ConsumerWidget {
       key: const ValueKey('glucose-highlights'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(l10n.glucoseHighlightsTitle, style: _sectionStyle(context)),
-        const SizedBox(height: AppSpacing.sm),
+        AppSectionHeader(title: l10n.glucoseHighlightsTitle),
+        const SizedBox(height: 10),
         if (cards.isEmpty)
           MealCard(
             key: ValueKey(
@@ -331,7 +360,7 @@ class GlucoseHighlights extends ConsumerWidget {
                   : 'glucose-highlights-empty',
             ),
             child: loading
-                ? const Center(child: CircularProgressIndicator())
+                ? const AppSkeleton.line(width: double.infinity)
                 : Text(
                     l10n.glucoseHighlightsEmpty,
                     style: mealBodyStyle(context),
@@ -468,48 +497,50 @@ class _HighlightCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return MealCard(
-      child: Material(
-        type: MaterialType.transparency,
-        child: InkWell(
-          onTap: onTap,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Icon(icon, color: AppColors.blue, size: 20),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(child: Text(title, style: mealTitleStyle(context))),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.xs),
-              for (final line in lines)
-                Text(line, style: mealBodyStyle(context)),
-              const SizedBox(height: AppSpacing.xs),
-              for (final caption in captions)
-                Text(caption, style: mealCaptionStyle(context)),
-              Align(
-                alignment: AlignmentDirectional.centerEnd,
-                child: Padding(
-                  padding: const EdgeInsets.only(top: AppSpacing.xs),
-                  child: Text(
-                    l10n.glucoseHighlightDetails,
-                    style: mealBodyStyle(
-                      context,
-                    )?.copyWith(color: AppColors.primary),
-                  ),
+    return SizedBox(
+      width: double.infinity,
+      child: AppCard(
+        onTap: onTap,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                AppIconTile(icon: icon, size: 36, iconSize: 18),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(child: Text(title, style: AppTextStyles.itemTitle)),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            for (final line in lines) Text(line, style: AppTextStyles.body),
+            const SizedBox(height: AppSpacing.xs),
+            for (final caption in captions)
+              Text(caption, style: AppTextStyles.caption),
+            Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: Padding(
+                padding: const EdgeInsets.only(top: AppSpacing.xs),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      l10n.glucoseHighlightDetails,
+                      style: AppTextStyles.label.copyWith(
+                        color: AppColors.brand,
+                      ),
+                    ),
+                    const Icon(
+                      Icons.chevron_right_rounded,
+                      size: 18,
+                      color: AppColors.brand,
+                    ),
+                  ],
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
   }
 }
-
-TextStyle? _sectionStyle(BuildContext context) => Theme.of(context)
-    .textTheme
-    .titleMedium
-    ?.copyWith(color: AppColors.textPrimary, fontWeight: FontWeight.w800);

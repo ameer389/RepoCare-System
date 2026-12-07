@@ -3,10 +3,12 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_radius.dart';
-import '../../../../core/theme/app_shadows.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/app_card.dart';
+import '../../../../core/widgets/app_info_note.dart';
+import '../../../../core/widgets/app_text_field.dart';
 import '../../../../l10n/app_localizations.dart';
 
 // Nightscout site URL and access key. The key is obscured by default, is only
@@ -37,12 +39,14 @@ class NightscoutConnectForm extends StatefulWidget {
 }
 
 class _NightscoutConnectFormState extends State<NightscoutConnectForm> {
-  final _formKey = GlobalKey<FormState>();
   late final TextEditingController _siteUrl = TextEditingController(
     text: widget.initialSiteUrl ?? '',
   );
   final TextEditingController _accessKey = TextEditingController();
   bool _keyVisible = false;
+  // Shown after a submit with an empty field, until that field is edited.
+  String? _siteUrlError;
+  String? _accessKeyError;
 
   @override
   void dispose() {
@@ -51,8 +55,21 @@ class _NightscoutConnectFormState extends State<NightscoutConnectForm> {
     super.dispose();
   }
 
+  bool _validate() {
+    final l10n = AppLocalizations.of(context);
+    setState(() {
+      _siteUrlError = _siteUrl.text.trim().isEmpty
+          ? l10n.nightscoutSiteUrlRequired
+          : null;
+      _accessKeyError = _accessKey.text.trim().isEmpty
+          ? l10n.nightscoutAccessKeyRequired
+          : null;
+    });
+    return _siteUrlError == null && _accessKeyError == null;
+  }
+
   Future<void> _submit() async {
-    if (!(_formKey.currentState?.validate() ?? false)) {
+    if (!_validate()) {
       return;
     }
     FocusScope.of(context).unfocus();
@@ -69,36 +86,25 @@ class _NightscoutConnectFormState extends State<NightscoutConnectForm> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final textTheme = Theme.of(context).textTheme;
     final canSubmit = widget.enabled && !widget.loading;
     final error = widget.errorMessage;
 
-    return Container(
+    return SizedBox(
       key: const ValueKey('nightscout-connect-form'),
       width: double.infinity,
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        boxShadow: AppShadows.card,
-      ),
-      child: Form(
-        key: _formKey,
+      child: AppCard(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              l10n.nightscoutConnectTitle,
-              style: textTheme.titleSmall?.copyWith(
-                color: AppColors.textPrimary,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
+            Text(l10n.nightscoutConnectTitle, style: AppTextStyles.itemTitle),
             const SizedBox(height: AppSpacing.md),
-            TextFormField(
+            AppTextField(
               key: const ValueKey('nightscout-site-url'),
               controller: _siteUrl,
               enabled: canSubmit,
+              label: l10n.nightscoutSiteUrlLabel,
+              hint: 'https://',
+              prefixIcon: Icons.public_rounded,
               keyboardType: TextInputType.url,
               textInputAction: TextInputAction.next,
               autocorrect: false,
@@ -106,92 +112,64 @@ class _NightscoutConnectFormState extends State<NightscoutConnectForm> {
               // URLs are written left to right in both languages.
               textDirection: TextDirection.ltr,
               autofillHints: const [AutofillHints.url],
-              decoration: InputDecoration(
-                labelText: l10n.nightscoutSiteUrlLabel,
-                hintText: 'https://',
-                hintTextDirection: TextDirection.ltr,
-                prefixIcon: const Icon(Icons.public_rounded),
-              ),
-              validator: (value) => (value ?? '').trim().isEmpty
-                  ? l10n.nightscoutSiteUrlRequired
-                  : null,
+              errorText: _siteUrlError,
+              onChanged: (_) {
+                if (_siteUrlError != null) {
+                  setState(() => _siteUrlError = null);
+                }
+              },
             ),
             const SizedBox(height: AppSpacing.md),
-            TextFormField(
+            AppTextField(
               key: const ValueKey('nightscout-access-key'),
               controller: _accessKey,
               enabled: canSubmit,
+              label: l10n.nightscoutAccessKeyLabel,
+              prefixIcon: Icons.key_rounded,
               obscureText: !_keyVisible,
               keyboardType: TextInputType.visiblePassword,
               textInputAction: TextInputAction.done,
               autocorrect: false,
               enableSuggestions: false,
               textDirection: TextDirection.ltr,
-              onFieldSubmitted: (_) {
+              errorText: _accessKeyError,
+              onChanged: (_) {
+                if (_accessKeyError != null) {
+                  setState(() => _accessKeyError = null);
+                }
+              },
+              onSubmitted: (_) {
                 if (canSubmit) {
                   unawaited(_submit());
                 }
               },
-              decoration: InputDecoration(
-                labelText: l10n.nightscoutAccessKeyLabel,
-                prefixIcon: const Icon(Icons.key_rounded),
-                suffixIcon: IconButton(
-                  key: const ValueKey('nightscout-access-key-toggle'),
-                  tooltip: _keyVisible
-                      ? l10n.nightscoutHideAccessKey
-                      : l10n.nightscoutShowAccessKey,
-                  icon: Icon(
-                    _keyVisible
-                        ? Icons.visibility_off_outlined
-                        : Icons.visibility_outlined,
-                  ),
-                  onPressed: () => setState(() => _keyVisible = !_keyVisible),
+              suffixIcon: IconButton(
+                key: const ValueKey('nightscout-access-key-toggle'),
+                tooltip: _keyVisible
+                    ? l10n.nightscoutHideAccessKey
+                    : l10n.nightscoutShowAccessKey,
+                icon: Icon(
+                  _keyVisible
+                      ? Icons.visibility_off_outlined
+                      : Icons.visibility_outlined,
+                  color: AppColors.textSecondary,
                 ),
+                onPressed: () => setState(() => _keyVisible = !_keyVisible),
               ),
-              validator: (value) => (value ?? '').trim().isEmpty
-                  ? l10n.nightscoutAccessKeyRequired
-                  : null,
             ),
             const SizedBox(height: AppSpacing.sm),
             Text(
               l10n.nightscoutAccessKeyNote,
               key: const ValueKey('nightscout-access-key-note'),
-              style: textTheme.bodySmall?.copyWith(
-                color: AppColors.textSecondary,
-                fontWeight: FontWeight.w600,
-                height: 1.3,
-              ),
+              style: AppTextStyles.caption,
             ),
             if (error != null) ...[
               const SizedBox(height: AppSpacing.md),
-              Container(
+              AppInfoNote(
                 key: const ValueKey('nightscout-connect-error'),
-                padding: const EdgeInsets.all(AppSpacing.sm),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFFF0C2),
-                  borderRadius: BorderRadius.circular(AppRadius.md),
-                ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Icon(
-                      Icons.info_outline_rounded,
-                      color: Color(0xFFB46A00),
-                      size: 20,
-                    ),
-                    const SizedBox(width: AppSpacing.sm),
-                    Expanded(
-                      child: Text(
-                        error,
-                        style: textTheme.bodyMedium?.copyWith(
-                          color: AppColors.textPrimary,
-                          fontWeight: FontWeight.w600,
-                          height: 1.3,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+                text: error,
+                tone: AppInfoNoteTone.warning,
+                liveRegion: true,
               ),
             ],
             const SizedBox(height: AppSpacing.md),
@@ -199,6 +177,7 @@ class _NightscoutConnectFormState extends State<NightscoutConnectForm> {
               key: const ValueKey('nightscout-connect'),
               label: widget.submitLabel ?? l10n.nightscoutConnect,
               icon: Icons.link_rounded,
+              useGradient: true,
               isLoading: widget.loading,
               onPressed: canSubmit ? () => unawaited(_submit()) : null,
             ),
@@ -210,11 +189,10 @@ class _NightscoutConnectFormState extends State<NightscoutConnectForm> {
                 child: Text(
                   l10n.nightscoutSetupGuideLink,
                   textAlign: TextAlign.center,
-                  style: textTheme.bodySmall?.copyWith(
-                    color: AppColors.primary,
-                    fontWeight: FontWeight.w700,
+                  style: AppTextStyles.label.copyWith(
+                    color: AppColors.brand,
                     decoration: TextDecoration.underline,
-                    decorationColor: AppColors.primary,
+                    decorationColor: AppColors.brand,
                   ),
                 ),
               ),

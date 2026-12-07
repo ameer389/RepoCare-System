@@ -5,7 +5,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mobile/core/routing/app_router.dart';
+import 'package:mobile/core/widgets/app_segmented_tabs.dart';
 import 'package:mobile/features/devices/data/models/get_devices_response.dart';
+import 'package:mobile/features/devices/data/models/glucose_models.dart';
 import 'package:mobile/features/devices/data/nightscout_exception.dart';
 import 'package:mobile/features/devices/data/repositories/devices_repository.dart';
 import 'package:mobile/features/devices/presentation/pages/glucose_data_sources_page.dart';
@@ -288,7 +290,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(NightscoutSetupGuidePage), findsOneWidget);
 
-      await tester.tap(find.byTooltip('Back'));
+      await tester.tap(find.byKey(const ValueKey('app-page-header-back')));
       await tester.pumpAndSettle();
       expect(find.byType(GlucoseDataSourcesPage), findsOneWidget);
     });
@@ -383,10 +385,13 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('glucose-period-6h')));
       await tester.pumpAndSettle();
       expect(_lastGlucose!.calls.last, 'history:6h');
-      final chip = tester.widget<ChoiceChip>(
-        find.byKey(const ValueKey('glucose-period-6h')),
+      final periods = tester.widget<AppSegmentedTabs>(
+        find.byKey(const ValueKey('glucose-periods')),
       );
-      expect(chip.selected, isTrue);
+      expect(
+        periods.selectedIndex,
+        GlucosePeriod.values.indexOf(GlucosePeriod.hours6),
+      );
     });
 
     testWidgets('an old reading is marked not current, never as live', (
