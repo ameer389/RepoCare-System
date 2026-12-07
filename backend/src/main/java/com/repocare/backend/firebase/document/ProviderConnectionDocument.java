@@ -9,8 +9,8 @@ import java.util.Map;
  * Document ID: {@code {uid}_{provider}}.
  *
  * <p>{@code encryptedRefreshToken} holds a single OAuth refresh token (Google Health). {@code encryptedSession} holds
- * a provider's complete sealed session when one token is not enough to keep access (Medtronic CareLink: access and
- * refresh tokens, client id, token URL, plus the account username). A provider uses one or the other, never both.
+ * a provider's complete sealed session when one token is not enough to keep access (for example access and refresh
+ * tokens, client id, token URL, plus the account username). A provider uses one or the other, never both.
  */
 public record ProviderConnectionDocument(
         String uid,
@@ -44,7 +44,7 @@ public record ProviderConnectionDocument(
         metrics = metrics == null ? Map.of() : Map.copyOf(metrics);
     }
 
-    /** Session-based providers without server-side scheduling state (Medtronic before M4, and tests). */
+    /** Session-based providers without server-side scheduling state (and tests). */
     public ProviderConnectionDocument(
             String uid,
             String provider,
@@ -96,7 +96,7 @@ public record ProviderConnectionDocument(
     }
 
     /**
-     * Server-owned background sync state (Medtronic). Absent for providers without a scheduler (Google Health).
+     * Server-owned background sync state. Absent for providers without a scheduler (Google Health).
      *
      * @param nextSyncAt      when the scheduler should next sync this user; top-level {@code nextSyncAt} in Firestore
      * @param failureCount    consecutive failed attempts, driving exponential backoff; reset by success or reconnect

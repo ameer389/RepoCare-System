@@ -97,7 +97,7 @@ class InMemoryProviderConnectionRepository implements ProviderConnectionReposito
         return true;
     }
 
-    // Google Health never uses the fenced Medtronic sync lease or scheduler; a call here would be a wiring mistake.
+    // Google Health never uses the fenced sync lease or scheduler; a call here would be a wiring mistake.
 
     @Override
     public com.repocare.backend.firebase.repository.ProviderSyncLease.Attempt acquireSyncLease(String uid,

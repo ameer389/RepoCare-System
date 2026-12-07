@@ -16,8 +16,8 @@ import 'device_source_hero.dart';
 import 'device_status_chip.dart';
 import 'devices_error_card.dart';
 
-// Shared layout of a source that is not connected (Google Health, Medtronic,
-// RepoCare Band): hero, what it provides, how it works, an optional safety
+// Shared layout of a source that is not connected (Google Health, RepoCare
+// Band) and of the Glucose Insights data sources: hero, what it provides, how it works, an optional safety
 // notice and one sticky primary action. Connection status always comes from
 // the backend; without [onAction] the action stays disabled, so no
 // connection is ever simulated.
@@ -37,8 +37,17 @@ class DeviceSourceDetailsScaffold extends ConsumerWidget {
     this.actionHint,
     this.message,
     this.messageIsWarning = true,
+    this.title,
+    this.actionArea,
     super.key,
   });
+
+  // Replaces the source name in the header.
+  final String? title;
+
+  // Replaces the sticky primary action with in-page content (e.g. a
+  // connection form, which must scroll with the keyboard).
+  final Widget? actionArea;
 
   // Enables the primary action (only for sources whose connection is
   // implemented). Without it the action stays disabled.
@@ -57,7 +66,7 @@ class DeviceSourceDetailsScaffold extends ConsumerWidget {
   final IconData actionIcon;
   final String? dataNote;
   final String? safetyNotice;
-  // Status from a provider-specific endpoint (Google Health, Medtronic). When
+  // Status from a provider-specific endpoint (Google Health, Nightscout). When
   // set, the Devices list status is not used and [onRefresh]/[onRetry]
   // reload it.
   final DeviceSourceStatus? status;
@@ -84,25 +93,29 @@ class DeviceSourceDetailsScaffold extends ConsumerWidget {
         ? controller.retry
         : null;
     final notice = safetyNotice;
+    final area = actionArea;
 
     return DeviceDetailFrame(
-      title: deviceSourceTitle(source, l10n),
+      title: title ?? deviceSourceTitle(source, l10n),
       onRefresh: onRefresh ?? controller.refetch,
       listKey: ValueKey('device-details-${source.name}'),
-      actionBar: _ActionBar(
-        source: source,
-        label: actionLabel,
-        icon: actionIcon,
-        loading: actionLoading,
-        onAction: onAction,
-        hint:
-            actionHint ??
-            (onAction == null && !actionLoading
-                ? l10n.deviceConnectionNotAvailableYet
-                : ''),
-        message: message,
-        messageIsWarning: messageIsWarning,
-      ),
+      hideNavigationWhileTyping: area != null,
+      actionBar: area != null
+          ? null
+          : _ActionBar(
+              source: source,
+              label: actionLabel,
+              icon: actionIcon,
+              loading: actionLoading,
+              onAction: onAction,
+              hint:
+                  actionHint ??
+                  (onAction == null && !actionLoading
+                      ? l10n.deviceConnectionNotAvailableYet
+                      : ''),
+              message: message,
+              messageIsWarning: messageIsWarning,
+            ),
       children: [
         if (retry != null) ...[
           DevicesErrorCard(onRetry: retry),
@@ -119,9 +132,11 @@ class DeviceSourceDetailsScaffold extends ConsumerWidget {
         const SizedBox(height: 10),
         DeviceDataPills(source: source, note: dataNote),
         const SizedBox(height: AppSpacing.lg),
-        AppSectionHeader(title: l10n.deviceDetailsHowItWorks),
-        const SizedBox(height: 10),
-        DeviceStepsTimeline(steps: steps),
+        if (steps.isNotEmpty) ...[
+          AppSectionHeader(title: l10n.deviceDetailsHowItWorks),
+          const SizedBox(height: 10),
+          DeviceStepsTimeline(steps: steps),
+        ],
         if (notice != null) ...[
           const SizedBox(height: AppSpacing.md),
           AppInfoNote(
@@ -131,6 +146,7 @@ class DeviceSourceDetailsScaffold extends ConsumerWidget {
             tone: AppInfoNoteTone.warning,
           ),
         ],
+        if (area != null) ...[const SizedBox(height: AppSpacing.lg), area],
         const SizedBox(height: AppSpacing.md),
         AppInfoNote(
           icon: Icons.health_and_safety_outlined,

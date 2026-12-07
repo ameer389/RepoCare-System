@@ -116,7 +116,7 @@ public class FirestoreProviderConnectionRepository implements ProviderConnection
         data.put("grantedScopes", connection.grantedScopes());
         data.put("encryptedRefreshToken", encrypted(connection.encryptedRefreshToken()));
         if (connection.encryptedSession() != null) {
-            // Only session-based providers (Medtronic) write it, so Google Health documents keep their exact shape.
+            // Only session-based providers write it, so Google Health documents keep their exact shape.
             data.put("encryptedSession", encrypted(connection.encryptedSession()));
         }
         data.put("connectedAt", timestamp(connection.connectedAt()));

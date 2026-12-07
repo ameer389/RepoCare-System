@@ -18,24 +18,41 @@ import '../../../dashboard/presentation/widgets/dashboard_bottom_navigation.dart
 /// tab active).
 ///
 /// [onRefresh] runs on pull-to-refresh, when the screen becomes visible again
-/// and when the app resumes.
+/// and when the app resumes ([onVisibleAgain] can replace it for the latter).
 class DeviceDetailFrame extends StatelessWidget {
   const DeviceDetailFrame({
     required this.title,
-    required this.onRefresh,
+    this.onRefresh,
     required this.children,
     this.headerTrailing,
     this.listKey,
     this.actionBar,
+    this.hideNavigationWhileTyping = false,
+    this.onVisibleAgain,
+    this.fallbackRoute = AppRoutes.devices,
     super.key,
   });
 
   final String title;
   final Widget? headerTrailing;
-  final Future<void> Function() onRefresh;
+
+  /// Null for a static screen (a guide): no pull-to-refresh and no reload
+  /// when it reappears.
+  final Future<void> Function()? onRefresh;
   final List<Widget> children;
   final Key? listKey;
   final Widget? actionBar;
+
+  /// For a screen that hosts a text field (a connection form): the
+  /// navigation steps aside while the keyboard is open.
+  final bool hideNavigationWhileTyping;
+
+  /// Runs instead of [onRefresh] when the screen becomes visible again or
+  /// the app resumes (a lighter refresh than pull-to-refresh).
+  final Future<void> Function()? onVisibleAgain;
+
+  /// Where back goes when there is nothing to pop (a deep link).
+  final String fallbackRoute;
 
   /// Widest the header's status chip may grow, so the title keeps room.
   static const double headerTrailingMaxWidth = 130;
@@ -43,12 +60,25 @@ class DeviceDetailFrame extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bar = actionBar;
+    final refresh = onRefresh;
+    final reappear = onVisibleAgain ?? refresh;
+    final list = ListView(
+      key: listKey,
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: EdgeInsets.fromLTRB(
+        AppSpacing.screenPadding,
+        AppSpacing.sm,
+        AppSpacing.screenPadding,
+        AppDetailFrame.bodyBottomPadding(context, hasActionBar: bar != null),
+      ),
+      children: children,
+    );
     return RouteLifecycleListener(
-      onVisibleAgain: () => unawaited(onRefresh()),
-      onResumed: () => unawaited(onRefresh()),
+      onVisibleAgain: reappear == null ? null : () => unawaited(reappear()),
+      onResumed: reappear == null ? null : () => unawaited(reappear()),
       child: AppDetailFrame(
-        // Device screens have no text fields: the navigation always stays.
-        hideNavigationWhileTyping: false,
+        // Most device screens have no text fields: the navigation stays.
+        hideNavigationWhileTyping: hideNavigationWhileTyping,
         header: AppPageHeader(
           key: const ValueKey('device-header'),
           title: title,
@@ -62,25 +92,11 @@ class DeviceDetailFrame extends StatelessWidget {
                   ),
                   child: headerTrailing,
                 ),
-          fallbackRoute: AppRoutes.devices,
+          fallbackRoute: fallbackRoute,
         ),
-        body: RefreshIndicator(
-          onRefresh: onRefresh,
-          child: ListView(
-            key: listKey,
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: EdgeInsets.fromLTRB(
-              AppSpacing.screenPadding,
-              AppSpacing.sm,
-              AppSpacing.screenPadding,
-              AppDetailFrame.bodyBottomPadding(
-                context,
-                hasActionBar: bar != null,
-              ),
-            ),
-            children: children,
-          ),
-        ),
+        body: refresh == null
+            ? list
+            : RefreshIndicator(onRefresh: refresh, child: list),
         actionBar: bar,
         navigation: const DashboardBottomNavigation(
           activeTab: DashboardBottomNavTab.devices,

@@ -35,7 +35,7 @@ class DeviceSourceCard extends StatelessWidget {
   final VoidCallback? onTap;
 
   /// Last sync of a provider without a device record (Google Health,
-  /// Medtronic).
+  /// Glucose Insights).
   final DateTime? lastSyncedAt;
 
   /// Reference time of the relative "last synced" text.
@@ -208,7 +208,7 @@ String deviceStatusSentence({
       color: AppColors.normal,
       tint: AppColors.normalTint,
     ),
-    DeviceSource.medtronic => (
+    DeviceSource.glucoseInsights => (
       icon: Icons.water_drop_outlined,
       color: AppColors.fluctuating,
       tint: AppColors.fluctuatingTint,
@@ -220,7 +220,7 @@ String deviceSourceTitle(DeviceSource source, AppLocalizations l10n) {
   return switch (source) {
     DeviceSource.googleHealth => l10n.googleHealthTitle,
     DeviceSource.repoCareBand => l10n.repoCareBandTitle,
-    DeviceSource.medtronic => l10n.medtronicTitle,
+    DeviceSource.glucoseInsights => l10n.glucoseInsightsTitle,
   };
 }
 
@@ -228,7 +228,7 @@ String deviceSourceSubtitle(DeviceSource source, AppLocalizations l10n) {
   return switch (source) {
     DeviceSource.googleHealth => l10n.googleHealthSubtitle,
     DeviceSource.repoCareBand => l10n.repoCareBandSubtitle,
-    DeviceSource.medtronic => l10n.medtronicSubtitle,
+    DeviceSource.glucoseInsights => l10n.glucoseInsightsSubtitle,
   };
 }
 
@@ -236,7 +236,7 @@ String deviceSourceDescription(DeviceSource source, AppLocalizations l10n) {
   return switch (source) {
     DeviceSource.googleHealth => l10n.googleHealthDescription,
     DeviceSource.repoCareBand => l10n.repoCareBandDescription,
-    DeviceSource.medtronic => l10n.medtronicDescription,
+    DeviceSource.glucoseInsights => l10n.glucoseInsightsDescription,
   };
 }
 
@@ -245,6 +245,6 @@ String deviceSourceProvides(DeviceSource source, AppLocalizations l10n) {
   return switch (source) {
     DeviceSource.googleHealth => l10n.deviceProvidesGoogleHealth,
     DeviceSource.repoCareBand => l10n.deviceProvidesRepoCareBand,
-    DeviceSource.medtronic => l10n.deviceProvidesMedtronic,
+    DeviceSource.glucoseInsights => l10n.deviceProvidesGlucoseInsights,
   };
 }

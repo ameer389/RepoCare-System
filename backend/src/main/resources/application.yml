@@ -72,49 +72,40 @@ repocare:
     sync-time-budget: ${REPOCARE_GOOGLE_HEALTH_SYNC_TIME_BUDGET:20s}
     # Off by default (design G16): while false, no Google Health data reaches sensorReadings, the Dashboard, or AI.
     latest-readings-enabled: ${REPOCARE_GOOGLE_HEALTH_LATEST_READINGS_ENABLED:false}
-  # Medtronic CareLink via the internal CareLink Bridge (carelink-bridge/). Off by default; when off, no Medtronic
-  # bean or route exists. Keys are independent of Google Health's.
-  medtronic:
-    enabled: ${REPOCARE_MEDTRONIC_ENABLED:false}
-    bridge-url: ${REPOCARE_MEDTRONIC_BRIDGE_URL:http://127.0.0.1:4100}
-    # Must equal the bridge's CARELINK_BRIDGE_SECRET (32+ characters).
-    bridge-token: ${REPOCARE_MEDTRONIC_BRIDGE_TOKEN:}
-    token-keys: ${REPOCARE_MEDTRONIC_TOKEN_KEYS:}
-    token-active-key-id: ${REPOCARE_MEDTRONIC_TOKEN_ACTIVE_KEY_ID:}
-    region: ${REPOCARE_MEDTRONIC_REGION:EU}
-    country-code: ${REPOCARE_MEDTRONIC_COUNTRY_CODE:sa}
-    state-ttl: ${REPOCARE_MEDTRONIC_STATE_TTL:10m}
-    bridge-connect-timeout: ${REPOCARE_MEDTRONIC_BRIDGE_CONNECT_TIMEOUT:5s}
-    # Must exceed the bridge's CARELINK_BRIDGE_UPSTREAM_DEADLINE_MS (90s) so a refreshed session is never lost.
-    bridge-read-timeout: ${REPOCARE_MEDTRONIC_BRIDGE_READ_TIMEOUT:100s}
-    # Local demo/dev only: exposes POST .../connect/complete. Keep false in any shared deployment.
-    manual-completion-enabled: ${REPOCARE_MEDTRONIC_MANUAL_COMPLETION_ENABLED:false}
-    # Minimum time between two sync attempts per user (CareLink rate limits); faster requests get 429.
-    manual-sync-min-interval: ${REPOCARE_MEDTRONIC_MANUAL_SYNC_MIN_INTERVAL:60s}
-    # Server-owned background sync (Milestone 4). Off by default. Needs the Firestore composite index
-    # providerConnections (provider ASC, status ASC, nextSyncAt ASC). Runs only while this backend process runs:
-    # a sleeping or stopped host (for example a Render free instance) does not sync.
+  # Nightscout (Glucose Intelligence). Off by default; when off, no Nightscout bean or route exists.
+  # Credentials are encrypted with their own key set, independent of Google Health's.
+  nightscout:
+    enabled: ${REPOCARE_NIGHTSCOUT_ENABLED:false}
+    token-keys: ${REPOCARE_NIGHTSCOUT_TOKEN_KEYS:}
+    token-active-key-id: ${REPOCARE_NIGHTSCOUT_TOKEN_ACTIVE_KEY_ID:}
+    # Comma-separated host suffixes RepoCare may contact (exact host or subdomain). Default: Nightscout Pro.
+    trusted-host-suffixes: ${REPOCARE_NIGHTSCOUT_TRUSTED_HOST_SUFFIXES:nightscoutpro.com}
+    sync-interval: ${REPOCARE_NIGHTSCOUT_SYNC_INTERVAL:5m}
+    manual-sync-min-interval: ${REPOCARE_NIGHTSCOUT_MANUAL_SYNC_MIN_INTERVAL:60s}
+    initial-history: ${REPOCARE_NIGHTSCOUT_INITIAL_HISTORY:30d}
+    # Background sync. Needs the Firestore composite index providerConnections (provider, status, nextSyncAt).
+    # Runs only while this backend process runs: a sleeping or stopped host does not sync.
     scheduler:
-      enabled: ${REPOCARE_MEDTRONIC_SCHEDULER_ENABLED:false}
-      tick-interval: ${REPOCARE_MEDTRONIC_SCHEDULER_TICK_INTERVAL:60s}
-      sync-interval: ${REPOCARE_MEDTRONIC_SCHEDULER_SYNC_INTERVAL:5m}
-      batch-size: ${REPOCARE_MEDTRONIC_SCHEDULER_BATCH_SIZE:25}
-      concurrency: ${REPOCARE_MEDTRONIC_SCHEDULER_CONCURRENCY:4}
-      # Must outlive one bridge call (bridge read timeout 100s + 30s); validated at startup.
-      lease-duration: ${REPOCARE_MEDTRONIC_SCHEDULER_LEASE_DURATION:3m}
-      max-backoff: ${REPOCARE_MEDTRONIC_SCHEDULER_MAX_BACKOFF:60m}
-      run-budget: ${REPOCARE_MEDTRONIC_SCHEDULER_RUN_BUDGET:4m}
-    # LOCAL DEMO ONLY (Milestone 6). Completes sign-in by capturing CareLink's redirect from Chrome in an Android
-    # Emulator on THIS machine (adb forward + Chrome DevTools, loopback only). Never enable on a shared or cloud
-    # deployment; it cannot work there and physical phones are not supported.
-    emulator-capture:
-      enabled: ${REPOCARE_MEDTRONIC_EMULATOR_CAPTURE_ENABLED:false}
-      adb-path: ${REPOCARE_MEDTRONIC_EMULATOR_CAPTURE_ADB_PATH:adb}
-      adb-serial: ${REPOCARE_MEDTRONIC_EMULATOR_CAPTURE_ADB_SERIAL:}
-      cdp-port: ${REPOCARE_MEDTRONIC_EMULATOR_CAPTURE_CDP_PORT:9222}
-      # false: the RepoCare app running in the emulator opens the sign-in page itself (normal flow).
-      open-in-emulator: ${REPOCARE_MEDTRONIC_EMULATOR_CAPTURE_OPEN_IN_EMULATOR:false}
-      chrome-package: ${REPOCARE_MEDTRONIC_EMULATOR_CAPTURE_CHROME_PACKAGE:com.android.chrome}
+      enabled: ${REPOCARE_NIGHTSCOUT_SCHEDULER_ENABLED:false}
+      tick-interval: ${REPOCARE_NIGHTSCOUT_SCHEDULER_TICK_INTERVAL:60s}
+      batch-size: ${REPOCARE_NIGHTSCOUT_SCHEDULER_BATCH_SIZE:25}
+      concurrency: ${REPOCARE_NIGHTSCOUT_SCHEDULER_CONCURRENCY:4}
+  glucose:
+    # Deadline of every glucose Firestore call, so a stalled call never blocks synchronization indefinitely.
+    firestore-timeout: ${REPOCARE_GLUCOSE_FIRESTORE_TIMEOUT:20s}
+    # CareLink CSV import (Glucose Intelligence). Off by default; when off, the import route does not exist.
+    # The file is processed in memory and never stored. max-file-bytes must stay below the multipart limit above.
+    carelink-csv:
+      enabled: ${REPOCARE_GLUCOSE_CARELINK_CSV_ENABLED:false}
+      max-file-bytes: ${REPOCARE_GLUCOSE_CARELINK_CSV_MAX_FILE_BYTES:5242880}
+      max-records: ${REPOCARE_GLUCOSE_CARELINK_CSV_MAX_RECORDS:60000}
+      max-columns: ${REPOCARE_GLUCOSE_CARELINK_CSV_MAX_COLUMNS:100}
+      max-field-chars: ${REPOCARE_GLUCOSE_CARELINK_CSV_MAX_FIELD_CHARS:512}
+      max-span: ${REPOCARE_GLUCOSE_CARELINK_CSV_MAX_SPAN:92d}
+    # Personalized meal intelligence (Glucose Intelligence). Off by default; when off, the meal routes do not
+    # exist. Needs two composite indexes on glucoseMealLogs: (uid ASC, eatenAt DESC) and (uid ASC, mealId ASC, eatenAt DESC).
+    meals:
+      enabled: ${REPOCARE_GLUCOSE_MEALS_ENABLED:false}
 
 server:
   port: ${PORT:8080}
@@ -124,6 +115,10 @@ logging:
     # Prints [requestId,uid] on every line; both come from the MDC set by RequestLoggingFilter.
     correlation: "[%X{requestId:-},%X{uid:-}] "
   level:
+    # The Nightscout token exchange carries the access key in its request path: HTTP wire and header logging stay off
+    # at any root level, so no logging change can print it.
+    "[org.apache.hc.client5.http.wire]": OFF
+    "[org.apache.hc.client5.http.headers]": OFF
     # RequestLoggingFilter already logs unhandled exceptions once, with requestId. This Tomcat logger would
     # repeat the same stack trace without it.
     "[org.apache.catalina.core.ContainerBase.[Tomcat].[localhost].[/].[dispatcherServlet]]": OFF

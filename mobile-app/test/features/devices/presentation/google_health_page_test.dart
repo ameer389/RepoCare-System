@@ -17,11 +17,13 @@ import 'package:mobile/features/devices/presentation/pages/devices_page.dart';
 import 'package:mobile/features/devices/presentation/pages/google_health_page.dart';
 import 'package:mobile/features/devices/presentation/providers/devices_providers.dart';
 import 'package:mobile/features/devices/presentation/providers/google_health_providers.dart';
+import 'package:mobile/features/devices/presentation/providers/nightscout_providers.dart';
 import 'package:mobile/features/profile/presentation/providers/profile_providers.dart';
 import 'package:mobile/l10n/app_localizations.dart';
 
 import '../devices_test_helpers.dart';
 import '../google_health_fakes.dart';
+import '../nightscout_fakes.dart';
 
 final _now = DateTime(2026, 11, 12, 14);
 
@@ -640,6 +642,10 @@ Widget _app(
             () => _now,
       ),
       devicesRepositoryProvider.overrideWith((ref) => const _NoDevices()),
+      nightscoutRepositoryProvider.overrideWith(
+        (ref) => FakeNightscoutRepository(),
+      ),
+      nightscoutUserIdProvider.overrideWith((ref) => 'user-1'),
       profileOptionalDetailsBadgeProvider.overrideWith(
         (ref) => const AsyncValue.data(false),
       ),

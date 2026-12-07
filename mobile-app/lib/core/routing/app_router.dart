@@ -17,9 +17,18 @@ import '../../features/dashboard/presentation/pages/dashboard_page.dart';
 import '../../features/dashboard/presentation/pages/health_score_details_page.dart';
 import '../../features/meal_analysis/presentation/pages/meal_analysis_page.dart';
 import '../../features/meal_analysis/presentation/pages/meal_details_page.dart';
+import '../../features/devices/presentation/pages/carelink_export_guide_page.dart';
+import '../../features/devices/presentation/pages/carelink_import_page.dart';
 import '../../features/devices/presentation/pages/devices_page.dart';
 import '../../features/devices/presentation/google_health_routes.dart';
-import '../../features/devices/presentation/pages/medtronic_page.dart';
+import '../../features/devices/data/models/glucose_meal_models.dart';
+import '../../features/devices/presentation/pages/glucose_comparison_page.dart';
+import '../../features/devices/presentation/pages/glucose_data_sources_page.dart';
+import '../../features/devices/presentation/pages/glucose_insights_page.dart';
+import '../../features/devices/presentation/pages/log_meal_page.dart';
+import '../../features/devices/presentation/pages/meal_detail_page.dart';
+import '../../features/devices/presentation/pages/my_meals_page.dart';
+import '../../features/devices/presentation/pages/nightscout_setup_guide_page.dart';
 import '../../features/devices/presentation/pages/repocare_band_page.dart';
 import '../../features/legal/presentation/pages/privacy_policy_page.dart';
 import '../../features/profile/presentation/pages/edit_profile_page.dart';
@@ -68,7 +77,21 @@ abstract final class AppRoutes {
   static const devicesGoogleHealth = '/devices/google-health';
   static const googleHealthReturnLink = '/google-health';
   static const devicesRepoCareBand = '/devices/repocare-band';
-  static const devicesMedtronic = '/devices/medtronic';
+  static const devicesGlucoseInsights = '/devices/glucose-insights';
+  static const devicesGlucoseInsightsGuide =
+      '/devices/glucose-insights/setup-guide';
+  static const devicesGlucoseInsightsImport =
+      '/devices/glucose-insights/import-carelink';
+  static const devicesGlucoseInsightsCareLinkGuide =
+      '/devices/glucose-insights/carelink-guide';
+  static const devicesGlucoseInsightsSources =
+      '/devices/glucose-insights/sources';
+  static const devicesGlucoseInsightsCompare =
+      '/devices/glucose-insights/compare';
+  static const devicesGlucoseMeals = '/devices/glucose-insights/meals';
+  static const devicesGlucoseMealsLog = '/devices/glucose-insights/meals/log';
+  static const devicesGlucoseMealDetailPath =
+      '/devices/glucose-insights/meals/logs/:logId';
 
   /// Debug-only design-system preview. Not registered in release builds.
   static const devDesignSystem = '/dev/design-system';
@@ -79,6 +102,8 @@ abstract final class AppRoutes {
   static String reportBiomarkerDetails(String reportId, String biomarkerCode) =>
       '/reports/$reportId/biomarkers/${Uri.encodeComponent(biomarkerCode)}';
   static String reportFile(String reportId) => '/reports/$reportId/file';
+  static String devicesGlucoseMealDetail(String logId) =>
+      '/devices/glucose-insights/meals/logs/${Uri.encodeComponent(logId)}';
 }
 
 // Connects app routes to their Flutter pages.
@@ -182,8 +207,45 @@ final GoRouter appRouter = GoRouter(
       builder: (_, _) => const RepoCareBandPage(),
     ),
     GoRoute(
-      path: AppRoutes.devicesMedtronic,
-      builder: (_, _) => const MedtronicPage(),
+      path: AppRoutes.devicesGlucoseInsights,
+      builder: (_, _) => const GlucoseInsightsPage(),
+    ),
+    GoRoute(
+      path: AppRoutes.devicesGlucoseInsightsSources,
+      builder: (_, _) => const GlucoseDataSourcesPage(),
+    ),
+    GoRoute(
+      path: AppRoutes.devicesGlucoseInsightsCompare,
+      builder: (_, _) => const GlucoseComparisonPage(),
+    ),
+    GoRoute(
+      path: AppRoutes.devicesGlucoseInsightsGuide,
+      builder: (_, _) => const NightscoutSetupGuidePage(),
+    ),
+    GoRoute(
+      path: AppRoutes.devicesGlucoseInsightsImport,
+      builder: (_, _) => const CareLinkImportPage(),
+    ),
+    GoRoute(
+      path: AppRoutes.devicesGlucoseInsightsCareLinkGuide,
+      builder: (_, _) => const CareLinkExportGuidePage(),
+    ),
+    GoRoute(
+      path: AppRoutes.devicesGlucoseMeals,
+      builder: (_, _) => const MyMealsPage(),
+    ),
+    GoRoute(
+      path: AppRoutes.devicesGlucoseMealsLog,
+      builder: (_, state) => LogMealPage(
+        suggestion: state.extra is MealSuggestion
+            ? state.extra! as MealSuggestion
+            : null,
+      ),
+    ),
+    GoRoute(
+      path: AppRoutes.devicesGlucoseMealDetailPath,
+      builder: (_, state) =>
+          MealDetailPage(logId: state.pathParameters['logId'] ?? ''),
     ),
     // Debug builds only: kDebugMode is a compile-time constant, so this route
     // (and the preview page) is tree-shaken out of release builds.

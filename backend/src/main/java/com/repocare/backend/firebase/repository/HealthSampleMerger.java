@@ -19,7 +19,7 @@ import java.util.TreeMap;
  * <ul>
  *   <li>Every stored point survives. New timestamps are always added.</li>
  *   <li>On a same-second collision with a different value, the value from the fetch that STARTED later wins
- *       (ordered by {@code syncedAt}), whatever order the merges commit in. Providers like CareLink expose no
+ *       (ordered by {@code syncedAt}), whatever order the merges commit in. Some providers expose no
  *       per-reading revision, so fetch start time is the only sound ordering signal.</li>
  *   <li>{@code latestTrend} describes only the bucket's newest point, and a stale fetch never replaces a trend a
  *       newer fetch reported for that same point.</li>

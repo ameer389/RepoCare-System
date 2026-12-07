@@ -14,20 +14,20 @@ import '../../../../core/widgets/app_skeleton.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../dashboard/presentation/widgets/dashboard_bottom_navigation.dart';
 import '../../data/google_health_exception.dart';
-import '../../data/medtronic_exception.dart';
+import '../../data/nightscout_exception.dart';
 import '../../data/models/get_devices_response.dart';
 import '../../data/models/google_health_models.dart';
-import '../../data/models/medtronic_models.dart';
+import '../../data/models/nightscout_models.dart';
 import '../../domain/device_source.dart';
 import '../controllers/devices_controller.dart';
 import '../providers/devices_providers.dart';
 import '../providers/google_health_providers.dart';
-import '../providers/medtronic_providers.dart';
+import '../providers/nightscout_providers.dart';
 import '../widgets/device_source_card.dart';
 import '../widgets/device_status_chip.dart';
 import '../widgets/devices_error_card.dart';
 import '../widgets/devices_header.dart';
-import '../widgets/medtronic_formatting.dart';
+import '../widgets/nightscout_formatting.dart';
 import 'google_health_page.dart';
 
 class DevicesPage extends ConsumerWidget {
@@ -39,7 +39,7 @@ class DevicesPage extends ConsumerWidget {
 
     void refreshAll() {
       ref.invalidate(googleHealthStatusProvider);
-      ref.invalidate(medtronicStatusProvider);
+      ref.invalidate(nightscoutStatusProvider);
       unawaited(ref.read(devicesControllerProvider.notifier).refresh());
     }
 
@@ -134,27 +134,25 @@ class _DevicesContent extends ConsumerWidget {
     final loadedState = state;
     final retry = onRetry;
     final googleHealth = ref.watch(googleHealthStatusProvider);
-    final medtronic = ref.watch(
-      medtronicStatusProvider(ref.watch(medtronicAccountProvider)),
-    );
+    final nightscout = ref.watch(nightscoutStatusProvider);
     final now = DateTime.now();
 
     final entries = _sorted([
       for (final source in DeviceSource.values)
         (
           source: source,
-          // Google Health and Medtronic are provider connections, not device
+          // Google Health and Glucose Insights are provider connections, not device
           // records: their status comes from their own endpoints.
           status: switch (source) {
             DeviceSource.googleHealth => _googleHealthStatus(googleHealth),
-            DeviceSource.medtronic => _medtronicStatus(medtronic),
+            DeviceSource.glucoseInsights => _nightscoutStatus(nightscout),
             _ =>
               loadedState?.statusFor(source) ?? DeviceSourceStatus.unavailable,
           },
           device: loadedState?.deviceFor(source),
           lastSyncedAt: switch (source) {
             DeviceSource.googleHealth => googleHealth.asData?.value.lastSyncAt,
-            DeviceSource.medtronic => medtronic.asData?.value.lastSyncAt,
+            DeviceSource.glucoseInsights => nightscout.asData?.value.lastSyncAt,
             _ => null,
           },
         ),
@@ -166,7 +164,7 @@ class _DevicesContent extends ConsumerWidget {
     return RefreshIndicator(
       onRefresh: () {
         ref.invalidate(googleHealthStatusProvider);
-        ref.invalidate(medtronicStatusProvider);
+        ref.invalidate(nightscoutStatusProvider);
         return ref.read(devicesControllerProvider.notifier).refetch();
       },
       child: ListView(
@@ -219,16 +217,18 @@ class _DevicesContent extends ConsumerWidget {
         : DeviceSourceStatus.checking;
   }
 
-  static DeviceSourceStatus _medtronicStatus(
-    AsyncValue<MedtronicStatus> value,
+  // Glucose Insights has its own status endpoint; 404 (feature disabled on
+  // the server) is shown as not connected, like Google Health.
+  static DeviceSourceStatus _nightscoutStatus(
+    AsyncValue<NightscoutStatus> value,
   ) {
     final status = value.asData?.value;
     if (status != null) {
-      return medtronicSourceStatus(status);
+      return nightscoutSourceStatus(status);
     }
     final error = value.asError?.error;
-    if (error is MedtronicException &&
-        error.kind == MedtronicErrorKind.notAvailable) {
+    if (error is NightscoutException &&
+        error.kind == NightscoutErrorKind.notAvailable) {
       return DeviceSourceStatus.notConnected;
     }
     return value.hasError
@@ -240,7 +240,7 @@ class _DevicesContent extends ConsumerWidget {
     return switch (source) {
       DeviceSource.googleHealth => AppRoutes.devicesGoogleHealth,
       DeviceSource.repoCareBand => AppRoutes.devicesRepoCareBand,
-      DeviceSource.medtronic => AppRoutes.devicesMedtronic,
+      DeviceSource.glucoseInsights => AppRoutes.devicesGlucoseInsights,
     };
   }
 }

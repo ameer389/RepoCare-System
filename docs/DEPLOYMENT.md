@@ -203,12 +203,13 @@ REPOCARE_MULTIPART_MAX_REQUEST_SIZE     [6MB]
 REPOCARE_MEDICAL_REPORT_MAX_FILE_SIZE   [5MB]
 ```
 
-Medtronic CareLink is off by default (`REPOCARE_MEDTRONIC_ENABLED=false`); the full list of its variables is in `backend/.env.example`. These local-development switches must stay unset or `false` on Render and any other shared deployment:
+Nightscout (Glucose Intelligence) is off by default (`REPOCARE_NIGHTSCOUT_ENABLED=false`). Enabling it requires `REPOCARE_NIGHTSCOUT_TOKEN_KEYS` and `REPOCARE_NIGHTSCOUT_TOKEN_ACTIVE_KEY_ID` (a separate key set from Google Health); background sync additionally needs `REPOCARE_NIGHTSCOUT_SCHEDULER_ENABLED=true` and the Firestore composite index `providerConnections (provider, status, nextSyncAt)`. The key ring is comma-separated `keyId:base64Key` (32-byte AES-256 keys); to rotate, add a new key, switch the active id and keep the old key until existing connections have re-saved.
 
-```text
-REPOCARE_MEDTRONIC_MANUAL_COMPLETION_ENABLED
-REPOCARE_MEDTRONIC_EMULATOR_CAPTURE_ENABLED
-```
+CareLink CSV import (Glucose Intelligence) is off by default (`REPOCARE_GLUCOSE_CARELINK_CSV_ENABLED=false`). It needs no secrets, no new collection and no index; the read-only `/api/v1/glucose/sources` and `/history` routes are always on. `REPOCARE_MULTIPART_MAX_FILE_SIZE` must stay above the CSV file limit (5 MB).
+
+Meal intelligence is off by default (`REPOCARE_GLUCOSE_MEALS_ENABLED=false`). Before enabling it, create the two `glucoseMealLogs` composite indexes listed in `FIREBASE_STRUCTURE.md` and wait until they are enabled. Glucose analytics, period comparison, history and sources routes have no flag (read-only, authenticated).
+
+The legacy Medtronic CareLink integration and the `carelink-bridge` service were removed. The backend no longer reads any `REPOCARE_MEDTRONIC_*` variable, and no `CARELINK_BRIDGE_*` variable is used anywhere. Any `REPOCARE_MEDTRONIC_*` or `CARELINK_BRIDGE_*` variable still set on Render is ignored and should be deleted.
 
 Rules:
 

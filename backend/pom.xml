@@ -44,6 +44,18 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-actuator</artifactId>
         </dependency>
+        <!-- CareLink CSV import: an RFC 4180 parser from the Jackson family Spring Boot already uses (quotes, embedded
+             line breaks, CRLF/LF). Version managed by Spring Boot. -->
+        <dependency>
+            <groupId>com.fasterxml.jackson.dataformat</groupId>
+            <artifactId>jackson-dataformat-csv</artifactId>
+        </dependency>
+        <!-- Nightscout client: pluggable DNS resolution pins connections to vetted public addresses (SSRF / DNS
+             rebinding defence). Version managed by Spring Boot. -->
+        <dependency>
+            <groupId>org.apache.httpcomponents.client5</groupId>
+            <artifactId>httpclient5</artifactId>
+        </dependency>
         <dependency>
             <groupId>com.google.firebase</groupId>
             <artifactId>firebase-admin</artifactId>

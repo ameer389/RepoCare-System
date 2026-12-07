@@ -213,7 +213,8 @@ If the user is still connected, the next sync re-imports only the backfill windo
 Provider-agnostic reads under `/api/v1/sensor-readings` (existing `/sensor-readings` and `/sensor-readings/latest`
 are unchanged). Every query is limited to the authenticated user.
 
-Common optional parameters: `source` (`GOOGLE_HEALTH` default, `REPOCARE_BAND`, `MEDTRONIC`) and
+Common optional parameters: `source` (`GOOGLE_HEALTH` default, `REPOCARE_BAND`, `MEDTRONIC` — historical data only;
+the Medtronic integration was removed and no longer writes) and
 `origin` (`WEARABLE`, `PHONE`, `MANUAL`, `DERIVED`, `OTHER`).
 
 ## GET /api/v1/sensor-readings/daily

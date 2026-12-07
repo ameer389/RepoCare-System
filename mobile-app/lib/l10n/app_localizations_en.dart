@@ -1165,7 +1165,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get deviceProvidesRepoCareBand => 'Heart rate, SpO₂, temperature';
 
   @override
-  String get deviceProvidesMedtronic => 'Glucose readings';
+  String get deviceProvidesGlucoseInsights => 'Glucose readings';
 
   @override
   String get deviceBandComingSoonLine => 'Pairing arrives in a future update';
@@ -1192,16 +1192,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get repoCareBandDescription =>
       'Connect the RepoCare wearable to see heart rate, an SpO₂ estimate, wrist skin temperature and a stress estimate.';
-
-  @override
-  String get medtronicTitle => 'Medtronic';
-
-  @override
-  String get medtronicSubtitle => 'Glucose monitoring';
-
-  @override
-  String get medtronicDescription =>
-      'Link your Medtronic account to view glucose readings.';
 
   @override
   String get deviceStatusNotConnected => 'Not connected';
@@ -1291,22 +1281,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get repoCareBandPair => 'Connect Band';
-
-  @override
-  String get medtronicStep1 => 'Sign in to your Medtronic account.';
-
-  @override
-  String get medtronicStep2 => 'Allow RepoCare to read your glucose data.';
-
-  @override
-  String get medtronicStep3 => 'Your glucose readings appear in RepoCare.';
-
-  @override
-  String get medtronicLink => 'Link Medtronic account';
-
-  @override
-  String get medtronicGlucoseNotice =>
-      'Glucose readings are informational and must not be used for insulin dosing decisions.';
 
   @override
   String get deviceStatusReconnectRequired => 'Reconnect required';
@@ -1857,84 +1831,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatStartChat => 'Start a chat';
 
   @override
-  String get medtronicReconnect => 'Reconnect Medtronic';
-
-  @override
-  String get medtronicUsernameTitle => 'Connect your Medtronic account';
-
-  @override
-  String get medtronicUsernameLabel => 'CareLink username';
-
-  @override
-  String get medtronicUsernameHint =>
-      'Enter the username you use for Medtronic CareLink.';
-
-  @override
-  String get medtronicPasswordNote =>
-      'RepoCare never asks for your Medtronic password. You sign in on Medtronic\'s own page.';
-
-  @override
-  String get medtronicUsernameInvalid => 'Enter your CareLink username.';
-
-  @override
-  String get medtronicContinue => 'Continue';
-
-  @override
-  String get medtronicSignInStarted =>
-      'Medtronic\'s sign-in page is open. RepoCare shows Medtronic as connected only after the connection is confirmed.';
-
-  @override
-  String get medtronicConnectingHint =>
-      'Finish signing in on Medtronic\'s page. RepoCare comes back here by itself once the connection is confirmed. If it doesn\'t, close the Medtronic page to return.';
-
-  @override
-  String get medtronicConnectedNotice => 'Medtronic is connected.';
-
-  @override
-  String get medtronicConnectFailed =>
-      'The Medtronic sign-in could not be started. Please try again.';
-
-  @override
-  String get medtronicBrowserUnavailable =>
-      'The browser could not be opened. Please try again.';
-
-  @override
-  String get medtronicSessionExpired =>
-      'Your RepoCare session has expired. Please sign in again.';
-
-  @override
-  String get medtronicNetworkError =>
-      'Could not reach RepoCare. Check your connection and try again.';
-
-  @override
-  String get medtronicDisconnectedNotice =>
-      'Medtronic is disconnected. Your stored readings are kept.';
-
-  @override
-  String get medtronicDisconnectFailed =>
-      'Medtronic could not be disconnected. Please try again.';
-
-  @override
-  String get medtronicNotAvailable =>
-      'Medtronic is not available on this server yet.';
-
-  @override
-  String get medtronicReconnectNotice =>
-      'Medtronic needs you to sign in again. New readings are not synced until you reconnect. Your stored readings are kept.';
-
-  @override
-  String get medtronicDisconnectedBanner =>
-      'Medtronic is disconnected. New readings are not synced. Your stored readings are still shown.';
-
-  @override
-  String get medtronicLatestTitle => 'Latest glucose';
-
-  @override
-  String medtronicMeasuredAt(String time) {
-    return 'Measured $time';
-  }
-
-  @override
   String relativeMinutesAgo(int minutes) {
     String _temp0 = intl.Intl.pluralLogic(
       minutes,
@@ -1956,251 +1852,6 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
-
-  @override
-  String get medtronicStale => 'Not current';
-
-  @override
-  String get medtronicStaleHint =>
-      'This reading is more than 15 minutes old. It may not reflect your current glucose.';
-
-  @override
-  String get medtronicNoReading => 'No glucose reading in the last 7 days.';
-
-  @override
-  String get medtronicReadingUnavailable =>
-      'The latest reading could not be loaded.';
-
-  @override
-  String get medtronicTrendRisingFast => 'Rising quickly';
-
-  @override
-  String get medtronicTrendRising => 'Rising';
-
-  @override
-  String get medtronicTrendRisingSlowly => 'Rising slowly';
-
-  @override
-  String get medtronicTrendSteady => 'Steady';
-
-  @override
-  String get medtronicTrendFallingSlowly => 'Falling slowly';
-
-  @override
-  String get medtronicTrendFalling => 'Falling';
-
-  @override
-  String get medtronicTrendFallingFast => 'Falling quickly';
-
-  @override
-  String get medtronicTrendReported => 'Trend reported by Medtronic';
-
-  @override
-  String get medtronicHistoryTitle => 'Glucose history';
-
-  @override
-  String medtronicPeriodHours(int hours) {
-    return '${hours}h';
-  }
-
-  @override
-  String get medtronicHistoryEmpty => 'No readings in this period.';
-
-  @override
-  String get medtronicHistoryError => 'Readings could not be loaded.';
-
-  @override
-  String get medtronicRetry => 'Try again';
-
-  @override
-  String get medtronicChartGapNote =>
-      'A break in the line means no reading was received.';
-
-  @override
-  String get medtronicChartRangeNote => 'The shaded band is 70–180 mg/dL.';
-
-  @override
-  String medtronicChartSemantics(int count, String from, String to) {
-    return 'Glucose chart with $count readings from $from to $to.';
-  }
-
-  @override
-  String medtronicChartPointSemantics(String value, String time) {
-    return '$value at $time';
-  }
-
-  @override
-  String get medtronicStatsTitle => 'Statistics';
-
-  @override
-  String get medtronicStatsMin => 'Lowest';
-
-  @override
-  String get medtronicStatsMax => 'Highest';
-
-  @override
-  String get medtronicStatsAverage => 'Average';
-
-  @override
-  String medtronicStatsBelow(int low) {
-    return 'Below $low';
-  }
-
-  @override
-  String medtronicStatsInRange(int low, int high) {
-    return '$low–$high';
-  }
-
-  @override
-  String medtronicStatsAbove(int high) {
-    return 'Above $high';
-  }
-
-  @override
-  String get medtronicStatsRangeTitle => 'Readings by range (mg/dL)';
-
-  @override
-  String get medtronicStatsRangeNote =>
-      'Range percentages are estimated from the readings received, not measured over time.';
-
-  @override
-  String medtronicStatsCoverage(String percent) {
-    return 'Readings received: $percent% of the expected 5-minute readings.';
-  }
-
-  @override
-  String get medtronicStatsNone => 'No statistics without readings.';
-
-  @override
-  String medtronicValueMgDl(String value) {
-    return '$value mg/dL';
-  }
-
-  @override
-  String medtronicPercent(String value) {
-    return '$value%';
-  }
-
-  @override
-  String get medtronicSyncTitle => 'Synchronization';
-
-  @override
-  String get medtronicSyncAutomatic =>
-      'RepoCare syncs Medtronic automatically, about every 5 minutes, even when the app is closed.';
-
-  @override
-  String medtronicLastSync(String time) {
-    return 'Last synced $time';
-  }
-
-  @override
-  String get medtronicNeverSynced => 'Not synced yet';
-
-  @override
-  String get medtronicSyncNow => 'Sync now';
-
-  @override
-  String get medtronicSyncing => 'Syncing…';
-
-  @override
-  String medtronicSyncSuccess(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count new readings stored.',
-      one: '1 new reading stored.',
-      zero: 'No new readings.',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String get medtronicSyncNoNewData => 'Already up to date.';
-
-  @override
-  String get medtronicSyncNoData => 'Medtronic sent no new readings.';
-
-  @override
-  String get medtronicSyncUpstreamStale =>
-      'Medtronic has no recent data from your device yet.';
-
-  @override
-  String medtronicSyncThrottled(int seconds) {
-    return 'Synced moments ago. Try again in $seconds s.';
-  }
-
-  @override
-  String get medtronicSyncThrottledShort =>
-      'Synced moments ago. Try again shortly.';
-
-  @override
-  String get medtronicSyncInProgress =>
-      'A sync is already running. Try again shortly.';
-
-  @override
-  String get medtronicSyncSuperseded =>
-      'The connection changed during the sync. Please try again.';
-
-  @override
-  String get medtronicSyncProviderUnavailable =>
-      'Medtronic is temporarily unavailable. Try again later.';
-
-  @override
-  String get medtronicSyncFailed =>
-      'The sync could not be completed. Try again later.';
-
-  @override
-  String get medtronicLastSyncFailed =>
-      'The last sync did not complete. RepoCare retries automatically.';
-
-  @override
-  String get medtronicAccountTitle => 'Account';
-
-  @override
-  String medtronicConnectedSince(String time) {
-    return 'Connected since $time';
-  }
-
-  @override
-  String get medtronicDisconnect => 'Disconnect';
-
-  @override
-  String get medtronicDisconnectTitle => 'Disconnect Medtronic?';
-
-  @override
-  String get medtronicDisconnectMessage =>
-      'RepoCare stops syncing your glucose readings. Your stored readings are kept.';
-
-  @override
-  String get medtronicDataNote =>
-      'Values are shown as received from Medtronic CareLink. RepoCare does not estimate or fill in missing readings.';
-
-  @override
-  String get medtronicAccountChanged =>
-      'The signed-in account changed, so nothing was done. Try again.';
-
-  @override
-  String get medtronicFirstSyncPending => 'Fetching your first readings…';
-
-  @override
-  String get medtronicFirstSyncPendingHint =>
-      'RepoCare is getting your readings from Medtronic. This usually takes about a minute.';
-
-  @override
-  String get medtronicFirstSyncSlow =>
-      'Your first readings are taking longer than usual. Tap Sync now to try again.';
-
-  @override
-  String get medtronicFirstSyncManual =>
-      'Tap Sync now to fetch your first readings.';
-
-  @override
-  String get medtronicSyncManualOnly =>
-      'Automatic sync is off. Readings update only when you tap Sync now.';
-
-  @override
-  String get medtronicSignInNotCompleted =>
-      'The Medtronic sign-in was not completed in time, so nothing changed. You can try again.';
 
   @override
   String get aboutThisTest => 'About this test';
@@ -3337,4 +2988,2100 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get bandRecalibrate => 'Recalibrate stress baseline';
+
+  @override
+  String get glucoseTrendRisingFast => 'Rising quickly';
+
+  @override
+  String get glucoseTrendRising => 'Rising';
+
+  @override
+  String get glucoseTrendRisingSlowly => 'Rising slowly';
+
+  @override
+  String get glucoseTrendSteady => 'Steady';
+
+  @override
+  String get glucoseTrendFallingSlowly => 'Falling slowly';
+
+  @override
+  String get glucoseTrendFalling => 'Falling';
+
+  @override
+  String get glucoseTrendFallingFast => 'Falling quickly';
+
+  @override
+  String glucoseChartSemantics(int count, String from, String to) {
+    return 'Glucose chart with $count readings from $from to $to.';
+  }
+
+  @override
+  String glucoseChartPointSemantics(String value, String time) {
+    return '$value at $time';
+  }
+
+  @override
+  String glucoseValueMgDl(String value) {
+    return '$value mg/dL';
+  }
+
+  @override
+  String get glucoseInsightsTitle => 'Glucose Insights';
+
+  @override
+  String get glucoseInsightsSubtitle => 'Nightscout';
+
+  @override
+  String get glucoseInsightsDescription =>
+      'View glucose readings from your Nightscout site.';
+
+  @override
+  String get glucoseInsightsDataNote =>
+      'RepoCare only reads glucose readings from your Nightscout site. It never changes anything there.';
+
+  @override
+  String get glucoseInsightsSafetyNotice =>
+      'Glucose readings are for information only. Do not use them to decide insulin doses or treatment.';
+
+  @override
+  String get glucoseInsightsNotAvailable =>
+      'Glucose Insights is not available yet.';
+
+  @override
+  String get nightscoutConnectTitle => 'Connect your Nightscout site';
+
+  @override
+  String get nightscoutSiteUrlLabel => 'Nightscout URL';
+
+  @override
+  String get nightscoutAccessKeyLabel => 'Access Key';
+
+  @override
+  String get nightscoutShowAccessKey => 'Show access key';
+
+  @override
+  String get nightscoutHideAccessKey => 'Hide access key';
+
+  @override
+  String get nightscoutAccessKeyNote =>
+      'Use a read-only access key (role \"readable\").';
+
+  @override
+  String get nightscoutConnect => 'Connect';
+
+  @override
+  String get nightscoutReconnect => 'Reconnect';
+
+  @override
+  String get nightscoutSetupGuideLink => 'How to set up Nightscout?';
+
+  @override
+  String get nightscoutSiteUrlRequired => 'Enter your Nightscout URL.';
+
+  @override
+  String get nightscoutAccessKeyRequired => 'Enter your access key.';
+
+  @override
+  String get nightscoutErrorInvalidSiteUrl =>
+      'Enter only the HTTPS address of your Nightscout site, without a path, port or extra parts.';
+
+  @override
+  String get nightscoutErrorSiteNotAllowed =>
+      'Only Nightscout Pro sites (HTTPS) are supported for now.';
+
+  @override
+  String get nightscoutErrorInvalidAccessKey =>
+      'This doesn\'t look like a Nightscout access key. Copy the token from Admin Tools, not the API secret.';
+
+  @override
+  String get nightscoutErrorAccessKeyRejected =>
+      'Nightscout didn\'t accept this access key. It may be wrong, revoked or expired.';
+
+  @override
+  String get nightscoutErrorAccessKeyNotReadOnly =>
+      'This key can change data. Create a key with only the \"readable\" role.';
+
+  @override
+  String get nightscoutErrorPermissionMissing =>
+      'This key can\'t read glucose entries or treatments. Check its role in Admin Tools.';
+
+  @override
+  String get nightscoutErrorUnsupportedServer =>
+      'This site doesn\'t offer the Nightscout API version RepoCare needs (API v3).';
+
+  @override
+  String get nightscoutErrorRateLimited =>
+      'Nightscout asked RepoCare to slow down. Please try again in a few minutes.';
+
+  @override
+  String get nightscoutErrorUpstreamUnavailable =>
+      'Couldn\'t reach your Nightscout site. Please try again later.';
+
+  @override
+  String get nightscoutErrorTemporarilyUnavailable =>
+      'Glucose Insights is temporarily unavailable. Please try again later.';
+
+  @override
+  String get nightscoutErrorValidation =>
+      'Check the site URL and access key, then try again.';
+
+  @override
+  String get nightscoutErrorNetwork =>
+      'Couldn\'t reach RepoCare. Check your connection and try again.';
+
+  @override
+  String get nightscoutErrorSessionExpired =>
+      'Your session expired. Please sign in again.';
+
+  @override
+  String get nightscoutErrorNotConnected => 'Nightscout is not connected.';
+
+  @override
+  String get nightscoutErrorAuthFailed =>
+      'Nightscout no longer accepts your access key. Reconnect with a new key.';
+
+  @override
+  String get nightscoutErrorSyncInProgress =>
+      'A sync is already running. Try again shortly.';
+
+  @override
+  String get nightscoutErrorSyncInterrupted =>
+      'The sync was interrupted before it finished. Data already saved is kept, and the next sync continues.';
+
+  @override
+  String get nightscoutErrorUnexpected =>
+      'Something went wrong. Please try again.';
+
+  @override
+  String nightscoutSyncThrottled(int seconds) {
+    return 'Please wait $seconds seconds before syncing again.';
+  }
+
+  @override
+  String get nightscoutSyncThrottledShort =>
+      'Please wait a minute before syncing again.';
+
+  @override
+  String get nightscoutSyncDone => 'Sync complete.';
+
+  @override
+  String get nightscoutSyncNoNewData => 'No new data since the last sync.';
+
+  @override
+  String get nightscoutSyncPartial =>
+      'Part of the data was synced. Sync again to continue.';
+
+  @override
+  String get nightscoutSyncFailed =>
+      'Sync didn\'t finish. Please try again later.';
+
+  @override
+  String get nightscoutConnectedNotice =>
+      'Nightscout connected. The first sync may take a few minutes.';
+
+  @override
+  String get nightscoutDisconnectedNotice =>
+      'Nightscout disconnected. Readings already stored stay in RepoCare.';
+
+  @override
+  String get nightscoutDisconnectFailed =>
+      'Couldn\'t disconnect. Please try again.';
+
+  @override
+  String get nightscoutSiteTitle => 'Nightscout site';
+
+  @override
+  String nightscoutConnectedSince(String date) {
+    return 'Connected since $date';
+  }
+
+  @override
+  String get nightscoutStateConnected =>
+      'Connected, waiting for the first sync';
+
+  @override
+  String get nightscoutStateSyncing => 'Syncing…';
+
+  @override
+  String get nightscoutStateSynced => 'Synced';
+
+  @override
+  String get nightscoutStateNoData =>
+      'Connected, but this site has no glucose readings';
+
+  @override
+  String get nightscoutStateStale =>
+      'Connected, but the newest reading is not current';
+
+  @override
+  String get nightscoutStateAuthFailed => 'Access key no longer accepted';
+
+  @override
+  String get nightscoutStateUpstreamError =>
+      'Last sync failed temporarily; it will be retried automatically';
+
+  @override
+  String get nightscoutStateUnknown => 'Status unknown';
+
+  @override
+  String get nightscoutAuthFailedNotice =>
+      'Nightscout no longer accepts your access key. Your stored readings are kept. Enter a new read-only key to reconnect.';
+
+  @override
+  String get nightscoutDisconnect => 'Disconnect';
+
+  @override
+  String get nightscoutDisconnectTitle => 'Disconnect Nightscout?';
+
+  @override
+  String get nightscoutDisconnectMessage =>
+      'RepoCare will delete your access key and stop syncing. Glucose readings already stored stay in RepoCare.';
+
+  @override
+  String get nightscoutLatestReadingTitle => 'Latest reading';
+
+  @override
+  String get nightscoutNoReadingYet =>
+      'No glucose reading has been received yet.';
+
+  @override
+  String get nightscoutNoDataMessage =>
+      'Your Nightscout site has no glucose readings yet. Check that your uploader is sending data to Nightscout.';
+
+  @override
+  String nightscoutMeasuredAt(String time) {
+    return 'Measured $time';
+  }
+
+  @override
+  String get nightscoutReadingCurrent => 'Current';
+
+  @override
+  String get nightscoutReadingNotCurrent => 'Not current';
+
+  @override
+  String get nightscoutReadingNotCurrentHint =>
+      'This reading is more than 15 minutes old. It does not show your glucose now.';
+
+  @override
+  String nightscoutAgeMinutes(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: '$minutes minutes ago',
+      one: '1 minute ago',
+      zero: 'less than a minute ago',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String nightscoutAgeHours(int hours) {
+    String _temp0 = intl.Intl.pluralLogic(
+      hours,
+      locale: localeName,
+      other: '$hours hours ago',
+      one: '1 hour ago',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String nightscoutAgeDays(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days ago',
+      one: '1 day ago',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get nightscoutSyncTitle => 'Sync';
+
+  @override
+  String nightscoutLastSuccessfulSync(String dateTime) {
+    return 'Last successful sync $dateTime';
+  }
+
+  @override
+  String get nightscoutNeverSynced => 'Not synced yet';
+
+  @override
+  String get nightscoutAutomaticSync =>
+      'RepoCare also syncs automatically in the background.';
+
+  @override
+  String get nightscoutSyncNow => 'Sync now';
+
+  @override
+  String get nightscoutHistoryTitle => 'Glucose history';
+
+  @override
+  String nightscoutPeriodHours(int hours) {
+    return '$hours h';
+  }
+
+  @override
+  String get nightscoutHistoryEmpty => 'No readings in this period.';
+
+  @override
+  String get nightscoutHistoryFailed => 'Couldn\'t load glucose history.';
+
+  @override
+  String get nightscoutProvenanceNote =>
+      'Readings come from your Nightscout site and are shown as stored, in mg/dL.';
+
+  @override
+  String get nightscoutGuideTitle => 'Set up Nightscout';
+
+  @override
+  String get nightscoutGuideIntro =>
+      'Follow the part that matches your setup. You need a Nightscout site address and a read-only access key.';
+
+  @override
+  String get nightscoutGuideCredentialsNotice =>
+      'RepoCare never asks for your Medtronic, Dexcom or Nightscout API-secret credentials.';
+
+  @override
+  String get nightscoutGuideGeneralTitle => 'General setup with Nightscout Pro';
+
+  @override
+  String get nightscoutGuideGeneralStep1 =>
+      'Nightscout Pro hosting is a paid subscription. Review the plan and its price at checkout before subscribing.';
+
+  @override
+  String get nightscoutGuideGeneralStep2 =>
+      'When your site is ready, open the site link you were given and copy the full address exactly as shown. It may include a region part, so don\'t rebuild it from an example.';
+
+  @override
+  String get nightscoutGuideGeneralStep3 =>
+      'Create a dedicated access key: sign in to your site with your API secret, open the menu (three bars, top right) and choose Admin Tools.';
+
+  @override
+  String get nightscoutGuideGeneralStep4 =>
+      'Choose Add New Subject, give it a name, select only the role \"readable\", and save.';
+
+  @override
+  String get nightscoutGuideGeneralStep5 =>
+      'Copy the token string shown for the new subject.';
+
+  @override
+  String get nightscoutGuideGeneralStep6 =>
+      'In RepoCare, enter your site URL and that token.';
+
+  @override
+  String get nightscoutGuideGeneralNote =>
+      'RepoCare has not yet checked the Admin Tools screen on sites hosted by Nightscout Pro. These steps follow the Nightscout documentation.';
+
+  @override
+  String get nightscoutGuideMedtronicTitle => 'Medtronic';
+
+  @override
+  String get nightscoutGuideMedtronicStep1 =>
+      'Medtronic data reaches Nightscout Pro from CareLink through Pro Connect.';
+
+  @override
+  String get nightscoutGuideMedtronicStep2 =>
+      'Only eligible Medtronic setups work. This depends on your pump, sensor, phone app and country, so check before buying any hardware.';
+
+  @override
+  String get nightscoutGuideMedtronicStep3 =>
+      'Use a separate Medtronic Care Partner (follower) account linked to the CareLink account that receives the data, not your main CareLink login.';
+
+  @override
+  String get nightscoutGuideMedtronicStep4 =>
+      'In your Nightscout Pro account, open Site Settings → PRO CONNECT, set the source to \"Medtronic CareLink\" and check that the timezone is correct.';
+
+  @override
+  String get nightscoutGuideMedtronicStep5 =>
+      'Choose \"Authenticate CareLink\", sign in on the official Medtronic page with the follower account, then save.';
+
+  @override
+  String get nightscoutGuideMedtronicStep6 =>
+      'A delay of about 5 to 20 minutes is typical.';
+
+  @override
+  String get nightscoutGuideMedtronicStep7 =>
+      'To confirm it works, compare a new reading\'s value and time in CareLink and in Nightscout. A page that loads is not proof.';
+
+  @override
+  String get nightscoutGuideMedtronicNote =>
+      'These Medtronic credentials are entered at Nightscout Pro only, never in RepoCare.';
+
+  @override
+  String get nightscoutGuideDexcomTitle => 'Dexcom';
+
+  @override
+  String get nightscoutGuideDexcomStep1 =>
+      'Nightscout Pro documents Dexcom Share through Pro Connect (source \"Dexcom Share\"), using your Dexcom Share account on the Nightscout Pro side.';
+
+  @override
+  String get nightscoutGuideDexcomStep2 =>
+      'Availability depends on your sensor model and country.';
+
+  @override
+  String get nightscoutGuideDexcomStep3 =>
+      'Share brings in glucose readings only, not treatments or carbs.';
+
+  @override
+  String get nightscoutGuideDexcomStep4 =>
+      'Don\'t run a second glucose uploader at the same time.';
+
+  @override
+  String get nightscoutGuideDexcomNote =>
+      'This route is documented by Nightscout Pro but has not been tested by RepoCare.';
+
+  @override
+  String get nightscoutGuideExistingTitle => 'Already have Nightscout?';
+
+  @override
+  String get nightscoutGuideExistingStep1 =>
+      'Copy your site URL exactly as shown.';
+
+  @override
+  String get nightscoutGuideExistingStep2 =>
+      'Create a read-only access key in Admin Tools with the role \"readable\".';
+
+  @override
+  String get nightscoutGuideLinkAccountSetup => 'Nightscout Pro: account setup';
+
+  @override
+  String get nightscoutGuideLinkMedtronic => 'Nightscout Pro: Medtronic';
+
+  @override
+  String get nightscoutGuideLinkDexcom => 'Nightscout Pro: Dexcom';
+
+  @override
+  String get nightscoutGuideLinkAdminTools =>
+      'Nightscout documentation: Admin Tools';
+
+  @override
+  String get nightscoutGuideLinkFailed => 'Couldn\'t open the link.';
+
+  @override
+  String get glucoseHistoryTitle => 'Glucose history';
+
+  @override
+  String glucoseHistoryWindow(String from, String to) {
+    return 'Showing $from – $to';
+  }
+
+  @override
+  String get glucoseHistoryEarlier => 'Earlier';
+
+  @override
+  String get glucoseHistoryLater => 'Later';
+
+  @override
+  String get glucoseHistoryEmpty => 'No glucose readings in this period.';
+
+  @override
+  String get glucoseHistoryFailed =>
+      'Couldn\'t load the glucose history. Pull down to try again.';
+
+  @override
+  String glucoseHistorySources(String sources) {
+    return 'Data from: $sources';
+  }
+
+  @override
+  String get glucoseSourceNightscout => 'Nightscout';
+
+  @override
+  String get glucoseSourceCareLinkImport => 'CareLink CSV import';
+
+  @override
+  String glucoseHistoryMeterNote(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count fingerstick meter readings in this period are not part of the sensor line.',
+      one:
+          '1 fingerstick meter reading in this period is not part of the sensor line.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String glucoseHistoryUncertainNote(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count values differ between your sources at the same time and are not counted.',
+      one:
+          '1 value differs between your sources at the same time and is not counted.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get glucoseHistoryImportedNote =>
+      'Imported data is a copy of your export. It is not live and changes only when you import again.';
+
+  @override
+  String get glucoseSourcesTitle => 'Your glucose data sources';
+
+  @override
+  String glucoseSourceLastImport(String date) {
+    return 'Last import: $date';
+  }
+
+  @override
+  String glucoseSourceLastSync(String date) {
+    return 'Last successful sync: $date';
+  }
+
+  @override
+  String glucoseSourceCoverage(String from, String to) {
+    return 'Readings from $from to $to';
+  }
+
+  @override
+  String glucoseSourceTimeZone(String zone) {
+    return 'Time zone: $zone';
+  }
+
+  @override
+  String get glucoseSourceImportedNotLive => 'Imported · not live';
+
+  @override
+  String get glucoseSourcesFailed => 'Couldn\'t load your data sources.';
+
+  @override
+  String get glucoseInsightsChooseSource =>
+      'Add your glucose data in one of two ways.';
+
+  @override
+  String get careLinkImportOptionTitle => 'Import a CareLink CSV file';
+
+  @override
+  String get careLinkImportOptionBody =>
+      'No Nightscout account? Export your data from Medtronic CareLink as a CSV file and import it here.';
+
+  @override
+  String get careLinkImportAction => 'Import CareLink CSV';
+
+  @override
+  String get careLinkExportGuideLink => 'How to export your glucose data?';
+
+  @override
+  String get nightscoutOptionTitle => 'Connect Nightscout';
+
+  @override
+  String get careLinkImportTitle => 'Import CareLink CSV';
+
+  @override
+  String get careLinkImportIntro =>
+      'Choose the CSV file you exported from CareLink Personal. RepoCare reads sensor glucose, meter readings, carbohydrate entries and delivered boluses.';
+
+  @override
+  String get careLinkPrivacyNote =>
+      'The file is read on RepoCare\'s server and then discarded; it is not stored. Your file name is not sent.';
+
+  @override
+  String get careLinkChooseFile => 'Choose CSV file';
+
+  @override
+  String get careLinkChangeFile => 'Choose another file';
+
+  @override
+  String careLinkSelectedFile(String name) {
+    return 'Selected file: $name';
+  }
+
+  @override
+  String get careLinkTimeZoneTitle => 'Time zone of the export';
+
+  @override
+  String get careLinkTimeZoneHelp =>
+      'CareLink lists times as your pump showed them. Choose the time zone your pump clock was set to.';
+
+  @override
+  String get careLinkTimeZoneHint => 'Choose a time zone';
+
+  @override
+  String get careLinkTimeZoneConfirm =>
+      'My pump clock was set to this time zone for the whole export.';
+
+  @override
+  String get careLinkImportSubmit => 'Import';
+
+  @override
+  String careLinkUploading(int percent) {
+    return 'Uploading… $percent%';
+  }
+
+  @override
+  String get careLinkProcessing =>
+      'Reading and saving your data… This can take up to a minute.';
+
+  @override
+  String get careLinkSummaryTitle => 'Import summary';
+
+  @override
+  String get careLinkResultSucceeded => 'Import complete.';
+
+  @override
+  String get careLinkResultAlreadyImported =>
+      'This export was already imported. Nothing new was added.';
+
+  @override
+  String get careLinkResultPartial =>
+      'The import could not be saved completely. Try again; nothing will be counted twice.';
+
+  @override
+  String get careLinkRetry => 'Try again';
+
+  @override
+  String careLinkCountAccepted(int count) {
+    return 'New records: $count';
+  }
+
+  @override
+  String careLinkCountUpdated(int count) {
+    return 'Updated records: $count';
+  }
+
+  @override
+  String careLinkCountDuplicate(int count) {
+    return 'Already imported: $count';
+  }
+
+  @override
+  String careLinkCountUnsupported(int count) {
+    return 'Rows not imported (basal, alerts, daily totals and similar): $count';
+  }
+
+  @override
+  String careLinkCountUncertain(int count) {
+    return 'Held back as uncertain: $count';
+  }
+
+  @override
+  String careLinkCountRejected(int count) {
+    return 'Rejected: $count';
+  }
+
+  @override
+  String careLinkCountFailed(int count) {
+    return 'Not saved: $count';
+  }
+
+  @override
+  String careLinkObservedSpan(String from, String to) {
+    return 'Sensor readings from $from to $to';
+  }
+
+  @override
+  String careLinkUsedTimeZone(String zone) {
+    return 'Time zone used: $zone';
+  }
+
+  @override
+  String get careLinkInsulinIncomplete =>
+      'Insulin totals are incomplete: the export lists basal and automatic insulin only as daily totals, which are not imported.';
+
+  @override
+  String get careLinkViewInsights => 'View Glucose Insights';
+
+  @override
+  String get careLinkTimeZoneMismatchTitle => 'Different time zone';
+
+  @override
+  String careLinkTimeZoneMismatchMessage(String previous, String selected) {
+    return 'Earlier imports from this pump used $previous. Import this file with $selected? Its times will be read in $selected.';
+  }
+
+  @override
+  String get careLinkTimeZoneMismatchConfirm => 'Import anyway';
+
+  @override
+  String get careLinkErrorNotAvailable => 'CSV import is not available yet.';
+
+  @override
+  String get careLinkErrorNetwork =>
+      'No connection to RepoCare. Check your internet and try again.';
+
+  @override
+  String get careLinkErrorSession =>
+      'Your session has expired. Please sign in again.';
+
+  @override
+  String get careLinkErrorUnsupportedFile =>
+      'Choose a CareLink CSV file (.csv). Archives, spreadsheets and PDFs can\'t be imported.';
+
+  @override
+  String get careLinkErrorTooLarge =>
+      'This file is larger than 5 MB. Export a shorter period.';
+
+  @override
+  String get careLinkErrorEmpty => 'This file is empty.';
+
+  @override
+  String get careLinkErrorEncoding => 'This file isn\'t a text CSV export.';
+
+  @override
+  String get careLinkErrorNotCareLink =>
+      'This file doesn\'t look like a CareLink Personal CSV export.';
+
+  @override
+  String get careLinkErrorUnit =>
+      'This export uses mmol/L. Only mg/dL exports can be imported for now.';
+
+  @override
+  String get careLinkErrorDateFormat =>
+      'The dates in this export couldn\'t be read.';
+
+  @override
+  String get careLinkErrorClockChanged =>
+      'Your pump clock was changed during this period, so its times can\'t be converted reliably. Export a period without a clock change.';
+
+  @override
+  String get careLinkErrorTooLong =>
+      'This export covers too long a period. Export at most 90 days.';
+
+  @override
+  String get careLinkErrorNoData =>
+      'This export contains no glucose readings, carbohydrate entries or delivered boluses.';
+
+  @override
+  String get careLinkErrorTimeZone => 'Choose a valid time zone.';
+
+  @override
+  String get careLinkErrorInProgress =>
+      'Another import is running. Please wait a moment and try again.';
+
+  @override
+  String get careLinkErrorUnexpected =>
+      'Something went wrong. Please try again.';
+
+  @override
+  String get careLinkGuideTitle => 'Export your CareLink data';
+
+  @override
+  String get careLinkGuideIntro =>
+      'Medtronic CareLink Personal can export your pump and sensor data as a CSV file. RepoCare never asks for your CareLink password.';
+
+  @override
+  String careLinkGuideStepLabel(int number) {
+    return 'Step $number';
+  }
+
+  @override
+  String get careLinkGuideStep1 =>
+      'Open CareLink Personal and sign in with your own Medtronic account.';
+
+  @override
+  String get careLinkGuideStep2 => 'Open Reports.';
+
+  @override
+  String get careLinkGuideStep3 =>
+      'Choose the dates you want (for example the last 30 days) and select Data Export (CSV).';
+
+  @override
+  String get careLinkGuideStep4 =>
+      'Save the CSV file, then come back to RepoCare and choose Import CareLink CSV.';
+
+  @override
+  String get careLinkGuideOpenCareLink => 'Open CareLink Personal';
+
+  @override
+  String get glucoseAnalyticsTitle => 'Glucose summary';
+
+  @override
+  String glucoseAnalyticsDays(int days) {
+    return '$days days';
+  }
+
+  @override
+  String get glucoseAnalyticsFailed =>
+      'The glucose summary could not be loaded. Pull down to try again.';
+
+  @override
+  String get glucoseAnalyticsEmpty =>
+      'No sensor (CGM) readings in this period.';
+
+  @override
+  String glucoseAnalyticsPeriod(String start, String end) {
+    return '$start – $end';
+  }
+
+  @override
+  String glucoseAnalyticsTimeZone(String zone) {
+    return 'Local days and hours in $zone';
+  }
+
+  @override
+  String glucoseAnalyticsSourceImported(String source) {
+    return 'From $source: imported history, not live';
+  }
+
+  @override
+  String glucoseAnalyticsSourceSynced(String source, String date) {
+    return 'From $source, last synced $date';
+  }
+
+  @override
+  String get glucoseAnalyticsMultipleSources =>
+      'More than one source covers these days. Their readings are never added together: the source with the most readings in the period is used.';
+
+  @override
+  String get glucoseAnalyticsPartial =>
+      'The period is not complete: only time up to the latest reading is counted.';
+
+  @override
+  String glucoseAnalyticsSpan(String first, String last) {
+    return 'Readings from $first to $last';
+  }
+
+  @override
+  String glucoseAnalyticsCoverage(String percent, int count) {
+    return 'Sensor data for $percent of the observed time ($count readings)';
+  }
+
+  @override
+  String glucoseAnalyticsGaps(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count gaps longer than 15 minutes',
+      one: '1 gap longer than 15 minutes',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get glucoseAnalyticsRepresentative =>
+      'Enough data for a representative summary (at least 14 days with 70% sensor data).';
+
+  @override
+  String get glucoseAnalyticsDescriptive =>
+      'These figures describe the available readings only. A representative summary needs at least 14 days with 70% sensor data.';
+
+  @override
+  String get glucoseAnalyticsMean => 'Average glucose';
+
+  @override
+  String get glucoseAnalyticsSd => 'Standard deviation';
+
+  @override
+  String get glucoseAnalyticsCv => 'Variability (CV)';
+
+  @override
+  String get glucoseAnalyticsGmi => 'GMI (estimate)';
+
+  @override
+  String get glucoseAnalyticsGmiNote =>
+      'GMI estimates A1C from average sensor glucose. It is not a laboratory HbA1c result.';
+
+  @override
+  String get glucoseAnalyticsGmiSuppressed =>
+      'GMI is shown only for at least 14 days with 70% sensor data.';
+
+  @override
+  String glucoseAnalyticsMgDl(String value) {
+    return '$value mg/dL';
+  }
+
+  @override
+  String get glucoseAnalyticsRangesTitle => 'Time in ranges';
+
+  @override
+  String get glucoseAnalyticsBandVeryHigh => 'Very high (above 250)';
+
+  @override
+  String get glucoseAnalyticsBandHigh => 'High (181–250)';
+
+  @override
+  String get glucoseAnalyticsBandInRange => 'In range (70–180)';
+
+  @override
+  String get glucoseAnalyticsBandLow => 'Low (54–69)';
+
+  @override
+  String get glucoseAnalyticsBandVeryLow => 'Very low (below 54)';
+
+  @override
+  String get glucoseAnalyticsRangesNote =>
+      'Share of sensor readings, mg/dL. Standard ranges from the 2019 international consensus, not personal targets.';
+
+  @override
+  String get glucoseAnalyticsPatternsTitle => 'Recurring patterns';
+
+  @override
+  String glucoseAnalyticsPatternLow(
+    String start,
+    String end,
+    int days,
+    int eligible,
+  ) {
+    return 'Lows (below 70) starting $start–$end on $days of $eligible days';
+  }
+
+  @override
+  String glucoseAnalyticsPatternHigh(
+    String start,
+    String end,
+    int days,
+    int eligible,
+  ) {
+    return 'Highs (above 250) starting $start–$end on $days of $eligible days';
+  }
+
+  @override
+  String get glucoseAnalyticsPatternsNone =>
+      'No recurring lows or highs were found in this period.';
+
+  @override
+  String get glucoseAnalyticsPatternsInsufficient =>
+      'Not enough data to check every time of day for recurring patterns.';
+
+  @override
+  String get glucoseAnalyticsPatternsNote =>
+      'Patterns describe past data only: episodes of at least 15 minutes that recur on several days. They are not predictions or treatment advice.';
+
+  @override
+  String glucoseAnalyticsComparisonTitle(int days) {
+    return 'Compared with the previous $days days';
+  }
+
+  @override
+  String get glucoseAnalyticsNoPrior => 'No data for the previous period.';
+
+  @override
+  String glucoseAnalyticsDeltaMean(String value) {
+    return 'Average glucose: $value mg/dL';
+  }
+
+  @override
+  String glucoseAnalyticsDeltaTir(String value) {
+    return 'Time in range: $value percentage points';
+  }
+
+  @override
+  String glucoseAnalyticsDeltaTbr(String value) {
+    return 'Time below range: $value percentage points';
+  }
+
+  @override
+  String glucoseAnalyticsDeltaTar(String value) {
+    return 'Time above range: $value percentage points';
+  }
+
+  @override
+  String glucoseAnalyticsPreviousCoverage(String percent) {
+    return 'Previous period sensor data: $percent';
+  }
+
+  @override
+  String get glucoseAnalyticsComparisonLimited =>
+      'At least one period has too little data, so these differences describe the available readings only.';
+
+  @override
+  String get glucoseAnalyticsTreatmentsTitle =>
+      'Insulin and carbohydrates (context)';
+
+  @override
+  String glucoseAnalyticsTreatmentsRow(
+    String source,
+    int boluses,
+    String units,
+    int entries,
+    String grams,
+  ) {
+    return '$source: $boluses boluses, $units U delivered; $entries carbohydrate entries, $grams g';
+  }
+
+  @override
+  String get glucoseAnalyticsTreatmentsSeparate =>
+      'Sources are listed separately because their entries are not confirmed to be the same.';
+
+  @override
+  String get glucoseAnalyticsTreatmentsNote =>
+      'Bolus insulin only. Basal insulin is not included, so this is not a total daily dose.';
+
+  @override
+  String glucoseAnalyticsMeterNote(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count fingerstick meter readings are not part of these sensor figures.',
+      one: '1 fingerstick meter reading is not part of these sensor figures.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get glucoseAnalyticsDaysTitle => 'Day by day';
+
+  @override
+  String glucoseAnalyticsDayRow(String mean, String tir, String coverage) {
+    return 'Average $mean mg/dL · in range $tir · data $coverage';
+  }
+
+  @override
+  String get glucoseAnalyticsPartialDay => 'partial day';
+
+  @override
+  String get glucoseAnalyticsNoData => 'No data';
+
+  @override
+  String get glucoseAnalyticsHoursTitle => 'Time of day';
+
+  @override
+  String glucoseAnalyticsHourRow(String median, String tir) {
+    return 'Median $median mg/dL · in range $tir';
+  }
+
+  @override
+  String get glucoseAnalyticsSourceAuto => 'Automatic';
+
+  @override
+  String glucoseAnalyticsExcludedAfterEnd(String source, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count newer readings',
+      one: '1 newer reading',
+    );
+    return '$source has $_temp0 after this data ends. They are not included; choose $source to see them.';
+  }
+
+  @override
+  String glucoseAnalyticsExcludedInGaps(String source, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count readings',
+      one: '1 reading',
+    );
+    return '$source has $_temp0 during gaps in this data. They are not included; choose $source to see them.';
+  }
+
+  @override
+  String get mealsTitle => 'Meals';
+
+  @override
+  String get mealsLogMeal => 'Log meal';
+
+  @override
+  String get mealsMyMeals => 'My meals';
+
+  @override
+  String get mealsPromptsFailed => 'Meal suggestions could not be loaded.';
+
+  @override
+  String mealsSuggestionTitle(String grams, String ago) {
+    return '$grams carbohydrates recorded $ago. What did you eat?';
+  }
+
+  @override
+  String get mealsSuggestionNote =>
+      'This is the recorded carbohydrate amount, not verified nutrition. It may not be a meal.';
+
+  @override
+  String mealsSuggestionLinkQuestion(String meal, String time) {
+    return 'Is this your logged $meal at $time?';
+  }
+
+  @override
+  String get mealsSuggestionLink => 'Yes, link it';
+
+  @override
+  String get mealsSuggestionWhatDidYouEat => 'Choose meal';
+
+  @override
+  String get mealsSuggestionNotAMeal => 'Not a meal';
+
+  @override
+  String mealsSuggestionMore(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count more recent entries',
+      one: '1 more recent entry',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mealsSkip => 'Skip';
+
+  @override
+  String get mealsActionFailed => 'That did not work. Please try again.';
+
+  @override
+  String get mealsUnnamed => 'Meal';
+
+  @override
+  String mealsQuestionHigh(String meal, String from, String to) {
+    return 'We observed higher glucose after $meal between $from and $to. Did you eat anything else during this time?';
+  }
+
+  @override
+  String mealsQuestionLow(String meal, String from, String to) {
+    return 'We observed lower glucose after $meal between $from and $to. Was there other food, activity, insulin or anything else during this time?';
+  }
+
+  @override
+  String get mealsQuestionAnswer => 'Answer';
+
+  @override
+  String get mealsContextTitle => 'Anything else around this meal?';
+
+  @override
+  String get mealsContextNote =>
+      'Optional. Your answer describes what happened; it does not prove a cause.';
+
+  @override
+  String get mealsAnswerAdditionalFood => 'I ate something else';
+
+  @override
+  String get mealsAnswerNoAdditionalFood =>
+      'No additional food or other factor';
+
+  @override
+  String get mealsAnswerOtherFactor => 'Another factor';
+
+  @override
+  String get mealsAnswerNotSure => 'Not sure';
+
+  @override
+  String get mealsFoodTimeUnknown => 'Time not known';
+
+  @override
+  String mealsFoodTimeAbout(String time) {
+    return 'At about $time';
+  }
+
+  @override
+  String get mealsFoodTimePick => 'Set approximate time';
+
+  @override
+  String get mealsFoodDescription => 'What was it? (optional)';
+
+  @override
+  String get mealsNoteLabel => 'Note (optional)';
+
+  @override
+  String get mealsFactorActivity => 'Activity';
+
+  @override
+  String get mealsFactorInsulin => 'Additional insulin';
+
+  @override
+  String get mealsFactorIllness => 'Illness or stress';
+
+  @override
+  String get mealsFactorDevice => 'Pump or sensor issue';
+
+  @override
+  String get mealsFactorOther => 'Other';
+
+  @override
+  String get mealsSave => 'Save';
+
+  @override
+  String get mealsCancel => 'Cancel';
+
+  @override
+  String get mealsRetry => 'Try again';
+
+  @override
+  String mealsGrams(String value) {
+    return '$value g';
+  }
+
+  @override
+  String get mealsGramsUnit => 'g';
+
+  @override
+  String get mealsJustNow => 'just now';
+
+  @override
+  String mealsMinutesAgo(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: '$minutes minutes ago',
+      one: '1 minute ago',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mealsHoursAgo(int hours) {
+    String _temp0 = intl.Intl.pluralLogic(
+      hours,
+      locale: localeName,
+      other: '$hours hours ago',
+      one: '1 hour ago',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mealsRecordedEntry(String grams, String time) {
+    return 'Recorded entry: $grams carbohydrates at $time.';
+  }
+
+  @override
+  String get mealsWhichMeal => 'Which meal?';
+
+  @override
+  String get mealsSearchOrCreate => 'Search or type a new meal name';
+
+  @override
+  String get mealsLibraryFailed => 'Your saved meals could not be loaded.';
+
+  @override
+  String mealsCreateNamed(String name) {
+    return 'Add “$name”';
+  }
+
+  @override
+  String get mealsWhenEaten => 'When did you eat?';
+
+  @override
+  String get mealsChangeTime => 'Change';
+
+  @override
+  String get mealsCarbsOptional => 'Carbohydrates (optional)';
+
+  @override
+  String get mealsCarbsUnknownHint =>
+      'Leave empty if you do not know. It is never counted as zero.';
+
+  @override
+  String get mealsCarbsRecordedHint => 'From the recorded entry';
+
+  @override
+  String get mealsCarbsEditedHint =>
+      'Entered by you (the recorded amount is kept separately)';
+
+  @override
+  String get mealsCarbsInvalid =>
+      'Enter an amount between 0 and 500 g, or leave it empty.';
+
+  @override
+  String get mealsAlreadyLogged =>
+      'This entry already has a decision or a meal log.';
+
+  @override
+  String get mealsSuggestionExpired =>
+      'This suggestion has expired. You can still log the meal manually.';
+
+  @override
+  String get mealsTimeInvalid =>
+      'Check the meal time: it cannot be in the future or more than a year ago.';
+
+  @override
+  String get mealsPromptsSetting => 'Meal suggestions and questions';
+
+  @override
+  String get mealsPromptsSettingNote =>
+      'Shown only inside Glucose Insights while you use the app.';
+
+  @override
+  String get mealsHistoryFailed => 'Your meal history could not be loaded.';
+
+  @override
+  String get mealsHistoryEmpty => 'No meals logged in the last 30 days.';
+
+  @override
+  String get mealsCarbsNotRecorded => 'Carbohydrates not recorded';
+
+  @override
+  String get mealsDetailTitle => 'Meal';
+
+  @override
+  String get mealsEditLog => 'Edit carbohydrates';
+
+  @override
+  String get mealsRenameMeal => 'Rename meal';
+
+  @override
+  String get mealsDeleteLog => 'Remove this log';
+
+  @override
+  String get mealsDeleteConfirm =>
+      'Remove this meal log? The saved meal and the recorded glucose data stay.';
+
+  @override
+  String get mealsNameExists => 'You already have a meal with this name.';
+
+  @override
+  String get mealsLogNotFound => 'This meal log no longer exists.';
+
+  @override
+  String get mealsResponseFailed => 'The glucose response could not be loaded.';
+
+  @override
+  String mealsEatenAt(String time) {
+    return 'Eaten: $time';
+  }
+
+  @override
+  String mealsRecordedAt(String time) {
+    return 'Carbohydrate entry recorded: $time';
+  }
+
+  @override
+  String mealsCarbsRecorded(String grams) {
+    return '$grams carbohydrates (recorded)';
+  }
+
+  @override
+  String mealsCarbsEntered(String grams) {
+    return '$grams carbohydrates (entered by you)';
+  }
+
+  @override
+  String get mealsMeasurementAwaiting =>
+      'Waiting for glucose data after this meal.';
+
+  @override
+  String get mealsMeasurementPartial =>
+      'Partly observed: the 4-hour window is not complete yet.';
+
+  @override
+  String get mealsMeasurementAvailable =>
+      'Observed over the 4 hours after the meal.';
+
+  @override
+  String get mealsMeasurementInsufficient =>
+      'Not enough glucose data in the 4 hours after this meal.';
+
+  @override
+  String mealsSource(String source) {
+    return 'Glucose from $source';
+  }
+
+  @override
+  String mealsSourceImported(String source) {
+    return 'Glucose from $source (imported history, not live)';
+  }
+
+  @override
+  String get mealsOtherSourceNote =>
+      'Another source also has readings in this window. Sources are never combined.';
+
+  @override
+  String get mealsSourceEvidenceChanged =>
+      'The recorded carbohydrate entry was changed or removed at its source. Your log is kept.';
+
+  @override
+  String get mealsChartLabel =>
+      'Glucose readings from 30 minutes before to 4 hours after the meal';
+
+  @override
+  String get mealsObservedTitle => 'Observed glucose';
+
+  @override
+  String mealsBaseline(String value, String time) {
+    return 'Before the meal: $value mg/dL at $time';
+  }
+
+  @override
+  String get mealsNoBaseline => 'No reading within 15 minutes before the meal.';
+
+  @override
+  String mealsHourLabel(int hour) {
+    return '+$hour h';
+  }
+
+  @override
+  String mealsMilestoneValue(String value, String delta, String time) {
+    return '$value mg/dL ($delta) at $time';
+  }
+
+  @override
+  String get mealsMilestoneComparable => 'Comparable';
+
+  @override
+  String get mealsMilestonePending => 'Pending';
+
+  @override
+  String get mealsMilestoneMissing => 'No reading near this time';
+
+  @override
+  String get mealsMilestoneNoBaseline =>
+      'Shown, not compared: no pre-meal reading';
+
+  @override
+  String get mealsMilestoneLowCoverage =>
+      'Shown, not compared: too little data';
+
+  @override
+  String get mealsMilestonePrior =>
+      'Shown, not compared: earlier intake within 4 hours';
+
+  @override
+  String get mealsMilestoneOverlap =>
+      'Shown, not compared: after another intake';
+
+  @override
+  String get mealsMilestoneFactor =>
+      'Shown, not compared: another factor reported';
+
+  @override
+  String get mealsMilestoneUnknown => 'Shown, not compared: context unclear';
+
+  @override
+  String mealsUsablePeak(int minutes, String value) {
+    return 'Before the next intake ($minutes min): observed peak $value mg/dL';
+  }
+
+  @override
+  String mealsFullPeakOverlapping(String value) {
+    return 'Whole observed window: peak $value mg/dL (includes time after another intake)';
+  }
+
+  @override
+  String mealsFullPeak(String value, int minutes) {
+    return 'Observed peak $value mg/dL over $minutes min';
+  }
+
+  @override
+  String get mealsInsulinTitle => 'Recorded insulin (context)';
+
+  @override
+  String mealsInsulinRow(
+    String source,
+    int linked,
+    String linkedUnits,
+    int other,
+    String otherUnits,
+  ) {
+    String _temp0 = intl.Intl.pluralLogic(
+      linked,
+      locale: localeName,
+      other: '$linked meal boluses',
+      one: '1 meal bolus',
+      zero: 'no meal bolus',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      other,
+      locale: localeName,
+      other: '$other other boluses',
+      one: '1 other bolus',
+      zero: 'no other bolus',
+    );
+    return '$source: $_temp0 ($linkedUnits U); $_temp1 ($otherUnits U) in the window';
+  }
+
+  @override
+  String get mealsInsulinNote =>
+      'Delivered bolus records only, per source. Basal insulin is not included, so this is not a total dose.';
+
+  @override
+  String get mealsAddContext => 'Add context';
+
+  @override
+  String get mealsChangeContext => 'Change context';
+
+  @override
+  String get mealsSafetyNote =>
+      'For information only. This is not medical advice and does not replace your CGM or pump alerts. You can discuss recurring observations and your recorded carbohydrate and insulin timing with your care team.';
+
+  @override
+  String get mealsContextUnknownTime =>
+      'You reported additional food at an unknown time, so values are described but not compared.';
+
+  @override
+  String get mealsContextPriorMeal =>
+      'Another meal or snack was recorded within 4 hours before this meal.';
+
+  @override
+  String get mealsContextOverlap =>
+      'Another meal or snack was recorded during this window; later values are shown but not compared.';
+
+  @override
+  String get mealsContextUnknown =>
+      'Other carbohydrate entries or an unclear answer are recorded around this meal, so some values are not compared.';
+
+  @override
+  String get mealsContextFactors =>
+      'You reported another factor during this window.';
+
+  @override
+  String get mealsContextNoFood =>
+      'You reported no additional food. Other factors may still have contributed.';
+
+  @override
+  String get mealsContextUnverified =>
+      'No other intake is recorded, but this has not been confirmed.';
+
+  @override
+  String mealsInsightRecorded(String meal) {
+    return 'You recorded $meal.';
+  }
+
+  @override
+  String mealsInsightRecordedCarbs(String meal, String grams) {
+    return 'You recorded $meal with $grams carbohydrates.';
+  }
+
+  @override
+  String mealsInsightPeak(String baseline, String peak, int minutes) {
+    return 'Glucose went from $baseline to an observed peak of $peak mg/dL during the monitored $minutes minutes.';
+  }
+
+  @override
+  String mealsInsightPeakBeforeNext(String baseline, String peak, int minutes) {
+    return 'Glucose went from $baseline to an observed peak of $peak mg/dL in the $minutes minutes before the next recorded intake.';
+  }
+
+  @override
+  String mealsInsightMealBolus(int count, String units, String source) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count delivered meal boluses ($units U together) were recorded by $source.',
+      one: 'A delivered meal bolus of $units U was recorded by $source.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mealsInsightNoFood =>
+      'You reported no additional food. Other factors may still have contributed.';
+
+  @override
+  String get mealsComparisonTitle => 'Compared with similar occasions';
+
+  @override
+  String mealsComparisonSimilarCarbs(String from, String to, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count occasions',
+      one: '1 occasion',
+    );
+    return 'Same meal with $from–$to g recorded carbohydrates: $_temp0 found in the last 180 days (up to the 500 most recent logs of this meal are searched, so older occasions may be left out). Similar amounts do not prove similar portions.';
+  }
+
+  @override
+  String mealsComparisonUnknownCarbs(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count occasions',
+      one: '1 occasion',
+    );
+    return 'Same meal without recorded carbohydrates: $_temp0 found in the last 180 days (up to the 500 most recent logs of this meal are searched, so older occasions may be left out).';
+  }
+
+  @override
+  String get mealsComparisonInsufficient =>
+      'Not enough comparable occasions yet (at least 2 are needed).';
+
+  @override
+  String get mealsComparisonOutsideHorizon =>
+      'This occasion is more than 180 days old, so it is not compared with other occasions. Its own response is still shown.';
+
+  @override
+  String mealsComparisonHour(int hour, String mean, int n, int excluded) {
+    return '+$hour h: average $mean mg/dL from $n comparable occasions ($excluded not compared)';
+  }
+
+  @override
+  String mealsComparisonHourFew(int hour, int n) {
+    return '+$hour h: $n comparable (too few for an average)';
+  }
+
+  @override
+  String get mealsComparisonFailed => 'The comparison could not be loaded.';
+
+  @override
+  String get mealsComparisonNote =>
+      'Occasions after another intake or with other reported factors are kept but not compared.';
+
+  @override
+  String mealsRecurringHigh(int affected, int eligible, int hours) {
+    return 'A sustained high was observed in $affected of $eligible comparable recorded occasions, each observed for $hours hours after the meal.';
+  }
+
+  @override
+  String mealsRecurringLow(int affected, int eligible, int hours) {
+    return 'A sustained low was observed in $affected of $eligible comparable recorded occasions, each observed for $hours hours after the meal.';
+  }
+
+  @override
+  String get mealsRecurringNoFood =>
+      'No additional intake was reported for these occasions.';
+
+  @override
+  String mealsNotRecurringHigh(int eligible, int hours) {
+    return 'No repeated sustained high among $eligible comparable occasions observed for $hours hours. This does not mean the meal is safe or unsafe.';
+  }
+
+  @override
+  String mealsNotRecurringLow(int eligible, int hours) {
+    return 'No repeated sustained low among $eligible comparable occasions observed for $hours hours. This does not mean the meal is safe or unsafe.';
+  }
+
+  @override
+  String get mealsRecurrenceInsufficient =>
+      'Not enough comparable occasions yet to look for a repeated pattern (at least 3 are needed).';
+
+  @override
+  String mealsRecurrenceNotCounted(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count other occasions were not counted',
+      one: '1 other occasion was not counted',
+    );
+    return '$_temp0 (another intake, a reported factor, unclear context or incomplete data).';
+  }
+
+  @override
+  String get glucoseTabOverview => 'Overview';
+
+  @override
+  String get glucoseTabTrends => 'Trends';
+
+  @override
+  String get glucoseTabMeals => 'Meals';
+
+  @override
+  String get glucoseDataSourcesTitle => 'Data sources';
+
+  @override
+  String get glucoseDataSourcesManage => 'Manage data sources';
+
+  @override
+  String get glucoseDataSourcesNightscoutOff =>
+      'Connecting Nightscout is not available on this server. You can still import a CareLink CSV file.';
+
+  @override
+  String glucoseOverviewNightscoutStatus(String state) {
+    return 'Nightscout: $state';
+  }
+
+  @override
+  String get glucoseOverviewNightscoutUnknown =>
+      'The Nightscout status could not be checked right now.';
+
+  @override
+  String get glucoseOverviewNotLive =>
+      'RepoCare shows stored readings. Nightscout is copied periodically, and imported CSV files never update by themselves; nothing here is a real-time alarm.';
+
+  @override
+  String get glucoseOverviewNoDataTitle => 'No glucose data yet';
+
+  @override
+  String get glucoseOverviewNoDataBody =>
+      'Import a CareLink CSV export or connect a Nightscout site to see your glucose history here.';
+
+  @override
+  String get glucoseOverviewImportCsv => 'Import CareLink CSV';
+
+  @override
+  String get glucoseOverviewConnectNightscout => 'Connect Nightscout';
+
+  @override
+  String get glucoseOverviewLatestTitle => 'Latest recorded value';
+
+  @override
+  String glucoseOverviewLatestMeasured(String time) {
+    return 'Measured $time';
+  }
+
+  @override
+  String glucoseOverviewLatestSource(String source) {
+    return 'Source: $source';
+  }
+
+  @override
+  String get glucoseOverviewLatestStored =>
+      'This is the newest stored reading, not a live value.';
+
+  @override
+  String get glucoseOverviewMealsTitle => 'From your meals';
+
+  @override
+  String get glucoseOverviewOpenMeals => 'Open Meals';
+
+  @override
+  String get glucoseHighlightsTitle => 'Highlights';
+
+  @override
+  String get glucoseHighlightsEmpty =>
+      'No highlights yet. A highlight appears only when the stored data supports it.';
+
+  @override
+  String glucoseHighlightChangeTitle(int days) {
+    return 'Last $days days compared with the $days days before';
+  }
+
+  @override
+  String glucoseHighlightPeriods(String a, String b) {
+    return 'A: $a · B: $b';
+  }
+
+  @override
+  String get glucoseHighlightLimited => 'Limited comparison: see the details.';
+
+  @override
+  String get glucoseHighlightPatternTitle => 'Recurring time-of-day pattern';
+
+  @override
+  String glucoseHighlightPatternPeriod(String period) {
+    return 'In $period';
+  }
+
+  @override
+  String get glucoseHighlightDetails => 'Details';
+
+  @override
+  String get glucoseTrendsNoData =>
+      'Trends appear after you import a CareLink CSV file or connect Nightscout.';
+
+  @override
+  String get glucoseMealsUnavailable =>
+      'Meal logging is not enabled on this server.';
+
+  @override
+  String get glucoseMealsRecentTitle => 'Recent meals';
+
+  @override
+  String get glucoseMealsAllAndSettings => 'All meals and prompt settings';
+
+  @override
+  String get glucoseCompareTitle => 'Compare periods';
+
+  @override
+  String get glucoseCompareActionBody =>
+      'Compare two equal periods of 7, 14 or 30 days from the same source.';
+
+  @override
+  String get glucoseCompareLength => 'Length';
+
+  @override
+  String get glucoseComparePeriods => 'Periods';
+
+  @override
+  String get glucoseCompareModeAutomatic => 'Latest vs previous';
+
+  @override
+  String get glucoseCompareModeCustom => 'Choose dates';
+
+  @override
+  String get glucoseCompareSource => 'Source';
+
+  @override
+  String glucoseCompareSourceNumbered(String source, int number) {
+    return '$source $number';
+  }
+
+  @override
+  String get glucoseComparePeriodAStart => 'Period A (selected) starts';
+
+  @override
+  String get glucoseComparePeriodBStart => 'Period B (reference) starts';
+
+  @override
+  String get glucoseComparePickDate => 'Choose a date';
+
+  @override
+  String get glucoseCompareProblemMissing =>
+      'Choose a start date for both periods.';
+
+  @override
+  String get glucoseCompareProblemAFuture =>
+      'Period A would end after today. Choose an earlier start.';
+
+  @override
+  String get glucoseCompareProblemBFuture =>
+      'Period B would end after today. Choose an earlier start.';
+
+  @override
+  String get glucoseCompareProblemOverlap =>
+      'The two periods share days. Choose periods that do not overlap.';
+
+  @override
+  String get glucoseCompareErrorFuture =>
+      'A period would end after today in the selected time zone. Choose an earlier start.';
+
+  @override
+  String get glucoseCompareErrorTooOld =>
+      'Periods can start at most 3 years ago.';
+
+  @override
+  String get glucoseCompareNotAvailable =>
+      'Comparing periods is not available on this server.';
+
+  @override
+  String get glucoseCompareFailed => 'The comparison could not be loaded.';
+
+  @override
+  String get glucoseCompareNoValue => 'not available';
+
+  @override
+  String get glucoseCompareShortA => 'A';
+
+  @override
+  String get glucoseCompareShortB => 'B';
+
+  @override
+  String get glucoseCompareShortBoth => 'both periods';
+
+  @override
+  String glucoseCompareLabelA(String range) {
+    return 'A (selected): $range';
+  }
+
+  @override
+  String glucoseCompareLabelB(String range) {
+    return 'B (reference): $range';
+  }
+
+  @override
+  String glucoseCompareObserved(
+    String observed,
+    int days,
+    String coverage,
+    String requested,
+  ) {
+    return 'Observed $observed of $days days · readings cover $coverage of the observed time ($requested of the whole period)';
+  }
+
+  @override
+  String glucoseCompareDaysNotObserved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days not observed',
+      one: '1 day not observed yet',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String glucoseCompareDaysWithoutReadings(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count observed days have no readings',
+      one: '1 observed day has no readings',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get glucoseCompareDirection => 'Changes are A minus B.';
+
+  @override
+  String get glucoseCompareImported => 'Imported history: not live.';
+
+  @override
+  String get glucoseCompareBestSource =>
+      'Chosen because it has the most complete data in both periods. Sources are never combined.';
+
+  @override
+  String glucoseCompareOtherSources(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count other sources have data in these periods; they are not combined.',
+      one: '1 other source has data in these periods; it is not combined.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get glucoseCompareNoCommonTitle => 'No comparable data';
+
+  @override
+  String get glucoseCompareNoCommonAuto =>
+      'No single source has readings in both periods. Sources are never combined. Choose other dates or another source.';
+
+  @override
+  String get glucoseCompareNoCommonRequested =>
+      'The selected source has no readings in at least one period. Another source is never used instead.';
+
+  @override
+  String glucoseCompareCandidate(String source, int a, int b) {
+    return '$source: $a readings in A, $b in B';
+  }
+
+  @override
+  String get glucoseCompareSummaryTitle => 'What changed';
+
+  @override
+  String get glucoseCompareDetailsTitle => 'Details';
+
+  @override
+  String get glucoseCompareBelowRange => 'Below range (under 70 mg/dL)';
+
+  @override
+  String get glucoseCompareAboveRange => 'Above range (over 180 mg/dL)';
+
+  @override
+  String get glucoseCompareCoverage => 'Coverage of the observed time';
+
+  @override
+  String get glucoseCompareGmiWithheld =>
+      'GMI is compared only when both periods have at least 14 days and 70% coverage.';
+
+  @override
+  String glucoseComparePp(String value) {
+    return '$value pp';
+  }
+
+  @override
+  String glucoseCompareRowValues(String a, String b, String change) {
+    return 'A $a · B $b · change $change';
+  }
+
+  @override
+  String glucoseCompareRowValuesNoChange(String a, String b) {
+    return 'A $a · B $b';
+  }
+
+  @override
+  String get glucoseCompareTirTitle => 'Time in range (70–180 mg/dL)';
+
+  @override
+  String glucoseCompareTirChange(String change) {
+    return 'Change: $change percentage points';
+  }
+
+  @override
+  String glucoseCompareTirSemantics(String a, String b, String change) {
+    return 'Time in range: A $a, B $b, change $change percentage points';
+  }
+
+  @override
+  String glucoseCompareNoteTirRose(String from, String to, String change) {
+    return 'Time in range rose from $from to $to ($change percentage points).';
+  }
+
+  @override
+  String glucoseCompareNoteTirFell(String from, String to, String change) {
+    return 'Time in range fell from $from to $to ($change percentage points).';
+  }
+
+  @override
+  String glucoseCompareNoteTirSimilar(String a, String b, String change) {
+    return 'Time in range was similar: $a in A and $b in B ($change percentage points).';
+  }
+
+  @override
+  String glucoseCompareNoteTbrRose(String from, String to) {
+    return 'Time below range increased from $from to $to.';
+  }
+
+  @override
+  String glucoseCompareNoteTbrFell(String from, String to) {
+    return 'Time below range decreased from $from to $to.';
+  }
+
+  @override
+  String glucoseCompareNoteVeryLowRose(String from, String to) {
+    return 'Time below 54 mg/dL increased from $from to $to.';
+  }
+
+  @override
+  String get glucoseCompareLimitationsTitle => 'Limitations';
+
+  @override
+  String get glucoseCompareLimitNotRepresentativeBoth =>
+      'Neither period meets the 14-day, 70% coverage guideline, so the numbers describe the recorded days only.';
+
+  @override
+  String glucoseCompareLimitNotRepresentative(String period) {
+    return 'Period $period does not meet the 14-day, 70% coverage guideline; its numbers describe the recorded days only.';
+  }
+
+  @override
+  String glucoseCompareLimitLowCoverage(String period, String coverage) {
+    return 'Period $period has readings for only $coverage of its observed time.';
+  }
+
+  @override
+  String glucoseCompareLimitFewerDays(String period, String a, String b) {
+    return 'Comparison is limited because fewer days were observed in period $period ($a days in A, $b in B).';
+  }
+
+  @override
+  String glucoseCompareLimitCoverageDiffers(String a, String b) {
+    return 'Coverage differs between the periods ($a in A, $b in B).';
+  }
+
+  @override
+  String glucoseCompareLimitPartial(String period) {
+    return 'Period $period is not fully observed: it ends today or after the stored data ends.';
+  }
+
+  @override
+  String glucoseCompareLimitIrregular(String period) {
+    return 'Readings in period $period arrive at irregular intervals.';
+  }
+
+  @override
+  String get glucoseComparePatternsTitle => 'Recurring time-of-day patterns';
+
+  @override
+  String get glucoseComparePatternsNone =>
+      'No recurring pattern was detected in either period.';
+
+  @override
+  String glucoseComparePatternLow(String threshold, String start, String end) {
+    return 'Lows below $threshold mg/dL starting $start–$end';
+  }
+
+  @override
+  String glucoseComparePatternHigh(String threshold, String start, String end) {
+    return 'Highs above $threshold mg/dL starting $start–$end';
+  }
+
+  @override
+  String glucoseComparePatternDetected(
+    String period,
+    int affected,
+    int eligible,
+  ) {
+    return '$period: on $affected of $eligible eligible days';
+  }
+
+  @override
+  String glucoseComparePatternNotDetected(String period, int eligible) {
+    return '$period: not recurring ($eligible eligible days)';
+  }
+
+  @override
+  String glucoseComparePatternInsufficient(String period, int eligible) {
+    return '$period: not enough data to tell ($eligible eligible days)';
+  }
+
+  @override
+  String get glucoseCompareDisclaimer =>
+      'This describes recorded readings only. It is not a health score, a diagnosis or treatment advice, and a lower average alone does not mean better control.';
+
+  @override
+  String get glucoseAnalyticsDailyTirTitle => 'Time in range per day';
+
+  @override
+  String glucoseAnalyticsDailyTirNote(String start, String end) {
+    return '$start to $end. A short grey mark is a day without readings, not 0%.';
+  }
+
+  @override
+  String glucoseAnalyticsDailyTirSemantics(
+    String start,
+    String end,
+    int missing,
+  ) {
+    return 'Daily time in range from $start to $end; $missing days without readings';
+  }
 }

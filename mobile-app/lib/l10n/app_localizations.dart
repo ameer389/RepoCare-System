@@ -2282,11 +2282,11 @@ abstract class AppLocalizations {
   /// **'Heart rate, SpO₂, temperature'**
   String get deviceProvidesRepoCareBand;
 
-  /// No description provided for @deviceProvidesMedtronic.
+  /// No description provided for @deviceProvidesGlucoseInsights.
   ///
   /// In en, this message translates to:
   /// **'Glucose readings'**
-  String get deviceProvidesMedtronic;
+  String get deviceProvidesGlucoseInsights;
 
   /// No description provided for @deviceBandComingSoonLine.
   ///
@@ -2335,24 +2335,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Connect the RepoCare wearable to see heart rate, an SpO₂ estimate, wrist skin temperature and a stress estimate.'**
   String get repoCareBandDescription;
-
-  /// No description provided for @medtronicTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Medtronic'**
-  String get medtronicTitle;
-
-  /// No description provided for @medtronicSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Glucose monitoring'**
-  String get medtronicSubtitle;
-
-  /// No description provided for @medtronicDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'Link your Medtronic account to view glucose readings.'**
-  String get medtronicDescription;
 
   /// No description provided for @deviceStatusNotConnected.
   ///
@@ -2509,36 +2491,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Connect Band'**
   String get repoCareBandPair;
-
-  /// No description provided for @medtronicStep1.
-  ///
-  /// In en, this message translates to:
-  /// **'Sign in to your Medtronic account.'**
-  String get medtronicStep1;
-
-  /// No description provided for @medtronicStep2.
-  ///
-  /// In en, this message translates to:
-  /// **'Allow RepoCare to read your glucose data.'**
-  String get medtronicStep2;
-
-  /// No description provided for @medtronicStep3.
-  ///
-  /// In en, this message translates to:
-  /// **'Your glucose readings appear in RepoCare.'**
-  String get medtronicStep3;
-
-  /// No description provided for @medtronicLink.
-  ///
-  /// In en, this message translates to:
-  /// **'Link Medtronic account'**
-  String get medtronicLink;
-
-  /// No description provided for @medtronicGlucoseNotice.
-  ///
-  /// In en, this message translates to:
-  /// **'Glucose readings are informational and must not be used for insulin dosing decisions.'**
-  String get medtronicGlucoseNotice;
 
   /// No description provided for @deviceStatusReconnectRequired.
   ///
@@ -3476,132 +3428,6 @@ abstract class AppLocalizations {
   /// **'Start a chat'**
   String get chatStartChat;
 
-  /// No description provided for @medtronicReconnect.
-  ///
-  /// In en, this message translates to:
-  /// **'Reconnect Medtronic'**
-  String get medtronicReconnect;
-
-  /// No description provided for @medtronicUsernameTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Connect your Medtronic account'**
-  String get medtronicUsernameTitle;
-
-  /// No description provided for @medtronicUsernameLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'CareLink username'**
-  String get medtronicUsernameLabel;
-
-  /// No description provided for @medtronicUsernameHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Enter the username you use for Medtronic CareLink.'**
-  String get medtronicUsernameHint;
-
-  /// No description provided for @medtronicPasswordNote.
-  ///
-  /// In en, this message translates to:
-  /// **'RepoCare never asks for your Medtronic password. You sign in on Medtronic\'s own page.'**
-  String get medtronicPasswordNote;
-
-  /// No description provided for @medtronicUsernameInvalid.
-  ///
-  /// In en, this message translates to:
-  /// **'Enter your CareLink username.'**
-  String get medtronicUsernameInvalid;
-
-  /// No description provided for @medtronicContinue.
-  ///
-  /// In en, this message translates to:
-  /// **'Continue'**
-  String get medtronicContinue;
-
-  /// No description provided for @medtronicSignInStarted.
-  ///
-  /// In en, this message translates to:
-  /// **'Medtronic\'s sign-in page is open. RepoCare shows Medtronic as connected only after the connection is confirmed.'**
-  String get medtronicSignInStarted;
-
-  /// No description provided for @medtronicConnectingHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Finish signing in on Medtronic\'s page. RepoCare comes back here by itself once the connection is confirmed. If it doesn\'t, close the Medtronic page to return.'**
-  String get medtronicConnectingHint;
-
-  /// No description provided for @medtronicConnectedNotice.
-  ///
-  /// In en, this message translates to:
-  /// **'Medtronic is connected.'**
-  String get medtronicConnectedNotice;
-
-  /// No description provided for @medtronicConnectFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'The Medtronic sign-in could not be started. Please try again.'**
-  String get medtronicConnectFailed;
-
-  /// No description provided for @medtronicBrowserUnavailable.
-  ///
-  /// In en, this message translates to:
-  /// **'The browser could not be opened. Please try again.'**
-  String get medtronicBrowserUnavailable;
-
-  /// No description provided for @medtronicSessionExpired.
-  ///
-  /// In en, this message translates to:
-  /// **'Your RepoCare session has expired. Please sign in again.'**
-  String get medtronicSessionExpired;
-
-  /// No description provided for @medtronicNetworkError.
-  ///
-  /// In en, this message translates to:
-  /// **'Could not reach RepoCare. Check your connection and try again.'**
-  String get medtronicNetworkError;
-
-  /// No description provided for @medtronicDisconnectedNotice.
-  ///
-  /// In en, this message translates to:
-  /// **'Medtronic is disconnected. Your stored readings are kept.'**
-  String get medtronicDisconnectedNotice;
-
-  /// No description provided for @medtronicDisconnectFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'Medtronic could not be disconnected. Please try again.'**
-  String get medtronicDisconnectFailed;
-
-  /// No description provided for @medtronicNotAvailable.
-  ///
-  /// In en, this message translates to:
-  /// **'Medtronic is not available on this server yet.'**
-  String get medtronicNotAvailable;
-
-  /// No description provided for @medtronicReconnectNotice.
-  ///
-  /// In en, this message translates to:
-  /// **'Medtronic needs you to sign in again. New readings are not synced until you reconnect. Your stored readings are kept.'**
-  String get medtronicReconnectNotice;
-
-  /// No description provided for @medtronicDisconnectedBanner.
-  ///
-  /// In en, this message translates to:
-  /// **'Medtronic is disconnected. New readings are not synced. Your stored readings are still shown.'**
-  String get medtronicDisconnectedBanner;
-
-  /// No description provided for @medtronicLatestTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Latest glucose'**
-  String get medtronicLatestTitle;
-
-  /// No description provided for @medtronicMeasuredAt.
-  ///
-  /// In en, this message translates to:
-  /// **'Measured {time}'**
-  String medtronicMeasuredAt(String time);
-
   /// No description provided for @relativeMinutesAgo.
   ///
   /// In en, this message translates to:
@@ -3613,390 +3439,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{hours, plural, =1{1 hour ago} other{{hours} hours ago}}'**
   String relativeHoursAgo(int hours);
-
-  /// No description provided for @medtronicStale.
-  ///
-  /// In en, this message translates to:
-  /// **'Not current'**
-  String get medtronicStale;
-
-  /// No description provided for @medtronicStaleHint.
-  ///
-  /// In en, this message translates to:
-  /// **'This reading is more than 15 minutes old. It may not reflect your current glucose.'**
-  String get medtronicStaleHint;
-
-  /// No description provided for @medtronicNoReading.
-  ///
-  /// In en, this message translates to:
-  /// **'No glucose reading in the last 7 days.'**
-  String get medtronicNoReading;
-
-  /// No description provided for @medtronicReadingUnavailable.
-  ///
-  /// In en, this message translates to:
-  /// **'The latest reading could not be loaded.'**
-  String get medtronicReadingUnavailable;
-
-  /// No description provided for @medtronicTrendRisingFast.
-  ///
-  /// In en, this message translates to:
-  /// **'Rising quickly'**
-  String get medtronicTrendRisingFast;
-
-  /// No description provided for @medtronicTrendRising.
-  ///
-  /// In en, this message translates to:
-  /// **'Rising'**
-  String get medtronicTrendRising;
-
-  /// No description provided for @medtronicTrendRisingSlowly.
-  ///
-  /// In en, this message translates to:
-  /// **'Rising slowly'**
-  String get medtronicTrendRisingSlowly;
-
-  /// No description provided for @medtronicTrendSteady.
-  ///
-  /// In en, this message translates to:
-  /// **'Steady'**
-  String get medtronicTrendSteady;
-
-  /// No description provided for @medtronicTrendFallingSlowly.
-  ///
-  /// In en, this message translates to:
-  /// **'Falling slowly'**
-  String get medtronicTrendFallingSlowly;
-
-  /// No description provided for @medtronicTrendFalling.
-  ///
-  /// In en, this message translates to:
-  /// **'Falling'**
-  String get medtronicTrendFalling;
-
-  /// No description provided for @medtronicTrendFallingFast.
-  ///
-  /// In en, this message translates to:
-  /// **'Falling quickly'**
-  String get medtronicTrendFallingFast;
-
-  /// No description provided for @medtronicTrendReported.
-  ///
-  /// In en, this message translates to:
-  /// **'Trend reported by Medtronic'**
-  String get medtronicTrendReported;
-
-  /// No description provided for @medtronicHistoryTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Glucose history'**
-  String get medtronicHistoryTitle;
-
-  /// No description provided for @medtronicPeriodHours.
-  ///
-  /// In en, this message translates to:
-  /// **'{hours}h'**
-  String medtronicPeriodHours(int hours);
-
-  /// No description provided for @medtronicHistoryEmpty.
-  ///
-  /// In en, this message translates to:
-  /// **'No readings in this period.'**
-  String get medtronicHistoryEmpty;
-
-  /// No description provided for @medtronicHistoryError.
-  ///
-  /// In en, this message translates to:
-  /// **'Readings could not be loaded.'**
-  String get medtronicHistoryError;
-
-  /// No description provided for @medtronicRetry.
-  ///
-  /// In en, this message translates to:
-  /// **'Try again'**
-  String get medtronicRetry;
-
-  /// No description provided for @medtronicChartGapNote.
-  ///
-  /// In en, this message translates to:
-  /// **'A break in the line means no reading was received.'**
-  String get medtronicChartGapNote;
-
-  /// No description provided for @medtronicChartRangeNote.
-  ///
-  /// In en, this message translates to:
-  /// **'The shaded band is 70–180 mg/dL.'**
-  String get medtronicChartRangeNote;
-
-  /// No description provided for @medtronicChartSemantics.
-  ///
-  /// In en, this message translates to:
-  /// **'Glucose chart with {count} readings from {from} to {to}.'**
-  String medtronicChartSemantics(int count, String from, String to);
-
-  /// No description provided for @medtronicChartPointSemantics.
-  ///
-  /// In en, this message translates to:
-  /// **'{value} at {time}'**
-  String medtronicChartPointSemantics(String value, String time);
-
-  /// No description provided for @medtronicStatsTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Statistics'**
-  String get medtronicStatsTitle;
-
-  /// No description provided for @medtronicStatsMin.
-  ///
-  /// In en, this message translates to:
-  /// **'Lowest'**
-  String get medtronicStatsMin;
-
-  /// No description provided for @medtronicStatsMax.
-  ///
-  /// In en, this message translates to:
-  /// **'Highest'**
-  String get medtronicStatsMax;
-
-  /// No description provided for @medtronicStatsAverage.
-  ///
-  /// In en, this message translates to:
-  /// **'Average'**
-  String get medtronicStatsAverage;
-
-  /// No description provided for @medtronicStatsBelow.
-  ///
-  /// In en, this message translates to:
-  /// **'Below {low}'**
-  String medtronicStatsBelow(int low);
-
-  /// No description provided for @medtronicStatsInRange.
-  ///
-  /// In en, this message translates to:
-  /// **'{low}–{high}'**
-  String medtronicStatsInRange(int low, int high);
-
-  /// No description provided for @medtronicStatsAbove.
-  ///
-  /// In en, this message translates to:
-  /// **'Above {high}'**
-  String medtronicStatsAbove(int high);
-
-  /// No description provided for @medtronicStatsRangeTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Readings by range (mg/dL)'**
-  String get medtronicStatsRangeTitle;
-
-  /// No description provided for @medtronicStatsRangeNote.
-  ///
-  /// In en, this message translates to:
-  /// **'Range percentages are estimated from the readings received, not measured over time.'**
-  String get medtronicStatsRangeNote;
-
-  /// No description provided for @medtronicStatsCoverage.
-  ///
-  /// In en, this message translates to:
-  /// **'Readings received: {percent}% of the expected 5-minute readings.'**
-  String medtronicStatsCoverage(String percent);
-
-  /// No description provided for @medtronicStatsNone.
-  ///
-  /// In en, this message translates to:
-  /// **'No statistics without readings.'**
-  String get medtronicStatsNone;
-
-  /// No description provided for @medtronicValueMgDl.
-  ///
-  /// In en, this message translates to:
-  /// **'{value} mg/dL'**
-  String medtronicValueMgDl(String value);
-
-  /// No description provided for @medtronicPercent.
-  ///
-  /// In en, this message translates to:
-  /// **'{value}%'**
-  String medtronicPercent(String value);
-
-  /// No description provided for @medtronicSyncTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Synchronization'**
-  String get medtronicSyncTitle;
-
-  /// No description provided for @medtronicSyncAutomatic.
-  ///
-  /// In en, this message translates to:
-  /// **'RepoCare syncs Medtronic automatically, about every 5 minutes, even when the app is closed.'**
-  String get medtronicSyncAutomatic;
-
-  /// No description provided for @medtronicLastSync.
-  ///
-  /// In en, this message translates to:
-  /// **'Last synced {time}'**
-  String medtronicLastSync(String time);
-
-  /// No description provided for @medtronicNeverSynced.
-  ///
-  /// In en, this message translates to:
-  /// **'Not synced yet'**
-  String get medtronicNeverSynced;
-
-  /// No description provided for @medtronicSyncNow.
-  ///
-  /// In en, this message translates to:
-  /// **'Sync now'**
-  String get medtronicSyncNow;
-
-  /// No description provided for @medtronicSyncing.
-  ///
-  /// In en, this message translates to:
-  /// **'Syncing…'**
-  String get medtronicSyncing;
-
-  /// No description provided for @medtronicSyncSuccess.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =0{No new readings.} =1{1 new reading stored.} other{{count} new readings stored.}}'**
-  String medtronicSyncSuccess(int count);
-
-  /// No description provided for @medtronicSyncNoNewData.
-  ///
-  /// In en, this message translates to:
-  /// **'Already up to date.'**
-  String get medtronicSyncNoNewData;
-
-  /// No description provided for @medtronicSyncNoData.
-  ///
-  /// In en, this message translates to:
-  /// **'Medtronic sent no new readings.'**
-  String get medtronicSyncNoData;
-
-  /// No description provided for @medtronicSyncUpstreamStale.
-  ///
-  /// In en, this message translates to:
-  /// **'Medtronic has no recent data from your device yet.'**
-  String get medtronicSyncUpstreamStale;
-
-  /// No description provided for @medtronicSyncThrottled.
-  ///
-  /// In en, this message translates to:
-  /// **'Synced moments ago. Try again in {seconds} s.'**
-  String medtronicSyncThrottled(int seconds);
-
-  /// No description provided for @medtronicSyncThrottledShort.
-  ///
-  /// In en, this message translates to:
-  /// **'Synced moments ago. Try again shortly.'**
-  String get medtronicSyncThrottledShort;
-
-  /// No description provided for @medtronicSyncInProgress.
-  ///
-  /// In en, this message translates to:
-  /// **'A sync is already running. Try again shortly.'**
-  String get medtronicSyncInProgress;
-
-  /// No description provided for @medtronicSyncSuperseded.
-  ///
-  /// In en, this message translates to:
-  /// **'The connection changed during the sync. Please try again.'**
-  String get medtronicSyncSuperseded;
-
-  /// No description provided for @medtronicSyncProviderUnavailable.
-  ///
-  /// In en, this message translates to:
-  /// **'Medtronic is temporarily unavailable. Try again later.'**
-  String get medtronicSyncProviderUnavailable;
-
-  /// No description provided for @medtronicSyncFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'The sync could not be completed. Try again later.'**
-  String get medtronicSyncFailed;
-
-  /// No description provided for @medtronicLastSyncFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'The last sync did not complete. RepoCare retries automatically.'**
-  String get medtronicLastSyncFailed;
-
-  /// No description provided for @medtronicAccountTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Account'**
-  String get medtronicAccountTitle;
-
-  /// No description provided for @medtronicConnectedSince.
-  ///
-  /// In en, this message translates to:
-  /// **'Connected since {time}'**
-  String medtronicConnectedSince(String time);
-
-  /// No description provided for @medtronicDisconnect.
-  ///
-  /// In en, this message translates to:
-  /// **'Disconnect'**
-  String get medtronicDisconnect;
-
-  /// No description provided for @medtronicDisconnectTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Disconnect Medtronic?'**
-  String get medtronicDisconnectTitle;
-
-  /// No description provided for @medtronicDisconnectMessage.
-  ///
-  /// In en, this message translates to:
-  /// **'RepoCare stops syncing your glucose readings. Your stored readings are kept.'**
-  String get medtronicDisconnectMessage;
-
-  /// No description provided for @medtronicDataNote.
-  ///
-  /// In en, this message translates to:
-  /// **'Values are shown as received from Medtronic CareLink. RepoCare does not estimate or fill in missing readings.'**
-  String get medtronicDataNote;
-
-  /// No description provided for @medtronicAccountChanged.
-  ///
-  /// In en, this message translates to:
-  /// **'The signed-in account changed, so nothing was done. Try again.'**
-  String get medtronicAccountChanged;
-
-  /// No description provided for @medtronicFirstSyncPending.
-  ///
-  /// In en, this message translates to:
-  /// **'Fetching your first readings…'**
-  String get medtronicFirstSyncPending;
-
-  /// No description provided for @medtronicFirstSyncPendingHint.
-  ///
-  /// In en, this message translates to:
-  /// **'RepoCare is getting your readings from Medtronic. This usually takes about a minute.'**
-  String get medtronicFirstSyncPendingHint;
-
-  /// No description provided for @medtronicFirstSyncSlow.
-  ///
-  /// In en, this message translates to:
-  /// **'Your first readings are taking longer than usual. Tap Sync now to try again.'**
-  String get medtronicFirstSyncSlow;
-
-  /// No description provided for @medtronicFirstSyncManual.
-  ///
-  /// In en, this message translates to:
-  /// **'Tap Sync now to fetch your first readings.'**
-  String get medtronicFirstSyncManual;
-
-  /// No description provided for @medtronicSyncManualOnly.
-  ///
-  /// In en, this message translates to:
-  /// **'Automatic sync is off. Readings update only when you tap Sync now.'**
-  String get medtronicSyncManualOnly;
-
-  /// No description provided for @medtronicSignInNotCompleted.
-  ///
-  /// In en, this message translates to:
-  /// **'The Medtronic sign-in was not completed in time, so nothing changed. You can try again.'**
-  String get medtronicSignInNotCompleted;
 
   /// No description provided for @aboutThisTest.
   ///
@@ -5868,6 +5310,3029 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Recalibrate stress baseline'**
   String get bandRecalibrate;
+
+  /// No description provided for @glucoseTrendRisingFast.
+  ///
+  /// In en, this message translates to:
+  /// **'Rising quickly'**
+  String get glucoseTrendRisingFast;
+
+  /// No description provided for @glucoseTrendRising.
+  ///
+  /// In en, this message translates to:
+  /// **'Rising'**
+  String get glucoseTrendRising;
+
+  /// No description provided for @glucoseTrendRisingSlowly.
+  ///
+  /// In en, this message translates to:
+  /// **'Rising slowly'**
+  String get glucoseTrendRisingSlowly;
+
+  /// No description provided for @glucoseTrendSteady.
+  ///
+  /// In en, this message translates to:
+  /// **'Steady'**
+  String get glucoseTrendSteady;
+
+  /// No description provided for @glucoseTrendFallingSlowly.
+  ///
+  /// In en, this message translates to:
+  /// **'Falling slowly'**
+  String get glucoseTrendFallingSlowly;
+
+  /// No description provided for @glucoseTrendFalling.
+  ///
+  /// In en, this message translates to:
+  /// **'Falling'**
+  String get glucoseTrendFalling;
+
+  /// No description provided for @glucoseTrendFallingFast.
+  ///
+  /// In en, this message translates to:
+  /// **'Falling quickly'**
+  String get glucoseTrendFallingFast;
+
+  /// No description provided for @glucoseChartSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Glucose chart with {count} readings from {from} to {to}.'**
+  String glucoseChartSemantics(int count, String from, String to);
+
+  /// No description provided for @glucoseChartPointSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'{value} at {time}'**
+  String glucoseChartPointSemantics(String value, String time);
+
+  /// No description provided for @glucoseValueMgDl.
+  ///
+  /// In en, this message translates to:
+  /// **'{value} mg/dL'**
+  String glucoseValueMgDl(String value);
+
+  /// No description provided for @glucoseInsightsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Glucose Insights'**
+  String get glucoseInsightsTitle;
+
+  /// No description provided for @glucoseInsightsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Nightscout'**
+  String get glucoseInsightsSubtitle;
+
+  /// No description provided for @glucoseInsightsDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'View glucose readings from your Nightscout site.'**
+  String get glucoseInsightsDescription;
+
+  /// No description provided for @glucoseInsightsDataNote.
+  ///
+  /// In en, this message translates to:
+  /// **'RepoCare only reads glucose readings from your Nightscout site. It never changes anything there.'**
+  String get glucoseInsightsDataNote;
+
+  /// No description provided for @glucoseInsightsSafetyNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Glucose readings are for information only. Do not use them to decide insulin doses or treatment.'**
+  String get glucoseInsightsSafetyNotice;
+
+  /// No description provided for @glucoseInsightsNotAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Glucose Insights is not available yet.'**
+  String get glucoseInsightsNotAvailable;
+
+  /// No description provided for @nightscoutConnectTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect your Nightscout site'**
+  String get nightscoutConnectTitle;
+
+  /// No description provided for @nightscoutSiteUrlLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Nightscout URL'**
+  String get nightscoutSiteUrlLabel;
+
+  /// No description provided for @nightscoutAccessKeyLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Access Key'**
+  String get nightscoutAccessKeyLabel;
+
+  /// No description provided for @nightscoutShowAccessKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Show access key'**
+  String get nightscoutShowAccessKey;
+
+  /// No description provided for @nightscoutHideAccessKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide access key'**
+  String get nightscoutHideAccessKey;
+
+  /// No description provided for @nightscoutAccessKeyNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Use a read-only access key (role \"readable\").'**
+  String get nightscoutAccessKeyNote;
+
+  /// No description provided for @nightscoutConnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect'**
+  String get nightscoutConnect;
+
+  /// No description provided for @nightscoutReconnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconnect'**
+  String get nightscoutReconnect;
+
+  /// No description provided for @nightscoutSetupGuideLink.
+  ///
+  /// In en, this message translates to:
+  /// **'How to set up Nightscout?'**
+  String get nightscoutSetupGuideLink;
+
+  /// No description provided for @nightscoutSiteUrlRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your Nightscout URL.'**
+  String get nightscoutSiteUrlRequired;
+
+  /// No description provided for @nightscoutAccessKeyRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your access key.'**
+  String get nightscoutAccessKeyRequired;
+
+  /// No description provided for @nightscoutErrorInvalidSiteUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter only the HTTPS address of your Nightscout site, without a path, port or extra parts.'**
+  String get nightscoutErrorInvalidSiteUrl;
+
+  /// No description provided for @nightscoutErrorSiteNotAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'Only Nightscout Pro sites (HTTPS) are supported for now.'**
+  String get nightscoutErrorSiteNotAllowed;
+
+  /// No description provided for @nightscoutErrorInvalidAccessKey.
+  ///
+  /// In en, this message translates to:
+  /// **'This doesn\'t look like a Nightscout access key. Copy the token from Admin Tools, not the API secret.'**
+  String get nightscoutErrorInvalidAccessKey;
+
+  /// No description provided for @nightscoutErrorAccessKeyRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Nightscout didn\'t accept this access key. It may be wrong, revoked or expired.'**
+  String get nightscoutErrorAccessKeyRejected;
+
+  /// No description provided for @nightscoutErrorAccessKeyNotReadOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'This key can change data. Create a key with only the \"readable\" role.'**
+  String get nightscoutErrorAccessKeyNotReadOnly;
+
+  /// No description provided for @nightscoutErrorPermissionMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'This key can\'t read glucose entries or treatments. Check its role in Admin Tools.'**
+  String get nightscoutErrorPermissionMissing;
+
+  /// No description provided for @nightscoutErrorUnsupportedServer.
+  ///
+  /// In en, this message translates to:
+  /// **'This site doesn\'t offer the Nightscout API version RepoCare needs (API v3).'**
+  String get nightscoutErrorUnsupportedServer;
+
+  /// No description provided for @nightscoutErrorRateLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Nightscout asked RepoCare to slow down. Please try again in a few minutes.'**
+  String get nightscoutErrorRateLimited;
+
+  /// No description provided for @nightscoutErrorUpstreamUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t reach your Nightscout site. Please try again later.'**
+  String get nightscoutErrorUpstreamUnavailable;
+
+  /// No description provided for @nightscoutErrorTemporarilyUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Glucose Insights is temporarily unavailable. Please try again later.'**
+  String get nightscoutErrorTemporarilyUnavailable;
+
+  /// No description provided for @nightscoutErrorValidation.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the site URL and access key, then try again.'**
+  String get nightscoutErrorValidation;
+
+  /// No description provided for @nightscoutErrorNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t reach RepoCare. Check your connection and try again.'**
+  String get nightscoutErrorNetwork;
+
+  /// No description provided for @nightscoutErrorSessionExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Your session expired. Please sign in again.'**
+  String get nightscoutErrorSessionExpired;
+
+  /// No description provided for @nightscoutErrorNotConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Nightscout is not connected.'**
+  String get nightscoutErrorNotConnected;
+
+  /// No description provided for @nightscoutErrorAuthFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Nightscout no longer accepts your access key. Reconnect with a new key.'**
+  String get nightscoutErrorAuthFailed;
+
+  /// No description provided for @nightscoutErrorSyncInProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'A sync is already running. Try again shortly.'**
+  String get nightscoutErrorSyncInProgress;
+
+  /// No description provided for @nightscoutErrorSyncInterrupted.
+  ///
+  /// In en, this message translates to:
+  /// **'The sync was interrupted before it finished. Data already saved is kept, and the next sync continues.'**
+  String get nightscoutErrorSyncInterrupted;
+
+  /// No description provided for @nightscoutErrorUnexpected.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong. Please try again.'**
+  String get nightscoutErrorUnexpected;
+
+  /// No description provided for @nightscoutSyncThrottled.
+  ///
+  /// In en, this message translates to:
+  /// **'Please wait {seconds} seconds before syncing again.'**
+  String nightscoutSyncThrottled(int seconds);
+
+  /// No description provided for @nightscoutSyncThrottledShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Please wait a minute before syncing again.'**
+  String get nightscoutSyncThrottledShort;
+
+  /// No description provided for @nightscoutSyncDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync complete.'**
+  String get nightscoutSyncDone;
+
+  /// No description provided for @nightscoutSyncNoNewData.
+  ///
+  /// In en, this message translates to:
+  /// **'No new data since the last sync.'**
+  String get nightscoutSyncNoNewData;
+
+  /// No description provided for @nightscoutSyncPartial.
+  ///
+  /// In en, this message translates to:
+  /// **'Part of the data was synced. Sync again to continue.'**
+  String get nightscoutSyncPartial;
+
+  /// No description provided for @nightscoutSyncFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync didn\'t finish. Please try again later.'**
+  String get nightscoutSyncFailed;
+
+  /// No description provided for @nightscoutConnectedNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Nightscout connected. The first sync may take a few minutes.'**
+  String get nightscoutConnectedNotice;
+
+  /// No description provided for @nightscoutDisconnectedNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Nightscout disconnected. Readings already stored stay in RepoCare.'**
+  String get nightscoutDisconnectedNotice;
+
+  /// No description provided for @nightscoutDisconnectFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t disconnect. Please try again.'**
+  String get nightscoutDisconnectFailed;
+
+  /// No description provided for @nightscoutSiteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Nightscout site'**
+  String get nightscoutSiteTitle;
+
+  /// No description provided for @nightscoutConnectedSince.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected since {date}'**
+  String nightscoutConnectedSince(String date);
+
+  /// No description provided for @nightscoutStateConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected, waiting for the first sync'**
+  String get nightscoutStateConnected;
+
+  /// No description provided for @nightscoutStateSyncing.
+  ///
+  /// In en, this message translates to:
+  /// **'Syncing…'**
+  String get nightscoutStateSyncing;
+
+  /// No description provided for @nightscoutStateSynced.
+  ///
+  /// In en, this message translates to:
+  /// **'Synced'**
+  String get nightscoutStateSynced;
+
+  /// No description provided for @nightscoutStateNoData.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected, but this site has no glucose readings'**
+  String get nightscoutStateNoData;
+
+  /// No description provided for @nightscoutStateStale.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected, but the newest reading is not current'**
+  String get nightscoutStateStale;
+
+  /// No description provided for @nightscoutStateAuthFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Access key no longer accepted'**
+  String get nightscoutStateAuthFailed;
+
+  /// No description provided for @nightscoutStateUpstreamError.
+  ///
+  /// In en, this message translates to:
+  /// **'Last sync failed temporarily; it will be retried automatically'**
+  String get nightscoutStateUpstreamError;
+
+  /// No description provided for @nightscoutStateUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Status unknown'**
+  String get nightscoutStateUnknown;
+
+  /// No description provided for @nightscoutAuthFailedNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Nightscout no longer accepts your access key. Your stored readings are kept. Enter a new read-only key to reconnect.'**
+  String get nightscoutAuthFailedNotice;
+
+  /// No description provided for @nightscoutDisconnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnect'**
+  String get nightscoutDisconnect;
+
+  /// No description provided for @nightscoutDisconnectTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnect Nightscout?'**
+  String get nightscoutDisconnectTitle;
+
+  /// No description provided for @nightscoutDisconnectMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'RepoCare will delete your access key and stop syncing. Glucose readings already stored stay in RepoCare.'**
+  String get nightscoutDisconnectMessage;
+
+  /// No description provided for @nightscoutLatestReadingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Latest reading'**
+  String get nightscoutLatestReadingTitle;
+
+  /// No description provided for @nightscoutNoReadingYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No glucose reading has been received yet.'**
+  String get nightscoutNoReadingYet;
+
+  /// No description provided for @nightscoutNoDataMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Nightscout site has no glucose readings yet. Check that your uploader is sending data to Nightscout.'**
+  String get nightscoutNoDataMessage;
+
+  /// No description provided for @nightscoutMeasuredAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Measured {time}'**
+  String nightscoutMeasuredAt(String time);
+
+  /// No description provided for @nightscoutReadingCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'Current'**
+  String get nightscoutReadingCurrent;
+
+  /// No description provided for @nightscoutReadingNotCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'Not current'**
+  String get nightscoutReadingNotCurrent;
+
+  /// No description provided for @nightscoutReadingNotCurrentHint.
+  ///
+  /// In en, this message translates to:
+  /// **'This reading is more than 15 minutes old. It does not show your glucose now.'**
+  String get nightscoutReadingNotCurrentHint;
+
+  /// No description provided for @nightscoutAgeMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes, plural, =0{less than a minute ago} =1{1 minute ago} other{{minutes} minutes ago}}'**
+  String nightscoutAgeMinutes(int minutes);
+
+  /// No description provided for @nightscoutAgeHours.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours, plural, =1{1 hour ago} other{{hours} hours ago}}'**
+  String nightscoutAgeHours(int hours);
+
+  /// No description provided for @nightscoutAgeDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, =1{1 day ago} other{{days} days ago}}'**
+  String nightscoutAgeDays(int days);
+
+  /// No description provided for @nightscoutSyncTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync'**
+  String get nightscoutSyncTitle;
+
+  /// No description provided for @nightscoutLastSuccessfulSync.
+  ///
+  /// In en, this message translates to:
+  /// **'Last successful sync {dateTime}'**
+  String nightscoutLastSuccessfulSync(String dateTime);
+
+  /// No description provided for @nightscoutNeverSynced.
+  ///
+  /// In en, this message translates to:
+  /// **'Not synced yet'**
+  String get nightscoutNeverSynced;
+
+  /// No description provided for @nightscoutAutomaticSync.
+  ///
+  /// In en, this message translates to:
+  /// **'RepoCare also syncs automatically in the background.'**
+  String get nightscoutAutomaticSync;
+
+  /// No description provided for @nightscoutSyncNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync now'**
+  String get nightscoutSyncNow;
+
+  /// No description provided for @nightscoutHistoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Glucose history'**
+  String get nightscoutHistoryTitle;
+
+  /// No description provided for @nightscoutPeriodHours.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours} h'**
+  String nightscoutPeriodHours(int hours);
+
+  /// No description provided for @nightscoutHistoryEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No readings in this period.'**
+  String get nightscoutHistoryEmpty;
+
+  /// No description provided for @nightscoutHistoryFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load glucose history.'**
+  String get nightscoutHistoryFailed;
+
+  /// No description provided for @nightscoutProvenanceNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Readings come from your Nightscout site and are shown as stored, in mg/dL.'**
+  String get nightscoutProvenanceNote;
+
+  /// No description provided for @nightscoutGuideTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up Nightscout'**
+  String get nightscoutGuideTitle;
+
+  /// No description provided for @nightscoutGuideIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow the part that matches your setup. You need a Nightscout site address and a read-only access key.'**
+  String get nightscoutGuideIntro;
+
+  /// No description provided for @nightscoutGuideCredentialsNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'RepoCare never asks for your Medtronic, Dexcom or Nightscout API-secret credentials.'**
+  String get nightscoutGuideCredentialsNotice;
+
+  /// No description provided for @nightscoutGuideGeneralTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'General setup with Nightscout Pro'**
+  String get nightscoutGuideGeneralTitle;
+
+  /// No description provided for @nightscoutGuideGeneralStep1.
+  ///
+  /// In en, this message translates to:
+  /// **'Nightscout Pro hosting is a paid subscription. Review the plan and its price at checkout before subscribing.'**
+  String get nightscoutGuideGeneralStep1;
+
+  /// No description provided for @nightscoutGuideGeneralStep2.
+  ///
+  /// In en, this message translates to:
+  /// **'When your site is ready, open the site link you were given and copy the full address exactly as shown. It may include a region part, so don\'t rebuild it from an example.'**
+  String get nightscoutGuideGeneralStep2;
+
+  /// No description provided for @nightscoutGuideGeneralStep3.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a dedicated access key: sign in to your site with your API secret, open the menu (three bars, top right) and choose Admin Tools.'**
+  String get nightscoutGuideGeneralStep3;
+
+  /// No description provided for @nightscoutGuideGeneralStep4.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose Add New Subject, give it a name, select only the role \"readable\", and save.'**
+  String get nightscoutGuideGeneralStep4;
+
+  /// No description provided for @nightscoutGuideGeneralStep5.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy the token string shown for the new subject.'**
+  String get nightscoutGuideGeneralStep5;
+
+  /// No description provided for @nightscoutGuideGeneralStep6.
+  ///
+  /// In en, this message translates to:
+  /// **'In RepoCare, enter your site URL and that token.'**
+  String get nightscoutGuideGeneralStep6;
+
+  /// No description provided for @nightscoutGuideGeneralNote.
+  ///
+  /// In en, this message translates to:
+  /// **'RepoCare has not yet checked the Admin Tools screen on sites hosted by Nightscout Pro. These steps follow the Nightscout documentation.'**
+  String get nightscoutGuideGeneralNote;
+
+  /// No description provided for @nightscoutGuideMedtronicTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Medtronic'**
+  String get nightscoutGuideMedtronicTitle;
+
+  /// No description provided for @nightscoutGuideMedtronicStep1.
+  ///
+  /// In en, this message translates to:
+  /// **'Medtronic data reaches Nightscout Pro from CareLink through Pro Connect.'**
+  String get nightscoutGuideMedtronicStep1;
+
+  /// No description provided for @nightscoutGuideMedtronicStep2.
+  ///
+  /// In en, this message translates to:
+  /// **'Only eligible Medtronic setups work. This depends on your pump, sensor, phone app and country, so check before buying any hardware.'**
+  String get nightscoutGuideMedtronicStep2;
+
+  /// No description provided for @nightscoutGuideMedtronicStep3.
+  ///
+  /// In en, this message translates to:
+  /// **'Use a separate Medtronic Care Partner (follower) account linked to the CareLink account that receives the data, not your main CareLink login.'**
+  String get nightscoutGuideMedtronicStep3;
+
+  /// No description provided for @nightscoutGuideMedtronicStep4.
+  ///
+  /// In en, this message translates to:
+  /// **'In your Nightscout Pro account, open Site Settings → PRO CONNECT, set the source to \"Medtronic CareLink\" and check that the timezone is correct.'**
+  String get nightscoutGuideMedtronicStep4;
+
+  /// No description provided for @nightscoutGuideMedtronicStep5.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose \"Authenticate CareLink\", sign in on the official Medtronic page with the follower account, then save.'**
+  String get nightscoutGuideMedtronicStep5;
+
+  /// No description provided for @nightscoutGuideMedtronicStep6.
+  ///
+  /// In en, this message translates to:
+  /// **'A delay of about 5 to 20 minutes is typical.'**
+  String get nightscoutGuideMedtronicStep6;
+
+  /// No description provided for @nightscoutGuideMedtronicStep7.
+  ///
+  /// In en, this message translates to:
+  /// **'To confirm it works, compare a new reading\'s value and time in CareLink and in Nightscout. A page that loads is not proof.'**
+  String get nightscoutGuideMedtronicStep7;
+
+  /// No description provided for @nightscoutGuideMedtronicNote.
+  ///
+  /// In en, this message translates to:
+  /// **'These Medtronic credentials are entered at Nightscout Pro only, never in RepoCare.'**
+  String get nightscoutGuideMedtronicNote;
+
+  /// No description provided for @nightscoutGuideDexcomTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Dexcom'**
+  String get nightscoutGuideDexcomTitle;
+
+  /// No description provided for @nightscoutGuideDexcomStep1.
+  ///
+  /// In en, this message translates to:
+  /// **'Nightscout Pro documents Dexcom Share through Pro Connect (source \"Dexcom Share\"), using your Dexcom Share account on the Nightscout Pro side.'**
+  String get nightscoutGuideDexcomStep1;
+
+  /// No description provided for @nightscoutGuideDexcomStep2.
+  ///
+  /// In en, this message translates to:
+  /// **'Availability depends on your sensor model and country.'**
+  String get nightscoutGuideDexcomStep2;
+
+  /// No description provided for @nightscoutGuideDexcomStep3.
+  ///
+  /// In en, this message translates to:
+  /// **'Share brings in glucose readings only, not treatments or carbs.'**
+  String get nightscoutGuideDexcomStep3;
+
+  /// No description provided for @nightscoutGuideDexcomStep4.
+  ///
+  /// In en, this message translates to:
+  /// **'Don\'t run a second glucose uploader at the same time.'**
+  String get nightscoutGuideDexcomStep4;
+
+  /// No description provided for @nightscoutGuideDexcomNote.
+  ///
+  /// In en, this message translates to:
+  /// **'This route is documented by Nightscout Pro but has not been tested by RepoCare.'**
+  String get nightscoutGuideDexcomNote;
+
+  /// No description provided for @nightscoutGuideExistingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Already have Nightscout?'**
+  String get nightscoutGuideExistingTitle;
+
+  /// No description provided for @nightscoutGuideExistingStep1.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy your site URL exactly as shown.'**
+  String get nightscoutGuideExistingStep1;
+
+  /// No description provided for @nightscoutGuideExistingStep2.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a read-only access key in Admin Tools with the role \"readable\".'**
+  String get nightscoutGuideExistingStep2;
+
+  /// No description provided for @nightscoutGuideLinkAccountSetup.
+  ///
+  /// In en, this message translates to:
+  /// **'Nightscout Pro: account setup'**
+  String get nightscoutGuideLinkAccountSetup;
+
+  /// No description provided for @nightscoutGuideLinkMedtronic.
+  ///
+  /// In en, this message translates to:
+  /// **'Nightscout Pro: Medtronic'**
+  String get nightscoutGuideLinkMedtronic;
+
+  /// No description provided for @nightscoutGuideLinkDexcom.
+  ///
+  /// In en, this message translates to:
+  /// **'Nightscout Pro: Dexcom'**
+  String get nightscoutGuideLinkDexcom;
+
+  /// No description provided for @nightscoutGuideLinkAdminTools.
+  ///
+  /// In en, this message translates to:
+  /// **'Nightscout documentation: Admin Tools'**
+  String get nightscoutGuideLinkAdminTools;
+
+  /// No description provided for @nightscoutGuideLinkFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t open the link.'**
+  String get nightscoutGuideLinkFailed;
+
+  /// No description provided for @glucoseHistoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Glucose history'**
+  String get glucoseHistoryTitle;
+
+  /// No description provided for @glucoseHistoryWindow.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing {from} – {to}'**
+  String glucoseHistoryWindow(String from, String to);
+
+  /// No description provided for @glucoseHistoryEarlier.
+  ///
+  /// In en, this message translates to:
+  /// **'Earlier'**
+  String get glucoseHistoryEarlier;
+
+  /// No description provided for @glucoseHistoryLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Later'**
+  String get glucoseHistoryLater;
+
+  /// No description provided for @glucoseHistoryEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No glucose readings in this period.'**
+  String get glucoseHistoryEmpty;
+
+  /// No description provided for @glucoseHistoryFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load the glucose history. Pull down to try again.'**
+  String get glucoseHistoryFailed;
+
+  /// No description provided for @glucoseHistorySources.
+  ///
+  /// In en, this message translates to:
+  /// **'Data from: {sources}'**
+  String glucoseHistorySources(String sources);
+
+  /// No description provided for @glucoseSourceNightscout.
+  ///
+  /// In en, this message translates to:
+  /// **'Nightscout'**
+  String get glucoseSourceNightscout;
+
+  /// No description provided for @glucoseSourceCareLinkImport.
+  ///
+  /// In en, this message translates to:
+  /// **'CareLink CSV import'**
+  String get glucoseSourceCareLinkImport;
+
+  /// No description provided for @glucoseHistoryMeterNote.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 fingerstick meter reading in this period is not part of the sensor line.} other{{count} fingerstick meter readings in this period are not part of the sensor line.}}'**
+  String glucoseHistoryMeterNote(int count);
+
+  /// No description provided for @glucoseHistoryUncertainNote.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 value differs between your sources at the same time and is not counted.} other{{count} values differ between your sources at the same time and are not counted.}}'**
+  String glucoseHistoryUncertainNote(int count);
+
+  /// No description provided for @glucoseHistoryImportedNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Imported data is a copy of your export. It is not live and changes only when you import again.'**
+  String get glucoseHistoryImportedNote;
+
+  /// No description provided for @glucoseSourcesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your glucose data sources'**
+  String get glucoseSourcesTitle;
+
+  /// No description provided for @glucoseSourceLastImport.
+  ///
+  /// In en, this message translates to:
+  /// **'Last import: {date}'**
+  String glucoseSourceLastImport(String date);
+
+  /// No description provided for @glucoseSourceLastSync.
+  ///
+  /// In en, this message translates to:
+  /// **'Last successful sync: {date}'**
+  String glucoseSourceLastSync(String date);
+
+  /// No description provided for @glucoseSourceCoverage.
+  ///
+  /// In en, this message translates to:
+  /// **'Readings from {from} to {to}'**
+  String glucoseSourceCoverage(String from, String to);
+
+  /// No description provided for @glucoseSourceTimeZone.
+  ///
+  /// In en, this message translates to:
+  /// **'Time zone: {zone}'**
+  String glucoseSourceTimeZone(String zone);
+
+  /// No description provided for @glucoseSourceImportedNotLive.
+  ///
+  /// In en, this message translates to:
+  /// **'Imported · not live'**
+  String get glucoseSourceImportedNotLive;
+
+  /// No description provided for @glucoseSourcesFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load your data sources.'**
+  String get glucoseSourcesFailed;
+
+  /// No description provided for @glucoseInsightsChooseSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Add your glucose data in one of two ways.'**
+  String get glucoseInsightsChooseSource;
+
+  /// No description provided for @careLinkImportOptionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Import a CareLink CSV file'**
+  String get careLinkImportOptionTitle;
+
+  /// No description provided for @careLinkImportOptionBody.
+  ///
+  /// In en, this message translates to:
+  /// **'No Nightscout account? Export your data from Medtronic CareLink as a CSV file and import it here.'**
+  String get careLinkImportOptionBody;
+
+  /// No description provided for @careLinkImportAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Import CareLink CSV'**
+  String get careLinkImportAction;
+
+  /// No description provided for @careLinkExportGuideLink.
+  ///
+  /// In en, this message translates to:
+  /// **'How to export your glucose data?'**
+  String get careLinkExportGuideLink;
+
+  /// No description provided for @nightscoutOptionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect Nightscout'**
+  String get nightscoutOptionTitle;
+
+  /// No description provided for @careLinkImportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Import CareLink CSV'**
+  String get careLinkImportTitle;
+
+  /// No description provided for @careLinkImportIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the CSV file you exported from CareLink Personal. RepoCare reads sensor glucose, meter readings, carbohydrate entries and delivered boluses.'**
+  String get careLinkImportIntro;
+
+  /// No description provided for @careLinkPrivacyNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The file is read on RepoCare\'s server and then discarded; it is not stored. Your file name is not sent.'**
+  String get careLinkPrivacyNote;
+
+  /// No description provided for @careLinkChooseFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose CSV file'**
+  String get careLinkChooseFile;
+
+  /// No description provided for @careLinkChangeFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose another file'**
+  String get careLinkChangeFile;
+
+  /// No description provided for @careLinkSelectedFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected file: {name}'**
+  String careLinkSelectedFile(String name);
+
+  /// No description provided for @careLinkTimeZoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Time zone of the export'**
+  String get careLinkTimeZoneTitle;
+
+  /// No description provided for @careLinkTimeZoneHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'CareLink lists times as your pump showed them. Choose the time zone your pump clock was set to.'**
+  String get careLinkTimeZoneHelp;
+
+  /// No description provided for @careLinkTimeZoneHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a time zone'**
+  String get careLinkTimeZoneHint;
+
+  /// No description provided for @careLinkTimeZoneConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'My pump clock was set to this time zone for the whole export.'**
+  String get careLinkTimeZoneConfirm;
+
+  /// No description provided for @careLinkImportSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Import'**
+  String get careLinkImportSubmit;
+
+  /// No description provided for @careLinkUploading.
+  ///
+  /// In en, this message translates to:
+  /// **'Uploading… {percent}%'**
+  String careLinkUploading(int percent);
+
+  /// No description provided for @careLinkProcessing.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading and saving your data… This can take up to a minute.'**
+  String get careLinkProcessing;
+
+  /// No description provided for @careLinkSummaryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Import summary'**
+  String get careLinkSummaryTitle;
+
+  /// No description provided for @careLinkResultSucceeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Import complete.'**
+  String get careLinkResultSucceeded;
+
+  /// No description provided for @careLinkResultAlreadyImported.
+  ///
+  /// In en, this message translates to:
+  /// **'This export was already imported. Nothing new was added.'**
+  String get careLinkResultAlreadyImported;
+
+  /// No description provided for @careLinkResultPartial.
+  ///
+  /// In en, this message translates to:
+  /// **'The import could not be saved completely. Try again; nothing will be counted twice.'**
+  String get careLinkResultPartial;
+
+  /// No description provided for @careLinkRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get careLinkRetry;
+
+  /// No description provided for @careLinkCountAccepted.
+  ///
+  /// In en, this message translates to:
+  /// **'New records: {count}'**
+  String careLinkCountAccepted(int count);
+
+  /// No description provided for @careLinkCountUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Updated records: {count}'**
+  String careLinkCountUpdated(int count);
+
+  /// No description provided for @careLinkCountDuplicate.
+  ///
+  /// In en, this message translates to:
+  /// **'Already imported: {count}'**
+  String careLinkCountDuplicate(int count);
+
+  /// No description provided for @careLinkCountUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'Rows not imported (basal, alerts, daily totals and similar): {count}'**
+  String careLinkCountUnsupported(int count);
+
+  /// No description provided for @careLinkCountUncertain.
+  ///
+  /// In en, this message translates to:
+  /// **'Held back as uncertain: {count}'**
+  String careLinkCountUncertain(int count);
+
+  /// No description provided for @careLinkCountRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Rejected: {count}'**
+  String careLinkCountRejected(int count);
+
+  /// No description provided for @careLinkCountFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Not saved: {count}'**
+  String careLinkCountFailed(int count);
+
+  /// No description provided for @careLinkObservedSpan.
+  ///
+  /// In en, this message translates to:
+  /// **'Sensor readings from {from} to {to}'**
+  String careLinkObservedSpan(String from, String to);
+
+  /// No description provided for @careLinkUsedTimeZone.
+  ///
+  /// In en, this message translates to:
+  /// **'Time zone used: {zone}'**
+  String careLinkUsedTimeZone(String zone);
+
+  /// No description provided for @careLinkInsulinIncomplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Insulin totals are incomplete: the export lists basal and automatic insulin only as daily totals, which are not imported.'**
+  String get careLinkInsulinIncomplete;
+
+  /// No description provided for @careLinkViewInsights.
+  ///
+  /// In en, this message translates to:
+  /// **'View Glucose Insights'**
+  String get careLinkViewInsights;
+
+  /// No description provided for @careLinkTimeZoneMismatchTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Different time zone'**
+  String get careLinkTimeZoneMismatchTitle;
+
+  /// No description provided for @careLinkTimeZoneMismatchMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Earlier imports from this pump used {previous}. Import this file with {selected}? Its times will be read in {selected}.'**
+  String careLinkTimeZoneMismatchMessage(String previous, String selected);
+
+  /// No description provided for @careLinkTimeZoneMismatchConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Import anyway'**
+  String get careLinkTimeZoneMismatchConfirm;
+
+  /// No description provided for @careLinkErrorNotAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'CSV import is not available yet.'**
+  String get careLinkErrorNotAvailable;
+
+  /// No description provided for @careLinkErrorNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection to RepoCare. Check your internet and try again.'**
+  String get careLinkErrorNetwork;
+
+  /// No description provided for @careLinkErrorSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Your session has expired. Please sign in again.'**
+  String get careLinkErrorSession;
+
+  /// No description provided for @careLinkErrorUnsupportedFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a CareLink CSV file (.csv). Archives, spreadsheets and PDFs can\'t be imported.'**
+  String get careLinkErrorUnsupportedFile;
+
+  /// No description provided for @careLinkErrorTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'This file is larger than 5 MB. Export a shorter period.'**
+  String get careLinkErrorTooLarge;
+
+  /// No description provided for @careLinkErrorEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'This file is empty.'**
+  String get careLinkErrorEmpty;
+
+  /// No description provided for @careLinkErrorEncoding.
+  ///
+  /// In en, this message translates to:
+  /// **'This file isn\'t a text CSV export.'**
+  String get careLinkErrorEncoding;
+
+  /// No description provided for @careLinkErrorNotCareLink.
+  ///
+  /// In en, this message translates to:
+  /// **'This file doesn\'t look like a CareLink Personal CSV export.'**
+  String get careLinkErrorNotCareLink;
+
+  /// No description provided for @careLinkErrorUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'This export uses mmol/L. Only mg/dL exports can be imported for now.'**
+  String get careLinkErrorUnit;
+
+  /// No description provided for @careLinkErrorDateFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'The dates in this export couldn\'t be read.'**
+  String get careLinkErrorDateFormat;
+
+  /// No description provided for @careLinkErrorClockChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Your pump clock was changed during this period, so its times can\'t be converted reliably. Export a period without a clock change.'**
+  String get careLinkErrorClockChanged;
+
+  /// No description provided for @careLinkErrorTooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'This export covers too long a period. Export at most 90 days.'**
+  String get careLinkErrorTooLong;
+
+  /// No description provided for @careLinkErrorNoData.
+  ///
+  /// In en, this message translates to:
+  /// **'This export contains no glucose readings, carbohydrate entries or delivered boluses.'**
+  String get careLinkErrorNoData;
+
+  /// No description provided for @careLinkErrorTimeZone.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a valid time zone.'**
+  String get careLinkErrorTimeZone;
+
+  /// No description provided for @careLinkErrorInProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Another import is running. Please wait a moment and try again.'**
+  String get careLinkErrorInProgress;
+
+  /// No description provided for @careLinkErrorUnexpected.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong. Please try again.'**
+  String get careLinkErrorUnexpected;
+
+  /// No description provided for @careLinkGuideTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Export your CareLink data'**
+  String get careLinkGuideTitle;
+
+  /// No description provided for @careLinkGuideIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Medtronic CareLink Personal can export your pump and sensor data as a CSV file. RepoCare never asks for your CareLink password.'**
+  String get careLinkGuideIntro;
+
+  /// No description provided for @careLinkGuideStepLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Step {number}'**
+  String careLinkGuideStepLabel(int number);
+
+  /// No description provided for @careLinkGuideStep1.
+  ///
+  /// In en, this message translates to:
+  /// **'Open CareLink Personal and sign in with your own Medtronic account.'**
+  String get careLinkGuideStep1;
+
+  /// No description provided for @careLinkGuideStep2.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Reports.'**
+  String get careLinkGuideStep2;
+
+  /// No description provided for @careLinkGuideStep3.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the dates you want (for example the last 30 days) and select Data Export (CSV).'**
+  String get careLinkGuideStep3;
+
+  /// No description provided for @careLinkGuideStep4.
+  ///
+  /// In en, this message translates to:
+  /// **'Save the CSV file, then come back to RepoCare and choose Import CareLink CSV.'**
+  String get careLinkGuideStep4;
+
+  /// No description provided for @careLinkGuideOpenCareLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Open CareLink Personal'**
+  String get careLinkGuideOpenCareLink;
+
+  /// No description provided for @glucoseAnalyticsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Glucose summary'**
+  String get glucoseAnalyticsTitle;
+
+  /// No description provided for @glucoseAnalyticsDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{days} days'**
+  String glucoseAnalyticsDays(int days);
+
+  /// No description provided for @glucoseAnalyticsFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The glucose summary could not be loaded. Pull down to try again.'**
+  String get glucoseAnalyticsFailed;
+
+  /// No description provided for @glucoseAnalyticsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No sensor (CGM) readings in this period.'**
+  String get glucoseAnalyticsEmpty;
+
+  /// No description provided for @glucoseAnalyticsPeriod.
+  ///
+  /// In en, this message translates to:
+  /// **'{start} – {end}'**
+  String glucoseAnalyticsPeriod(String start, String end);
+
+  /// No description provided for @glucoseAnalyticsTimeZone.
+  ///
+  /// In en, this message translates to:
+  /// **'Local days and hours in {zone}'**
+  String glucoseAnalyticsTimeZone(String zone);
+
+  /// No description provided for @glucoseAnalyticsSourceImported.
+  ///
+  /// In en, this message translates to:
+  /// **'From {source}: imported history, not live'**
+  String glucoseAnalyticsSourceImported(String source);
+
+  /// No description provided for @glucoseAnalyticsSourceSynced.
+  ///
+  /// In en, this message translates to:
+  /// **'From {source}, last synced {date}'**
+  String glucoseAnalyticsSourceSynced(String source, String date);
+
+  /// No description provided for @glucoseAnalyticsMultipleSources.
+  ///
+  /// In en, this message translates to:
+  /// **'More than one source covers these days. Their readings are never added together: the source with the most readings in the period is used.'**
+  String get glucoseAnalyticsMultipleSources;
+
+  /// No description provided for @glucoseAnalyticsPartial.
+  ///
+  /// In en, this message translates to:
+  /// **'The period is not complete: only time up to the latest reading is counted.'**
+  String get glucoseAnalyticsPartial;
+
+  /// No description provided for @glucoseAnalyticsSpan.
+  ///
+  /// In en, this message translates to:
+  /// **'Readings from {first} to {last}'**
+  String glucoseAnalyticsSpan(String first, String last);
+
+  /// No description provided for @glucoseAnalyticsCoverage.
+  ///
+  /// In en, this message translates to:
+  /// **'Sensor data for {percent} of the observed time ({count} readings)'**
+  String glucoseAnalyticsCoverage(String percent, int count);
+
+  /// No description provided for @glucoseAnalyticsGaps.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 gap longer than 15 minutes} other{{count} gaps longer than 15 minutes}}'**
+  String glucoseAnalyticsGaps(int count);
+
+  /// No description provided for @glucoseAnalyticsRepresentative.
+  ///
+  /// In en, this message translates to:
+  /// **'Enough data for a representative summary (at least 14 days with 70% sensor data).'**
+  String get glucoseAnalyticsRepresentative;
+
+  /// No description provided for @glucoseAnalyticsDescriptive.
+  ///
+  /// In en, this message translates to:
+  /// **'These figures describe the available readings only. A representative summary needs at least 14 days with 70% sensor data.'**
+  String get glucoseAnalyticsDescriptive;
+
+  /// No description provided for @glucoseAnalyticsMean.
+  ///
+  /// In en, this message translates to:
+  /// **'Average glucose'**
+  String get glucoseAnalyticsMean;
+
+  /// No description provided for @glucoseAnalyticsSd.
+  ///
+  /// In en, this message translates to:
+  /// **'Standard deviation'**
+  String get glucoseAnalyticsSd;
+
+  /// No description provided for @glucoseAnalyticsCv.
+  ///
+  /// In en, this message translates to:
+  /// **'Variability (CV)'**
+  String get glucoseAnalyticsCv;
+
+  /// No description provided for @glucoseAnalyticsGmi.
+  ///
+  /// In en, this message translates to:
+  /// **'GMI (estimate)'**
+  String get glucoseAnalyticsGmi;
+
+  /// No description provided for @glucoseAnalyticsGmiNote.
+  ///
+  /// In en, this message translates to:
+  /// **'GMI estimates A1C from average sensor glucose. It is not a laboratory HbA1c result.'**
+  String get glucoseAnalyticsGmiNote;
+
+  /// No description provided for @glucoseAnalyticsGmiSuppressed.
+  ///
+  /// In en, this message translates to:
+  /// **'GMI is shown only for at least 14 days with 70% sensor data.'**
+  String get glucoseAnalyticsGmiSuppressed;
+
+  /// No description provided for @glucoseAnalyticsMgDl.
+  ///
+  /// In en, this message translates to:
+  /// **'{value} mg/dL'**
+  String glucoseAnalyticsMgDl(String value);
+
+  /// No description provided for @glucoseAnalyticsRangesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Time in ranges'**
+  String get glucoseAnalyticsRangesTitle;
+
+  /// No description provided for @glucoseAnalyticsBandVeryHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'Very high (above 250)'**
+  String get glucoseAnalyticsBandVeryHigh;
+
+  /// No description provided for @glucoseAnalyticsBandHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'High (181–250)'**
+  String get glucoseAnalyticsBandHigh;
+
+  /// No description provided for @glucoseAnalyticsBandInRange.
+  ///
+  /// In en, this message translates to:
+  /// **'In range (70–180)'**
+  String get glucoseAnalyticsBandInRange;
+
+  /// No description provided for @glucoseAnalyticsBandLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Low (54–69)'**
+  String get glucoseAnalyticsBandLow;
+
+  /// No description provided for @glucoseAnalyticsBandVeryLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Very low (below 54)'**
+  String get glucoseAnalyticsBandVeryLow;
+
+  /// No description provided for @glucoseAnalyticsRangesNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Share of sensor readings, mg/dL. Standard ranges from the 2019 international consensus, not personal targets.'**
+  String get glucoseAnalyticsRangesNote;
+
+  /// No description provided for @glucoseAnalyticsPatternsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Recurring patterns'**
+  String get glucoseAnalyticsPatternsTitle;
+
+  /// No description provided for @glucoseAnalyticsPatternLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Lows (below 70) starting {start}–{end} on {days} of {eligible} days'**
+  String glucoseAnalyticsPatternLow(
+    String start,
+    String end,
+    int days,
+    int eligible,
+  );
+
+  /// No description provided for @glucoseAnalyticsPatternHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'Highs (above 250) starting {start}–{end} on {days} of {eligible} days'**
+  String glucoseAnalyticsPatternHigh(
+    String start,
+    String end,
+    int days,
+    int eligible,
+  );
+
+  /// No description provided for @glucoseAnalyticsPatternsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No recurring lows or highs were found in this period.'**
+  String get glucoseAnalyticsPatternsNone;
+
+  /// No description provided for @glucoseAnalyticsPatternsInsufficient.
+  ///
+  /// In en, this message translates to:
+  /// **'Not enough data to check every time of day for recurring patterns.'**
+  String get glucoseAnalyticsPatternsInsufficient;
+
+  /// No description provided for @glucoseAnalyticsPatternsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Patterns describe past data only: episodes of at least 15 minutes that recur on several days. They are not predictions or treatment advice.'**
+  String get glucoseAnalyticsPatternsNote;
+
+  /// No description provided for @glucoseAnalyticsComparisonTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Compared with the previous {days} days'**
+  String glucoseAnalyticsComparisonTitle(int days);
+
+  /// No description provided for @glucoseAnalyticsNoPrior.
+  ///
+  /// In en, this message translates to:
+  /// **'No data for the previous period.'**
+  String get glucoseAnalyticsNoPrior;
+
+  /// No description provided for @glucoseAnalyticsDeltaMean.
+  ///
+  /// In en, this message translates to:
+  /// **'Average glucose: {value} mg/dL'**
+  String glucoseAnalyticsDeltaMean(String value);
+
+  /// No description provided for @glucoseAnalyticsDeltaTir.
+  ///
+  /// In en, this message translates to:
+  /// **'Time in range: {value} percentage points'**
+  String glucoseAnalyticsDeltaTir(String value);
+
+  /// No description provided for @glucoseAnalyticsDeltaTbr.
+  ///
+  /// In en, this message translates to:
+  /// **'Time below range: {value} percentage points'**
+  String glucoseAnalyticsDeltaTbr(String value);
+
+  /// No description provided for @glucoseAnalyticsDeltaTar.
+  ///
+  /// In en, this message translates to:
+  /// **'Time above range: {value} percentage points'**
+  String glucoseAnalyticsDeltaTar(String value);
+
+  /// No description provided for @glucoseAnalyticsPreviousCoverage.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous period sensor data: {percent}'**
+  String glucoseAnalyticsPreviousCoverage(String percent);
+
+  /// No description provided for @glucoseAnalyticsComparisonLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'At least one period has too little data, so these differences describe the available readings only.'**
+  String get glucoseAnalyticsComparisonLimited;
+
+  /// No description provided for @glucoseAnalyticsTreatmentsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Insulin and carbohydrates (context)'**
+  String get glucoseAnalyticsTreatmentsTitle;
+
+  /// No description provided for @glucoseAnalyticsTreatmentsRow.
+  ///
+  /// In en, this message translates to:
+  /// **'{source}: {boluses} boluses, {units} U delivered; {entries} carbohydrate entries, {grams} g'**
+  String glucoseAnalyticsTreatmentsRow(
+    String source,
+    int boluses,
+    String units,
+    int entries,
+    String grams,
+  );
+
+  /// No description provided for @glucoseAnalyticsTreatmentsSeparate.
+  ///
+  /// In en, this message translates to:
+  /// **'Sources are listed separately because their entries are not confirmed to be the same.'**
+  String get glucoseAnalyticsTreatmentsSeparate;
+
+  /// No description provided for @glucoseAnalyticsTreatmentsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Bolus insulin only. Basal insulin is not included, so this is not a total daily dose.'**
+  String get glucoseAnalyticsTreatmentsNote;
+
+  /// No description provided for @glucoseAnalyticsMeterNote.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 fingerstick meter reading is not part of these sensor figures.} other{{count} fingerstick meter readings are not part of these sensor figures.}}'**
+  String glucoseAnalyticsMeterNote(int count);
+
+  /// No description provided for @glucoseAnalyticsDaysTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Day by day'**
+  String get glucoseAnalyticsDaysTitle;
+
+  /// No description provided for @glucoseAnalyticsDayRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Average {mean} mg/dL · in range {tir} · data {coverage}'**
+  String glucoseAnalyticsDayRow(String mean, String tir, String coverage);
+
+  /// No description provided for @glucoseAnalyticsPartialDay.
+  ///
+  /// In en, this message translates to:
+  /// **'partial day'**
+  String get glucoseAnalyticsPartialDay;
+
+  /// No description provided for @glucoseAnalyticsNoData.
+  ///
+  /// In en, this message translates to:
+  /// **'No data'**
+  String get glucoseAnalyticsNoData;
+
+  /// No description provided for @glucoseAnalyticsHoursTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Time of day'**
+  String get glucoseAnalyticsHoursTitle;
+
+  /// No description provided for @glucoseAnalyticsHourRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Median {median} mg/dL · in range {tir}'**
+  String glucoseAnalyticsHourRow(String median, String tir);
+
+  /// No description provided for @glucoseAnalyticsSourceAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic'**
+  String get glucoseAnalyticsSourceAuto;
+
+  /// No description provided for @glucoseAnalyticsExcludedAfterEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'{source} has {count, plural, =1{1 newer reading} other{{count} newer readings}} after this data ends. They are not included; choose {source} to see them.'**
+  String glucoseAnalyticsExcludedAfterEnd(String source, int count);
+
+  /// No description provided for @glucoseAnalyticsExcludedInGaps.
+  ///
+  /// In en, this message translates to:
+  /// **'{source} has {count, plural, =1{1 reading} other{{count} readings}} during gaps in this data. They are not included; choose {source} to see them.'**
+  String glucoseAnalyticsExcludedInGaps(String source, int count);
+
+  /// No description provided for @mealsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Meals'**
+  String get mealsTitle;
+
+  /// No description provided for @mealsLogMeal.
+  ///
+  /// In en, this message translates to:
+  /// **'Log meal'**
+  String get mealsLogMeal;
+
+  /// No description provided for @mealsMyMeals.
+  ///
+  /// In en, this message translates to:
+  /// **'My meals'**
+  String get mealsMyMeals;
+
+  /// No description provided for @mealsPromptsFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Meal suggestions could not be loaded.'**
+  String get mealsPromptsFailed;
+
+  /// No description provided for @mealsSuggestionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{grams} carbohydrates recorded {ago}. What did you eat?'**
+  String mealsSuggestionTitle(String grams, String ago);
+
+  /// No description provided for @mealsSuggestionNote.
+  ///
+  /// In en, this message translates to:
+  /// **'This is the recorded carbohydrate amount, not verified nutrition. It may not be a meal.'**
+  String get mealsSuggestionNote;
+
+  /// No description provided for @mealsSuggestionLinkQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Is this your logged {meal} at {time}?'**
+  String mealsSuggestionLinkQuestion(String meal, String time);
+
+  /// No description provided for @mealsSuggestionLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes, link it'**
+  String get mealsSuggestionLink;
+
+  /// No description provided for @mealsSuggestionWhatDidYouEat.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose meal'**
+  String get mealsSuggestionWhatDidYouEat;
+
+  /// No description provided for @mealsSuggestionNotAMeal.
+  ///
+  /// In en, this message translates to:
+  /// **'Not a meal'**
+  String get mealsSuggestionNotAMeal;
+
+  /// No description provided for @mealsSuggestionMore.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 more recent entry} other{{count} more recent entries}}'**
+  String mealsSuggestionMore(int count);
+
+  /// No description provided for @mealsSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get mealsSkip;
+
+  /// No description provided for @mealsActionFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'That did not work. Please try again.'**
+  String get mealsActionFailed;
+
+  /// No description provided for @mealsUnnamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Meal'**
+  String get mealsUnnamed;
+
+  /// No description provided for @mealsQuestionHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'We observed higher glucose after {meal} between {from} and {to}. Did you eat anything else during this time?'**
+  String mealsQuestionHigh(String meal, String from, String to);
+
+  /// No description provided for @mealsQuestionLow.
+  ///
+  /// In en, this message translates to:
+  /// **'We observed lower glucose after {meal} between {from} and {to}. Was there other food, activity, insulin or anything else during this time?'**
+  String mealsQuestionLow(String meal, String from, String to);
+
+  /// No description provided for @mealsQuestionAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer'**
+  String get mealsQuestionAnswer;
+
+  /// No description provided for @mealsContextTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Anything else around this meal?'**
+  String get mealsContextTitle;
+
+  /// No description provided for @mealsContextNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional. Your answer describes what happened; it does not prove a cause.'**
+  String get mealsContextNote;
+
+  /// No description provided for @mealsAnswerAdditionalFood.
+  ///
+  /// In en, this message translates to:
+  /// **'I ate something else'**
+  String get mealsAnswerAdditionalFood;
+
+  /// No description provided for @mealsAnswerNoAdditionalFood.
+  ///
+  /// In en, this message translates to:
+  /// **'No additional food or other factor'**
+  String get mealsAnswerNoAdditionalFood;
+
+  /// No description provided for @mealsAnswerOtherFactor.
+  ///
+  /// In en, this message translates to:
+  /// **'Another factor'**
+  String get mealsAnswerOtherFactor;
+
+  /// No description provided for @mealsAnswerNotSure.
+  ///
+  /// In en, this message translates to:
+  /// **'Not sure'**
+  String get mealsAnswerNotSure;
+
+  /// No description provided for @mealsFoodTimeUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Time not known'**
+  String get mealsFoodTimeUnknown;
+
+  /// No description provided for @mealsFoodTimeAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'At about {time}'**
+  String mealsFoodTimeAbout(String time);
+
+  /// No description provided for @mealsFoodTimePick.
+  ///
+  /// In en, this message translates to:
+  /// **'Set approximate time'**
+  String get mealsFoodTimePick;
+
+  /// No description provided for @mealsFoodDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'What was it? (optional)'**
+  String get mealsFoodDescription;
+
+  /// No description provided for @mealsNoteLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Note (optional)'**
+  String get mealsNoteLabel;
+
+  /// No description provided for @mealsFactorActivity.
+  ///
+  /// In en, this message translates to:
+  /// **'Activity'**
+  String get mealsFactorActivity;
+
+  /// No description provided for @mealsFactorInsulin.
+  ///
+  /// In en, this message translates to:
+  /// **'Additional insulin'**
+  String get mealsFactorInsulin;
+
+  /// No description provided for @mealsFactorIllness.
+  ///
+  /// In en, this message translates to:
+  /// **'Illness or stress'**
+  String get mealsFactorIllness;
+
+  /// No description provided for @mealsFactorDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Pump or sensor issue'**
+  String get mealsFactorDevice;
+
+  /// No description provided for @mealsFactorOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get mealsFactorOther;
+
+  /// No description provided for @mealsSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get mealsSave;
+
+  /// No description provided for @mealsCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get mealsCancel;
+
+  /// No description provided for @mealsRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get mealsRetry;
+
+  /// No description provided for @mealsGrams.
+  ///
+  /// In en, this message translates to:
+  /// **'{value} g'**
+  String mealsGrams(String value);
+
+  /// No description provided for @mealsGramsUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'g'**
+  String get mealsGramsUnit;
+
+  /// No description provided for @mealsJustNow.
+  ///
+  /// In en, this message translates to:
+  /// **'just now'**
+  String get mealsJustNow;
+
+  /// No description provided for @mealsMinutesAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes, plural, =1{1 minute ago} other{{minutes} minutes ago}}'**
+  String mealsMinutesAgo(int minutes);
+
+  /// No description provided for @mealsHoursAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours, plural, =1{1 hour ago} other{{hours} hours ago}}'**
+  String mealsHoursAgo(int hours);
+
+  /// No description provided for @mealsRecordedEntry.
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded entry: {grams} carbohydrates at {time}.'**
+  String mealsRecordedEntry(String grams, String time);
+
+  /// No description provided for @mealsWhichMeal.
+  ///
+  /// In en, this message translates to:
+  /// **'Which meal?'**
+  String get mealsWhichMeal;
+
+  /// No description provided for @mealsSearchOrCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Search or type a new meal name'**
+  String get mealsSearchOrCreate;
+
+  /// No description provided for @mealsLibraryFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Your saved meals could not be loaded.'**
+  String get mealsLibraryFailed;
+
+  /// No description provided for @mealsCreateNamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Add “{name}”'**
+  String mealsCreateNamed(String name);
+
+  /// No description provided for @mealsWhenEaten.
+  ///
+  /// In en, this message translates to:
+  /// **'When did you eat?'**
+  String get mealsWhenEaten;
+
+  /// No description provided for @mealsChangeTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get mealsChangeTime;
+
+  /// No description provided for @mealsCarbsOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Carbohydrates (optional)'**
+  String get mealsCarbsOptional;
+
+  /// No description provided for @mealsCarbsUnknownHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave empty if you do not know. It is never counted as zero.'**
+  String get mealsCarbsUnknownHint;
+
+  /// No description provided for @mealsCarbsRecordedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'From the recorded entry'**
+  String get mealsCarbsRecordedHint;
+
+  /// No description provided for @mealsCarbsEditedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Entered by you (the recorded amount is kept separately)'**
+  String get mealsCarbsEditedHint;
+
+  /// No description provided for @mealsCarbsInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an amount between 0 and 500 g, or leave it empty.'**
+  String get mealsCarbsInvalid;
+
+  /// No description provided for @mealsAlreadyLogged.
+  ///
+  /// In en, this message translates to:
+  /// **'This entry already has a decision or a meal log.'**
+  String get mealsAlreadyLogged;
+
+  /// No description provided for @mealsSuggestionExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'This suggestion has expired. You can still log the meal manually.'**
+  String get mealsSuggestionExpired;
+
+  /// No description provided for @mealsTimeInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the meal time: it cannot be in the future or more than a year ago.'**
+  String get mealsTimeInvalid;
+
+  /// No description provided for @mealsPromptsSetting.
+  ///
+  /// In en, this message translates to:
+  /// **'Meal suggestions and questions'**
+  String get mealsPromptsSetting;
+
+  /// No description provided for @mealsPromptsSettingNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Shown only inside Glucose Insights while you use the app.'**
+  String get mealsPromptsSettingNote;
+
+  /// No description provided for @mealsHistoryFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Your meal history could not be loaded.'**
+  String get mealsHistoryFailed;
+
+  /// No description provided for @mealsHistoryEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No meals logged in the last 30 days.'**
+  String get mealsHistoryEmpty;
+
+  /// No description provided for @mealsCarbsNotRecorded.
+  ///
+  /// In en, this message translates to:
+  /// **'Carbohydrates not recorded'**
+  String get mealsCarbsNotRecorded;
+
+  /// No description provided for @mealsDetailTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Meal'**
+  String get mealsDetailTitle;
+
+  /// No description provided for @mealsEditLog.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit carbohydrates'**
+  String get mealsEditLog;
+
+  /// No description provided for @mealsRenameMeal.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename meal'**
+  String get mealsRenameMeal;
+
+  /// No description provided for @mealsDeleteLog.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this log'**
+  String get mealsDeleteLog;
+
+  /// No description provided for @mealsDeleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this meal log? The saved meal and the recorded glucose data stay.'**
+  String get mealsDeleteConfirm;
+
+  /// No description provided for @mealsNameExists.
+  ///
+  /// In en, this message translates to:
+  /// **'You already have a meal with this name.'**
+  String get mealsNameExists;
+
+  /// No description provided for @mealsLogNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'This meal log no longer exists.'**
+  String get mealsLogNotFound;
+
+  /// No description provided for @mealsResponseFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The glucose response could not be loaded.'**
+  String get mealsResponseFailed;
+
+  /// No description provided for @mealsEatenAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Eaten: {time}'**
+  String mealsEatenAt(String time);
+
+  /// No description provided for @mealsRecordedAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Carbohydrate entry recorded: {time}'**
+  String mealsRecordedAt(String time);
+
+  /// No description provided for @mealsCarbsRecorded.
+  ///
+  /// In en, this message translates to:
+  /// **'{grams} carbohydrates (recorded)'**
+  String mealsCarbsRecorded(String grams);
+
+  /// No description provided for @mealsCarbsEntered.
+  ///
+  /// In en, this message translates to:
+  /// **'{grams} carbohydrates (entered by you)'**
+  String mealsCarbsEntered(String grams);
+
+  /// No description provided for @mealsMeasurementAwaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for glucose data after this meal.'**
+  String get mealsMeasurementAwaiting;
+
+  /// No description provided for @mealsMeasurementPartial.
+  ///
+  /// In en, this message translates to:
+  /// **'Partly observed: the 4-hour window is not complete yet.'**
+  String get mealsMeasurementPartial;
+
+  /// No description provided for @mealsMeasurementAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Observed over the 4 hours after the meal.'**
+  String get mealsMeasurementAvailable;
+
+  /// No description provided for @mealsMeasurementInsufficient.
+  ///
+  /// In en, this message translates to:
+  /// **'Not enough glucose data in the 4 hours after this meal.'**
+  String get mealsMeasurementInsufficient;
+
+  /// No description provided for @mealsSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Glucose from {source}'**
+  String mealsSource(String source);
+
+  /// No description provided for @mealsSourceImported.
+  ///
+  /// In en, this message translates to:
+  /// **'Glucose from {source} (imported history, not live)'**
+  String mealsSourceImported(String source);
+
+  /// No description provided for @mealsOtherSourceNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Another source also has readings in this window. Sources are never combined.'**
+  String get mealsOtherSourceNote;
+
+  /// No description provided for @mealsSourceEvidenceChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'The recorded carbohydrate entry was changed or removed at its source. Your log is kept.'**
+  String get mealsSourceEvidenceChanged;
+
+  /// No description provided for @mealsChartLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Glucose readings from 30 minutes before to 4 hours after the meal'**
+  String get mealsChartLabel;
+
+  /// No description provided for @mealsObservedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Observed glucose'**
+  String get mealsObservedTitle;
+
+  /// No description provided for @mealsBaseline.
+  ///
+  /// In en, this message translates to:
+  /// **'Before the meal: {value} mg/dL at {time}'**
+  String mealsBaseline(String value, String time);
+
+  /// No description provided for @mealsNoBaseline.
+  ///
+  /// In en, this message translates to:
+  /// **'No reading within 15 minutes before the meal.'**
+  String get mealsNoBaseline;
+
+  /// No description provided for @mealsHourLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'+{hour} h'**
+  String mealsHourLabel(int hour);
+
+  /// No description provided for @mealsMilestoneValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{value} mg/dL ({delta}) at {time}'**
+  String mealsMilestoneValue(String value, String delta, String time);
+
+  /// No description provided for @mealsMilestoneComparable.
+  ///
+  /// In en, this message translates to:
+  /// **'Comparable'**
+  String get mealsMilestoneComparable;
+
+  /// No description provided for @mealsMilestonePending.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending'**
+  String get mealsMilestonePending;
+
+  /// No description provided for @mealsMilestoneMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'No reading near this time'**
+  String get mealsMilestoneMissing;
+
+  /// No description provided for @mealsMilestoneNoBaseline.
+  ///
+  /// In en, this message translates to:
+  /// **'Shown, not compared: no pre-meal reading'**
+  String get mealsMilestoneNoBaseline;
+
+  /// No description provided for @mealsMilestoneLowCoverage.
+  ///
+  /// In en, this message translates to:
+  /// **'Shown, not compared: too little data'**
+  String get mealsMilestoneLowCoverage;
+
+  /// No description provided for @mealsMilestonePrior.
+  ///
+  /// In en, this message translates to:
+  /// **'Shown, not compared: earlier intake within 4 hours'**
+  String get mealsMilestonePrior;
+
+  /// No description provided for @mealsMilestoneOverlap.
+  ///
+  /// In en, this message translates to:
+  /// **'Shown, not compared: after another intake'**
+  String get mealsMilestoneOverlap;
+
+  /// No description provided for @mealsMilestoneFactor.
+  ///
+  /// In en, this message translates to:
+  /// **'Shown, not compared: another factor reported'**
+  String get mealsMilestoneFactor;
+
+  /// No description provided for @mealsMilestoneUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Shown, not compared: context unclear'**
+  String get mealsMilestoneUnknown;
+
+  /// No description provided for @mealsUsablePeak.
+  ///
+  /// In en, this message translates to:
+  /// **'Before the next intake ({minutes} min): observed peak {value} mg/dL'**
+  String mealsUsablePeak(int minutes, String value);
+
+  /// No description provided for @mealsFullPeakOverlapping.
+  ///
+  /// In en, this message translates to:
+  /// **'Whole observed window: peak {value} mg/dL (includes time after another intake)'**
+  String mealsFullPeakOverlapping(String value);
+
+  /// No description provided for @mealsFullPeak.
+  ///
+  /// In en, this message translates to:
+  /// **'Observed peak {value} mg/dL over {minutes} min'**
+  String mealsFullPeak(String value, int minutes);
+
+  /// No description provided for @mealsInsulinTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded insulin (context)'**
+  String get mealsInsulinTitle;
+
+  /// No description provided for @mealsInsulinRow.
+  ///
+  /// In en, this message translates to:
+  /// **'{source}: {linked, plural, =0{no meal bolus} =1{1 meal bolus} other{{linked} meal boluses}} ({linkedUnits} U); {other, plural, =0{no other bolus} =1{1 other bolus} other{{other} other boluses}} ({otherUnits} U) in the window'**
+  String mealsInsulinRow(
+    String source,
+    int linked,
+    String linkedUnits,
+    int other,
+    String otherUnits,
+  );
+
+  /// No description provided for @mealsInsulinNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivered bolus records only, per source. Basal insulin is not included, so this is not a total dose.'**
+  String get mealsInsulinNote;
+
+  /// No description provided for @mealsAddContext.
+  ///
+  /// In en, this message translates to:
+  /// **'Add context'**
+  String get mealsAddContext;
+
+  /// No description provided for @mealsChangeContext.
+  ///
+  /// In en, this message translates to:
+  /// **'Change context'**
+  String get mealsChangeContext;
+
+  /// No description provided for @mealsSafetyNote.
+  ///
+  /// In en, this message translates to:
+  /// **'For information only. This is not medical advice and does not replace your CGM or pump alerts. You can discuss recurring observations and your recorded carbohydrate and insulin timing with your care team.'**
+  String get mealsSafetyNote;
+
+  /// No description provided for @mealsContextUnknownTime.
+  ///
+  /// In en, this message translates to:
+  /// **'You reported additional food at an unknown time, so values are described but not compared.'**
+  String get mealsContextUnknownTime;
+
+  /// No description provided for @mealsContextPriorMeal.
+  ///
+  /// In en, this message translates to:
+  /// **'Another meal or snack was recorded within 4 hours before this meal.'**
+  String get mealsContextPriorMeal;
+
+  /// No description provided for @mealsContextOverlap.
+  ///
+  /// In en, this message translates to:
+  /// **'Another meal or snack was recorded during this window; later values are shown but not compared.'**
+  String get mealsContextOverlap;
+
+  /// No description provided for @mealsContextUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Other carbohydrate entries or an unclear answer are recorded around this meal, so some values are not compared.'**
+  String get mealsContextUnknown;
+
+  /// No description provided for @mealsContextFactors.
+  ///
+  /// In en, this message translates to:
+  /// **'You reported another factor during this window.'**
+  String get mealsContextFactors;
+
+  /// No description provided for @mealsContextNoFood.
+  ///
+  /// In en, this message translates to:
+  /// **'You reported no additional food. Other factors may still have contributed.'**
+  String get mealsContextNoFood;
+
+  /// No description provided for @mealsContextUnverified.
+  ///
+  /// In en, this message translates to:
+  /// **'No other intake is recorded, but this has not been confirmed.'**
+  String get mealsContextUnverified;
+
+  /// No description provided for @mealsInsightRecorded.
+  ///
+  /// In en, this message translates to:
+  /// **'You recorded {meal}.'**
+  String mealsInsightRecorded(String meal);
+
+  /// No description provided for @mealsInsightRecordedCarbs.
+  ///
+  /// In en, this message translates to:
+  /// **'You recorded {meal} with {grams} carbohydrates.'**
+  String mealsInsightRecordedCarbs(String meal, String grams);
+
+  /// No description provided for @mealsInsightPeak.
+  ///
+  /// In en, this message translates to:
+  /// **'Glucose went from {baseline} to an observed peak of {peak} mg/dL during the monitored {minutes} minutes.'**
+  String mealsInsightPeak(String baseline, String peak, int minutes);
+
+  /// No description provided for @mealsInsightPeakBeforeNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Glucose went from {baseline} to an observed peak of {peak} mg/dL in the {minutes} minutes before the next recorded intake.'**
+  String mealsInsightPeakBeforeNext(String baseline, String peak, int minutes);
+
+  /// No description provided for @mealsInsightMealBolus.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{A delivered meal bolus of {units} U was recorded by {source}.} other{{count} delivered meal boluses ({units} U together) were recorded by {source}.}}'**
+  String mealsInsightMealBolus(int count, String units, String source);
+
+  /// No description provided for @mealsInsightNoFood.
+  ///
+  /// In en, this message translates to:
+  /// **'You reported no additional food. Other factors may still have contributed.'**
+  String get mealsInsightNoFood;
+
+  /// No description provided for @mealsComparisonTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Compared with similar occasions'**
+  String get mealsComparisonTitle;
+
+  /// No description provided for @mealsComparisonSimilarCarbs.
+  ///
+  /// In en, this message translates to:
+  /// **'Same meal with {from}–{to} g recorded carbohydrates: {count, plural, =1{1 occasion} other{{count} occasions}} found in the last 180 days (up to the 500 most recent logs of this meal are searched, so older occasions may be left out). Similar amounts do not prove similar portions.'**
+  String mealsComparisonSimilarCarbs(String from, String to, int count);
+
+  /// No description provided for @mealsComparisonUnknownCarbs.
+  ///
+  /// In en, this message translates to:
+  /// **'Same meal without recorded carbohydrates: {count, plural, =1{1 occasion} other{{count} occasions}} found in the last 180 days (up to the 500 most recent logs of this meal are searched, so older occasions may be left out).'**
+  String mealsComparisonUnknownCarbs(int count);
+
+  /// No description provided for @mealsComparisonInsufficient.
+  ///
+  /// In en, this message translates to:
+  /// **'Not enough comparable occasions yet (at least 2 are needed).'**
+  String get mealsComparisonInsufficient;
+
+  /// No description provided for @mealsComparisonOutsideHorizon.
+  ///
+  /// In en, this message translates to:
+  /// **'This occasion is more than 180 days old, so it is not compared with other occasions. Its own response is still shown.'**
+  String get mealsComparisonOutsideHorizon;
+
+  /// No description provided for @mealsComparisonHour.
+  ///
+  /// In en, this message translates to:
+  /// **'+{hour} h: average {mean} mg/dL from {n} comparable occasions ({excluded} not compared)'**
+  String mealsComparisonHour(int hour, String mean, int n, int excluded);
+
+  /// No description provided for @mealsComparisonHourFew.
+  ///
+  /// In en, this message translates to:
+  /// **'+{hour} h: {n} comparable (too few for an average)'**
+  String mealsComparisonHourFew(int hour, int n);
+
+  /// No description provided for @mealsComparisonFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The comparison could not be loaded.'**
+  String get mealsComparisonFailed;
+
+  /// No description provided for @mealsComparisonNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Occasions after another intake or with other reported factors are kept but not compared.'**
+  String get mealsComparisonNote;
+
+  /// No description provided for @mealsRecurringHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'A sustained high was observed in {affected} of {eligible} comparable recorded occasions, each observed for {hours} hours after the meal.'**
+  String mealsRecurringHigh(int affected, int eligible, int hours);
+
+  /// No description provided for @mealsRecurringLow.
+  ///
+  /// In en, this message translates to:
+  /// **'A sustained low was observed in {affected} of {eligible} comparable recorded occasions, each observed for {hours} hours after the meal.'**
+  String mealsRecurringLow(int affected, int eligible, int hours);
+
+  /// No description provided for @mealsRecurringNoFood.
+  ///
+  /// In en, this message translates to:
+  /// **'No additional intake was reported for these occasions.'**
+  String get mealsRecurringNoFood;
+
+  /// No description provided for @mealsNotRecurringHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'No repeated sustained high among {eligible} comparable occasions observed for {hours} hours. This does not mean the meal is safe or unsafe.'**
+  String mealsNotRecurringHigh(int eligible, int hours);
+
+  /// No description provided for @mealsNotRecurringLow.
+  ///
+  /// In en, this message translates to:
+  /// **'No repeated sustained low among {eligible} comparable occasions observed for {hours} hours. This does not mean the meal is safe or unsafe.'**
+  String mealsNotRecurringLow(int eligible, int hours);
+
+  /// No description provided for @mealsRecurrenceInsufficient.
+  ///
+  /// In en, this message translates to:
+  /// **'Not enough comparable occasions yet to look for a repeated pattern (at least 3 are needed).'**
+  String get mealsRecurrenceInsufficient;
+
+  /// No description provided for @mealsRecurrenceNotCounted.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 other occasion was not counted} other{{count} other occasions were not counted}} (another intake, a reported factor, unclear context or incomplete data).'**
+  String mealsRecurrenceNotCounted(int count);
+
+  /// No description provided for @glucoseTabOverview.
+  ///
+  /// In en, this message translates to:
+  /// **'Overview'**
+  String get glucoseTabOverview;
+
+  /// No description provided for @glucoseTabTrends.
+  ///
+  /// In en, this message translates to:
+  /// **'Trends'**
+  String get glucoseTabTrends;
+
+  /// No description provided for @glucoseTabMeals.
+  ///
+  /// In en, this message translates to:
+  /// **'Meals'**
+  String get glucoseTabMeals;
+
+  /// No description provided for @glucoseDataSourcesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Data sources'**
+  String get glucoseDataSourcesTitle;
+
+  /// No description provided for @glucoseDataSourcesManage.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage data sources'**
+  String get glucoseDataSourcesManage;
+
+  /// No description provided for @glucoseDataSourcesNightscoutOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting Nightscout is not available on this server. You can still import a CareLink CSV file.'**
+  String get glucoseDataSourcesNightscoutOff;
+
+  /// No description provided for @glucoseOverviewNightscoutStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Nightscout: {state}'**
+  String glucoseOverviewNightscoutStatus(String state);
+
+  /// No description provided for @glucoseOverviewNightscoutUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'The Nightscout status could not be checked right now.'**
+  String get glucoseOverviewNightscoutUnknown;
+
+  /// No description provided for @glucoseOverviewNotLive.
+  ///
+  /// In en, this message translates to:
+  /// **'RepoCare shows stored readings. Nightscout is copied periodically, and imported CSV files never update by themselves; nothing here is a real-time alarm.'**
+  String get glucoseOverviewNotLive;
+
+  /// No description provided for @glucoseOverviewNoDataTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No glucose data yet'**
+  String get glucoseOverviewNoDataTitle;
+
+  /// No description provided for @glucoseOverviewNoDataBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Import a CareLink CSV export or connect a Nightscout site to see your glucose history here.'**
+  String get glucoseOverviewNoDataBody;
+
+  /// No description provided for @glucoseOverviewImportCsv.
+  ///
+  /// In en, this message translates to:
+  /// **'Import CareLink CSV'**
+  String get glucoseOverviewImportCsv;
+
+  /// No description provided for @glucoseOverviewConnectNightscout.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect Nightscout'**
+  String get glucoseOverviewConnectNightscout;
+
+  /// No description provided for @glucoseOverviewLatestTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Latest recorded value'**
+  String get glucoseOverviewLatestTitle;
+
+  /// No description provided for @glucoseOverviewLatestMeasured.
+  ///
+  /// In en, this message translates to:
+  /// **'Measured {time}'**
+  String glucoseOverviewLatestMeasured(String time);
+
+  /// No description provided for @glucoseOverviewLatestSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Source: {source}'**
+  String glucoseOverviewLatestSource(String source);
+
+  /// No description provided for @glucoseOverviewLatestStored.
+  ///
+  /// In en, this message translates to:
+  /// **'This is the newest stored reading, not a live value.'**
+  String get glucoseOverviewLatestStored;
+
+  /// No description provided for @glucoseOverviewMealsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'From your meals'**
+  String get glucoseOverviewMealsTitle;
+
+  /// No description provided for @glucoseOverviewOpenMeals.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Meals'**
+  String get glucoseOverviewOpenMeals;
+
+  /// No description provided for @glucoseHighlightsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Highlights'**
+  String get glucoseHighlightsTitle;
+
+  /// No description provided for @glucoseHighlightsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No highlights yet. A highlight appears only when the stored data supports it.'**
+  String get glucoseHighlightsEmpty;
+
+  /// No description provided for @glucoseHighlightChangeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Last {days} days compared with the {days} days before'**
+  String glucoseHighlightChangeTitle(int days);
+
+  /// No description provided for @glucoseHighlightPeriods.
+  ///
+  /// In en, this message translates to:
+  /// **'A: {a} · B: {b}'**
+  String glucoseHighlightPeriods(String a, String b);
+
+  /// No description provided for @glucoseHighlightLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Limited comparison: see the details.'**
+  String get glucoseHighlightLimited;
+
+  /// No description provided for @glucoseHighlightPatternTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Recurring time-of-day pattern'**
+  String get glucoseHighlightPatternTitle;
+
+  /// No description provided for @glucoseHighlightPatternPeriod.
+  ///
+  /// In en, this message translates to:
+  /// **'In {period}'**
+  String glucoseHighlightPatternPeriod(String period);
+
+  /// No description provided for @glucoseHighlightDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Details'**
+  String get glucoseHighlightDetails;
+
+  /// No description provided for @glucoseTrendsNoData.
+  ///
+  /// In en, this message translates to:
+  /// **'Trends appear after you import a CareLink CSV file or connect Nightscout.'**
+  String get glucoseTrendsNoData;
+
+  /// No description provided for @glucoseMealsUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Meal logging is not enabled on this server.'**
+  String get glucoseMealsUnavailable;
+
+  /// No description provided for @glucoseMealsRecentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent meals'**
+  String get glucoseMealsRecentTitle;
+
+  /// No description provided for @glucoseMealsAllAndSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'All meals and prompt settings'**
+  String get glucoseMealsAllAndSettings;
+
+  /// No description provided for @glucoseCompareTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare periods'**
+  String get glucoseCompareTitle;
+
+  /// No description provided for @glucoseCompareActionBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare two equal periods of 7, 14 or 30 days from the same source.'**
+  String get glucoseCompareActionBody;
+
+  /// No description provided for @glucoseCompareLength.
+  ///
+  /// In en, this message translates to:
+  /// **'Length'**
+  String get glucoseCompareLength;
+
+  /// No description provided for @glucoseComparePeriods.
+  ///
+  /// In en, this message translates to:
+  /// **'Periods'**
+  String get glucoseComparePeriods;
+
+  /// No description provided for @glucoseCompareModeAutomatic.
+  ///
+  /// In en, this message translates to:
+  /// **'Latest vs previous'**
+  String get glucoseCompareModeAutomatic;
+
+  /// No description provided for @glucoseCompareModeCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose dates'**
+  String get glucoseCompareModeCustom;
+
+  /// No description provided for @glucoseCompareSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Source'**
+  String get glucoseCompareSource;
+
+  /// No description provided for @glucoseCompareSourceNumbered.
+  ///
+  /// In en, this message translates to:
+  /// **'{source} {number}'**
+  String glucoseCompareSourceNumbered(String source, int number);
+
+  /// No description provided for @glucoseComparePeriodAStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Period A (selected) starts'**
+  String get glucoseComparePeriodAStart;
+
+  /// No description provided for @glucoseComparePeriodBStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Period B (reference) starts'**
+  String get glucoseComparePeriodBStart;
+
+  /// No description provided for @glucoseComparePickDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a date'**
+  String get glucoseComparePickDate;
+
+  /// No description provided for @glucoseCompareProblemMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a start date for both periods.'**
+  String get glucoseCompareProblemMissing;
+
+  /// No description provided for @glucoseCompareProblemAFuture.
+  ///
+  /// In en, this message translates to:
+  /// **'Period A would end after today. Choose an earlier start.'**
+  String get glucoseCompareProblemAFuture;
+
+  /// No description provided for @glucoseCompareProblemBFuture.
+  ///
+  /// In en, this message translates to:
+  /// **'Period B would end after today. Choose an earlier start.'**
+  String get glucoseCompareProblemBFuture;
+
+  /// No description provided for @glucoseCompareProblemOverlap.
+  ///
+  /// In en, this message translates to:
+  /// **'The two periods share days. Choose periods that do not overlap.'**
+  String get glucoseCompareProblemOverlap;
+
+  /// No description provided for @glucoseCompareErrorFuture.
+  ///
+  /// In en, this message translates to:
+  /// **'A period would end after today in the selected time zone. Choose an earlier start.'**
+  String get glucoseCompareErrorFuture;
+
+  /// No description provided for @glucoseCompareErrorTooOld.
+  ///
+  /// In en, this message translates to:
+  /// **'Periods can start at most 3 years ago.'**
+  String get glucoseCompareErrorTooOld;
+
+  /// No description provided for @glucoseCompareNotAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Comparing periods is not available on this server.'**
+  String get glucoseCompareNotAvailable;
+
+  /// No description provided for @glucoseCompareFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The comparison could not be loaded.'**
+  String get glucoseCompareFailed;
+
+  /// No description provided for @glucoseCompareNoValue.
+  ///
+  /// In en, this message translates to:
+  /// **'not available'**
+  String get glucoseCompareNoValue;
+
+  /// No description provided for @glucoseCompareShortA.
+  ///
+  /// In en, this message translates to:
+  /// **'A'**
+  String get glucoseCompareShortA;
+
+  /// No description provided for @glucoseCompareShortB.
+  ///
+  /// In en, this message translates to:
+  /// **'B'**
+  String get glucoseCompareShortB;
+
+  /// No description provided for @glucoseCompareShortBoth.
+  ///
+  /// In en, this message translates to:
+  /// **'both periods'**
+  String get glucoseCompareShortBoth;
+
+  /// No description provided for @glucoseCompareLabelA.
+  ///
+  /// In en, this message translates to:
+  /// **'A (selected): {range}'**
+  String glucoseCompareLabelA(String range);
+
+  /// No description provided for @glucoseCompareLabelB.
+  ///
+  /// In en, this message translates to:
+  /// **'B (reference): {range}'**
+  String glucoseCompareLabelB(String range);
+
+  /// No description provided for @glucoseCompareObserved.
+  ///
+  /// In en, this message translates to:
+  /// **'Observed {observed} of {days} days · readings cover {coverage} of the observed time ({requested} of the whole period)'**
+  String glucoseCompareObserved(
+    String observed,
+    int days,
+    String coverage,
+    String requested,
+  );
+
+  /// No description provided for @glucoseCompareDaysNotObserved.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 day not observed yet} other{{count} days not observed}}'**
+  String glucoseCompareDaysNotObserved(int count);
+
+  /// No description provided for @glucoseCompareDaysWithoutReadings.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 observed day has no readings} other{{count} observed days have no readings}}'**
+  String glucoseCompareDaysWithoutReadings(int count);
+
+  /// No description provided for @glucoseCompareDirection.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes are A minus B.'**
+  String get glucoseCompareDirection;
+
+  /// No description provided for @glucoseCompareImported.
+  ///
+  /// In en, this message translates to:
+  /// **'Imported history: not live.'**
+  String get glucoseCompareImported;
+
+  /// No description provided for @glucoseCompareBestSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Chosen because it has the most complete data in both periods. Sources are never combined.'**
+  String get glucoseCompareBestSource;
+
+  /// No description provided for @glucoseCompareOtherSources.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 other source has data in these periods; it is not combined.} other{{count} other sources have data in these periods; they are not combined.}}'**
+  String glucoseCompareOtherSources(int count);
+
+  /// No description provided for @glucoseCompareNoCommonTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No comparable data'**
+  String get glucoseCompareNoCommonTitle;
+
+  /// No description provided for @glucoseCompareNoCommonAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'No single source has readings in both periods. Sources are never combined. Choose other dates or another source.'**
+  String get glucoseCompareNoCommonAuto;
+
+  /// No description provided for @glucoseCompareNoCommonRequested.
+  ///
+  /// In en, this message translates to:
+  /// **'The selected source has no readings in at least one period. Another source is never used instead.'**
+  String get glucoseCompareNoCommonRequested;
+
+  /// No description provided for @glucoseCompareCandidate.
+  ///
+  /// In en, this message translates to:
+  /// **'{source}: {a} readings in A, {b} in B'**
+  String glucoseCompareCandidate(String source, int a, int b);
+
+  /// No description provided for @glucoseCompareSummaryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What changed'**
+  String get glucoseCompareSummaryTitle;
+
+  /// No description provided for @glucoseCompareDetailsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Details'**
+  String get glucoseCompareDetailsTitle;
+
+  /// No description provided for @glucoseCompareBelowRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Below range (under 70 mg/dL)'**
+  String get glucoseCompareBelowRange;
+
+  /// No description provided for @glucoseCompareAboveRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Above range (over 180 mg/dL)'**
+  String get glucoseCompareAboveRange;
+
+  /// No description provided for @glucoseCompareCoverage.
+  ///
+  /// In en, this message translates to:
+  /// **'Coverage of the observed time'**
+  String get glucoseCompareCoverage;
+
+  /// No description provided for @glucoseCompareGmiWithheld.
+  ///
+  /// In en, this message translates to:
+  /// **'GMI is compared only when both periods have at least 14 days and 70% coverage.'**
+  String get glucoseCompareGmiWithheld;
+
+  /// No description provided for @glucoseComparePp.
+  ///
+  /// In en, this message translates to:
+  /// **'{value} pp'**
+  String glucoseComparePp(String value);
+
+  /// No description provided for @glucoseCompareRowValues.
+  ///
+  /// In en, this message translates to:
+  /// **'A {a} · B {b} · change {change}'**
+  String glucoseCompareRowValues(String a, String b, String change);
+
+  /// No description provided for @glucoseCompareRowValuesNoChange.
+  ///
+  /// In en, this message translates to:
+  /// **'A {a} · B {b}'**
+  String glucoseCompareRowValuesNoChange(String a, String b);
+
+  /// No description provided for @glucoseCompareTirTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Time in range (70–180 mg/dL)'**
+  String get glucoseCompareTirTitle;
+
+  /// No description provided for @glucoseCompareTirChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change: {change} percentage points'**
+  String glucoseCompareTirChange(String change);
+
+  /// No description provided for @glucoseCompareTirSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Time in range: A {a}, B {b}, change {change} percentage points'**
+  String glucoseCompareTirSemantics(String a, String b, String change);
+
+  /// No description provided for @glucoseCompareNoteTirRose.
+  ///
+  /// In en, this message translates to:
+  /// **'Time in range rose from {from} to {to} ({change} percentage points).'**
+  String glucoseCompareNoteTirRose(String from, String to, String change);
+
+  /// No description provided for @glucoseCompareNoteTirFell.
+  ///
+  /// In en, this message translates to:
+  /// **'Time in range fell from {from} to {to} ({change} percentage points).'**
+  String glucoseCompareNoteTirFell(String from, String to, String change);
+
+  /// No description provided for @glucoseCompareNoteTirSimilar.
+  ///
+  /// In en, this message translates to:
+  /// **'Time in range was similar: {a} in A and {b} in B ({change} percentage points).'**
+  String glucoseCompareNoteTirSimilar(String a, String b, String change);
+
+  /// No description provided for @glucoseCompareNoteTbrRose.
+  ///
+  /// In en, this message translates to:
+  /// **'Time below range increased from {from} to {to}.'**
+  String glucoseCompareNoteTbrRose(String from, String to);
+
+  /// No description provided for @glucoseCompareNoteTbrFell.
+  ///
+  /// In en, this message translates to:
+  /// **'Time below range decreased from {from} to {to}.'**
+  String glucoseCompareNoteTbrFell(String from, String to);
+
+  /// No description provided for @glucoseCompareNoteVeryLowRose.
+  ///
+  /// In en, this message translates to:
+  /// **'Time below 54 mg/dL increased from {from} to {to}.'**
+  String glucoseCompareNoteVeryLowRose(String from, String to);
+
+  /// No description provided for @glucoseCompareLimitationsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Limitations'**
+  String get glucoseCompareLimitationsTitle;
+
+  /// No description provided for @glucoseCompareLimitNotRepresentativeBoth.
+  ///
+  /// In en, this message translates to:
+  /// **'Neither period meets the 14-day, 70% coverage guideline, so the numbers describe the recorded days only.'**
+  String get glucoseCompareLimitNotRepresentativeBoth;
+
+  /// No description provided for @glucoseCompareLimitNotRepresentative.
+  ///
+  /// In en, this message translates to:
+  /// **'Period {period} does not meet the 14-day, 70% coverage guideline; its numbers describe the recorded days only.'**
+  String glucoseCompareLimitNotRepresentative(String period);
+
+  /// No description provided for @glucoseCompareLimitLowCoverage.
+  ///
+  /// In en, this message translates to:
+  /// **'Period {period} has readings for only {coverage} of its observed time.'**
+  String glucoseCompareLimitLowCoverage(String period, String coverage);
+
+  /// No description provided for @glucoseCompareLimitFewerDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Comparison is limited because fewer days were observed in period {period} ({a} days in A, {b} in B).'**
+  String glucoseCompareLimitFewerDays(String period, String a, String b);
+
+  /// No description provided for @glucoseCompareLimitCoverageDiffers.
+  ///
+  /// In en, this message translates to:
+  /// **'Coverage differs between the periods ({a} in A, {b} in B).'**
+  String glucoseCompareLimitCoverageDiffers(String a, String b);
+
+  /// No description provided for @glucoseCompareLimitPartial.
+  ///
+  /// In en, this message translates to:
+  /// **'Period {period} is not fully observed: it ends today or after the stored data ends.'**
+  String glucoseCompareLimitPartial(String period);
+
+  /// No description provided for @glucoseCompareLimitIrregular.
+  ///
+  /// In en, this message translates to:
+  /// **'Readings in period {period} arrive at irregular intervals.'**
+  String glucoseCompareLimitIrregular(String period);
+
+  /// No description provided for @glucoseComparePatternsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Recurring time-of-day patterns'**
+  String get glucoseComparePatternsTitle;
+
+  /// No description provided for @glucoseComparePatternsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No recurring pattern was detected in either period.'**
+  String get glucoseComparePatternsNone;
+
+  /// No description provided for @glucoseComparePatternLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Lows below {threshold} mg/dL starting {start}–{end}'**
+  String glucoseComparePatternLow(String threshold, String start, String end);
+
+  /// No description provided for @glucoseComparePatternHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'Highs above {threshold} mg/dL starting {start}–{end}'**
+  String glucoseComparePatternHigh(String threshold, String start, String end);
+
+  /// No description provided for @glucoseComparePatternDetected.
+  ///
+  /// In en, this message translates to:
+  /// **'{period}: on {affected} of {eligible} eligible days'**
+  String glucoseComparePatternDetected(
+    String period,
+    int affected,
+    int eligible,
+  );
+
+  /// No description provided for @glucoseComparePatternNotDetected.
+  ///
+  /// In en, this message translates to:
+  /// **'{period}: not recurring ({eligible} eligible days)'**
+  String glucoseComparePatternNotDetected(String period, int eligible);
+
+  /// No description provided for @glucoseComparePatternInsufficient.
+  ///
+  /// In en, this message translates to:
+  /// **'{period}: not enough data to tell ({eligible} eligible days)'**
+  String glucoseComparePatternInsufficient(String period, int eligible);
+
+  /// No description provided for @glucoseCompareDisclaimer.
+  ///
+  /// In en, this message translates to:
+  /// **'This describes recorded readings only. It is not a health score, a diagnosis or treatment advice, and a lower average alone does not mean better control.'**
+  String get glucoseCompareDisclaimer;
+
+  /// No description provided for @glucoseAnalyticsDailyTirTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Time in range per day'**
+  String get glucoseAnalyticsDailyTirTitle;
+
+  /// No description provided for @glucoseAnalyticsDailyTirNote.
+  ///
+  /// In en, this message translates to:
+  /// **'{start} to {end}. A short grey mark is a day without readings, not 0%.'**
+  String glucoseAnalyticsDailyTirNote(String start, String end);
+
+  /// No description provided for @glucoseAnalyticsDailyTirSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily time in range from {start} to {end}; {missing} days without readings'**
+  String glucoseAnalyticsDailyTirSemantics(
+    String start,
+    String end,
+    int missing,
+  );
 }
 
 class _AppLocalizationsDelegate

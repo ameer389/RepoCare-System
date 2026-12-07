@@ -142,6 +142,12 @@ public class GlobalExceptionHandler {
             return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE).body(ApiResponse.failure("Validation failed.",
                     List.of(new ApiError("image", "Meal image exceeds 5 MiB."))));
         }
+        if (exception instanceof MaxUploadSizeExceededException && isCareLinkCsvImport(request)) {
+            // Same code as the import's own size check, so the client sees one 413 shape.
+            return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE).body(ApiResponse.failure(
+                    "The file is larger than RepoCare accepts.",
+                    List.of(new ApiError("carelinkCsv", "FILE_TOO_LARGE"))));
+        }
         return ResponseEntity
                 .status(HttpStatus.PAYLOAD_TOO_LARGE)
                 .body(ApiResponse.failure("Uploaded file exceeds the maximum allowed size.", null));
@@ -182,6 +188,11 @@ public class GlobalExceptionHandler {
             return ResponseEntity.badRequest().body(ApiResponse.failure("Validation failed.",
                     List.of(new ApiError("image", "Meal upload could not be read."))));
         }
+        if (isCareLinkCsvImport(request)) {
+            logClientError(HttpStatus.BAD_REQUEST, exception);
+            return ResponseEntity.badRequest().body(ApiResponse.failure("The upload could not be read.",
+                    List.of(new ApiError("carelinkCsv", "MALFORMED_CSV"))));
+        }
         if (path.equals(contextPath + "/api/v1/reports")) {
             logClientError(HttpStatus.BAD_REQUEST, exception);
             return ResponseEntity.badRequest().body(ApiResponse.failure("Validation failed.",
@@ -201,6 +212,11 @@ public class GlobalExceptionHandler {
     private boolean isMealAnalyze(HttpServletRequest request) {
         return "POST".equals(request.getMethod())
                 && request.getRequestURI().equals(request.getContextPath() + "/api/v1/meals/analyze");
+    }
+
+    private boolean isCareLinkCsvImport(HttpServletRequest request) {
+        return "POST".equals(request.getMethod()) && request.getRequestURI()
+                .equals(request.getContextPath() + "/api/v1/glucose/imports/carelink-csv");
     }
 
     // Class name only: messages of validation exceptions can carry rejected user input.

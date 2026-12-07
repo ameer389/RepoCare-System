@@ -108,6 +108,9 @@ healthSamples         (Google Health; backend-only)
 healthDailyMetrics    (Google Health; backend-only)
 healthSessions        (Google Health; backend-only)
 mayoCorpusMigrationBuilds   (operator tool output only; not app data)
+glucoseReadings       (Glucose Intelligence; backend-only)
+glucoseTreatments     (Glucose Intelligence; backend-only)
+glucoseSources        (Glucose Intelligence; backend-only)
 ```
 
 `gateways` is reserved for optional/future gateway integration. There is no `trends` collection in v1; Trends is computed from source data. Notification registrations are embedded in `users/{uid}` and do not have a separate collection.
@@ -977,7 +980,13 @@ Common rules for these collections:
 
 ## providerConnections
 
-Backend-only link between a RepoCare user and an external health-data provider. Currently only `GOOGLE_HEALTH`.
+Backend-only link between a RepoCare user and an external health-data provider: `GOOGLE_HEALTH` and `NIGHTSCOUT`.
+
+For `NIGHTSCOUT`: `providerUserId` is the site host; `encryptedSession` holds the
+sealed site host and access key (AES-256-GCM, `REPOCARE_NIGHTSCOUT_TOKEN_KEYS`, bound to the uid); the fenced sync
+lease (`syncLease`, `syncLeaseSequence`, `nextSyncAt`, `syncFailureCount`, `lastSyncAttemptAt`) and
+`metrics.glucose` describe synchronization. Background sync needs the composite index
+`provider ASC, status ASC, nextSyncAt ASC`. Disconnect deletes the session and lease and keeps glucose data.
 
 Document ID: `{uid}_{provider}` (for example `{uid}_GOOGLE_HEALTH`).
 
@@ -1178,6 +1187,51 @@ Rules:
 - It has no user owner and contains no user health data.
 - It stores a per-run owner token that acts as a run lock, not as a credential.
 - Not part of normal deployment. See `DEPLOYMENT.md` and `mayoKnowledgeChunks` above.
+
+# Glucose Intelligence Collections
+
+Canonical, provider-independent glucose data. All Glucose Intelligence collections are backend-only: Flutter never
+reads or writes them, and client security rules must deny every read and write (the backend uses the Admin SDK).
+Records live in `glucose/` (domain) and `firebase/document/`, repositories in `firebase/repository/`. API behaviour:
+`shared/api-contracts/glucose.md`, `glucose-meals.md`, `nightscout.md`.
+
+| Collection | Document ID | Holds |
+| --- | --- | --- |
+| `glucoseReadings` | `{uid}_{PROVIDER}_{connectionId}_{yyyyMMddHH}` (6-hour UTC bucket start) | Canonical glucose readings of one source, each with its own key, provenance and quality flags |
+| `glucoseTreatments` | same pattern | Canonical treatment events (carbohydrates, boluses) of one source |
+| `glucoseSources` | `{uid}_{PROVIDER}_{connectionId}` | Per-collection checkpoint, coverage and last-run counts; no health values or credentials |
+
+Rules:
+
+- Every document carries `uid`; reads and writes are scoped to it and documents owned by another user are ignored.
+- Reads fetch bucket documents by ID (`getAll`), at most 92 days per read. No composite index is needed.
+- Bucket documents carry `recordKeyTokens` (`{uid}_{recordKey}` of active source-id records); moved-record lookups
+  query it with `array-contains-any`, so its automatic single-field index must NOT be exempted.
+- Recommended console setting: single-field index exemption for `records` on both bucket collections (cost only).
+- Size: at most 1,000 records and 850,000 bytes of records per bucket; documents over 1,000,000 bytes are never written.
+- TTL: none. No document is ever deleted by ingestion.
+- Sources: `NIGHTSCOUT` (connection id `site-<hash of the site host>`) and `CARELINK_CSV` (connection id
+  `d<24 hex>`, a per-user SHA-256 pseudonym of the pump serial, one per pump across all imports). CSV imports never
+  move a checkpoint; their records keep the user-confirmed `originalTimeZone`.
+
+## Meal intelligence collections
+
+Only what the user said and decided is stored; glucose, carbohydrate and insulin values stay in the canonical
+collections above and every response is computed on request.
+
+| Collection | Document ID | Holds |
+| --- | --- | --- |
+| `glucoseMeals` | `{uid}_{mealId}` | A named meal of the user's library (unique active name) |
+| `glucoseMealLogs` | `{uid}_{logId}` | One eaten occasion: time, optional carbohydrate amount and note, optional link to a recorded source event, context answer |
+| `glucoseMealEvents` | `{uid}_{sha256(event key)}` | The user's decision on one recorded carbohydrate event (logged as a meal, not a meal, or skipped) |
+| `glucoseMealPreferences` | `{uid}` | Whether suggestions and questions are shown |
+
+Composite indexes (collection scope), required before `REPOCARE_GLUCOSE_MEALS_ENABLED=true`:
+
+- `glucoseMealLogs`: `uid ASC, eatenAt DESC`
+- `glucoseMealLogs`: `uid ASC, mealId ASC, eatenAt DESC`
+
+---
 
 # Firebase Storage
 

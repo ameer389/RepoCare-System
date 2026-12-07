@@ -150,7 +150,7 @@ IconData deviceDataTypeIcon(DeviceDataType type) {
 
 /// Vital colours: heart in red, oxygen in violet, temperature in amber,
 /// activity and stress in green, sleep in brand blue, glucose in the
-/// Medtronic violet.
+/// Glucose Insights violet.
 Color deviceDataTypeColor(DeviceDataType type) {
   return switch (type) {
     DeviceDataType.heartRate ||

@@ -1162,7 +1162,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get deviceProvidesRepoCareBand => 'النبض، الأكسجين، الحرارة';
 
   @override
-  String get deviceProvidesMedtronic => 'قراءات الجلوكوز';
+  String get deviceProvidesGlucoseInsights => 'قراءات الجلوكوز';
 
   @override
   String get deviceBandComingSoonLine => 'الإقران متاح في تحديث قادم';
@@ -1189,16 +1189,6 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get repoCareBandDescription =>
       'اتصل بسوار RepoCare لعرض معدل النبض وتقدير SpO₂ وحرارة جلد المعصم وتقدير التوتر.';
-
-  @override
-  String get medtronicTitle => 'Medtronic';
-
-  @override
-  String get medtronicSubtitle => 'مراقبة الجلوكوز';
-
-  @override
-  String get medtronicDescription =>
-      'اربط حساب Medtronic لعرض قراءات الجلوكوز.';
 
   @override
   String get deviceStatusNotConnected => 'غير متصل';
@@ -1287,23 +1277,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get repoCareBandPair => 'توصيل السوار';
-
-  @override
-  String get medtronicStep1 => 'سجّل الدخول إلى حساب Medtronic الخاص بك.';
-
-  @override
-  String get medtronicStep2 =>
-      'اسمح لـ RepoCare بقراءة بيانات الجلوكوز الخاصة بك.';
-
-  @override
-  String get medtronicStep3 => 'تظهر قراءات الجلوكوز في RepoCare.';
-
-  @override
-  String get medtronicLink => 'ربط حساب Medtronic';
-
-  @override
-  String get medtronicGlucoseNotice =>
-      'قراءات الجلوكوز لأغراض معلوماتية ولا يجب استخدامها لاتخاذ قرارات جرعات الإنسولين.';
 
   @override
   String get deviceStatusReconnectRequired => 'يلزم إعادة الربط';
@@ -1857,82 +1830,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get chatStartChat => 'ابدأ محادثة';
 
   @override
-  String get medtronicReconnect => 'إعادة ربط Medtronic';
-
-  @override
-  String get medtronicUsernameTitle => 'ربط حسابك في Medtronic';
-
-  @override
-  String get medtronicUsernameLabel => 'اسم مستخدم CareLink';
-
-  @override
-  String get medtronicUsernameHint =>
-      'أدخل اسم المستخدم الذي تستخدمه في Medtronic CareLink.';
-
-  @override
-  String get medtronicPasswordNote =>
-      'لا يطلب RepoCare كلمة مرور Medtronic أبدًا. يتم تسجيل الدخول في صفحة Medtronic نفسها.';
-
-  @override
-  String get medtronicUsernameInvalid => 'أدخل اسم مستخدم CareLink.';
-
-  @override
-  String get medtronicContinue => 'متابعة';
-
-  @override
-  String get medtronicSignInStarted =>
-      'تم فتح صفحة تسجيل الدخول في Medtronic. لا يظهر Medtronic متصلًا في RepoCare إلا بعد تأكيد الربط.';
-
-  @override
-  String get medtronicConnectingHint =>
-      'أكمل تسجيل الدخول في صفحة Medtronic. يعود RepoCare إلى هنا تلقائيًا بعد تأكيد الربط. وإن لم يحدث ذلك، أغلق صفحة Medtronic للعودة.';
-
-  @override
-  String get medtronicConnectedNotice => 'تم ربط Medtronic.';
-
-  @override
-  String get medtronicConnectFailed =>
-      'تعذّر بدء تسجيل الدخول إلى Medtronic. حاول مرة أخرى.';
-
-  @override
-  String get medtronicBrowserUnavailable => 'تعذّر فتح المتصفح. حاول مرة أخرى.';
-
-  @override
-  String get medtronicSessionExpired =>
-      'انتهت جلستك في RepoCare. سجّل الدخول مرة أخرى.';
-
-  @override
-  String get medtronicNetworkError =>
-      'تعذّر الاتصال بـ RepoCare. تحقق من اتصالك وحاول مرة أخرى.';
-
-  @override
-  String get medtronicDisconnectedNotice =>
-      'تم فصل Medtronic. تم الاحتفاظ بقراءاتك المحفوظة.';
-
-  @override
-  String get medtronicDisconnectFailed => 'تعذّر فصل Medtronic. حاول مرة أخرى.';
-
-  @override
-  String get medtronicNotAvailable =>
-      'خدمة Medtronic غير متاحة على هذا الخادم بعد.';
-
-  @override
-  String get medtronicReconnectNotice =>
-      'يتطلب Medtronic تسجيل الدخول مرة أخرى. لن تتم مزامنة قراءات جديدة حتى تعيد الربط. تم الاحتفاظ بقراءاتك المحفوظة.';
-
-  @override
-  String get medtronicDisconnectedBanner =>
-      'Medtronic غير متصل. لا تتم مزامنة قراءات جديدة، وما زالت قراءاتك المحفوظة معروضة.';
-
-  @override
-  String get medtronicLatestTitle => 'آخر قراءة للجلوكوز';
-
-  @override
-  String medtronicMeasuredAt(String time) {
-    return 'تم القياس $time';
-  }
-
-  @override
   String relativeMinutesAgo(int minutes) {
     String _temp0 = intl.Intl.pluralLogic(
       minutes,
@@ -1960,251 +1857,6 @@ class AppLocalizationsAr extends AppLocalizations {
     );
     return '$_temp0';
   }
-
-  @override
-  String get medtronicStale => 'غير حديثة';
-
-  @override
-  String get medtronicStaleHint =>
-      'مرّ على هذه القراءة أكثر من 15 دقيقة، وقد لا تعكس مستوى الجلوكوز الحالي.';
-
-  @override
-  String get medtronicNoReading => 'لا توجد قراءة للجلوكوز خلال آخر 7 أيام.';
-
-  @override
-  String get medtronicReadingUnavailable => 'تعذّر تحميل آخر قراءة.';
-
-  @override
-  String get medtronicTrendRisingFast => 'يرتفع بسرعة';
-
-  @override
-  String get medtronicTrendRising => 'يرتفع';
-
-  @override
-  String get medtronicTrendRisingSlowly => 'يرتفع ببطء';
-
-  @override
-  String get medtronicTrendSteady => 'مستقر';
-
-  @override
-  String get medtronicTrendFallingSlowly => 'ينخفض ببطء';
-
-  @override
-  String get medtronicTrendFalling => 'ينخفض';
-
-  @override
-  String get medtronicTrendFallingFast => 'ينخفض بسرعة';
-
-  @override
-  String get medtronicTrendReported => 'الاتجاه كما أبلغ عنه Medtronic';
-
-  @override
-  String get medtronicHistoryTitle => 'سجل الجلوكوز';
-
-  @override
-  String medtronicPeriodHours(int hours) {
-    return '$hours س';
-  }
-
-  @override
-  String get medtronicHistoryEmpty => 'لا توجد قراءات في هذه الفترة.';
-
-  @override
-  String get medtronicHistoryError => 'تعذّر تحميل القراءات.';
-
-  @override
-  String get medtronicRetry => 'حاول مرة أخرى';
-
-  @override
-  String get medtronicChartGapNote => 'الانقطاع في الخط يعني عدم استلام قراءة.';
-
-  @override
-  String get medtronicChartRangeNote => 'النطاق المظلل هو 70–180 ملغ/دسل.';
-
-  @override
-  String medtronicChartSemantics(int count, String from, String to) {
-    return 'مخطط الجلوكوز يضم $count قراءة من $from إلى $to.';
-  }
-
-  @override
-  String medtronicChartPointSemantics(String value, String time) {
-    return '$value عند $time';
-  }
-
-  @override
-  String get medtronicStatsTitle => 'الإحصاءات';
-
-  @override
-  String get medtronicStatsMin => 'الأدنى';
-
-  @override
-  String get medtronicStatsMax => 'الأعلى';
-
-  @override
-  String get medtronicStatsAverage => 'المتوسط';
-
-  @override
-  String medtronicStatsBelow(int low) {
-    return 'أقل من $low';
-  }
-
-  @override
-  String medtronicStatsInRange(int low, int high) {
-    return '$low–$high';
-  }
-
-  @override
-  String medtronicStatsAbove(int high) {
-    return 'أعلى من $high';
-  }
-
-  @override
-  String get medtronicStatsRangeTitle => 'القراءات حسب النطاق (ملغ/دسل)';
-
-  @override
-  String get medtronicStatsRangeNote =>
-      'نسب النطاقات تقديرية من القراءات المستلمة، وليست قياسًا على مدار الوقت.';
-
-  @override
-  String medtronicStatsCoverage(String percent) {
-    return 'القراءات المستلمة: $percent% من القراءات المتوقعة كل 5 دقائق.';
-  }
-
-  @override
-  String get medtronicStatsNone => 'لا توجد إحصاءات بدون قراءات.';
-
-  @override
-  String medtronicValueMgDl(String value) {
-    return '$value ملغ/دسل';
-  }
-
-  @override
-  String medtronicPercent(String value) {
-    return '$value%';
-  }
-
-  @override
-  String get medtronicSyncTitle => 'المزامنة';
-
-  @override
-  String get medtronicSyncAutomatic =>
-      'يزامن RepoCare بيانات Medtronic تلقائيًا كل 5 دقائق تقريبًا، حتى عندما يكون التطبيق مغلقًا.';
-
-  @override
-  String medtronicLastSync(String time) {
-    return 'آخر مزامنة $time';
-  }
-
-  @override
-  String get medtronicNeverSynced => 'لم تتم المزامنة بعد';
-
-  @override
-  String get medtronicSyncNow => 'مزامنة الآن';
-
-  @override
-  String get medtronicSyncing => 'جارٍ المزامنة…';
-
-  @override
-  String medtronicSyncSuccess(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'تم حفظ $count قراءة جديدة.',
-      many: 'تم حفظ $count قراءة جديدة.',
-      few: 'تم حفظ $count قراءات جديدة.',
-      two: 'تم حفظ قراءتين جديدتين.',
-      one: 'تم حفظ قراءة جديدة واحدة.',
-      zero: 'لا توجد قراءات جديدة.',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String get medtronicSyncNoNewData => 'البيانات محدّثة بالفعل.';
-
-  @override
-  String get medtronicSyncNoData => 'لم يرسل Medtronic قراءات جديدة.';
-
-  @override
-  String get medtronicSyncUpstreamStale =>
-      'لا تتوفر لدى Medtronic بيانات حديثة من جهازك بعد.';
-
-  @override
-  String medtronicSyncThrottled(int seconds) {
-    return 'تمت المزامنة للتو. حاول مرة أخرى بعد $seconds ثانية.';
-  }
-
-  @override
-  String get medtronicSyncThrottledShort =>
-      'تمت المزامنة للتو. حاول مرة أخرى بعد قليل.';
-
-  @override
-  String get medtronicSyncInProgress =>
-      'هناك مزامنة قيد التنفيذ. حاول مرة أخرى بعد قليل.';
-
-  @override
-  String get medtronicSyncSuperseded =>
-      'تغيّر الربط أثناء المزامنة. حاول مرة أخرى.';
-
-  @override
-  String get medtronicSyncProviderUnavailable =>
-      'خدمة Medtronic غير متاحة مؤقتًا. حاول لاحقًا.';
-
-  @override
-  String get medtronicSyncFailed => 'تعذّر إكمال المزامنة. حاول لاحقًا.';
-
-  @override
-  String get medtronicLastSyncFailed =>
-      'لم تكتمل آخر مزامنة. سيعيد RepoCare المحاولة تلقائيًا.';
-
-  @override
-  String get medtronicAccountTitle => 'الحساب';
-
-  @override
-  String medtronicConnectedSince(String time) {
-    return 'متصل منذ $time';
-  }
-
-  @override
-  String get medtronicDisconnect => 'فصل';
-
-  @override
-  String get medtronicDisconnectTitle => 'فصل Medtronic؟';
-
-  @override
-  String get medtronicDisconnectMessage =>
-      'سيتوقف RepoCare عن مزامنة قراءات الجلوكوز. سيتم الاحتفاظ بقراءاتك المحفوظة.';
-
-  @override
-  String get medtronicDataNote =>
-      'تُعرض القيم كما وردت من Medtronic CareLink. لا يقدّر RepoCare القراءات المفقودة ولا يملؤها.';
-
-  @override
-  String get medtronicAccountChanged =>
-      'تغيّر الحساب المسجّل الدخول به، لذلك لم يُنفَّذ أي إجراء. حاول مرة أخرى.';
-
-  @override
-  String get medtronicFirstSyncPending => 'جارٍ جلب قراءاتك الأولى…';
-
-  @override
-  String get medtronicFirstSyncPendingHint =>
-      'يجلب RepoCare قراءاتك من Medtronic. يستغرق ذلك عادةً دقيقة تقريبًا.';
-
-  @override
-  String get medtronicFirstSyncSlow =>
-      'تستغرق قراءاتك الأولى وقتًا أطول من المعتاد. اضغط «مزامنة الآن» للمحاولة مرة أخرى.';
-
-  @override
-  String get medtronicFirstSyncManual =>
-      'اضغط «مزامنة الآن» لجلب قراءاتك الأولى.';
-
-  @override
-  String get medtronicSyncManualOnly =>
-      'المزامنة التلقائية متوقفة. تُحدَّث القراءات فقط عند الضغط على «مزامنة الآن».';
-
-  @override
-  String get medtronicSignInNotCompleted =>
-      'لم يكتمل تسجيل الدخول إلى Medtronic في الوقت المحدد، لذلك لم يتغير شيء. يمكنك المحاولة مرة أخرى.';
 
   @override
   String get aboutThisTest => 'عن التحليل';
@@ -3345,4 +2997,2088 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get bandRecalibrate => 'إعادة معايرة خط أساس التوتر';
+
+  @override
+  String get glucoseTrendRisingFast => 'يرتفع بسرعة';
+
+  @override
+  String get glucoseTrendRising => 'يرتفع';
+
+  @override
+  String get glucoseTrendRisingSlowly => 'يرتفع ببطء';
+
+  @override
+  String get glucoseTrendSteady => 'مستقر';
+
+  @override
+  String get glucoseTrendFallingSlowly => 'ينخفض ببطء';
+
+  @override
+  String get glucoseTrendFalling => 'ينخفض';
+
+  @override
+  String get glucoseTrendFallingFast => 'ينخفض بسرعة';
+
+  @override
+  String glucoseChartSemantics(int count, String from, String to) {
+    return 'مخطط الجلوكوز يضم $count قراءة من $from إلى $to.';
+  }
+
+  @override
+  String glucoseChartPointSemantics(String value, String time) {
+    return '$value عند $time';
+  }
+
+  @override
+  String glucoseValueMgDl(String value) {
+    return '$value ملغ/دسل';
+  }
+
+  @override
+  String get glucoseInsightsTitle => 'رؤى الجلوكوز';
+
+  @override
+  String get glucoseInsightsSubtitle => 'Nightscout';
+
+  @override
+  String get glucoseInsightsDescription =>
+      'اعرض قراءات الجلوكوز من موقع Nightscout الخاص بك.';
+
+  @override
+  String get glucoseInsightsDataNote =>
+      'يقرأ RepoCare قراءات الجلوكوز من موقع Nightscout الخاص بك فقط، ولا يغيّر فيه أي شيء.';
+
+  @override
+  String get glucoseInsightsSafetyNotice =>
+      'قراءات الجلوكوز لأغراض معلوماتية فقط. لا تعتمد عليها في تحديد جرعات الإنسولين أو العلاج.';
+
+  @override
+  String get glucoseInsightsNotAvailable => 'رؤى الجلوكوز غير متاحة حاليًا.';
+
+  @override
+  String get nightscoutConnectTitle => 'اربط موقع Nightscout الخاص بك';
+
+  @override
+  String get nightscoutSiteUrlLabel => 'رابط Nightscout';
+
+  @override
+  String get nightscoutAccessKeyLabel => 'مفتاح الوصول';
+
+  @override
+  String get nightscoutShowAccessKey => 'إظهار مفتاح الوصول';
+
+  @override
+  String get nightscoutHideAccessKey => 'إخفاء مفتاح الوصول';
+
+  @override
+  String get nightscoutAccessKeyNote =>
+      'استخدم مفتاح وصول للقراءة فقط (الدور \"readable\").';
+
+  @override
+  String get nightscoutConnect => 'ربط';
+
+  @override
+  String get nightscoutReconnect => 'إعادة الربط';
+
+  @override
+  String get nightscoutSetupGuideLink => 'كيف أُعِدّ Nightscout؟';
+
+  @override
+  String get nightscoutSiteUrlRequired => 'أدخل رابط Nightscout.';
+
+  @override
+  String get nightscoutAccessKeyRequired => 'أدخل مفتاح الوصول.';
+
+  @override
+  String get nightscoutErrorInvalidSiteUrl =>
+      'أدخل عنوان HTTPS لموقع Nightscout فقط، دون مسار أو منفذ أو أجزاء إضافية.';
+
+  @override
+  String get nightscoutErrorSiteNotAllowed =>
+      'حاليًا، ندعم مواقع Nightscout Pro فقط (HTTPS).';
+
+  @override
+  String get nightscoutErrorInvalidAccessKey =>
+      'لا يبدو هذا مفتاح وصول من Nightscout. انسخ الرمز من Admin Tools، وليس الـ API secret.';
+
+  @override
+  String get nightscoutErrorAccessKeyRejected =>
+      'لم يقبل Nightscout مفتاح الوصول هذا. ربما يكون خاطئًا أو أُلغي أو انتهت صلاحيته.';
+
+  @override
+  String get nightscoutErrorAccessKeyNotReadOnly =>
+      'هذا المفتاح يستطيع تعديل البيانات. أنشئ مفتاحًا بالدور \"readable\" فقط.';
+
+  @override
+  String get nightscoutErrorPermissionMissing =>
+      'هذا المفتاح لا يستطيع قراءة قراءات الجلوكوز أو العلاجات. تحقّق من دوره في Admin Tools.';
+
+  @override
+  String get nightscoutErrorUnsupportedServer =>
+      'هذا الموقع لا يوفّر إصدار واجهة Nightscout الذي يحتاجه RepoCare (API v3).';
+
+  @override
+  String get nightscoutErrorRateLimited =>
+      'طلب Nightscout من RepoCare التمهّل. يرجى المحاولة مرة أخرى بعد بضع دقائق.';
+
+  @override
+  String get nightscoutErrorUpstreamUnavailable =>
+      'تعذّر الوصول إلى موقع Nightscout الخاص بك. يرجى المحاولة لاحقًا.';
+
+  @override
+  String get nightscoutErrorTemporarilyUnavailable =>
+      'رؤى الجلوكوز غير متاحة مؤقتًا. يرجى المحاولة لاحقًا.';
+
+  @override
+  String get nightscoutErrorValidation =>
+      'تحقّق من رابط الموقع ومفتاح الوصول، ثم حاول مرة أخرى.';
+
+  @override
+  String get nightscoutErrorNetwork =>
+      'تعذّر الوصول إلى RepoCare. تحقّق من اتصالك وحاول مرة أخرى.';
+
+  @override
+  String get nightscoutErrorSessionExpired =>
+      'انتهت جلستك. يرجى تسجيل الدخول مرة أخرى.';
+
+  @override
+  String get nightscoutErrorNotConnected => 'Nightscout غير مربوط.';
+
+  @override
+  String get nightscoutErrorAuthFailed =>
+      'لم يعد Nightscout يقبل مفتاح الوصول الخاص بك. أعد الربط بمفتاح جديد.';
+
+  @override
+  String get nightscoutErrorSyncInProgress =>
+      'هناك مزامنة قيد التشغيل بالفعل. حاول مرة أخرى بعد قليل.';
+
+  @override
+  String get nightscoutErrorSyncInterrupted =>
+      'توقفت المزامنة قبل أن تكتمل. البيانات المحفوظة باقية، وستُستكمل في المزامنة التالية.';
+
+  @override
+  String get nightscoutErrorUnexpected => 'حدث خطأ ما. يرجى المحاولة مرة أخرى.';
+
+  @override
+  String nightscoutSyncThrottled(int seconds) {
+    return 'يرجى الانتظار $seconds ثانية قبل المزامنة مرة أخرى.';
+  }
+
+  @override
+  String get nightscoutSyncThrottledShort =>
+      'يرجى الانتظار دقيقة قبل المزامنة مرة أخرى.';
+
+  @override
+  String get nightscoutSyncDone => 'اكتملت المزامنة.';
+
+  @override
+  String get nightscoutSyncNoNewData => 'لا توجد بيانات جديدة منذ آخر مزامنة.';
+
+  @override
+  String get nightscoutSyncPartial =>
+      'تمت مزامنة جزء من البيانات. زامن مرة أخرى للمتابعة.';
+
+  @override
+  String get nightscoutSyncFailed => 'لم تكتمل المزامنة. يرجى المحاولة لاحقًا.';
+
+  @override
+  String get nightscoutConnectedNotice =>
+      'تم ربط Nightscout. قد تستغرق المزامنة الأولى بضع دقائق.';
+
+  @override
+  String get nightscoutDisconnectedNotice =>
+      'تم فصل Nightscout. القراءات المخزّنة تبقى في RepoCare.';
+
+  @override
+  String get nightscoutDisconnectFailed =>
+      'تعذّر الفصل. يرجى المحاولة مرة أخرى.';
+
+  @override
+  String get nightscoutSiteTitle => 'موقع Nightscout';
+
+  @override
+  String nightscoutConnectedSince(String date) {
+    return 'متصل منذ $date';
+  }
+
+  @override
+  String get nightscoutStateConnected => 'متصل، بانتظار أول مزامنة';
+
+  @override
+  String get nightscoutStateSyncing => 'جارٍ المزامنة…';
+
+  @override
+  String get nightscoutStateSynced => 'تمت المزامنة';
+
+  @override
+  String get nightscoutStateNoData =>
+      'متصل، لكن لا توجد قراءات جلوكوز في هذا الموقع';
+
+  @override
+  String get nightscoutStateStale => 'متصل، لكن أحدث قراءة ليست حالية';
+
+  @override
+  String get nightscoutStateAuthFailed => 'لم يعد مفتاح الوصول مقبولًا';
+
+  @override
+  String get nightscoutStateUpstreamError =>
+      'فشلت آخر مزامنة مؤقتًا، وستُعاد المحاولة تلقائيًا';
+
+  @override
+  String get nightscoutStateUnknown => 'الحالة غير معروفة';
+
+  @override
+  String get nightscoutAuthFailedNotice =>
+      'لم يعد Nightscout يقبل مفتاح الوصول. قراءاتك المخزّنة محفوظة. أدخل مفتاحًا جديدًا للقراءة فقط لإعادة الربط.';
+
+  @override
+  String get nightscoutDisconnect => 'فصل';
+
+  @override
+  String get nightscoutDisconnectTitle => 'فصل Nightscout؟';
+
+  @override
+  String get nightscoutDisconnectMessage =>
+      'سيحذف RepoCare مفتاح الوصول ويوقف المزامنة. قراءات الجلوكوز المخزّنة تبقى في RepoCare.';
+
+  @override
+  String get nightscoutLatestReadingTitle => 'أحدث قراءة';
+
+  @override
+  String get nightscoutNoReadingYet => 'لم تصل أي قراءة جلوكوز بعد.';
+
+  @override
+  String get nightscoutNoDataMessage =>
+      'لا توجد قراءات جلوكوز في موقع Nightscout الخاص بك بعد. تأكّد من أن جهاز الرفع يرسل البيانات إلى Nightscout.';
+
+  @override
+  String nightscoutMeasuredAt(String time) {
+    return 'وقت القياس $time';
+  }
+
+  @override
+  String get nightscoutReadingCurrent => 'حالية';
+
+  @override
+  String get nightscoutReadingNotCurrent => 'ليست حالية';
+
+  @override
+  String get nightscoutReadingNotCurrentHint =>
+      'مرّ على هذه القراءة أكثر من 15 دقيقة، ولا تعبّر عن مستوى الجلوكوز الآن.';
+
+  @override
+  String nightscoutAgeMinutes(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: 'قبل $minutes دقيقة',
+      many: 'قبل $minutes دقيقة',
+      few: 'قبل $minutes دقائق',
+      two: 'قبل دقيقتين',
+      one: 'قبل دقيقة واحدة',
+      zero: 'قبل أقل من دقيقة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String nightscoutAgeHours(int hours) {
+    String _temp0 = intl.Intl.pluralLogic(
+      hours,
+      locale: localeName,
+      other: 'قبل $hours ساعة',
+      many: 'قبل $hours ساعة',
+      few: 'قبل $hours ساعات',
+      two: 'قبل ساعتين',
+      one: 'قبل ساعة واحدة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String nightscoutAgeDays(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'قبل $days يوم',
+      many: 'قبل $days يومًا',
+      few: 'قبل $days أيام',
+      two: 'قبل يومين',
+      one: 'قبل يوم واحد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get nightscoutSyncTitle => 'المزامنة';
+
+  @override
+  String nightscoutLastSuccessfulSync(String dateTime) {
+    return 'آخر مزامنة ناجحة $dateTime';
+  }
+
+  @override
+  String get nightscoutNeverSynced => 'لم تتم المزامنة بعد';
+
+  @override
+  String get nightscoutAutomaticSync =>
+      'يزامن RepoCare البيانات تلقائيًا في الخلفية أيضًا.';
+
+  @override
+  String get nightscoutSyncNow => 'زامن الآن';
+
+  @override
+  String get nightscoutHistoryTitle => 'سجل الجلوكوز';
+
+  @override
+  String nightscoutPeriodHours(int hours) {
+    return '$hours س';
+  }
+
+  @override
+  String get nightscoutHistoryEmpty => 'لا توجد قراءات في هذه الفترة.';
+
+  @override
+  String get nightscoutHistoryFailed => 'تعذّر تحميل سجل الجلوكوز.';
+
+  @override
+  String get nightscoutProvenanceNote =>
+      'تأتي القراءات من موقع Nightscout الخاص بك وتُعرض كما خُزّنت، بوحدة ملغ/دسل.';
+
+  @override
+  String get nightscoutGuideTitle => 'إعداد Nightscout';
+
+  @override
+  String get nightscoutGuideIntro =>
+      'اتبع الجزء الذي يناسب إعدادك. ستحتاج إلى عنوان موقع Nightscout ومفتاح وصول للقراءة فقط.';
+
+  @override
+  String get nightscoutGuideCredentialsNotice =>
+      'لا يطلب RepoCare أبدًا بيانات دخول Medtronic أو Dexcom أو الـ API secret الخاص بـ Nightscout.';
+
+  @override
+  String get nightscoutGuideGeneralTitle => 'الإعداد العام عبر Nightscout Pro';
+
+  @override
+  String get nightscoutGuideGeneralStep1 =>
+      'استضافة Nightscout Pro اشتراك مدفوع. راجع الخطة وسعرها عند الدفع قبل الاشتراك.';
+
+  @override
+  String get nightscoutGuideGeneralStep2 =>
+      'عندما يصبح موقعك جاهزًا، افتح رابط الموقع الذي حصلت عليه وانسخ العنوان كاملًا كما يظهر تمامًا. قد يتضمن جزءًا خاصًا بالمنطقة، فلا تُعِد كتابته اعتمادًا على مثال.';
+
+  @override
+  String get nightscoutGuideGeneralStep3 =>
+      'أنشئ مفتاح وصول مخصصًا: سجّل الدخول إلى موقعك باستخدام الـ API secret، وافتح القائمة (الأشرطة الثلاثة أعلى اليمين) واختر Admin Tools.';
+
+  @override
+  String get nightscoutGuideGeneralStep4 =>
+      'اختر Add New Subject، وامنحه اسمًا، وحدّد الدور \"readable\" فقط، ثم احفظ.';
+
+  @override
+  String get nightscoutGuideGeneralStep5 =>
+      'انسخ سلسلة الرمز (token) التي تظهر للعنصر الجديد.';
+
+  @override
+  String get nightscoutGuideGeneralStep6 =>
+      'في RepoCare، أدخل رابط موقعك وذلك الرمز.';
+
+  @override
+  String get nightscoutGuideGeneralNote =>
+      'لم يتحقق RepoCare بعد من شاشة Admin Tools في المواقع المستضافة لدى Nightscout Pro. هذه الخطوات مأخوذة من وثائق Nightscout.';
+
+  @override
+  String get nightscoutGuideMedtronicTitle => 'Medtronic';
+
+  @override
+  String get nightscoutGuideMedtronicStep1 =>
+      'تصل بيانات Medtronic إلى Nightscout Pro من CareLink عبر Pro Connect.';
+
+  @override
+  String get nightscoutGuideMedtronicStep2 =>
+      'تعمل إعدادات Medtronic المؤهلة فقط، ويعتمد ذلك على المضخة والمستشعر وتطبيق الهاتف والبلد، لذا تحقّق قبل شراء أي جهاز.';
+
+  @override
+  String get nightscoutGuideMedtronicStep3 =>
+      'استخدم حساب Medtronic Care Partner (متابِع) منفصلًا ومرتبطًا بحساب CareLink الذي يستقبل البيانات، وليس حساب CareLink الرئيسي.';
+
+  @override
+  String get nightscoutGuideMedtronicStep4 =>
+      'في حساب Nightscout Pro، افتح Site Settings ثم PRO CONNECT، واضبط المصدر على \"Medtronic CareLink\"، وتأكّد من صحة المنطقة الزمنية.';
+
+  @override
+  String get nightscoutGuideMedtronicStep5 =>
+      'اختر \"Authenticate CareLink\"، وسجّل الدخول في صفحة Medtronic الرسمية بحساب المتابِع، ثم احفظ.';
+
+  @override
+  String get nightscoutGuideMedtronicStep6 =>
+      'التأخير بين 5 و20 دقيقة تقريبًا أمر معتاد.';
+
+  @override
+  String get nightscoutGuideMedtronicStep7 =>
+      'للتأكد من أن الربط يعمل، قارن قيمة قراءة جديدة ووقتها في CareLink وفي Nightscout. تحميل الصفحة وحده ليس دليلًا.';
+
+  @override
+  String get nightscoutGuideMedtronicNote =>
+      'تُدخل بيانات دخول Medtronic هذه في Nightscout Pro فقط، ولا تُدخل أبدًا في RepoCare.';
+
+  @override
+  String get nightscoutGuideDexcomTitle => 'Dexcom';
+
+  @override
+  String get nightscoutGuideDexcomStep1 =>
+      'توثّق Nightscout Pro استخدام Dexcom Share عبر Pro Connect (المصدر \"Dexcom Share\")، باستخدام حساب Dexcom Share الخاص بك من جهة Nightscout Pro.';
+
+  @override
+  String get nightscoutGuideDexcomStep2 =>
+      'يعتمد التوفّر على طراز المستشعر والبلد.';
+
+  @override
+  String get nightscoutGuideDexcomStep3 =>
+      'ينقل Share قراءات الجلوكوز فقط، دون العلاجات أو الكربوهيدرات.';
+
+  @override
+  String get nightscoutGuideDexcomStep4 =>
+      'لا تشغّل جهاز رفع جلوكوز ثانيًا في الوقت نفسه.';
+
+  @override
+  String get nightscoutGuideDexcomNote =>
+      'هذه الطريقة موثّقة لدى Nightscout Pro لكن لم يختبرها RepoCare.';
+
+  @override
+  String get nightscoutGuideExistingTitle => 'لديك Nightscout بالفعل؟';
+
+  @override
+  String get nightscoutGuideExistingStep1 => 'انسخ رابط موقعك كما يظهر تمامًا.';
+
+  @override
+  String get nightscoutGuideExistingStep2 =>
+      'أنشئ مفتاح وصول للقراءة فقط من Admin Tools بالدور \"readable\".';
+
+  @override
+  String get nightscoutGuideLinkAccountSetup => 'Nightscout Pro: إعداد الحساب';
+
+  @override
+  String get nightscoutGuideLinkMedtronic => 'Nightscout Pro: Medtronic';
+
+  @override
+  String get nightscoutGuideLinkDexcom => 'Nightscout Pro: Dexcom';
+
+  @override
+  String get nightscoutGuideLinkAdminTools => 'وثائق Nightscout: Admin Tools';
+
+  @override
+  String get nightscoutGuideLinkFailed => 'تعذّر فتح الرابط.';
+
+  @override
+  String get glucoseHistoryTitle => 'سجل الجلوكوز';
+
+  @override
+  String glucoseHistoryWindow(String from, String to) {
+    return 'المعروض: من $from إلى $to';
+  }
+
+  @override
+  String get glucoseHistoryEarlier => 'أقدم';
+
+  @override
+  String get glucoseHistoryLater => 'أحدث';
+
+  @override
+  String get glucoseHistoryEmpty => 'لا توجد قراءات جلوكوز في هذه الفترة.';
+
+  @override
+  String get glucoseHistoryFailed =>
+      'تعذّر تحميل سجل الجلوكوز. اسحب للأسفل للمحاولة مرة أخرى.';
+
+  @override
+  String glucoseHistorySources(String sources) {
+    return 'مصدر البيانات: $sources';
+  }
+
+  @override
+  String get glucoseSourceNightscout => 'Nightscout';
+
+  @override
+  String get glucoseSourceCareLinkImport => 'استيراد CareLink CSV';
+
+  @override
+  String glucoseHistoryMeterNote(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count قراءات من جهاز وخز الإصبع في هذه الفترة ليست جزءًا من خط المستشعر.',
+      one:
+          'قراءة واحدة من جهاز وخز الإصبع في هذه الفترة ليست جزءًا من خط المستشعر.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String glucoseHistoryUncertainNote(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count قيم تختلف بين مصادرك في الوقت نفسه ولا تُحتسب.',
+      one: 'قيمة واحدة تختلف بين مصادرك في الوقت نفسه ولا تُحتسب.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get glucoseHistoryImportedNote =>
+      'البيانات المستوردة نسخة من ملف التصدير. ليست مباشرة ولا تتغير إلا عند استيراد ملف جديد.';
+
+  @override
+  String get glucoseSourcesTitle => 'مصادر بيانات الجلوكوز لديك';
+
+  @override
+  String glucoseSourceLastImport(String date) {
+    return 'آخر استيراد: $date';
+  }
+
+  @override
+  String glucoseSourceLastSync(String date) {
+    return 'آخر مزامنة ناجحة: $date';
+  }
+
+  @override
+  String glucoseSourceCoverage(String from, String to) {
+    return 'القراءات من $from إلى $to';
+  }
+
+  @override
+  String glucoseSourceTimeZone(String zone) {
+    return 'المنطقة الزمنية: $zone';
+  }
+
+  @override
+  String get glucoseSourceImportedNotLive => 'مستورد · غير مباشر';
+
+  @override
+  String get glucoseSourcesFailed => 'تعذّر تحميل مصادر البيانات.';
+
+  @override
+  String get glucoseInsightsChooseSource =>
+      'أضف بيانات الجلوكوز بإحدى طريقتين.';
+
+  @override
+  String get careLinkImportOptionTitle => 'استيراد ملف CareLink CSV';
+
+  @override
+  String get careLinkImportOptionBody =>
+      'ليس لديك حساب Nightscout؟ صدّر بياناتك من Medtronic CareLink كملف CSV واستوردها هنا.';
+
+  @override
+  String get careLinkImportAction => 'استيراد CareLink CSV';
+
+  @override
+  String get careLinkExportGuideLink => 'كيف تصدّر بيانات الجلوكوز؟';
+
+  @override
+  String get nightscoutOptionTitle => 'ربط Nightscout';
+
+  @override
+  String get careLinkImportTitle => 'استيراد CareLink CSV';
+
+  @override
+  String get careLinkImportIntro =>
+      'اختر ملف CSV الذي صدّرته من CareLink Personal. يقرأ RepoCare قراءات المستشعر وقراءات جهاز القياس وإدخالات الكربوهيدرات والجرعات المُعطاة.';
+
+  @override
+  String get careLinkPrivacyNote =>
+      'يُقرأ الملف على خادم RepoCare ثم يُتجاهل ولا يُحفظ. لا يُرسل اسم ملفك.';
+
+  @override
+  String get careLinkChooseFile => 'اختر ملف CSV';
+
+  @override
+  String get careLinkChangeFile => 'اختر ملفًا آخر';
+
+  @override
+  String careLinkSelectedFile(String name) {
+    return 'الملف المختار: $name';
+  }
+
+  @override
+  String get careLinkTimeZoneTitle => 'المنطقة الزمنية للملف';
+
+  @override
+  String get careLinkTimeZoneHelp =>
+      'يعرض CareLink الأوقات كما ظهرت على مضختك. اختر المنطقة الزمنية التي كانت ساعة المضخة مضبوطة عليها.';
+
+  @override
+  String get careLinkTimeZoneHint => 'اختر منطقة زمنية';
+
+  @override
+  String get careLinkTimeZoneConfirm =>
+      'كانت ساعة مضختي مضبوطة على هذه المنطقة الزمنية طوال فترة التصدير.';
+
+  @override
+  String get careLinkImportSubmit => 'استيراد';
+
+  @override
+  String careLinkUploading(int percent) {
+    return 'جارٍ الرفع… $percent٪';
+  }
+
+  @override
+  String get careLinkProcessing =>
+      'جارٍ قراءة بياناتك وحفظها… قد يستغرق ذلك دقيقة.';
+
+  @override
+  String get careLinkSummaryTitle => 'ملخص الاستيراد';
+
+  @override
+  String get careLinkResultSucceeded => 'اكتمل الاستيراد.';
+
+  @override
+  String get careLinkResultAlreadyImported =>
+      'تم استيراد هذا الملف من قبل. لم تُضف بيانات جديدة.';
+
+  @override
+  String get careLinkResultPartial =>
+      'تعذّر حفظ الاستيراد بالكامل. حاول مرة أخرى؛ لن يُحتسب أي شيء مرتين.';
+
+  @override
+  String get careLinkRetry => 'حاول مرة أخرى';
+
+  @override
+  String careLinkCountAccepted(int count) {
+    return 'سجلات جديدة: $count';
+  }
+
+  @override
+  String careLinkCountUpdated(int count) {
+    return 'سجلات محدّثة: $count';
+  }
+
+  @override
+  String careLinkCountDuplicate(int count) {
+    return 'مستوردة سابقًا: $count';
+  }
+
+  @override
+  String careLinkCountUnsupported(int count) {
+    return 'صفوف لم تُستورد (القاعدية والتنبيهات والإجماليات اليومية وما شابه): $count';
+  }
+
+  @override
+  String careLinkCountUncertain(int count) {
+    return 'مُستبعدة لعدم التأكد: $count';
+  }
+
+  @override
+  String careLinkCountRejected(int count) {
+    return 'مرفوضة: $count';
+  }
+
+  @override
+  String careLinkCountFailed(int count) {
+    return 'لم تُحفظ: $count';
+  }
+
+  @override
+  String careLinkObservedSpan(String from, String to) {
+    return 'قراءات المستشعر من $from إلى $to';
+  }
+
+  @override
+  String careLinkUsedTimeZone(String zone) {
+    return 'المنطقة الزمنية المستخدمة: $zone';
+  }
+
+  @override
+  String get careLinkInsulinIncomplete =>
+      'إجماليات الإنسولين غير مكتملة: يعرض الملف الإنسولين القاعدي والتلقائي كإجماليات يومية فقط، ولا تُستورد.';
+
+  @override
+  String get careLinkViewInsights => 'عرض رؤى الجلوكوز';
+
+  @override
+  String get careLinkTimeZoneMismatchTitle => 'منطقة زمنية مختلفة';
+
+  @override
+  String careLinkTimeZoneMismatchMessage(String previous, String selected) {
+    return 'استخدمت عمليات الاستيراد السابقة من هذه المضخة المنطقة $previous. هل تريد استيراد هذا الملف بالمنطقة $selected؟ ستُقرأ أوقاته وفق $selected.';
+  }
+
+  @override
+  String get careLinkTimeZoneMismatchConfirm => 'استيراد على أي حال';
+
+  @override
+  String get careLinkErrorNotAvailable => 'استيراد CSV غير متاح بعد.';
+
+  @override
+  String get careLinkErrorNetwork =>
+      'لا يوجد اتصال بـ RepoCare. تحقّق من الإنترنت وحاول مرة أخرى.';
+
+  @override
+  String get careLinkErrorSession =>
+      'انتهت جلستك. يُرجى تسجيل الدخول مرة أخرى.';
+
+  @override
+  String get careLinkErrorUnsupportedFile =>
+      'اختر ملف CareLink بصيغة CSV. لا يمكن استيراد الملفات المضغوطة أو جداول البيانات أو ملفات PDF.';
+
+  @override
+  String get careLinkErrorTooLarge =>
+      'حجم الملف أكبر من 5 ميغابايت. صدّر فترة أقصر.';
+
+  @override
+  String get careLinkErrorEmpty => 'هذا الملف فارغ.';
+
+  @override
+  String get careLinkErrorEncoding => 'هذا الملف ليس ملف CSV نصيًا.';
+
+  @override
+  String get careLinkErrorNotCareLink =>
+      'لا يبدو هذا الملف ملف تصدير CSV من CareLink Personal.';
+
+  @override
+  String get careLinkErrorUnit =>
+      'يستخدم هذا الملف وحدة mmol/L. لا يمكن حاليًا استيراد إلا الملفات بوحدة mg/dL.';
+
+  @override
+  String get careLinkErrorDateFormat => 'تعذّرت قراءة التواريخ في هذا الملف.';
+
+  @override
+  String get careLinkErrorClockChanged =>
+      'تم تغيير ساعة مضختك خلال هذه الفترة، لذا لا يمكن تحويل أوقاتها بدقة. صدّر فترة لم تتغير فيها الساعة.';
+
+  @override
+  String get careLinkErrorTooLong =>
+      'يغطي هذا الملف فترة طويلة جدًا. صدّر 90 يومًا كحد أقصى.';
+
+  @override
+  String get careLinkErrorNoData =>
+      'لا يحتوي هذا الملف على قراءات جلوكوز أو إدخالات كربوهيدرات أو جرعات مُعطاة.';
+
+  @override
+  String get careLinkErrorTimeZone => 'اختر منطقة زمنية صحيحة.';
+
+  @override
+  String get careLinkErrorInProgress =>
+      'هناك استيراد آخر قيد التنفيذ. انتظر قليلًا ثم حاول مرة أخرى.';
+
+  @override
+  String get careLinkErrorUnexpected => 'حدث خطأ ما. يُرجى المحاولة مرة أخرى.';
+
+  @override
+  String get careLinkGuideTitle => 'تصدير بيانات CareLink';
+
+  @override
+  String get careLinkGuideIntro =>
+      'يمكن لـ Medtronic CareLink Personal تصدير بيانات المضخة والمستشعر كملف CSV. لا يطلب RepoCare كلمة مرور CareLink أبدًا.';
+
+  @override
+  String careLinkGuideStepLabel(int number) {
+    return 'الخطوة $number';
+  }
+
+  @override
+  String get careLinkGuideStep1 =>
+      'افتح CareLink Personal وسجّل الدخول بحساب Medtronic الخاص بك.';
+
+  @override
+  String get careLinkGuideStep2 => 'افتح التقارير (Reports).';
+
+  @override
+  String get careLinkGuideStep3 =>
+      'اختر التواريخ التي تريدها (مثل آخر 30 يومًا) ثم اختر Data Export (CSV).';
+
+  @override
+  String get careLinkGuideStep4 =>
+      'احفظ ملف CSV، ثم عُد إلى RepoCare واختر استيراد CareLink CSV.';
+
+  @override
+  String get careLinkGuideOpenCareLink => 'افتح CareLink Personal';
+
+  @override
+  String get glucoseAnalyticsTitle => 'ملخص الجلوكوز';
+
+  @override
+  String glucoseAnalyticsDays(int days) {
+    return '$days يومًا';
+  }
+
+  @override
+  String get glucoseAnalyticsFailed =>
+      'تعذّر تحميل ملخص الجلوكوز. اسحب للأسفل للمحاولة مرة أخرى.';
+
+  @override
+  String get glucoseAnalyticsEmpty =>
+      'لا توجد قراءات مستشعر (CGM) في هذه الفترة.';
+
+  @override
+  String glucoseAnalyticsPeriod(String start, String end) {
+    return '$start – $end';
+  }
+
+  @override
+  String glucoseAnalyticsTimeZone(String zone) {
+    return 'الأيام والساعات المحلية حسب $zone';
+  }
+
+  @override
+  String glucoseAnalyticsSourceImported(String source) {
+    return 'من $source: سجل مستورد وليس مباشرًا';
+  }
+
+  @override
+  String glucoseAnalyticsSourceSynced(String source, String date) {
+    return 'من $source، آخر مزامنة $date';
+  }
+
+  @override
+  String get glucoseAnalyticsMultipleSources =>
+      'يغطي أكثر من مصدر هذه الأيام. لا تُجمع قراءاتها معًا أبدًا: يُستخدم المصدر صاحب أكبر عدد من القراءات في الفترة.';
+
+  @override
+  String get glucoseAnalyticsPartial =>
+      'الفترة غير مكتملة: يُحتسب الوقت حتى آخر قراءة فقط.';
+
+  @override
+  String glucoseAnalyticsSpan(String first, String last) {
+    return 'القراءات من $first إلى $last';
+  }
+
+  @override
+  String glucoseAnalyticsCoverage(String percent, int count) {
+    return 'بيانات المستشعر لـ $percent من الوقت المرصود ($count قراءة)';
+  }
+
+  @override
+  String glucoseAnalyticsGaps(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count انقطاعات أطول من 15 دقيقة',
+      one: 'انقطاع واحد أطول من 15 دقيقة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get glucoseAnalyticsRepresentative =>
+      'البيانات كافية لملخص ممثِّل (14 يومًا على الأقل مع 70% من بيانات المستشعر).';
+
+  @override
+  String get glucoseAnalyticsDescriptive =>
+      'تصف هذه الأرقام القراءات المتاحة فقط. يحتاج الملخص الممثِّل إلى 14 يومًا على الأقل مع 70% من بيانات المستشعر.';
+
+  @override
+  String get glucoseAnalyticsMean => 'متوسط الجلوكوز';
+
+  @override
+  String get glucoseAnalyticsSd => 'الانحراف المعياري';
+
+  @override
+  String get glucoseAnalyticsCv => 'التذبذب (CV)';
+
+  @override
+  String get glucoseAnalyticsGmi => 'GMI (تقدير)';
+
+  @override
+  String get glucoseAnalyticsGmiNote =>
+      'يقدّر GMI قيمة A1C من متوسط جلوكوز المستشعر، وهو ليس نتيجة HbA1c مخبرية.';
+
+  @override
+  String get glucoseAnalyticsGmiSuppressed =>
+      'يُعرض GMI فقط عند توفر 14 يومًا على الأقل مع 70% من بيانات المستشعر.';
+
+  @override
+  String glucoseAnalyticsMgDl(String value) {
+    return '$value ملغ/دل';
+  }
+
+  @override
+  String get glucoseAnalyticsRangesTitle => 'الوقت في النطاقات';
+
+  @override
+  String get glucoseAnalyticsBandVeryHigh => 'مرتفع جدًا (أعلى من 250)';
+
+  @override
+  String get glucoseAnalyticsBandHigh => 'مرتفع (181–250)';
+
+  @override
+  String get glucoseAnalyticsBandInRange => 'ضمن النطاق (70–180)';
+
+  @override
+  String get glucoseAnalyticsBandLow => 'منخفض (54–69)';
+
+  @override
+  String get glucoseAnalyticsBandVeryLow => 'منخفض جدًا (أقل من 54)';
+
+  @override
+  String get glucoseAnalyticsRangesNote =>
+      'نسبة قراءات المستشعر بوحدة ملغ/دل. نطاقات قياسية من الإجماع الدولي لعام 2019 وليست أهدافًا شخصية.';
+
+  @override
+  String get glucoseAnalyticsPatternsTitle => 'أنماط متكررة';
+
+  @override
+  String glucoseAnalyticsPatternLow(
+    String start,
+    String end,
+    int days,
+    int eligible,
+  ) {
+    return 'انخفاضات (أقل من 70) تبدأ بين $start و$end في $days من $eligible يومًا';
+  }
+
+  @override
+  String glucoseAnalyticsPatternHigh(
+    String start,
+    String end,
+    int days,
+    int eligible,
+  ) {
+    return 'ارتفاعات (أعلى من 250) تبدأ بين $start و$end في $days من $eligible يومًا';
+  }
+
+  @override
+  String get glucoseAnalyticsPatternsNone =>
+      'لم يُعثر على انخفاضات أو ارتفاعات متكررة في هذه الفترة.';
+
+  @override
+  String get glucoseAnalyticsPatternsInsufficient =>
+      'لا توجد بيانات كافية لفحص كل أوقات اليوم بحثًا عن أنماط متكررة.';
+
+  @override
+  String get glucoseAnalyticsPatternsNote =>
+      'تصف الأنماط البيانات السابقة فقط: نوبات لا تقل عن 15 دقيقة تتكرر في عدة أيام. وهي ليست توقعات ولا نصائح علاجية.';
+
+  @override
+  String glucoseAnalyticsComparisonTitle(int days) {
+    return 'مقارنة بالأيام الـ$days السابقة';
+  }
+
+  @override
+  String get glucoseAnalyticsNoPrior => 'لا توجد بيانات للفترة السابقة.';
+
+  @override
+  String glucoseAnalyticsDeltaMean(String value) {
+    return 'متوسط الجلوكوز: $value ملغ/دل';
+  }
+
+  @override
+  String glucoseAnalyticsDeltaTir(String value) {
+    return 'الوقت ضمن النطاق: $value نقطة مئوية';
+  }
+
+  @override
+  String glucoseAnalyticsDeltaTbr(String value) {
+    return 'الوقت تحت النطاق: $value نقطة مئوية';
+  }
+
+  @override
+  String glucoseAnalyticsDeltaTar(String value) {
+    return 'الوقت فوق النطاق: $value نقطة مئوية';
+  }
+
+  @override
+  String glucoseAnalyticsPreviousCoverage(String percent) {
+    return 'بيانات المستشعر في الفترة السابقة: $percent';
+  }
+
+  @override
+  String get glucoseAnalyticsComparisonLimited =>
+      'إحدى الفترتين على الأقل بياناتها قليلة، لذلك تصف هذه الفروق القراءات المتاحة فقط.';
+
+  @override
+  String get glucoseAnalyticsTreatmentsTitle =>
+      'الإنسولين والكربوهيدرات (للسياق)';
+
+  @override
+  String glucoseAnalyticsTreatmentsRow(
+    String source,
+    int boluses,
+    String units,
+    int entries,
+    String grams,
+  ) {
+    return '$source: $boluses جرعة بولس، $units وحدة مُعطاة؛ $entries إدخال كربوهيدرات، $grams غ';
+  }
+
+  @override
+  String get glucoseAnalyticsTreatmentsSeparate =>
+      'تُعرض المصادر منفصلة لأن تطابق إدخالاتها غير مؤكد.';
+
+  @override
+  String get glucoseAnalyticsTreatmentsNote =>
+      'إنسولين البولس فقط. لا يشمل الإنسولين القاعدي، لذا فهذا ليس إجمالي الجرعة اليومية.';
+
+  @override
+  String glucoseAnalyticsMeterNote(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count قراءات من جهاز وخز الإصبع ليست جزءًا من أرقام المستشعر هذه.',
+      one: 'قراءة واحدة من جهاز وخز الإصبع ليست جزءًا من أرقام المستشعر هذه.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get glucoseAnalyticsDaysTitle => 'يومًا بيوم';
+
+  @override
+  String glucoseAnalyticsDayRow(String mean, String tir, String coverage) {
+    return 'المتوسط $mean ملغ/دل · ضمن النطاق $tir · البيانات $coverage';
+  }
+
+  @override
+  String get glucoseAnalyticsPartialDay => 'يوم جزئي';
+
+  @override
+  String get glucoseAnalyticsNoData => 'لا توجد بيانات';
+
+  @override
+  String get glucoseAnalyticsHoursTitle => 'حسب وقت اليوم';
+
+  @override
+  String glucoseAnalyticsHourRow(String median, String tir) {
+    return 'الوسيط $median ملغ/دل · ضمن النطاق $tir';
+  }
+
+  @override
+  String get glucoseAnalyticsSourceAuto => 'تلقائي';
+
+  @override
+  String glucoseAnalyticsExcludedAfterEnd(String source, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count قراءات أحدث',
+      one: 'قراءة أحدث واحدة',
+    );
+    return 'لدى $source $_temp0 بعد نهاية هذه البيانات. لم تُضمَّن؛ اختر $source لعرضها.';
+  }
+
+  @override
+  String glucoseAnalyticsExcludedInGaps(String source, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count قراءات',
+      one: 'قراءة واحدة',
+    );
+    return 'لدى $source $_temp0 خلال انقطاعات هذه البيانات. لم تُضمَّن؛ اختر $source لعرضها.';
+  }
+
+  @override
+  String get mealsTitle => 'الوجبات';
+
+  @override
+  String get mealsLogMeal => 'تسجيل وجبة';
+
+  @override
+  String get mealsMyMeals => 'وجباتي';
+
+  @override
+  String get mealsPromptsFailed => 'تعذّر تحميل اقتراحات الوجبات.';
+
+  @override
+  String mealsSuggestionTitle(String grams, String ago) {
+    return 'سُجّل $grams من الكربوهيدرات $ago. ماذا أكلت؟';
+  }
+
+  @override
+  String get mealsSuggestionNote =>
+      'هذه كمية الكربوهيدرات المسجّلة وليست قيمة غذائية مؤكدة، وقد لا تكون وجبة.';
+
+  @override
+  String mealsSuggestionLinkQuestion(String meal, String time) {
+    return 'هل هذه وجبة $meal التي سجّلتها في $time؟';
+  }
+
+  @override
+  String get mealsSuggestionLink => 'نعم، اربطها';
+
+  @override
+  String get mealsSuggestionWhatDidYouEat => 'اختيار الوجبة';
+
+  @override
+  String get mealsSuggestionNotAMeal => 'ليست وجبة';
+
+  @override
+  String mealsSuggestionMore(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count إدخالات حديثة أخرى',
+      one: 'إدخال حديث آخر',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mealsSkip => 'تخطٍّ';
+
+  @override
+  String get mealsActionFailed => 'لم تنجح العملية. حاول مرة أخرى.';
+
+  @override
+  String get mealsUnnamed => 'وجبة';
+
+  @override
+  String mealsQuestionHigh(String meal, String from, String to) {
+    return 'لاحظنا ارتفاعًا في الجلوكوز بعد $meal بين $from و$to. هل تناولت شيئًا آخر خلال هذا الوقت؟';
+  }
+
+  @override
+  String mealsQuestionLow(String meal, String from, String to) {
+    return 'لاحظنا انخفاضًا في الجلوكوز بعد $meal بين $from و$to. هل كان هناك طعام آخر أو نشاط أو إنسولين أو أي شيء آخر خلال هذا الوقت؟';
+  }
+
+  @override
+  String get mealsQuestionAnswer => 'الإجابة';
+
+  @override
+  String get mealsContextTitle => 'هل حدث شيء آخر حول هذه الوجبة؟';
+
+  @override
+  String get mealsContextNote => 'اختياري. إجابتك تصف ما حدث ولا تُثبت سببًا.';
+
+  @override
+  String get mealsAnswerAdditionalFood => 'تناولت شيئًا آخر';
+
+  @override
+  String get mealsAnswerNoAdditionalFood => 'لا طعام إضافي ولا عامل آخر';
+
+  @override
+  String get mealsAnswerOtherFactor => 'عامل آخر';
+
+  @override
+  String get mealsAnswerNotSure => 'لست متأكدًا';
+
+  @override
+  String get mealsFoodTimeUnknown => 'الوقت غير معروف';
+
+  @override
+  String mealsFoodTimeAbout(String time) {
+    return 'حوالي $time';
+  }
+
+  @override
+  String get mealsFoodTimePick => 'تحديد الوقت التقريبي';
+
+  @override
+  String get mealsFoodDescription => 'ما هو؟ (اختياري)';
+
+  @override
+  String get mealsNoteLabel => 'ملاحظة (اختياري)';
+
+  @override
+  String get mealsFactorActivity => 'نشاط';
+
+  @override
+  String get mealsFactorInsulin => 'إنسولين إضافي';
+
+  @override
+  String get mealsFactorIllness => 'مرض أو توتر';
+
+  @override
+  String get mealsFactorDevice => 'مشكلة في المضخة أو المستشعر';
+
+  @override
+  String get mealsFactorOther => 'أخرى';
+
+  @override
+  String get mealsSave => 'حفظ';
+
+  @override
+  String get mealsCancel => 'إلغاء';
+
+  @override
+  String get mealsRetry => 'إعادة المحاولة';
+
+  @override
+  String mealsGrams(String value) {
+    return '$value غ';
+  }
+
+  @override
+  String get mealsGramsUnit => 'غ';
+
+  @override
+  String get mealsJustNow => 'الآن';
+
+  @override
+  String mealsMinutesAgo(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: 'قبل $minutes دقيقة',
+      one: 'قبل دقيقة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mealsHoursAgo(int hours) {
+    String _temp0 = intl.Intl.pluralLogic(
+      hours,
+      locale: localeName,
+      other: 'قبل $hours ساعات',
+      one: 'قبل ساعة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mealsRecordedEntry(String grams, String time) {
+    return 'الإدخال المسجّل: $grams من الكربوهيدرات في $time.';
+  }
+
+  @override
+  String get mealsWhichMeal => 'أي وجبة؟';
+
+  @override
+  String get mealsSearchOrCreate => 'ابحث أو اكتب اسم وجبة جديدة';
+
+  @override
+  String get mealsLibraryFailed => 'تعذّر تحميل وجباتك المحفوظة.';
+
+  @override
+  String mealsCreateNamed(String name) {
+    return 'إضافة «$name»';
+  }
+
+  @override
+  String get mealsWhenEaten => 'متى أكلت؟';
+
+  @override
+  String get mealsChangeTime => 'تغيير';
+
+  @override
+  String get mealsCarbsOptional => 'الكربوهيدرات (اختياري)';
+
+  @override
+  String get mealsCarbsUnknownHint =>
+      'اتركه فارغًا إن لم تكن تعرف، ولن يُحتسب صفرًا.';
+
+  @override
+  String get mealsCarbsRecordedHint => 'من الإدخال المسجّل';
+
+  @override
+  String get mealsCarbsEditedHint =>
+      'أدخلته أنت (تُحفظ الكمية المسجّلة بشكل منفصل)';
+
+  @override
+  String get mealsCarbsInvalid => 'أدخل كمية بين 0 و500 غ أو اتركها فارغة.';
+
+  @override
+  String get mealsAlreadyLogged =>
+      'هذا الإدخال لديه قرار أو وجبة مسجّلة بالفعل.';
+
+  @override
+  String get mealsSuggestionExpired =>
+      'انتهت صلاحية هذا الاقتراح. ما زال بإمكانك تسجيل الوجبة يدويًا.';
+
+  @override
+  String get mealsTimeInvalid =>
+      'تحقّق من وقت الوجبة: لا يمكن أن يكون في المستقبل أو قبل أكثر من سنة.';
+
+  @override
+  String get mealsPromptsSetting => 'اقتراحات الوجبات والأسئلة';
+
+  @override
+  String get mealsPromptsSettingNote =>
+      'تظهر فقط داخل رؤى الجلوكوز أثناء استخدامك للتطبيق.';
+
+  @override
+  String get mealsHistoryFailed => 'تعذّر تحميل سجل وجباتك.';
+
+  @override
+  String get mealsHistoryEmpty => 'لا توجد وجبات مسجّلة في آخر 30 يومًا.';
+
+  @override
+  String get mealsCarbsNotRecorded => 'الكربوهيدرات غير مسجّلة';
+
+  @override
+  String get mealsDetailTitle => 'الوجبة';
+
+  @override
+  String get mealsEditLog => 'تعديل الكربوهيدرات';
+
+  @override
+  String get mealsRenameMeal => 'إعادة تسمية الوجبة';
+
+  @override
+  String get mealsDeleteLog => 'حذف هذا التسجيل';
+
+  @override
+  String get mealsDeleteConfirm =>
+      'حذف تسجيل هذه الوجبة؟ تبقى الوجبة المحفوظة وبيانات الجلوكوز المسجّلة.';
+
+  @override
+  String get mealsNameExists => 'لديك وجبة بهذا الاسم بالفعل.';
+
+  @override
+  String get mealsLogNotFound => 'لم يعد تسجيل هذه الوجبة موجودًا.';
+
+  @override
+  String get mealsResponseFailed => 'تعذّر تحميل استجابة الجلوكوز.';
+
+  @override
+  String mealsEatenAt(String time) {
+    return 'وقت الأكل: $time';
+  }
+
+  @override
+  String mealsRecordedAt(String time) {
+    return 'وقت إدخال الكربوهيدرات المسجّل: $time';
+  }
+
+  @override
+  String mealsCarbsRecorded(String grams) {
+    return '$grams من الكربوهيدرات (مسجّلة)';
+  }
+
+  @override
+  String mealsCarbsEntered(String grams) {
+    return '$grams من الكربوهيدرات (أدخلتها أنت)';
+  }
+
+  @override
+  String get mealsMeasurementAwaiting =>
+      'بانتظار بيانات الجلوكوز بعد هذه الوجبة.';
+
+  @override
+  String get mealsMeasurementPartial =>
+      'مرصودة جزئيًا: لم تكتمل نافذة الساعات الأربع بعد.';
+
+  @override
+  String get mealsMeasurementAvailable =>
+      'مرصودة خلال الساعات الأربع بعد الوجبة.';
+
+  @override
+  String get mealsMeasurementInsufficient =>
+      'لا توجد بيانات جلوكوز كافية في الساعات الأربع بعد هذه الوجبة.';
+
+  @override
+  String mealsSource(String source) {
+    return 'الجلوكوز من $source';
+  }
+
+  @override
+  String mealsSourceImported(String source) {
+    return 'الجلوكوز من $source (سجل مستورد وليس مباشرًا)';
+  }
+
+  @override
+  String get mealsOtherSourceNote =>
+      'يحتوي مصدر آخر أيضًا على قراءات في هذه النافذة. لا تُدمج المصادر أبدًا.';
+
+  @override
+  String get mealsSourceEvidenceChanged =>
+      'تغيّر إدخال الكربوهيدرات المسجّل أو حُذف من مصدره. يبقى تسجيلك محفوظًا.';
+
+  @override
+  String get mealsChartLabel =>
+      'قراءات الجلوكوز من 30 دقيقة قبل الوجبة حتى 4 ساعات بعدها';
+
+  @override
+  String get mealsObservedTitle => 'الجلوكوز المرصود';
+
+  @override
+  String mealsBaseline(String value, String time) {
+    return 'قبل الوجبة: $value ملغ/دل في $time';
+  }
+
+  @override
+  String get mealsNoBaseline => 'لا توجد قراءة خلال 15 دقيقة قبل الوجبة.';
+
+  @override
+  String mealsHourLabel(int hour) {
+    return '+$hour س';
+  }
+
+  @override
+  String mealsMilestoneValue(String value, String delta, String time) {
+    return '$value ملغ/دل ($delta) في $time';
+  }
+
+  @override
+  String get mealsMilestoneComparable => 'قابلة للمقارنة';
+
+  @override
+  String get mealsMilestonePending => 'قيد الانتظار';
+
+  @override
+  String get mealsMilestoneMissing => 'لا توجد قراءة قرب هذا الوقت';
+
+  @override
+  String get mealsMilestoneNoBaseline =>
+      'معروضة دون مقارنة: لا قراءة قبل الوجبة';
+
+  @override
+  String get mealsMilestoneLowCoverage => 'معروضة دون مقارنة: بيانات قليلة';
+
+  @override
+  String get mealsMilestonePrior =>
+      'معروضة دون مقارنة: تناول سابق خلال 4 ساعات';
+
+  @override
+  String get mealsMilestoneOverlap => 'معروضة دون مقارنة: بعد تناول آخر';
+
+  @override
+  String get mealsMilestoneFactor => 'معروضة دون مقارنة: أُبلغ عن عامل آخر';
+
+  @override
+  String get mealsMilestoneUnknown => 'معروضة دون مقارنة: السياق غير واضح';
+
+  @override
+  String mealsUsablePeak(int minutes, String value) {
+    return 'قبل التناول التالي ($minutes دقيقة): أعلى قيمة مرصودة $value ملغ/دل';
+  }
+
+  @override
+  String mealsFullPeakOverlapping(String value) {
+    return 'النافذة المرصودة كاملة: أعلى قيمة $value ملغ/دل (تشمل وقتًا بعد تناول آخر)';
+  }
+
+  @override
+  String mealsFullPeak(String value, int minutes) {
+    return 'أعلى قيمة مرصودة $value ملغ/دل خلال $minutes دقيقة';
+  }
+
+  @override
+  String get mealsInsulinTitle => 'الإنسولين المسجّل (للسياق)';
+
+  @override
+  String mealsInsulinRow(
+    String source,
+    int linked,
+    String linkedUnits,
+    int other,
+    String otherUnits,
+  ) {
+    String _temp0 = intl.Intl.pluralLogic(
+      linked,
+      locale: localeName,
+      other: '$linked جرعات وجبة',
+      one: 'جرعة وجبة واحدة',
+      zero: 'لا جرعة وجبة',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      other,
+      locale: localeName,
+      other: '$other جرعات أخرى',
+      one: 'جرعة أخرى واحدة',
+      zero: 'لا جرعات أخرى',
+    );
+    return '$source: $_temp0 ($linkedUnits وحدة)؛ $_temp1 ($otherUnits وحدة) في النافذة';
+  }
+
+  @override
+  String get mealsInsulinNote =>
+      'سجلات جرعات البولس المُعطاة فقط ولكل مصدر على حدة. لا يشمل الإنسولين القاعدي، لذا فهذا ليس إجمالي جرعة.';
+
+  @override
+  String get mealsAddContext => 'إضافة سياق';
+
+  @override
+  String get mealsChangeContext => 'تغيير السياق';
+
+  @override
+  String get mealsSafetyNote =>
+      'للمعلومات فقط. هذا ليس نصيحة طبية ولا يغني عن تنبيهات المستشعر أو المضخة. يمكنك مناقشة الملاحظات المتكررة وتوقيت الكربوهيدرات والإنسولين المسجّل مع فريق رعايتك.';
+
+  @override
+  String get mealsContextUnknownTime =>
+      'أبلغت عن طعام إضافي في وقت غير معروف، لذلك تُعرض القيم دون مقارنة.';
+
+  @override
+  String get mealsContextPriorMeal =>
+      'سُجّلت وجبة أو وجبة خفيفة أخرى خلال 4 ساعات قبل هذه الوجبة.';
+
+  @override
+  String get mealsContextOverlap =>
+      'سُجّلت وجبة أو وجبة خفيفة أخرى خلال هذه النافذة؛ تُعرض القيم اللاحقة دون مقارنة.';
+
+  @override
+  String get mealsContextUnknown =>
+      'توجد إدخالات كربوهيدرات أخرى أو إجابة غير واضحة حول هذه الوجبة، لذلك لا تُقارن بعض القيم.';
+
+  @override
+  String get mealsContextFactors => 'أبلغت عن عامل آخر خلال هذه النافذة.';
+
+  @override
+  String get mealsContextNoFood =>
+      'أبلغت بعدم تناول طعام إضافي. قد تكون هناك عوامل أخرى أسهمت مع ذلك.';
+
+  @override
+  String get mealsContextUnverified =>
+      'لا يوجد تناول آخر مسجّل، لكن ذلك غير مؤكد.';
+
+  @override
+  String mealsInsightRecorded(String meal) {
+    return 'سجّلت $meal.';
+  }
+
+  @override
+  String mealsInsightRecordedCarbs(String meal, String grams) {
+    return 'سجّلت $meal مع $grams من الكربوهيدرات.';
+  }
+
+  @override
+  String mealsInsightPeak(String baseline, String peak, int minutes) {
+    return 'انتقل الجلوكوز من $baseline إلى أعلى قيمة مرصودة $peak ملغ/دل خلال $minutes دقيقة من المراقبة.';
+  }
+
+  @override
+  String mealsInsightPeakBeforeNext(String baseline, String peak, int minutes) {
+    return 'انتقل الجلوكوز من $baseline إلى أعلى قيمة مرصودة $peak ملغ/دل خلال $minutes دقيقة قبل التناول المسجّل التالي.';
+  }
+
+  @override
+  String mealsInsightMealBolus(int count, String units, String source) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'سُجّلت $count جرعات وجبة مُعطاة (مجموعها $units وحدة) في $source.',
+      one: 'سُجّلت جرعة وجبة مُعطاة قدرها $units وحدة في $source.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mealsInsightNoFood =>
+      'أبلغت بعدم تناول طعام إضافي. قد تكون هناك عوامل أخرى أسهمت مع ذلك.';
+
+  @override
+  String get mealsComparisonTitle => 'مقارنة بمناسبات مشابهة';
+
+  @override
+  String mealsComparisonSimilarCarbs(String from, String to, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count مناسبات',
+      one: 'مناسبة واحدة',
+    );
+    return 'الوجبة نفسها مع $from–$to غ من الكربوهيدرات المسجّلة: $_temp0 وُجدت في آخر 180 يومًا (يُبحث في أحدث 500 سجل لهذه الوجبة كحد أقصى، لذا قد تُستبعد مناسبات أقدم). الكميات المتشابهة لا تعني حصصًا متطابقة.';
+  }
+
+  @override
+  String mealsComparisonUnknownCarbs(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count مناسبات',
+      one: 'مناسبة واحدة',
+    );
+    return 'الوجبة نفسها دون كربوهيدرات مسجّلة: $_temp0 وُجدت في آخر 180 يومًا (يُبحث في أحدث 500 سجل لهذه الوجبة كحد أقصى، لذا قد تُستبعد مناسبات أقدم).';
+  }
+
+  @override
+  String get mealsComparisonInsufficient =>
+      'لا توجد مناسبات كافية للمقارنة بعد (يلزم 2 على الأقل).';
+
+  @override
+  String get mealsComparisonOutsideHorizon =>
+      'هذه المناسبة أقدم من 180 يومًا، لذلك لا تُقارَن بمناسبات أخرى. ما زالت استجابتها الخاصة معروضة.';
+
+  @override
+  String mealsComparisonHour(int hour, String mean, int n, int excluded) {
+    return '+$hour س: متوسط $mean ملغ/دل من $n مناسبات قابلة للمقارنة ($excluded غير مُقارَنة)';
+  }
+
+  @override
+  String mealsComparisonHourFew(int hour, int n) {
+    return '+$hour س: $n قابلة للمقارنة (أقل من أن يُحسب متوسط)';
+  }
+
+  @override
+  String get mealsComparisonFailed => 'تعذّر تحميل المقارنة.';
+
+  @override
+  String get mealsComparisonNote =>
+      'تُحفظ المناسبات التي تلت تناولًا آخر أو أُبلغ فيها عن عوامل أخرى لكنها لا تُقارن.';
+
+  @override
+  String mealsRecurringHigh(int affected, int eligible, int hours) {
+    return 'لوحظ ارتفاع مستمر في $affected من $eligible مناسبات مسجّلة قابلة للمقارنة، رُصدت كل منها لمدة $hours ساعات بعد الوجبة.';
+  }
+
+  @override
+  String mealsRecurringLow(int affected, int eligible, int hours) {
+    return 'لوحظ انخفاض مستمر في $affected من $eligible مناسبات مسجّلة قابلة للمقارنة، رُصدت كل منها لمدة $hours ساعات بعد الوجبة.';
+  }
+
+  @override
+  String get mealsRecurringNoFood =>
+      'لم يُبلَغ عن تناول إضافي في هذه المناسبات.';
+
+  @override
+  String mealsNotRecurringHigh(int eligible, int hours) {
+    return 'لا يوجد ارتفاع مستمر متكرر بين $eligible مناسبات قابلة للمقارنة رُصدت لمدة $hours ساعات. هذا لا يعني أن الوجبة آمنة أو غير آمنة.';
+  }
+
+  @override
+  String mealsNotRecurringLow(int eligible, int hours) {
+    return 'لا يوجد انخفاض مستمر متكرر بين $eligible مناسبات قابلة للمقارنة رُصدت لمدة $hours ساعات. هذا لا يعني أن الوجبة آمنة أو غير آمنة.';
+  }
+
+  @override
+  String get mealsRecurrenceInsufficient =>
+      'لا توجد مناسبات كافية للمقارنة بعد للبحث عن نمط متكرر (يلزم 3 على الأقل).';
+
+  @override
+  String mealsRecurrenceNotCounted(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'لم تُحتسب $count مناسبات أخرى',
+      one: 'لم تُحتسب مناسبة أخرى واحدة',
+    );
+    return '$_temp0 (تناول آخر، أو عامل مُبلَغ عنه، أو سياق غير واضح، أو بيانات ناقصة).';
+  }
+
+  @override
+  String get glucoseTabOverview => 'نظرة عامة';
+
+  @override
+  String get glucoseTabTrends => 'الاتجاهات';
+
+  @override
+  String get glucoseTabMeals => 'الوجبات';
+
+  @override
+  String get glucoseDataSourcesTitle => 'مصادر البيانات';
+
+  @override
+  String get glucoseDataSourcesManage => 'إدارة مصادر البيانات';
+
+  @override
+  String get glucoseDataSourcesNightscoutOff =>
+      'ربط Nightscout غير متاح على هذا الخادم. ما زال بإمكانك استيراد ملف CareLink CSV.';
+
+  @override
+  String glucoseOverviewNightscoutStatus(String state) {
+    return 'Nightscout: $state';
+  }
+
+  @override
+  String get glucoseOverviewNightscoutUnknown =>
+      'تعذّر التحقق من حالة Nightscout الآن.';
+
+  @override
+  String get glucoseOverviewNotLive =>
+      'يعرض RepoCare القراءات المحفوظة. تُنسخ بيانات Nightscout على فترات، ولا تتحدّث ملفات CSV المستوردة من تلقاء نفسها؛ لا شيء هنا تنبيه لحظي.';
+
+  @override
+  String get glucoseOverviewNoDataTitle => 'لا توجد بيانات جلوكوز بعد';
+
+  @override
+  String get glucoseOverviewNoDataBody =>
+      'استورد ملف تصدير CareLink CSV أو اربط موقع Nightscout لعرض سجل الجلوكوز هنا.';
+
+  @override
+  String get glucoseOverviewImportCsv => 'استيراد CareLink CSV';
+
+  @override
+  String get glucoseOverviewConnectNightscout => 'ربط Nightscout';
+
+  @override
+  String get glucoseOverviewLatestTitle => 'آخر قيمة مسجّلة';
+
+  @override
+  String glucoseOverviewLatestMeasured(String time) {
+    return 'قيست $time';
+  }
+
+  @override
+  String glucoseOverviewLatestSource(String source) {
+    return 'المصدر: $source';
+  }
+
+  @override
+  String get glucoseOverviewLatestStored =>
+      'هذه أحدث قراءة محفوظة، وليست قيمة لحظية.';
+
+  @override
+  String get glucoseOverviewMealsTitle => 'من وجباتك';
+
+  @override
+  String get glucoseOverviewOpenMeals => 'فتح الوجبات';
+
+  @override
+  String get glucoseHighlightsTitle => 'أبرز الملاحظات';
+
+  @override
+  String get glucoseHighlightsEmpty =>
+      'لا توجد ملاحظات بارزة بعد. تظهر الملاحظة فقط عندما تدعمها البيانات المحفوظة.';
+
+  @override
+  String glucoseHighlightChangeTitle(int days) {
+    return 'آخر $days يومًا مقارنة بالـ $days يومًا السابقة';
+  }
+
+  @override
+  String glucoseHighlightPeriods(String a, String b) {
+    return 'أ: $a · ب: $b';
+  }
+
+  @override
+  String get glucoseHighlightLimited => 'مقارنة محدودة: راجع التفاصيل.';
+
+  @override
+  String get glucoseHighlightPatternTitle => 'نمط متكرر في وقت معيّن من اليوم';
+
+  @override
+  String glucoseHighlightPatternPeriod(String period) {
+    return 'خلال $period';
+  }
+
+  @override
+  String get glucoseHighlightDetails => 'التفاصيل';
+
+  @override
+  String get glucoseTrendsNoData =>
+      'تظهر الاتجاهات بعد استيراد ملف CareLink CSV أو ربط Nightscout.';
+
+  @override
+  String get glucoseMealsUnavailable =>
+      'تسجيل الوجبات غير مفعّل على هذا الخادم.';
+
+  @override
+  String get glucoseMealsRecentTitle => 'الوجبات الأخيرة';
+
+  @override
+  String get glucoseMealsAllAndSettings => 'كل الوجبات وإعدادات التذكيرات';
+
+  @override
+  String get glucoseCompareTitle => 'مقارنة الفترات';
+
+  @override
+  String get glucoseCompareActionBody =>
+      'قارن فترتين متساويتين من 7 أو 14 أو 30 يومًا من المصدر نفسه.';
+
+  @override
+  String get glucoseCompareLength => 'المدة';
+
+  @override
+  String get glucoseComparePeriods => 'الفترات';
+
+  @override
+  String get glucoseCompareModeAutomatic => 'الأحدث مقابل السابقة';
+
+  @override
+  String get glucoseCompareModeCustom => 'اختيار التواريخ';
+
+  @override
+  String get glucoseCompareSource => 'المصدر';
+
+  @override
+  String glucoseCompareSourceNumbered(String source, int number) {
+    return '$source $number';
+  }
+
+  @override
+  String get glucoseComparePeriodAStart => 'بداية الفترة أ (المختارة)';
+
+  @override
+  String get glucoseComparePeriodBStart => 'بداية الفترة ب (المرجعية)';
+
+  @override
+  String get glucoseComparePickDate => 'اختر تاريخًا';
+
+  @override
+  String get glucoseCompareProblemMissing => 'اختر تاريخ بداية لكلتا الفترتين.';
+
+  @override
+  String get glucoseCompareProblemAFuture =>
+      'ستنتهي الفترة أ بعد اليوم. اختر بداية أبكر.';
+
+  @override
+  String get glucoseCompareProblemBFuture =>
+      'ستنتهي الفترة ب بعد اليوم. اختر بداية أبكر.';
+
+  @override
+  String get glucoseCompareProblemOverlap =>
+      'تشترك الفترتان في أيام. اختر فترتين غير متداخلتين.';
+
+  @override
+  String get glucoseCompareErrorFuture =>
+      'ستنتهي إحدى الفترتين بعد اليوم في المنطقة الزمنية المختارة. اختر بداية أبكر.';
+
+  @override
+  String get glucoseCompareErrorTooOld =>
+      'يمكن أن تبدأ الفترات قبل 3 سنوات كحد أقصى.';
+
+  @override
+  String get glucoseCompareNotAvailable =>
+      'مقارنة الفترات غير متاحة على هذا الخادم.';
+
+  @override
+  String get glucoseCompareFailed => 'تعذّر تحميل المقارنة.';
+
+  @override
+  String get glucoseCompareNoValue => 'غير متاح';
+
+  @override
+  String get glucoseCompareShortA => 'أ';
+
+  @override
+  String get glucoseCompareShortB => 'ب';
+
+  @override
+  String get glucoseCompareShortBoth => 'كلتا الفترتين';
+
+  @override
+  String glucoseCompareLabelA(String range) {
+    return 'أ (المختارة): $range';
+  }
+
+  @override
+  String glucoseCompareLabelB(String range) {
+    return 'ب (المرجعية): $range';
+  }
+
+  @override
+  String glucoseCompareObserved(
+    String observed,
+    int days,
+    String coverage,
+    String requested,
+  ) {
+    return 'رُصد $observed من $days يومًا · تغطي القراءات $coverage من الوقت المرصود ($requested من الفترة كاملة)';
+  }
+
+  @override
+  String glucoseCompareDaysNotObserved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count أيام لم تُرصد',
+      one: 'يوم واحد لم يُرصد بعد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String glucoseCompareDaysWithoutReadings(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count أيام مرصودة بلا قراءات',
+      one: 'يوم مرصود واحد بلا قراءات',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get glucoseCompareDirection => 'التغييرات = أ ناقص ب.';
+
+  @override
+  String get glucoseCompareImported => 'سجل مستورد: ليس لحظيًا.';
+
+  @override
+  String get glucoseCompareBestSource =>
+      'اختير لأنه يملك أكمل البيانات في كلتا الفترتين. لا تُدمج المصادر أبدًا.';
+
+  @override
+  String glucoseCompareOtherSources(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count مصادر أخرى لديها بيانات في هاتين الفترتين؛ ولا تُدمج.',
+      one: 'مصدر آخر واحد لديه بيانات في هاتين الفترتين؛ ولا يُدمج.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get glucoseCompareNoCommonTitle => 'لا توجد بيانات قابلة للمقارنة';
+
+  @override
+  String get glucoseCompareNoCommonAuto =>
+      'لا يوجد مصدر واحد لديه قراءات في كلتا الفترتين. لا تُدمج المصادر أبدًا. اختر تواريخ أخرى أو مصدرًا آخر.';
+
+  @override
+  String get glucoseCompareNoCommonRequested =>
+      'المصدر المختار ليس لديه قراءات في فترة واحدة على الأقل. لا يُستخدم مصدر آخر بدلًا منه.';
+
+  @override
+  String glucoseCompareCandidate(String source, int a, int b) {
+    return '$source: $a قراءة في أ، و$b في ب';
+  }
+
+  @override
+  String get glucoseCompareSummaryTitle => 'ما الذي تغيّر';
+
+  @override
+  String get glucoseCompareDetailsTitle => 'التفاصيل';
+
+  @override
+  String get glucoseCompareBelowRange => 'تحت النطاق (أقل من 70 ملغ/دل)';
+
+  @override
+  String get glucoseCompareAboveRange => 'فوق النطاق (أعلى من 180 ملغ/دل)';
+
+  @override
+  String get glucoseCompareCoverage => 'تغطية الوقت المرصود';
+
+  @override
+  String get glucoseCompareGmiWithheld =>
+      'لا يُقارن مؤشر GMI إلا عندما تكون كل فترة 14 يومًا على الأقل بتغطية 70%.';
+
+  @override
+  String glucoseComparePp(String value) {
+    return '$value نقطة مئوية';
+  }
+
+  @override
+  String glucoseCompareRowValues(String a, String b, String change) {
+    return 'أ $a · ب $b · التغيير $change';
+  }
+
+  @override
+  String glucoseCompareRowValuesNoChange(String a, String b) {
+    return 'أ $a · ب $b';
+  }
+
+  @override
+  String get glucoseCompareTirTitle => 'الوقت ضمن النطاق (70–180 ملغ/دل)';
+
+  @override
+  String glucoseCompareTirChange(String change) {
+    return 'التغيير: $change نقطة مئوية';
+  }
+
+  @override
+  String glucoseCompareTirSemantics(String a, String b, String change) {
+    return 'الوقت ضمن النطاق: أ $a، ب $b، التغيير $change نقطة مئوية';
+  }
+
+  @override
+  String glucoseCompareNoteTirRose(String from, String to, String change) {
+    return 'ارتفع الوقت ضمن النطاق من $from إلى $to ($change نقطة مئوية).';
+  }
+
+  @override
+  String glucoseCompareNoteTirFell(String from, String to, String change) {
+    return 'انخفض الوقت ضمن النطاق من $from إلى $to ($change نقطة مئوية).';
+  }
+
+  @override
+  String glucoseCompareNoteTirSimilar(String a, String b, String change) {
+    return 'كان الوقت ضمن النطاق متقاربًا: $a في أ و$b في ب ($change نقطة مئوية).';
+  }
+
+  @override
+  String glucoseCompareNoteTbrRose(String from, String to) {
+    return 'ارتفع الوقت تحت النطاق من $from إلى $to.';
+  }
+
+  @override
+  String glucoseCompareNoteTbrFell(String from, String to) {
+    return 'انخفض الوقت تحت النطاق من $from إلى $to.';
+  }
+
+  @override
+  String glucoseCompareNoteVeryLowRose(String from, String to) {
+    return 'ارتفع الوقت تحت 54 ملغ/دل من $from إلى $to.';
+  }
+
+  @override
+  String get glucoseCompareLimitationsTitle => 'حدود المقارنة';
+
+  @override
+  String get glucoseCompareLimitNotRepresentativeBoth =>
+      'لا تستوفي أيٌّ من الفترتين معيار 14 يومًا وتغطية 70%، لذا تصف الأرقام الأيام المسجّلة فقط.';
+
+  @override
+  String glucoseCompareLimitNotRepresentative(String period) {
+    return 'الفترة $period لا تستوفي معيار 14 يومًا وتغطية 70%؛ تصف أرقامها الأيام المسجّلة فقط.';
+  }
+
+  @override
+  String glucoseCompareLimitLowCoverage(String period, String coverage) {
+    return 'الفترة $period لديها قراءات لـ $coverage فقط من وقتها المرصود.';
+  }
+
+  @override
+  String glucoseCompareLimitFewerDays(String period, String a, String b) {
+    return 'المقارنة محدودة لأن أيامًا أقل رُصدت في الفترة $period ($a يومًا في أ، و$b في ب).';
+  }
+
+  @override
+  String glucoseCompareLimitCoverageDiffers(String a, String b) {
+    return 'تختلف التغطية بين الفترتين ($a في أ، و$b في ب).';
+  }
+
+  @override
+  String glucoseCompareLimitPartial(String period) {
+    return 'الفترة $period غير مرصودة بالكامل: تنتهي اليوم أو بعد انتهاء البيانات المحفوظة.';
+  }
+
+  @override
+  String glucoseCompareLimitIrregular(String period) {
+    return 'تصل القراءات في الفترة $period على فترات غير منتظمة.';
+  }
+
+  @override
+  String get glucoseComparePatternsTitle => 'أنماط متكررة حسب وقت اليوم';
+
+  @override
+  String get glucoseComparePatternsNone =>
+      'لم يُكتشف نمط متكرر في أيٍّ من الفترتين.';
+
+  @override
+  String glucoseComparePatternLow(String threshold, String start, String end) {
+    return 'انخفاضات تحت $threshold ملغ/دل تبدأ $start–$end';
+  }
+
+  @override
+  String glucoseComparePatternHigh(String threshold, String start, String end) {
+    return 'ارتفاعات فوق $threshold ملغ/دل تبدأ $start–$end';
+  }
+
+  @override
+  String glucoseComparePatternDetected(
+    String period,
+    int affected,
+    int eligible,
+  ) {
+    return '$period: في $affected من $eligible أيام مؤهلة';
+  }
+
+  @override
+  String glucoseComparePatternNotDetected(String period, int eligible) {
+    return '$period: غير متكرر ($eligible أيام مؤهلة)';
+  }
+
+  @override
+  String glucoseComparePatternInsufficient(String period, int eligible) {
+    return '$period: البيانات غير كافية للحكم ($eligible أيام مؤهلة)';
+  }
+
+  @override
+  String get glucoseCompareDisclaimer =>
+      'يصف هذا القراءات المسجّلة فقط. وهو ليس درجة صحية ولا تشخيصًا ولا نصيحة علاجية، وانخفاض المتوسط وحده لا يعني تحكّمًا أفضل.';
+
+  @override
+  String get glucoseAnalyticsDailyTirTitle => 'الوقت ضمن النطاق لكل يوم';
+
+  @override
+  String glucoseAnalyticsDailyTirNote(String start, String end) {
+    return 'من $start إلى $end. العلامة الرمادية القصيرة يوم بلا قراءات، وليست 0%.';
+  }
+
+  @override
+  String glucoseAnalyticsDailyTirSemantics(
+    String start,
+    String end,
+    int missing,
+  ) {
+    return 'الوقت ضمن النطاق يوميًا من $start إلى $end؛ $missing أيام بلا قراءات';
+  }
 }

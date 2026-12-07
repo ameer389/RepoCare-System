@@ -3,6 +3,7 @@ package com.repocare.backend.firebase.repository;
 import com.google.api.core.ApiFuture;
 import com.google.cloud.Timestamp;
 import com.repocare.backend.firebase.FirestorePersistenceException;
+import com.repocare.backend.firebase.FirestoreTimeoutException;
 import com.repocare.backend.firebase.document.EncryptedValue;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -117,6 +118,25 @@ final class FirestoreValues {
             return new EncryptedValue(k, i, c);
         }
         return null;
+    }
+
+    /**
+     * {@link #await(ApiFuture, String)} with a deadline: a stalled call fails after {@code timeout} instead of blocking
+     * forever. The operation may still complete remotely after the local timeout, so callers must only use this for
+     * idempotent or compare-and-set operations that are safe to retry.
+     */
+    static <T> T await(ApiFuture<T> future, java.time.Duration timeout, String failureMessage) {
+        try {
+            return future.get(timeout.toMillis(), java.util.concurrent.TimeUnit.MILLISECONDS);
+        } catch (java.util.concurrent.TimeoutException exception) {
+            future.cancel(true);
+            throw new FirestoreTimeoutException("Timed out: " + failureMessage, exception);
+        } catch (InterruptedException exception) {
+            Thread.currentThread().interrupt();
+            throw new FirestorePersistenceException("Interrupted: " + failureMessage, exception);
+        } catch (ExecutionException exception) {
+            throw new FirestorePersistenceException(failureMessage, exception);
+        }
     }
 
     static <T> T await(ApiFuture<T> future, String failureMessage) {

@@ -1,17 +1,18 @@
 import 'dart:async';
 
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/core/widgets/app_choice_chip.dart';
 import 'package:mobile/core/widgets/app_info_note.dart';
 import 'package:mobile/core/widgets/app_status_chip.dart';
+import 'package:mobile/features/authentication/presentation/providers/auth_providers.dart';
 import 'package:mobile/features/dashboard/presentation/widgets/dashboard_bottom_navigation.dart';
 import 'package:mobile/features/devices/data/models/get_devices_response.dart';
 import 'package:mobile/features/devices/data/models/google_health_models.dart';
 import 'package:mobile/features/devices/data/repositories/devices_repository.dart';
 import 'package:mobile/features/devices/presentation/pages/google_health_page.dart';
-import 'package:mobile/features/devices/presentation/pages/medtronic_page.dart';
 import 'package:mobile/features/devices/presentation/pages/repocare_band_page.dart';
 import 'package:mobile/features/devices/presentation/providers/devices_providers.dart';
 import 'package:mobile/features/devices/presentation/providers/google_health_providers.dart';
@@ -20,7 +21,6 @@ import 'package:mobile/l10n/app_localizations.dart';
 
 import '../devices_test_helpers.dart';
 import '../google_health_fakes.dart';
-import '../medtronic_fakes.dart';
 
 void main() {
   const primary = ValueKey('device-primary-action');
@@ -133,7 +133,7 @@ void main() {
     await _setSurface(tester, height: 700);
 
     await tester.pumpWidget(
-      _app(const MedtronicPage(), _FakeRepository(const [])),
+      _app(const GoogleHealthPage(), _FakeRepository(const [])),
     );
     await tester.pumpAndSettle();
 
@@ -146,37 +146,11 @@ void main() {
     // Scrolling the content does not move it.
     final before = tester.getTopLeft(find.byKey(primary));
     await tester.drag(
-      find.byKey(const ValueKey('device-details-medtronic')),
+      find.byKey(const ValueKey('device-details-googleHealth')),
       const Offset(0, -400),
     );
     await tester.pumpAndSettle();
     expect(tester.getTopLeft(find.byKey(primary)), before);
-  });
-
-  testWidgets('Medtronic shows the insulin safety notice as an amber note', (
-    tester,
-  ) async {
-    await _setSurface(tester);
-
-    await tester.pumpWidget(
-      _app(const MedtronicPage(), _FakeRepository(const [])),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.text('Medtronic'), findsWidgets);
-    expect(find.text('Not connected'), findsOneWidget);
-    expect(find.byKey(const ValueKey('device-data-glucose')), findsOneWidget);
-    expect(noteTone(tester, 'device-safety-notice'), AppInfoNoteTone.warning);
-    expect(
-      find.text(
-        'Glucose readings are informational and must not be used for '
-        'insulin dosing decisions.',
-      ),
-      findsOneWidget,
-    );
-    expect(find.text('Link Medtronic account'), findsOneWidget);
-    // Linking is implemented: the action is enabled for a not-connected account.
-    expect(buttonEnabled(tester, 'device-primary-action'), isTrue);
   });
 
   testWidgets('RepoCare Band: hero says not connected, V1 data types with '
@@ -345,14 +319,13 @@ void main() {
     expect(find.text('Status unavailable'), findsNothing);
   });
 
-  testWidgets('Arabic on all three pages, with the steps timeline in RTL', (
+  testWidgets('Arabic on both source pages, with the steps timeline in RTL', (
     tester,
   ) async {
     await _setSurface(tester);
     const expectations = <(Widget, String)>[
       (GoogleHealthPage(), 'ربط Google Health'),
       (RepoCareBandPage(), 'توصيل السوار'),
-      (MedtronicPage(), 'ربط حساب Medtronic'),
     ];
 
     for (final (page, actionLabel) in expectations) {
@@ -388,11 +361,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     for (final locale in const [Locale('en'), Locale('ar')]) {
-      for (final page in const [
-        GoogleHealthPage(),
-        RepoCareBandPage(),
-        MedtronicPage(),
-      ]) {
+      for (final page in const [GoogleHealthPage(), RepoCareBandPage()]) {
         await tester.pumpWidget(
           _app(
             page,
@@ -432,13 +401,16 @@ Widget _app(
   return ProviderScope(
     overrides: [
       devicesRepositoryProvider.overrideWith((ref) => repository),
+      // A signed-in account for the account-scoped sources (RepoCare Band).
+      authStateChangesProvider.overrideWith(
+        (ref) => Stream<User?>.value(_FakeUser('user-a')),
+      ),
       googleHealthRepositoryProvider.overrideWith(
         (ref) => FakeGoogleHealthRepository(),
       ),
       profileOptionalDetailsBadgeProvider.overrideWith(
         (ref) => const AsyncValue.data(false),
       ),
-      ...medtronicOverrides(FakeMedtronicRepository()),
     ],
     child: MaterialApp(
       locale: locale,
@@ -506,4 +478,11 @@ class _FailOnceRepository implements DevicesRepository {
     }
     return const GetDevicesResponse();
   }
+}
+
+class _FakeUser extends Fake implements User {
+  _FakeUser(this.uid);
+
+  @override
+  final String uid;
 }

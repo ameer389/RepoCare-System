@@ -5,7 +5,7 @@ import java.time.Duration;
 import java.time.Instant;
 
 /**
- * Types for the fenced, server-owned sync lease on {@code providerConnections} (Medtronic background sync).
+ * Types for the fenced, server-owned sync lease on {@code providerConnections} (provider background sync).
  *
  * <p>Firestore fields (all on {@code providerConnections/{uid}_{provider}}): {@code syncLease {owner, expiresAt,
  * token}}, {@code syncLeaseSequence} (last issued token, never decremented, survives disconnect), {@code nextSyncAt},
