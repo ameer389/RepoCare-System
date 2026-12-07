@@ -5,29 +5,36 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/features/alerts/data/repositories/installation_store.dart';
 
 void main() {
-  test('installation ID survives store recreation and concurrent reads', () async {
-    final previousPlatform = FlutterSecureStoragePlatform.instance;
-    FlutterSecureStoragePlatform.instance = TestFlutterSecureStoragePlatform({});
-    addTearDown(() => FlutterSecureStoragePlatform.instance = previousPlatform);
+  test(
+    'installation ID survives store recreation and concurrent reads',
+    () async {
+      final previousPlatform = FlutterSecureStoragePlatform.instance;
+      FlutterSecureStoragePlatform.instance = TestFlutterSecureStoragePlatform(
+        {},
+      );
+      addTearDown(
+        () => FlutterSecureStoragePlatform.instance = previousPlatform,
+      );
 
-    final firstStore = SecureInstallationStore(const FlutterSecureStorage());
-    final ids = await Future.wait([
-      firstStore.getOrCreateInstallationId(),
-      firstStore.getOrCreateInstallationId(),
-    ]);
-    final nextStore = SecureInstallationStore(const FlutterSecureStorage());
+      final firstStore = SecureInstallationStore(const FlutterSecureStorage());
+      final ids = await Future.wait([
+        firstStore.getOrCreateInstallationId(),
+        firstStore.getOrCreateInstallationId(),
+      ]);
+      final nextStore = SecureInstallationStore(const FlutterSecureStorage());
 
-    expect(ids.first, matches(RegExp(r'^installation_[0-9a-f]{32}$')));
-    expect(ids[1], ids.first);
-    expect(await nextStore.getOrCreateInstallationId(), ids.first);
+      expect(ids.first, matches(RegExp(r'^installation_[0-9a-f]{32}$')));
+      expect(ids[1], ids.first);
+      expect(await nextStore.getOrCreateInstallationId(), ids.first);
 
-    await firstStore.setRegisteredOwnerUid('account-1');
-    await firstStore.markPermissionRequested();
-    expect(await nextStore.getRegisteredOwnerUid(), 'account-1');
-    expect(await nextStore.wasPermissionRequested(), isTrue);
+      await firstStore.setRegisteredOwnerUid('account-1');
+      await firstStore.markPermissionRequested();
+      expect(await nextStore.getRegisteredOwnerUid(), 'account-1');
+      expect(await nextStore.wasPermissionRequested(), isTrue);
 
-    await nextStore.setRegisteredOwnerUid(null);
-    expect(await firstStore.getRegisteredOwnerUid(), isNull);
-    expect(await firstStore.getInstallationId(), ids.first);
-  });
+      await nextStore.setRegisteredOwnerUid(null);
+      expect(await firstStore.getRegisteredOwnerUid(), isNull);
+      expect(await firstStore.getInstallationId(), ids.first);
+    },
+  );
 }

@@ -3,9 +3,16 @@ import 'dart:async';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mobile/core/routing/app_router.dart';
+import 'package:mobile/core/theme/app_colors.dart';
+import 'package:mobile/core/widgets/app_error_state.dart';
+import 'package:mobile/core/widgets/app_range_bar.dart';
+import 'package:mobile/core/widgets/app_skeleton.dart';
+import 'package:mobile/core/widgets/app_sparkline.dart';
+import 'package:mobile/features/alerts/presentation/providers/alerts_providers.dart';
 import 'package:mobile/features/authentication/data/models/complete_registration_request_model.dart';
 import 'package:mobile/features/authentication/data/models/complete_registration_response_model.dart';
 import 'package:mobile/features/authentication/data/models/current_user_model.dart';
@@ -16,12 +23,12 @@ import 'package:mobile/features/dashboard/data/models/latest_sensor_readings_res
 import 'package:mobile/features/dashboard/data/repositories/dashboard_repository.dart';
 import 'package:mobile/features/dashboard/presentation/pages/dashboard_page.dart';
 import 'package:mobile/features/dashboard/presentation/providers/dashboard_providers.dart';
+import 'package:mobile/features/meal_analysis/presentation/providers/meal_providers.dart';
 import 'package:mobile/features/profile/data/models/profile_model.dart';
 import 'package:mobile/features/profile/data/models/update_profile_request_model.dart';
 import 'package:mobile/features/profile/data/models/update_profile_response_model.dart';
 import 'package:mobile/features/profile/data/repositories/profile_repository.dart';
 import 'package:mobile/features/profile/presentation/providers/profile_providers.dart';
-import 'package:mobile/features/reports/data/models/get_medical_reports_response.dart';
 import 'package:mobile/features/reports/data/repositories/reports_repository.dart';
 import 'package:mobile/features/reports/presentation/providers/reports_providers.dart';
 import 'package:mobile/features/trends/data/models/trends_response.dart';
@@ -29,311 +36,206 @@ import 'package:mobile/features/trends/data/repositories/trends_repository.dart'
 import 'package:mobile/features/trends/presentation/providers/trends_providers.dart';
 import 'package:mobile/l10n/app_localizations.dart';
 
+import 'dashboard_test_support.dart';
+
+const _sectionKeys = [
+  'dashboard-header',
+  'heart-score-card',
+  'dashboard-readings-card',
+  'dashboard-attention-section',
+  'dashboard-quick-actions',
+];
+
 void main() {
-  testWidgets('Health Score card opens details and back returns Home', (
+  void expectAllSections() {
+    for (final key in _sectionKeys) {
+      expect(find.byKey(ValueKey(key)), findsOneWidget, reason: key);
+    }
+    expect(find.byKey(const ValueKey('dashboard-error')), findsNothing);
+  }
+
+  testWidgets('first load shows a layout skeleton, not a spinner', (
     tester,
   ) async {
+    await _setSurface(tester);
+    final pending = Completer<HealthSummaryModel>();
     await tester.pumpWidget(
-      _dashboardRouterApp(
-        _FakeDashboardRepository(summary: _summary(healthScore: null)),
-        reportsRepository: const _FakeReportsRepository([]),
-      ),
+      _dashboardApp(_FakeDashboardRepository(summaryFuture: pending.future)),
     );
-    await tester.pumpAndSettle();
+    await tester.pump();
 
-    await tester.tap(find.byKey(const ValueKey('heart-score-card')));
-    await tester.pumpAndSettle();
-    expect(find.text('Heart details route'), findsOneWidget);
-    final router = GoRouter.of(
-      tester.element(find.text('Heart details route')),
-    );
-    router.pop();
-    await tester.pumpAndSettle();
-    expect(find.byType(DashboardPage), findsOneWidget);
-  });
-
-  testWidgets('Dashboard shows incomplete state when healthScore is null', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      _dashboardApp(
-        _FakeDashboardRepository(summary: _summary(healthScore: null)),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.text('Score unavailable'), findsOneWidget);
     expect(
-      find.text('Overall status: Insufficient status data'),
+      find.byKey(const ValueKey('dashboard-loading-skeleton')),
       findsOneWidget,
     );
-    expect(find.text('0'), findsNothing);
-  });
-
-  testWidgets('Dashboard shows only available reading cards', (tester) async {
-    await tester.pumpWidget(
-      _dashboardApp(
-        _FakeDashboardRepository(
-          readings: [
-            _reading('heartRate', 74, 'bpm'),
-            _reading('glucose', 112, 'mg/dL'),
-          ],
-        ),
-      ),
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    final hero = tester.widget<AppSkeleton>(
+      find.byKey(const ValueKey('dashboard-skeleton-hero')),
     );
+    expect(hero.color, AppColors.navy);
+
+    pending.complete(dashboardSummary());
     await tester.pumpAndSettle();
-
-    expect(find.text('HEART RATE'), findsOneWidget);
-    expect(find.text('GLUCOSE'), findsOneWidget);
-    expect(find.text('SPO₂'), findsNothing);
-    expect(find.text('STRESS'), findsNothing);
-  });
-
-  testWidgets('Dashboard does not show fake empty cards for missing types', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      _dashboardApp(
-        _FakeDashboardRepository(readings: [_reading('heartRate', 74, 'bpm')]),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.text('HEART RATE'), findsOneWidget);
-    expect(find.text('Connect more devices'), findsOneWidget);
-    expect(find.text('GLUCOSE'), findsNothing);
-    expect(find.text('SPO₂'), findsNothing);
-  });
-
-  testWidgets('Dashboard shows no readings empty state', (tester) async {
-    await tester.pumpWidget(
-      _dashboardApp(_FakeDashboardRepository(readings: const [])),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.text('No connected readings yet'), findsOneWidget);
     expect(
-      find.text('Connect a device to see your latest vitals here.'),
-      findsOneWidget,
+      find.byKey(const ValueKey('dashboard-loading-skeleton')),
+      findsNothing,
     );
+    expectAllSections();
   });
 
-  testWidgets('Quick action cards render', (tester) async {
-    await tester.pumpWidget(_dashboardApp(_FakeDashboardRepository()));
-    await tester.pumpAndSettle();
-
-    await tester.scrollUntilVisible(find.text('Upload report'), 300);
-
-    expect(find.text('Upload report'), findsOneWidget);
-    expect(find.text('Ask repoCare'), findsOneWidget);
-    expect(find.text('Meal analysis'), findsOneWidget);
-  });
-
-  testWidgets('Bottom navigation renders', (tester) async {
-    await tester.pumpWidget(_dashboardApp(_FakeDashboardRepository()));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Home'), findsOneWidget);
-    expect(find.text('Reports'), findsOneWidget);
-    expect(find.text('Ask'), findsOneWidget);
-    expect(find.text('Devices'), findsOneWidget);
-    expect(find.text('Profile'), findsOneWidget);
-  });
-
-  testWidgets(
-    'Dashboard bottom navigation shows Profile badge when optional details are missing',
-    (tester) async {
-      await tester.pumpWidget(
-        _dashboardApp(
-          _FakeDashboardRepository(),
-          profileRepository: _FakeProfileRepository(
-            profile: _profile(
-              allergies: const [],
-              medications: const ['Vitamin D'],
-            ),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      expect(
-        find.byKey(const ValueKey('profile-optional-details-badge')),
-        findsOneWidget,
-      );
-    },
-  );
-
-  testWidgets('Dashboard shows readings section error without blanking page', (
+  testWidgets('full error state only when the health summary fails', (
     tester,
   ) async {
+    await _setSurface(tester);
+    final repository = _FakeDashboardRepository(failSummary: true);
+    await tester.pumpWidget(_dashboardApp(repository));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(AppErrorState), findsOneWidget);
+    expect(find.text('Unable to load dashboard'), findsOneWidget);
+    expect(find.byKey(const ValueKey('heart-score-card')), findsNothing);
+
+    repository.failSummary = false;
+    await tester.tap(find.text('Retry'));
+    await tester.pumpAndSettle();
+    expectAllSections();
+  });
+
+  testWidgets('failing readings keep every other section', (tester) async {
+    await _setSurface(tester);
     await tester.pumpWidget(
       _dashboardApp(_FakeDashboardRepository(failReadings: true)),
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Health Score'), findsOneWidget);
-    expect(find.text('Unable to load latest readings'), findsOneWidget);
-    expect(find.text('Unable to load dashboard'), findsNothing);
+    expectAllSections();
+    expect(
+      find.byKey(const ValueKey('dashboard-readings-error')),
+      findsOneWidget,
+    );
   });
 
-  testWidgets('Latest Report keeps empty state when reports are empty', (
+  testWidgets('failing report details and trends never take the page down', (
     tester,
   ) async {
-    await _setDashboardSurface(tester);
+    await _setSurface(tester);
+    final trends = _FakeTrendsRepository(_trends(), failFirst: true);
     await tester.pumpWidget(
       _dashboardApp(
-        _FakeDashboardRepository(),
-        reportsRepository: const _FakeReportsRepository([]),
+        _FakeDashboardRepository(summary: _summaryWithAttention()),
+        reportsRepository: FakeReportsRepository(failReport: true),
+        trendsRepository: trends,
       ),
     );
     await tester.pumpAndSettle();
 
-    await tester.scrollUntilVisible(find.text('No reports yet'), 300);
-
-    expect(find.text('No reports yet'), findsOneWidget);
+    expectAllSections();
     expect(
-      find.text('Upload a medical report to see insights here.'),
+      find.byKey(const ValueKey('dashboard-attention-item-TG')),
       findsOneWidget,
     );
+    expect(find.byType(AppRangeBar), findsNothing);
+    expect(find.byType(AppSparkline), findsNothing);
   });
 
-  testWidgets('Latest Report shows latest report and opens details route', (
+  testWidgets('real heart-rate trend and report range render on the page', (
     tester,
   ) async {
-    await _setDashboardSurface(tester);
+    await _setSurface(tester);
     await tester.pumpWidget(
-      _dashboardRouterApp(
-        _FakeDashboardRepository(),
-        reportsRepository: _FakeReportsRepository([
-          _report(
-            reportId: 'rep-latest',
-            reportName: 'Latest lipid panel',
-            reportType: 'LIPID_PROFILE',
-            detectedReportTypes: const ['LIPID_PROFILE'],
-            status: 'COMPLETED',
-            reportDate: '2026-09-14',
-          ),
-          _report(
-            reportId: 'rep-older',
-            reportName: 'Older CBC report',
-            reportType: 'CBC',
-            detectedReportTypes: const ['CBC'],
-            status: 'FAILED',
-            reportDate: '2026-09-02',
-          ),
-        ]),
+      _dashboardApp(
+        _FakeDashboardRepository(summary: _summaryWithAttention()),
+        reportsRepository: FakeReportsRepository(
+          biomarkers: [reportBiomarker('TG')],
+        ),
+        trendsRepository: _FakeTrendsRepository(_trends()),
       ),
     );
     await tester.pumpAndSettle();
 
-    await tester.scrollUntilVisible(find.text('Latest lipid panel'), 300);
-
-    expect(find.text('Latest lipid panel'), findsOneWidget);
     expect(
-      find.text('Lipid Profile • Sep 14, 2026 • Completed'),
-      findsOneWidget,
+      tester.widget<AppSparkline>(find.byType(AppSparkline)).values,
+      const [70, 74, 72],
     );
-    expect(find.text('Older CBC report'), findsNothing);
-
-    final card = find.byKey(const ValueKey('latest-report-card-rep-latest'));
-    await tester.tap(find.descendant(of: card, matching: find.byType(InkWell)));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Details rep-latest'), findsOneWidget);
-  });
-
-  testWidgets('Dashboard replaces the old entries with real Health Trends', (
-    tester,
-  ) async {
-    await _setDashboardSurface(tester);
-    final trends = _FakeTrendsRepository(_previewResponse());
-    await tester.pumpWidget(
-      _dashboardApp(_FakeDashboardRepository(), trendsRepository: trends),
-    );
-    await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(find.text('Health Trends'), 300);
-
-    expect(find.text('Top insights'), findsNothing);
-    expect(find.text('View Trends'), findsNothing);
-    expect(find.text('Health Trends'), findsOneWidget);
-    expect(find.text('37.5 g/dL'), findsOneWidget);
-    expect(find.text('Backend summary.'), findsOneWidget);
-    expect(find.text('Health Score'), findsOneWidget);
-    expect(trends.calls, 1);
+    expect(find.byType(AppRangeBar), findsOneWidget);
+    // The old sections are gone.
+    expect(find.text('Health Trends'), findsNothing);
+    expect(find.text('Quick actions'), findsNothing);
+    expect(find.text('Ask RepoCare'), findsNothing);
   });
 
   testWidgets(
-    'Trends error stays within Dashboard and retry restores preview',
+    'resume refreshes trends and report ranges without dropping them',
     (tester) async {
-      await _setDashboardSurface(tester);
-      final trends = _FakeTrendsRepository(_previewResponse(), failFirst: true);
+      await _setSurface(tester);
+      final next = Completer<GetTrendsResponse>();
+      final trends = _FakeTrendsRepository(
+        _trends(),
+        secondResponse: next.future,
+      );
+      final reports = FakeReportsRepository(
+        biomarkers: [reportBiomarker('TG')],
+      );
       await tester.pumpWidget(
-        _dashboardApp(_FakeDashboardRepository(), trendsRepository: trends),
+        _dashboardApp(
+          _FakeDashboardRepository(summary: _summaryWithAttention()),
+          reportsRepository: reports,
+          trendsRepository: trends,
+        ),
       );
       await tester.pumpAndSettle();
-      await tester.scrollUntilVisible(find.text('Health Trends'), 300);
+      expect(trends.calls, 1);
+      expect(reports.reportCalls, 1);
 
-      expect(find.text('Unable to load trends'), findsOneWidget);
-      expect(find.text('Health Score'), findsOneWidget);
-      expect(find.text('Unable to load dashboard'), findsNothing);
-      await tester.tap(find.text('Retry'));
-      await tester.pumpAndSettle();
-      expect(find.text('37.5 g/dL'), findsOneWidget);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
       expect(trends.calls, 2);
+      expect(find.byType(AppSparkline), findsOneWidget);
+
+      next.completeError(Exception('offline'));
+      await tester.pumpAndSettle();
+      expect(reports.reportCalls, 2);
+      expect(find.byType(AppSparkline), findsOneWidget);
+      expect(find.byType(AppRangeBar), findsOneWidget);
+      expect(find.byKey(const ValueKey('dashboard-error')), findsNothing);
     },
   );
 
-  testWidgets('Dashboard refreshes Trends on resume without dropping cards', (
+  testWidgets('pull-to-refresh reloads summary, trends and report ranges', (
     tester,
   ) async {
-    await _setDashboardSurface(tester);
-    final next = Completer<GetTrendsResponse>();
-    final trends = _FakeTrendsRepository(
-      _previewResponse(),
-      secondResponse: next.future,
+    await _setSurface(tester);
+    final dashboard = _FakeDashboardRepository(
+      summary: _summaryWithAttention(),
     );
+    final trends = _FakeTrendsRepository(_trends());
+    final reports = FakeReportsRepository(biomarkers: [reportBiomarker('TG')]);
     await tester.pumpWidget(
-      _dashboardApp(_FakeDashboardRepository(), trendsRepository: trends),
+      _dashboardApp(
+        dashboard,
+        reportsRepository: reports,
+        trendsRepository: trends,
+      ),
     );
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(find.text('Health Trends'), 300);
-    expect(trends.calls, 1);
-
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-    await tester.pump();
-    expect(trends.calls, 2);
-    expect(find.text('37.5 g/dL'), findsOneWidget);
-    next.completeError(Exception('offline'));
-    await tester.pumpAndSettle();
-    expect(find.text('37.5 g/dL'), findsOneWidget);
-    expect(find.text('Unable to load dashboard'), findsNothing);
-  });
-
-  testWidgets('manual Dashboard refresh reuses the Trends controller', (
-    tester,
-  ) async {
-    await _setDashboardSurface(tester);
-    final trends = _FakeTrendsRepository(_previewResponse());
-    await tester.pumpWidget(
-      _dashboardApp(_FakeDashboardRepository(), trendsRepository: trends),
-    );
-    await tester.pumpAndSettle();
-    expect(trends.calls, 1);
+    final summaryCalls = dashboard.summaryCalls;
 
     await tester.drag(find.byType(ListView), const Offset(0, 500));
     await tester.pumpAndSettle();
+    expect(dashboard.summaryCalls, summaryCalls + 1);
     expect(trends.calls, 2);
+    expect(reports.reportCalls, 2);
   });
 
-  testWidgets('Dashboard hides previous account Trends immediately', (
+  testWidgets('previous account heart-rate trend is hidden immediately', (
     tester,
   ) async {
-    await _setDashboardSurface(tester);
+    await _setSurface(tester);
     final uid = NotifierProvider<_TestUid, String>(_TestUid.new);
     final next = Completer<GetTrendsResponse>();
     final trends = _FakeTrendsRepository(
-      _previewResponse(),
+      _trends(),
       secondResponse: next.future,
     );
     await tester.pumpWidget(
@@ -344,39 +246,137 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(find.text('Health Trends'), 300);
-    expect(find.text('37.5 g/dL'), findsOneWidget);
+    expect(find.byType(AppSparkline), findsOneWidget);
 
     ProviderScope.containerOf(
       tester.element(find.byType(DashboardPage)),
     ).read(uid.notifier).set('account-b');
     await tester.pump();
-    expect(find.text('37.5 g/dL'), findsNothing);
-    next.complete(_previewResponse(id: 'biomarker:new', value: 15));
+    expect(find.byType(AppSparkline), findsNothing);
+
+    next.complete(_trends(values: const [60, 62, 64, 66]));
     await tester.pumpAndSettle();
-    expect(find.text('15 g/dL'), findsOneWidget);
-    expect(find.text('37.5 g/dL'), findsNothing);
+    expect(
+      tester.widget<AppSparkline>(find.byType(AppSparkline)).values,
+      const [60, 62, 64, 66],
+    );
     expect(trends.calls, 2);
+  });
+
+  testWidgets('score hero opens details and back returns Home', (tester) async {
+    await _setSurface(tester);
+    await tester.pumpWidget(_dashboardRouterApp(_FakeDashboardRepository()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('heart-score-card')));
+    await tester.pumpAndSettle();
+    expect(find.text('Heart details route'), findsOneWidget);
+    GoRouter.of(tester.element(find.text('Heart details route'))).pop();
+    await tester.pumpAndSettle();
+    expect(find.byType(DashboardPage), findsOneWidget);
+  });
+
+  testWidgets('header shows the Firebase first name', (tester) async {
+    await _setSurface(tester);
+    await tester.pumpWidget(_dashboardApp(_FakeDashboardRepository()));
+    await tester.pumpAndSettle();
+    expect(find.text('Ahmed'), findsOneWidget);
+  });
+
+  testWidgets('bottom navigation renders with the profile badge', (
+    tester,
+  ) async {
+    await _setSurface(tester);
+    await tester.pumpWidget(
+      _dashboardApp(
+        _FakeDashboardRepository(),
+        profileRepository: _FakeProfileRepository(
+          profile: _profile(allergies: const []),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Home'), findsOneWidget);
+    expect(find.text('Reports'), findsOneWidget);
+    expect(find.byKey(const ValueKey('bottom-nav-ask-false')), findsOneWidget);
+    expect(find.text('Devices'), findsOneWidget);
+    expect(find.text('Profile'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('profile-optional-details-badge')),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('Arabic page renders every section without overflow', (
+    tester,
+  ) async {
+    await _setSurface(tester, const Size(360, 2000));
+    await tester.pumpWidget(
+      _dashboardApp(
+        _FakeDashboardRepository(summary: _summaryWithAttention()),
+        locale: const Locale('ar'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expectAllSections();
+    expect(find.text('صحة قلبك'), findsOneWidget);
+    expect(find.text('من تقاريرك · يحتاج انتباهك'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }
 
-// Dashboard widget tests use fake data to cover rendering states only.
+HealthSummaryModel _summaryWithAttention() => dashboardSummary(
+  latestBiomarkers: [
+    highlight('TG', 'HIGH', value: '1315', displayName: 'Triglycerides'),
+  ],
+  connectedDevices: [device()],
+);
+
+Future<void> _setSurface(
+  WidgetTester tester, [
+  Size size = const Size(430, 2000),
+]) async {
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+}
+
+List<Override> _baseOverrides(
+  DashboardRepository dashboardRepository, {
+  ProfileRepository? profileRepository,
+  ReportsRepository? reportsRepository,
+}) {
+  return [
+    authRepositoryProvider.overrideWith((ref) => _FakeAuthRepository()),
+    dashboardRepositoryProvider.overrideWith((ref) => dashboardRepository),
+    reportsRepositoryProvider.overrideWith(
+      (ref) => reportsRepository ?? FakeReportsRepository(),
+    ),
+    profileRepositoryProvider.overrideWith(
+      (ref) => profileRepository ?? _FakeProfileRepository(),
+    ),
+    alertsRepositoryProvider.overrideWith((ref) => FakeAlertsRepository()),
+    mealUserIdProvider.overrideWith((ref) => null),
+  ];
+}
+
 Widget _dashboardApp(
   DashboardRepository dashboardRepository, {
   ProfileRepository? profileRepository,
   ReportsRepository? reportsRepository,
   TrendsRepository? trendsRepository,
   NotifierProvider<_TestUid, String>? uidProvider,
+  Locale locale = const Locale('en'),
 }) {
   return ProviderScope(
     overrides: [
-      authRepositoryProvider.overrideWith((ref) => _FakeAuthRepository()),
-      dashboardRepositoryProvider.overrideWith((ref) => dashboardRepository),
-      reportsRepositoryProvider.overrideWith(
-        (ref) => reportsRepository ?? const _FakeReportsRepository([]),
-      ),
-      profileRepositoryProvider.overrideWith(
-        (ref) => profileRepository ?? _FakeProfileRepository(),
+      ..._baseOverrides(
+        dashboardRepository,
+        profileRepository: profileRepository,
+        reportsRepository: reportsRepository,
       ),
       if (trendsRepository != null) ...[
         trendsUserIdProvider.overrideWith(
@@ -385,18 +385,16 @@ Widget _dashboardApp(
         trendsRepositoryProvider.overrideWithValue(trendsRepository),
       ],
     ],
-    child: const MaterialApp(
+    child: MaterialApp(
+      locale: locale,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      home: DashboardPage(),
+      home: const DashboardPage(),
     ),
   );
 }
 
-Widget _dashboardRouterApp(
-  DashboardRepository dashboardRepository, {
-  ReportsRepository? reportsRepository,
-}) {
+Widget _dashboardRouterApp(DashboardRepository dashboardRepository) {
   final router = GoRouter(
     initialLocation: AppRoutes.dashboard,
     routes: [
@@ -408,43 +406,16 @@ Widget _dashboardRouterApp(
         path: AppRoutes.healthScoreDetails,
         builder: (_, _) => const Text('Heart details route'),
       ),
-      GoRoute(
-        path: AppRoutes.reportsUpload,
-        builder: (_, _) => const Text('Upload route'),
-      ),
-      GoRoute(
-        path: AppRoutes.reportDetailsPath,
-        builder: (_, state) =>
-            Text('Details ${state.pathParameters['reportId']}'),
-      ),
-      GoRoute(
-        path: AppRoutes.reports,
-        builder: (_, _) => const Text('Reports route'),
-      ),
     ],
   );
   return ProviderScope(
-    overrides: [
-      authRepositoryProvider.overrideWith((ref) => _FakeAuthRepository()),
-      dashboardRepositoryProvider.overrideWith((ref) => dashboardRepository),
-      reportsRepositoryProvider.overrideWith(
-        (ref) => reportsRepository ?? const _FakeReportsRepository([]),
-      ),
-      profileRepositoryProvider.overrideWith((ref) => _FakeProfileRepository()),
-    ],
+    overrides: _baseOverrides(dashboardRepository),
     child: MaterialApp.router(
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       routerConfig: router,
     ),
   );
-}
-
-Future<void> _setDashboardSurface(WidgetTester tester) async {
-  tester.view.physicalSize = const Size(430, 1200);
-  tester.view.devicePixelRatio = 1;
-  addTearDown(tester.view.resetPhysicalSize);
-  addTearDown(tester.view.resetDevicePixelRatio);
 }
 
 ProfileModel _profile({
@@ -466,74 +437,65 @@ ProfileModel _profile({
   );
 }
 
-HealthSummaryModel _summary({int? healthScore = 82}) {
-  return HealthSummaryModel(
-    healthScore: healthScore,
-    overallStatus: healthScore == null ? 'INCOMPLETE' : 'LOOKING_GOOD',
-    latestSummary: 'Backend summary.',
-    latestReportId: 'report-1',
-    latestReportDate: '2026-09-08T12:00:00Z',
-  );
-}
-
-SensorReadingModel _reading(String type, Object value, String unit) {
-  return SensorReadingModel(
-    readingId: 'reading-$type',
-    deviceId: 'device-1',
-    deviceName: 'Watch',
-    readingType: type,
-    value: value,
-    unit: unit,
-    quality: 'good',
-    source: 'device',
-    recordedAt: '2026-09-08T12:00:00Z',
-    receivedAt: '2026-09-08T12:01:00Z',
-    syncBatchId: 'batch-1',
-  );
-}
-
-MedicalReportSummary _report({
-  required String reportId,
-  required String reportName,
-  required String reportType,
-  required List<String> detectedReportTypes,
-  required String status,
-  required String reportDate,
-}) {
-  return MedicalReportSummary(
-    reportId: reportId,
-    reportName: reportName,
-    reportType: reportType,
-    detectedReportTypes: detectedReportTypes,
-    status: status,
-    reportDate: reportDate,
-    uploadedAt: '${reportDate}T12:00:00Z',
+GetTrendsResponse _trends({List<double> values = const [70, 74, 72]}) {
+  return GetTrendsResponse(
+    biomarkerTrends: const [],
+    sensorTrends: [
+      Trend(
+        trendId: 'sensor:heartRate',
+        category: 'SENSOR',
+        name: 'Heart rate',
+        code: 'heartRate',
+        unit: 'bpm',
+        direction: TrendDirection.unknown,
+        points: [
+          for (var i = 0; i < values.length; i++)
+            TrendPoint(
+              value: values[i],
+              unit: 'bpm',
+              recordedDate: DateTime(2026, 11, 10 + i),
+              sourceType: 'SENSOR_READING',
+              sourceId: null,
+              flag: null,
+              quality: null,
+            ),
+        ],
+        summary: const TrendSummary(title: 'Heart rate', message: 'Message.'),
+      ),
+    ],
+    healthScoreTrend: null,
+    generatedAt: DateTime(2026, 11, 20),
   );
 }
 
 class _FakeDashboardRepository implements DashboardRepository {
   _FakeDashboardRepository({
     HealthSummaryModel? summary,
-    List<SensorReadingModel>? readings,
+    this.summaryFuture,
     this.failReadings = false,
-  }) : summary = summary ?? _summary(),
-       readings = readings ?? [_reading('heartRate', 74, 'bpm')];
+    this.failSummary = false,
+  }) : summary = summary ?? dashboardSummary(connectedDevices: [device()]);
 
   final HealthSummaryModel summary;
-  final List<SensorReadingModel> readings;
+  final Future<HealthSummaryModel>? summaryFuture;
   final bool failReadings;
+  bool failSummary;
+  int summaryCalls = 0;
 
   @override
   Future<HealthSummaryModel> getHealthSummary() async {
+    summaryCalls++;
+    if (summaryCalls == 1 && summaryFuture != null) return summaryFuture!;
+    if (failSummary) throw Exception('offline');
     return summary;
   }
 
   @override
   Future<GetLatestSensorReadingsResponse> getLatestSensorReadings() async {
-    if (failReadings) {
-      throw Exception('readings failed');
-    }
-    return GetLatestSensorReadingsResponse(latestReadings: readings);
+    if (failReadings) throw Exception('readings failed');
+    return GetLatestSensorReadingsResponse(
+      latestReadings: [reading('heartRate', 74, 'bpm')],
+    );
   }
 }
 
@@ -544,9 +506,7 @@ class _FakeProfileRepository implements ProfileRepository {
   final ProfileModel profile;
 
   @override
-  Future<ProfileModel> getProfile() async {
-    return profile;
-  }
+  Future<ProfileModel> getProfile() async => profile;
 
   @override
   Future<UpdateProfileResponseModel> updateProfile(
@@ -558,9 +518,7 @@ class _FakeProfileRepository implements ProfileRepository {
 
 class _FakeAuthRepository implements AuthRepository {
   @override
-  Stream<User?> authStateChanges() {
-    return const Stream.empty();
-  }
+  Stream<User?> authStateChanges() => const Stream.empty();
 
   @override
   Future<CompleteRegistrationResponseModel> completeRegistration(
@@ -578,28 +536,24 @@ class _FakeAuthRepository implements AuthRepository {
 
   @override
   FirebaseAuthSession? getCurrentFirebaseSession() {
-    return const FirebaseAuthSession(displayName: 'Ahmed');
+    return const FirebaseAuthSession(displayName: 'Ahmed Ali');
   }
 
   @override
-  User? getCurrentFirebaseUser() {
-    return null;
-  }
+  User? getCurrentFirebaseUser() => null;
 
   @override
   Future<CurrentUserModel> getCurrentUser() async {
     return const CurrentUserModel(
       uid: 'test-uid',
       email: 'test@example.com',
-      displayName: 'Ahmed',
+      displayName: 'Ahmed Ali',
       profileCompleted: true,
     );
   }
 
   @override
-  Future<String?> getIdToken({bool forceRefresh = false}) async {
-    return 'test-token';
-  }
+  Future<String?> getIdToken({bool forceRefresh = false}) async => 'test-token';
 
   @override
   Future<void> sendPasswordResetEmail({required String email}) async {}
@@ -613,65 +567,6 @@ class _FakeAuthRepository implements AuthRepository {
   @override
   Future<void> signOut() async {}
 }
-
-class _FakeReportsRepository implements ReportsRepository {
-  const _FakeReportsRepository(this.reports);
-
-  final List<MedicalReportSummary> reports;
-
-  @override
-  Future<GetMedicalReportsResponse> getReports() async {
-    return GetMedicalReportsResponse(reports: reports);
-  }
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) {
-    return super.noSuchMethod(invocation);
-  }
-}
-
-GetTrendsResponse _previewResponse({
-  String id = 'biomarker:LDL',
-  double value = 37.5,
-}) => GetTrendsResponse(
-  biomarkerTrends: [
-    Trend(
-      trendId: id,
-      category: 'BIOMARKER',
-      name: 'LDL',
-      code: 'LDL',
-      unit: 'g/dL',
-      direction: TrendDirection.unknown,
-      points: [
-        TrendPoint(
-          value: 36,
-          unit: 'g/dL',
-          recordedDate: DateTime(2026, 10, 1),
-          sourceType: 'MEDICAL_REPORT',
-          sourceId: 'report-1',
-          flag: null,
-          quality: null,
-        ),
-        TrendPoint(
-          value: value,
-          unit: 'g/dL',
-          recordedDate: DateTime(2026, 10, 20),
-          sourceType: 'MEDICAL_REPORT',
-          sourceId: 'report-2',
-          flag: null,
-          quality: null,
-        ),
-      ],
-      summary: const TrendSummary(
-        title: 'LDL history',
-        message: 'Backend trend message.',
-      ),
-    ),
-  ],
-  sensorTrends: const [],
-  healthScoreTrend: null,
-  generatedAt: DateTime(2026, 10, 20),
-);
 
 class _FakeTrendsRepository implements TrendsRepository {
   _FakeTrendsRepository(

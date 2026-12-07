@@ -248,11 +248,17 @@ class MedtronicController extends AsyncNotifier<MedtronicState> {
         return;
       }
       final expiresAt = _signInExpiresAt;
-      final expired = expiresAt != null && ref.read(medtronicClockProvider)().isAfter(expiresAt);
-      if (expired || _signInChecks >= ref.read(medtronicSignInWatchProvider).maxChecks) {
+      final expired =
+          expiresAt != null &&
+          ref.read(medtronicClockProvider)().isAfter(expiresAt);
+      if (expired ||
+          _signInChecks >= ref.read(medtronicSignInWatchProvider).maxChecks) {
         _stopSignInWatch();
         state = AsyncData(
-          latest.copyWith(connecting: false, notice: MedtronicNotice.signInNotCompleted),
+          latest.copyWith(
+            connecting: false,
+            notice: MedtronicNotice.signInNotCompleted,
+          ),
         );
       }
     } finally {
@@ -275,7 +281,10 @@ class MedtronicController extends AsyncNotifier<MedtronicState> {
     }
     final current = state.asData?.value;
     // A manual sync or refresh in flight reloads everything itself.
-    if (current == null || _firstSyncInFlight || current.busy || _refreshInFlight) {
+    if (current == null ||
+        _firstSyncInFlight ||
+        current.busy ||
+        _refreshInFlight) {
       return;
     }
     _firstSyncInFlight = true;
@@ -307,7 +316,9 @@ class MedtronicController extends AsyncNotifier<MedtronicState> {
         }
         if (_stillFor(uid)) {
           final after = state.asData?.value ?? latest;
-          state = AsyncData(loaded.copyWith(feedback: after.feedback, notice: after.notice));
+          state = AsyncData(
+            loaded.copyWith(feedback: after.feedback, notice: after.notice),
+          );
           _invalidateHubStatus();
         }
       } else if (_firstSyncAttempts >= maxAttempts) {
@@ -357,7 +368,9 @@ class MedtronicController extends AsyncNotifier<MedtronicState> {
       return;
     }
     final current = state.asData?.value;
-    if (_refreshInFlight || current == null || current.syncing ||
+    if (_refreshInFlight ||
+        current == null ||
+        current.syncing ||
         current.disconnecting) {
       if (current == null && !state.isLoading) {
         await retry();
@@ -370,11 +383,14 @@ class MedtronicController extends AsyncNotifier<MedtronicState> {
       if (!_stillFor(uid)) {
         return;
       }
-      final nowLinked = loaded.status.status == MedtronicConnectionStatus.connected;
+      final nowLinked =
+          loaded.status.status == MedtronicConnectionStatus.connected;
       final notice = current.connecting && nowLinked
           ? MedtronicNotice.connected
           : current.notice;
-      state = AsyncData(loaded.copyWith(feedback: current.feedback, notice: notice));
+      state = AsyncData(
+        loaded.copyWith(feedback: current.feedback, notice: notice),
+      );
     } catch (_) {
       final latest = _stillFor(uid) ? state.asData?.value : null;
       if (latest != null && latest.connecting) {
@@ -401,12 +417,18 @@ class MedtronicController extends AsyncNotifier<MedtronicState> {
       return;
     }
     state = AsyncData(
-      current.copyWith(period: period, historyLoading: true, historyFailed: false),
+      current.copyWith(
+        period: period,
+        historyLoading: true,
+        historyFailed: false,
+      ),
     );
     GlucoseHistory? history;
     var failed = false;
     try {
-      history = await ref.read(medtronicRepositoryProvider).getGlucoseHistory(uid!, period);
+      history = await ref
+          .read(medtronicRepositoryProvider)
+          .getGlucoseHistory(uid!, period);
     } catch (_) {
       failed = true;
     }
@@ -501,7 +523,11 @@ class MedtronicController extends AsyncNotifier<MedtronicState> {
       return;
     }
     state = AsyncData(
-      current.copyWith(disconnecting: true, clearNotice: true, clearFeedback: true),
+      current.copyWith(
+        disconnecting: true,
+        clearNotice: true,
+        clearFeedback: true,
+      ),
     );
     try {
       await ref.read(medtronicRepositoryProvider).disconnect(uid!);
@@ -554,7 +580,9 @@ class MedtronicController extends AsyncNotifier<MedtronicState> {
         retryAfter: error.retryAfter,
       );
     } catch (_) {
-      feedback = const MedtronicSyncFeedback.error(MedtronicErrorKind.unexpected);
+      feedback = const MedtronicSyncFeedback.error(
+        MedtronicErrorKind.unexpected,
+      );
     }
     if (!_stillFor(uid)) {
       return;
@@ -647,12 +675,15 @@ class MedtronicController extends AsyncNotifier<MedtronicState> {
     );
   }
 
-  static MedtronicNotice _noticeFor(MedtronicErrorKind kind, MedtronicNotice fallback) {
+  static MedtronicNotice _noticeFor(
+    MedtronicErrorKind kind,
+    MedtronicNotice fallback,
+  ) {
     return switch (kind) {
       MedtronicErrorKind.sessionExpired => MedtronicNotice.sessionExpired,
       MedtronicErrorKind.accountMismatch => MedtronicNotice.accountChanged,
-      MedtronicErrorKind.network || MedtronicErrorKind.timeout =>
-        MedtronicNotice.network,
+      MedtronicErrorKind.network ||
+      MedtronicErrorKind.timeout => MedtronicNotice.network,
       _ => fallback,
     };
   }

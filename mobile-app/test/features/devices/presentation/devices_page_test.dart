@@ -5,6 +5,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mobile/core/routing/app_router.dart';
+import 'package:mobile/core/widgets/app_card.dart';
+import 'package:mobile/core/widgets/app_error_state.dart';
+import 'package:mobile/core/widgets/app_icon_tile.dart';
+import 'package:mobile/core/widgets/app_info_note.dart';
+import 'package:mobile/core/widgets/app_skeleton.dart';
 import 'package:mobile/features/dashboard/presentation/widgets/dashboard_bottom_navigation.dart';
 import 'package:mobile/features/devices/data/models/get_devices_response.dart';
 import 'package:mobile/features/devices/data/repositories/devices_repository.dart';
@@ -17,48 +22,161 @@ import 'package:mobile/features/devices/presentation/providers/google_health_pro
 import 'package:mobile/features/profile/presentation/providers/profile_providers.dart';
 import 'package:mobile/l10n/app_localizations.dart';
 
+import '../devices_test_helpers.dart';
 import '../google_health_fakes.dart';
 import '../medtronic_fakes.dart';
 
 void main() {
-  testWidgets(
-    'shows the three sources as not connected when no device is linked',
-    (tester) async {
-      await _setDevicesSurface(tester);
+  Finder card(String source) => find.byKey(ValueKey('device-source-$source'));
+  Finder inCard(String source, Finder matching) =>
+      find.descendant(of: card(source), matching: matching);
+  double top(WidgetTester tester, String source) =>
+      tester.getTopLeft(card(source)).dy;
 
-      await tester.pumpWidget(_devicesApp(_FakeDevicesRepository(const [])));
-      await tester.pumpAndSettle();
+  testWidgets('header, plain status sentences and chips when nothing is '
+      'connected, the band included', (tester) async {
+    await _setDevicesSurface(tester);
 
-      expect(find.text('Devices'), findsWidgets);
-      expect(find.text('Health data sources'), findsOneWidget);
-      expect(
-        find.byKey(const ValueKey('device-source-googleHealth')),
-        findsOneWidget,
-      );
-      expect(
-        find.byKey(const ValueKey('device-source-repoCareBand')),
-        findsOneWidget,
-      );
-      expect(
-        find.byKey(const ValueKey('device-source-medtronic')),
-        findsOneWidget,
-      );
-      expect(find.text('Google Health'), findsOneWidget);
-      expect(find.text('RepoCare Band'), findsOneWidget);
-      expect(find.text('Medtronic'), findsOneWidget);
-      expect(find.text('Not connected'), findsNWidgets(3));
-      expect(find.textContaining('Last synced'), findsNothing);
-      expect(find.textContaining('Battery'), findsNothing);
-      expect(
-        find.byKey(const ValueKey('bottom-nav-devices-true')),
-        findsOneWidget,
-      );
-    },
-  );
+    await tester.pumpWidget(_devicesApp(_FakeDevicesRepository(const [])));
+    await tester.pumpAndSettle();
 
-  testWidgets('shows only backend-provided status, sync time, and battery', (
-    tester,
-  ) async {
+    // Tab root: large title + one muted line, no back button, no summary.
+    expect(find.text('Devices'), findsWidgets);
+    expect(
+      find.text(
+        'Connect your health data sources so their readings appear in '
+        'RepoCare',
+      ),
+      findsOneWidget,
+    );
+    expect(find.byKey(const ValueKey('app-page-header-back')), findsNothing);
+    expect(
+      find.byKey(const ValueKey('devices-connected-summary')),
+      findsNothing,
+    );
+
+    expect(inCard('googleHealth', find.text('Google Health')), findsOneWidget);
+    expect(inCard('googleHealth', find.text('Fitbit')), findsOneWidget);
+    expect(
+      inCard('googleHealth', find.text('Heart rate, sleep, steps…')),
+      findsOneWidget,
+    );
+    expect(
+      inCard(
+        'googleHealth',
+        find.byKey(const ValueKey('device-status-notConnected')),
+      ),
+      findsOneWidget,
+    );
+    expect(inCard('medtronic', find.text('Glucose readings')), findsOneWidget);
+    expect(
+      inCard('medtronic', find.text('Glucose monitoring')),
+      findsOneWidget,
+    );
+    // The band connects over Bluetooth now: a plain "Not connected" source.
+    expect(
+      inCard(
+        'repoCareBand',
+        find.byKey(const ValueKey('device-status-notConnected')),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      inCard('repoCareBand', find.text('Heart rate, SpO₂, temperature')),
+      findsOneWidget,
+    );
+    expect(find.text('Coming soon'), findsNothing);
+    expect(find.text('Not connected'), findsNWidgets(3));
+    expect(find.textContaining('last synced'), findsNothing);
+    expect(find.byKey(const ValueKey('device-battery')), findsNothing);
+
+    // Identity tiles and the informational footer.
+    expect(
+      tester
+          .widget<AppIconTile>(inCard('repoCareBand', find.byType(AppIconTile)))
+          .icon,
+      Icons.watch_outlined,
+    );
+    final note = tester.widget<AppInfoNote>(
+      find.byKey(const ValueKey('devices-informational-note')),
+    );
+    expect(
+      note.text,
+      'Device readings are informational and do not replace medical advice.',
+    );
+    expect(
+      find.byKey(const ValueKey('bottom-nav-devices-true')),
+      findsOneWidget,
+    );
+    // Not connected cards stay plain white.
+    expect(tester.widget<AppCard>(card('googleHealth')).gradient, isNull);
+  });
+
+  testWidgets('connected sources come first with their last sync, a green '
+      'wash and a "{n} connected" summary', (tester) async {
+    await _setDevicesSurface(tester);
+    final medtronic = FakeMedtronicRepository(
+      status: medtronicConnectedStatus(),
+    );
+
+    await tester.pumpWidget(
+      _devicesApp(
+        _FakeDevicesRepository(const []),
+        googleHealth: FakeGoogleHealthRepository(statusJson: connectedStatus()),
+        medtronic: medtronic,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('2 connected'), findsOneWidget);
+    for (final source in ['googleHealth', 'medtronic']) {
+      expect(
+        inCard(source, find.byKey(const ValueKey('device-status-connected'))),
+        findsOneWidget,
+      );
+      expect(
+        inCard(source, find.textContaining('Connected · last synced')),
+        findsOneWidget,
+      );
+      expect(tester.widget<AppCard>(card(source)).gradient, isNotNull);
+    }
+    expect(top(tester, 'googleHealth'), lessThan(top(tester, 'repoCareBand')));
+    expect(top(tester, 'medtronic'), lessThan(top(tester, 'repoCareBand')));
+  });
+
+  testWidgets('a single connected source moves to the top; one needing a '
+      'reconnect follows it', (tester) async {
+    await _setDevicesSurface(tester);
+
+    await tester.pumpWidget(
+      _devicesApp(
+        _FakeDevicesRepository(const []),
+        googleHealth: FakeGoogleHealthRepository(
+          statusJson: connectedStatus(status: 'NEEDS_REAUTH'),
+        ),
+        medtronic: FakeMedtronicRepository(status: medtronicConnectedStatus()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('1 connected'), findsOneWidget);
+    expect(top(tester, 'medtronic'), lessThan(top(tester, 'googleHealth')));
+    expect(top(tester, 'googleHealth'), lessThan(top(tester, 'repoCareBand')));
+    expect(
+      inCard(
+        'googleHealth',
+        find.byKey(const ValueKey('device-status-reconnectRequired')),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      inCard('googleHealth', find.text('Needs reconnecting')),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('a band record shows only backend-provided status, sync time '
+      'and battery', (tester) async {
     await _setDevicesSurface(tester);
 
     await tester.pumpWidget(
@@ -75,23 +193,27 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final band = find.byKey(const ValueKey('device-source-repoCareBand'));
     expect(
-      find.descendant(of: band, matching: find.text('Low battery')),
+      inCard(
+        'repoCareBand',
+        find.byKey(const ValueKey('device-status-lowBattery')),
+      ),
       findsOneWidget,
     );
+    expect(inCard('repoCareBand', find.text('Low battery')), findsOneWidget);
     expect(
-      find.descendant(of: band, matching: find.text('Battery 12%')),
+      inCard('repoCareBand', find.textContaining('Connected · last synced')),
       findsOneWidget,
     );
-    expect(
-      find.descendant(of: band, matching: find.textContaining('Last synced')),
-      findsOneWidget,
-    );
-    expect(find.text('Not connected'), findsNWidgets(2));
+    expect(inCard('repoCareBand', findRendered('12%')), findsOneWidget);
+    // Screen readers hear the full sentence, not just "12%".
+    expect(find.bySemanticsLabel(RegExp('Battery 12%')), findsOneWidget);
+    expect(find.text('Coming soon'), findsNothing);
+    expect(find.text('1 connected'), findsOneWidget);
+    expect(top(tester, 'repoCareBand'), lessThan(top(tester, 'googleHealth')));
   });
 
-  testWidgets('loading state shows a progress indicator', (tester) async {
+  testWidgets('loading shows skeleton cards', (tester) async {
     await _setDevicesSurface(tester);
     final completer = Completer<GetDevicesResponse>();
 
@@ -100,10 +222,14 @@ void main() {
     );
     await tester.pump();
 
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
-    expect(find.text('Not connected'), findsNothing);
+    expect(find.byType(AppSkeleton), findsNWidgets(3));
+    expect(card('googleHealth'), findsNothing);
+    expect(find.text('Devices'), findsWidgets);
 
     completer.complete(const GetDevicesResponse());
+    await tester.pumpAndSettle();
+    expect(find.byType(AppSkeleton), findsNothing);
+    expect(card('googleHealth'), findsOneWidget);
   });
 
   testWidgets('error keeps sources visible as status unavailable and retries', (
@@ -115,26 +241,32 @@ void main() {
     await tester.pumpWidget(_devicesApp(repository));
     await tester.pumpAndSettle();
 
+    final error = find.byKey(const ValueKey('devices-error-card'));
+    expect(
+      find.descendant(of: error, matching: find.byType(AppErrorState)),
+      findsOneWidget,
+    );
     expect(find.text('Unable to load device status.'), findsOneWidget);
     // Google Health and Medtronic status come from their own endpoints,
     // which still loaded.
+    expect(
+      inCard(
+        'repoCareBand',
+        find.byKey(const ValueKey('device-status-unavailable')),
+      ),
+      findsOneWidget,
+    );
     expect(find.text('Status unavailable'), findsOneWidget);
     for (final source in const ['googleHealth', 'medtronic']) {
-      expect(
-        find.descendant(
-          of: find.byKey(ValueKey('device-source-$source')),
-          matching: find.text('Not connected'),
-        ),
-        findsOneWidget,
-      );
+      expect(inCard(source, find.text('Not connected')), findsOneWidget);
     }
 
-    await tester.tap(find.text('Retry'));
+    await tester.tap(find.byKey(const ValueKey('devices-error-retry')));
     await tester.pumpAndSettle();
 
     expect(repository.callCount, 2);
-    expect(find.text('Unable to load device status.'), findsNothing);
-    expect(find.text('Not connected'), findsNWidgets(3));
+    expect(error, findsNothing);
+    expect(inCard('repoCareBand', find.text('Not connected')), findsOneWidget);
   });
 
   testWidgets('Arabic error state fits a narrow phone without overflow', (
@@ -146,7 +278,11 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     await tester.pumpWidget(
-      _devicesApp(_FailOnceDevicesRepository(), locale: const Locale('ar')),
+      _devicesApp(
+        _FailOnceDevicesRepository(),
+        locale: const Locale('ar'),
+        textScale: 1.3,
+      ),
     );
     await tester.pumpAndSettle();
 
@@ -198,30 +334,70 @@ void main() {
       'medtronic': MedtronicPage,
     };
     for (final entry in destinations.entries) {
-      await tester.tap(find.byKey(ValueKey('device-source-${entry.key}')));
+      await tester.tap(card(entry.key));
       await tester.pumpAndSettle();
       expect(find.byType(entry.value), findsOneWidget);
-      expect(find.text('Coming soon'), findsNothing);
 
-      await tester.tap(find.byTooltip('Back'));
+      await tester.tap(find.byKey(const ValueKey('app-page-header-back')));
       await tester.pumpAndSettle();
       expect(find.byType(DevicesPage), findsOneWidget);
       expect(find.byType(entry.value), findsNothing);
     }
   });
 
-  testWidgets('renders Arabic strings', (tester) async {
+  testWidgets('Arabic: strings, the plural summary and an RTL card layout', (
+    tester,
+  ) async {
     await _setDevicesSurface(tester);
 
     await tester.pumpWidget(
-      _devicesApp(_FakeDevicesRepository(const []), locale: const Locale('ar')),
+      _devicesApp(
+        _FakeDevicesRepository(const []),
+        locale: const Locale('ar'),
+        googleHealth: FakeGoogleHealthRepository(statusJson: connectedStatus()),
+        medtronic: FakeMedtronicRepository(status: medtronicConnectedStatus()),
+      ),
     );
     await tester.pumpAndSettle();
 
     expect(find.text('الأجهزة'), findsWidgets);
-    expect(find.text('مصادر البيانات الصحية'), findsOneWidget);
+    expect(
+      find.text('اربط مصادر بياناتك الصحية لتظهر قراءاتها في RepoCare'),
+      findsOneWidget,
+    );
+    expect(find.text('مصدران متصلان'), findsOneWidget);
     expect(find.text('سوار RepoCare'), findsOneWidget);
-    expect(find.text('غير متصل'), findsNWidgets(3));
+    expect(find.text('قريبًا'), findsNothing);
+    expect(inCard('repoCareBand', find.text('غير متصل')), findsOneWidget);
+    expect(find.text('متصل'), findsNWidgets(2));
+    expect(
+      inCard('medtronic', find.textContaining('متصل · آخر مزامنة')),
+      findsOneWidget,
+    );
+
+    // The identity tile sits at the start edge: right of the name in RTL.
+    final tile = tester.getCenter(
+      inCard('googleHealth', find.byType(AppIconTile)),
+    );
+    final name = tester.getCenter(
+      inCard('googleHealth', find.text('Google Health')),
+    );
+    expect(tile.dx, greaterThan(name.dx));
+  });
+
+  testWidgets('the English card layout starts on the left', (tester) async {
+    await _setDevicesSurface(tester);
+
+    await tester.pumpWidget(_devicesApp(_FakeDevicesRepository(const [])));
+    await tester.pumpAndSettle();
+
+    final tile = tester.getCenter(
+      inCard('googleHealth', find.byType(AppIconTile)),
+    );
+    final name = tester.getCenter(
+      inCard('googleHealth', find.text('Google Health')),
+    );
+    expect(tile.dx, lessThan(name.dx));
   });
 
   testWidgets('Devices tab in the bottom navigation opens the Devices page', (
@@ -263,7 +439,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(DevicesPage), findsOneWidget);
-    expect(find.text('Coming soon'), findsNothing);
   });
 }
 
@@ -274,29 +449,48 @@ Future<void> _setDevicesSurface(WidgetTester tester) async {
   addTearDown(tester.view.resetDevicePixelRatio);
 }
 
-Widget _scope(DevicesRepository repository, Widget child) {
+Widget _scope(
+  DevicesRepository repository,
+  Widget child, {
+  FakeGoogleHealthRepository? googleHealth,
+  FakeMedtronicRepository? medtronic,
+}) {
   return ProviderScope(
     overrides: [
       devicesRepositoryProvider.overrideWith((ref) => repository),
       googleHealthRepositoryProvider.overrideWith(
-        (ref) => FakeGoogleHealthRepository(),
+        (ref) => googleHealth ?? FakeGoogleHealthRepository(),
       ),
       profileOptionalDetailsBadgeProvider.overrideWith(
         (ref) => const AsyncValue.data(false),
       ),
-      ...medtronicOverrides(FakeMedtronicRepository()),
+      ...medtronicOverrides(medtronic ?? FakeMedtronicRepository()),
     ],
     child: child,
   );
 }
 
-Widget _devicesApp(DevicesRepository repository, {Locale? locale}) {
+Widget _devicesApp(
+  DevicesRepository repository, {
+  Locale? locale,
+  double textScale = 1,
+  FakeGoogleHealthRepository? googleHealth,
+  FakeMedtronicRepository? medtronic,
+}) {
   return _scope(
     repository,
+    googleHealth: googleHealth,
+    medtronic: medtronic,
     MaterialApp(
       locale: locale,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(
+          context,
+        ).copyWith(textScaler: TextScaler.linear(textScale)),
+        child: child!,
+      ),
       home: const DevicesPage(),
     ),
   );

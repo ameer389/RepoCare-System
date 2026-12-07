@@ -13,7 +13,7 @@
     <!-- BLE is optional: the app still installs on phones without it (the band screen reports it). -->
     <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
     <application
-        android:label="mobile"
+        android:label="RepoCare"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <meta-data

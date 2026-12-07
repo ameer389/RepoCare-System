@@ -1,5 +1,7 @@
+import 'package:flutter/foundation.dart';
 import 'package:go_router/go_router.dart';
 
+import '../dev/design_system_preview_page.dart';
 import '../lifecycle/route_lifecycle_listener.dart';
 import '../../features/alerts/presentation/pages/alerts_page.dart';
 import '../../features/ai_chat/presentation/pages/ai_chat_page.dart';
@@ -19,6 +21,7 @@ import '../../features/devices/presentation/pages/devices_page.dart';
 import '../../features/devices/presentation/google_health_routes.dart';
 import '../../features/devices/presentation/pages/medtronic_page.dart';
 import '../../features/devices/presentation/pages/repocare_band_page.dart';
+import '../../features/legal/presentation/pages/privacy_policy_page.dart';
 import '../../features/profile/presentation/pages/edit_profile_page.dart';
 import '../../features/profile/presentation/pages/profile_page.dart';
 import '../../features/reports/presentation/pages/report_details_page.dart';
@@ -36,6 +39,10 @@ abstract final class AppRoutes {
   static const registerPersonal = '/register/personal';
   static const registerHealth = '/register/health';
   static const consent = '/consent';
+
+  /// Bundled privacy policy. Open before and after sign-in (the router has
+  /// no auth redirect).
+  static const privacyPolicy = '/privacy-policy';
   static const dashboard = '/dashboard';
   static const meals = '/meals';
   static const mealDetailsPath = '/meals/:mealId';
@@ -62,6 +69,9 @@ abstract final class AppRoutes {
   static const googleHealthReturnLink = '/google-health';
   static const devicesRepoCareBand = '/devices/repocare-band';
   static const devicesMedtronic = '/devices/medtronic';
+
+  /// Debug-only design-system preview. Not registered in release builds.
+  static const devDesignSystem = '/dev/design-system';
 
   static String reportDetails(String reportId) => '/reports/$reportId';
   static String trendDetails(String trendId) =>
@@ -91,6 +101,10 @@ final GoRouter appRouter = GoRouter(
       builder: (_, _) => const RegisterHealthPage(),
     ),
     GoRoute(path: AppRoutes.consent, builder: (_, _) => const ConsentPage()),
+    GoRoute(
+      path: AppRoutes.privacyPolicy,
+      builder: (_, _) => const PrivacyPolicyPage(),
+    ),
     GoRoute(
       path: AppRoutes.dashboard,
       builder: (_, _) => const DashboardPage(),
@@ -171,5 +185,12 @@ final GoRouter appRouter = GoRouter(
       path: AppRoutes.devicesMedtronic,
       builder: (_, _) => const MedtronicPage(),
     ),
+    // Debug builds only: kDebugMode is a compile-time constant, so this route
+    // (and the preview page) is tree-shaken out of release builds.
+    if (kDebugMode)
+      GoRoute(
+        path: AppRoutes.devDesignSystem,
+        builder: (_, _) => const DesignSystemPreviewPage(),
+      ),
   ],
 );

@@ -1,18 +1,26 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart' as intl;
 
 import '../../../../core/routing/app_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
-import '../../../../core/theme/app_shadows.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/app_choice_chip.dart';
+import '../../../../core/widgets/app_icon_tile.dart';
+import '../../../../core/widgets/app_info_note.dart';
+import '../../../../core/widgets/app_page_header.dart';
+import '../../../../core/widgets/app_text_field.dart';
+import '../../../../core/widgets/bidi_text.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../dashboard/presentation/widgets/dashboard_bottom_navigation.dart';
 import '../../data/models/upload_medical_report_request.dart';
 import '../controllers/upload_report_controller.dart';
 import '../providers/reports_providers.dart';
+import '../report_formatting.dart';
+import '../report_presentation.dart';
 import '../services/report_file_picker.dart';
 
 class UploadReportPage extends ConsumerStatefulWidget {
@@ -43,9 +51,18 @@ class _UploadReportPageState extends ConsumerState<UploadReportPage> {
     super.dispose();
   }
 
+  /// The required fields are filled in; the remaining rules are checked on
+  /// submit (see [_submit]).
+  bool get _canSubmit =>
+      _selectedFile != null &&
+      _selectedReportType != null &&
+      _reportDate != null;
+
   @override
   Widget build(BuildContext context) {
     final uploadState = ref.watch(uploadReportControllerProvider);
+    // Read above the Scaffold, which removes the keyboard inset for its body.
+    final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
 
     return Scaffold(
       extendBody: true,
@@ -54,58 +71,91 @@ class _UploadReportPageState extends ConsumerState<UploadReportPage> {
         children: [
           Positioned.fill(
             child: SafeArea(
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.md,
-                  AppSpacing.md,
-                  AppSpacing.md,
-                  144,
-                ),
+              bottom: false,
+              child: Column(
                 children: [
-                  const _UploadHeader(),
-                  const SizedBox(height: AppSpacing.md),
-                  _FileSelectionCard(
-                    file: _selectedFile,
-                    onPickFile: _pickFile,
-                    onRemoveFile: () => setState(() => _selectedFile = null),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      key: const ValueKey('upload-report-list'),
+                      padding: const EdgeInsets.fromLTRB(
+                        AppSpacing.screenPadding,
+                        AppSpacing.md,
+                        AppSpacing.screenPadding,
+                        AppSpacing.lg,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          AppPageHeader(
+                            key: const ValueKey('upload-report-header'),
+                            title: AppLocalizations.of(context).uploadReport,
+                            fallbackRoute: AppRoutes.reports,
+                          ),
+                          const SizedBox(height: AppSpacing.lg),
+                          _FileArea(
+                            file: _selectedFile,
+                            onPickFile: _pickFile,
+                            onRemoveFile: () =>
+                                setState(() => _selectedFile = null),
+                          ),
+                          const SizedBox(height: AppSpacing.sm),
+                          Text(
+                            AppLocalizations.of(context).reportPdfPageGuidance,
+                            style: AppTextStyles.caption,
+                          ),
+                          const SizedBox(height: AppSpacing.lg),
+                          _ReportTypeSection(
+                            selectedType: _selectedReportType,
+                            onSelected: (value) {
+                              setState(() => _selectedReportType = value);
+                            },
+                          ),
+                          const SizedBox(height: AppSpacing.lg),
+                          _ReportDateSection(
+                            reportDate: _reportDate,
+                            onSelectDate: _selectDate,
+                          ),
+                          const SizedBox(height: AppSpacing.lg),
+                          _ReportNameSection(
+                            controller: _reportNameController,
+                            errorText: _reportNameError,
+                            onChanged: () =>
+                                setState(() => _reportNameError = null),
+                          ),
+                          const SizedBox(height: AppSpacing.lg),
+                          AppInfoNote(
+                            key: const ValueKey('upload-privacy-note'),
+                            icon: Icons.shield_outlined,
+                            text: AppLocalizations.of(
+                              context,
+                            ).reportUploadPrivacyNote,
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
-                  const SizedBox(height: AppSpacing.md),
-                  _ReportTypeSection(
-                    selectedType: _selectedReportType,
-                    onSelected: (value) {
-                      setState(() => _selectedReportType = value);
-                    },
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  _ReportDateSection(
-                    reportDate: _reportDate,
-                    onSelectDate: _selectDate,
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  _ReportNameSection(
-                    controller: _reportNameController,
-                    errorText: _reportNameError,
-                    onChanged: () => setState(() => _reportNameError = null),
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  const _PrivacyNote(),
-                  const SizedBox(height: AppSpacing.md),
-                  _UploadSubmitButton(
+                  _SubmitBar(
                     isSubmitting: uploadState.isSubmitting,
-                    onPressed: () => _submit(uploadState),
+                    keyboardOpen: keyboardOpen,
+                    onPressed: _canSubmit ? () => _submit(uploadState) : null,
                   ),
                 ],
               ),
             ),
           ),
-          PositionedDirectional(
-            start: AppSpacing.lg,
-            end: AppSpacing.lg,
-            bottom: MediaQuery.paddingOf(context).bottom + AppSpacing.md,
-            child: const DashboardBottomNavigation(
-              activeTab: DashboardBottomNavTab.reports,
+          // Hidden while typing so the field and the submit bar stay visible
+          // above the keyboard.
+          if (!keyboardOpen)
+            PositionedDirectional(
+              start: AppSpacing.navHorizontalInset,
+              end: AppSpacing.navHorizontalInset,
+              bottom:
+                  MediaQuery.paddingOf(context).bottom +
+                  AppSpacing.navBottomInset,
+              child: const DashboardBottomNavigation(
+                activeTab: DashboardBottomNavTab.reports,
+              ),
             ),
-          ),
         ],
       ),
     );
@@ -229,67 +279,108 @@ class _UploadReportPageState extends ConsumerState<UploadReportPage> {
   }
 }
 
-class _UploadHeader extends StatelessWidget {
-  const _UploadHeader();
+/// White bar with the submit button, pinned above the floating navigation
+/// (its bottom padding clears the navigation and the safe area).
+class _SubmitBar extends StatelessWidget {
+  const _SubmitBar({
+    required this.isSubmitting,
+    required this.keyboardOpen,
+    required this.onPressed,
+  });
+
+  final bool isSubmitting;
+  final bool keyboardOpen;
+
+  /// Null while the required fields are missing (button disabled).
+  final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-
-    return Container(
-      height: 58,
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [AppColors.sky, AppColors.blue],
-          begin: Alignment.centerLeft,
-          end: Alignment.centerRight,
-        ),
-        borderRadius: BorderRadius.circular(28),
-        boxShadow: AppShadows.card,
+    return DecoratedBox(
+      key: const ValueKey('upload-submit-bar'),
+      decoration: const BoxDecoration(
+        color: AppColors.surface,
+        border: Border(top: BorderSide(color: AppColors.divider)),
       ),
-      child: Row(
-        children: [
-          Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.14),
-              shape: BoxShape.circle,
-            ),
-            child: IconButton(
-              tooltip: l10n.backTooltip,
-              onPressed: () {
-                if (context.canPop()) {
-                  context.pop();
-                } else {
-                  context.go(AppRoutes.reports);
-                }
-              },
-              icon: const BackButtonIcon(),
-              color: Colors.white,
-            ),
-          ),
-          const SizedBox(width: AppSpacing.xs),
-          Expanded(
-            child: Text(
-              l10n.uploadReport,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                color: Colors.white,
-                fontWeight: FontWeight.w900,
-              ),
-            ),
-          ),
-        ],
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+          AppSpacing.screenPadding,
+          12,
+          AppSpacing.screenPadding,
+          keyboardOpen
+              ? 12
+              : DashboardBottomNavigation.scrollClearance(context),
+        ),
+        child: AppButton(
+          key: const ValueKey('submit-upload-report-button'),
+          label: AppLocalizations.of(context).uploadReportButton,
+          icon: Icons.upload_rounded,
+          isLoading: isSubmitting,
+          useGradient: true,
+          onPressed: onPressed,
+        ),
       ),
     );
   }
 }
 
-class _FileSelectionCard extends StatelessWidget {
-  const _FileSelectionCard({
+/// Section title with a "Required" / "Optional" marker and a helper line.
+class _FieldHeader extends StatelessWidget {
+  const _FieldHeader({
+    required this.label,
+    required this.required,
+    this.helper,
+  });
+
+  final String label;
+  final bool required;
+  final String? helper;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Flexible(
+              child: Semantics(
+                header: true,
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyles.title,
+                ),
+              ),
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            Text(
+              required ? l10n.requiredLabel : l10n.optionalLabel,
+              style: AppTextStyles.micro.copyWith(
+                color: required ? AppColors.highText : AppColors.textTertiary,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+        if (helper != null) ...[
+          const SizedBox(height: 2),
+          Text(helper!, style: AppTextStyles.caption),
+        ],
+        const SizedBox(height: 10),
+      ],
+    );
+  }
+}
+
+/// The dashed file card: choose a file, or the chosen file with change and
+/// remove actions.
+class _FileArea extends StatelessWidget {
+  const _FileArea({
     required this.file,
     required this.onPickFile,
     required this.onRemoveFile,
@@ -302,27 +393,27 @@ class _FileSelectionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final selectedFile = file;
+    final radius = BorderRadius.circular(AppRadius.xl);
 
     return CustomPaint(
-      painter: _DashedBorderPainter(
-        color: AppColors.sky.withValues(alpha: 0.42),
-        radius: AppRadius.lg,
+      foregroundPainter: _DashedBorderPainter(
+        color: selectedFile == null
+            ? AppColors.brandLight.withValues(alpha: 0.55)
+            : AppColors.neutralMark.withValues(alpha: 0.6),
+        radius: AppRadius.xl,
       ),
       child: Material(
-        color: const Color(0xFFF8FBFF),
-        borderRadius: BorderRadius.circular(AppRadius.lg),
+        color: AppColors.surface,
+        borderRadius: radius,
         child: InkWell(
           key: const ValueKey('upload-file-area'),
           onTap: selectedFile == null ? onPickFile : null,
-          borderRadius: BorderRadius.circular(AppRadius.lg),
-          child: Container(
-            constraints: BoxConstraints(
-              minHeight: selectedFile == null ? 176 : 150,
-            ),
-            padding: const EdgeInsets.all(AppSpacing.md),
+          borderRadius: radius,
+          child: Padding(
+            padding: const EdgeInsets.all(20),
             child: selectedFile == null
-                ? const _EmptyFileSelection()
-                : _SelectedFileSelection(
+                ? _EmptyFileContent(onPickFile: onPickFile)
+                : _SelectedFileContent(
                     file: selectedFile,
                     onChangeFile: onPickFile,
                     onRemoveFile: onRemoveFile,
@@ -334,69 +425,55 @@ class _FileSelectionCard extends StatelessWidget {
   }
 }
 
-class _EmptyFileSelection extends StatelessWidget {
-  const _EmptyFileSelection();
+class _EmptyFileContent extends StatelessWidget {
+  const _EmptyFileContent({required this.onPickFile});
+
+  final VoidCallback onPickFile;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
 
     return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        Container(
-          width: 52,
-          height: 52,
-          decoration: BoxDecoration(
-            color: AppColors.blue,
-            borderRadius: BorderRadius.circular(AppRadius.md),
-            boxShadow: AppShadows.card,
-          ),
-          child: const Icon(Icons.upload_rounded, color: Colors.white),
+        const AppIconTile(
+          icon: Icons.upload_rounded,
+          size: 56,
+          radius: AppRadius.md,
         ),
-        const SizedBox(height: AppSpacing.md),
+        const SizedBox(height: 14),
         Text(
           l10n.choosePdfOrImage,
           textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.titleSmall?.copyWith(
-            color: AppColors.textPrimary,
-            fontWeight: FontWeight.w900,
-          ),
-        ),
-        const SizedBox(height: AppSpacing.xs),
-        Text(
-          l10n.supportedReportFileTypes,
-          textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-            color: AppColors.textSecondary,
-            fontWeight: FontWeight.w700,
-          ),
+          style: AppTextStyles.title,
         ),
         const SizedBox(height: AppSpacing.md),
-        Row(
-          children: [
-            Expanded(
-              child: _FileTypeIndicator(
-                icon: Icons.insert_drive_file_outlined,
-                label: l10n.pdf,
-              ),
-            ),
-            const SizedBox(width: AppSpacing.sm),
-            Expanded(
-              child: _FileTypeIndicator(
-                icon: Icons.image_outlined,
-                label: l10n.image,
-              ),
-            ),
-          ],
+        // One picker for every supported type.
+        AppButton(
+          key: const ValueKey('upload-choose-file-button'),
+          label: l10n.chooseFile,
+          icon: Icons.folder_open_rounded,
+          variant: AppButtonVariant.soft,
+          expand: false,
+          height: 44,
+          onPressed: onPickFile,
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        // Format names: always one left-to-right run.
+        Text(
+          l10n.supportedReportFileTypes,
+          key: const ValueKey('upload-supported-formats'),
+          textAlign: TextAlign.center,
+          textDirection: TextDirection.ltr,
+          style: AppTextStyles.caption,
         ),
       ],
     );
   }
 }
 
-class _SelectedFileSelection extends StatelessWidget {
-  const _SelectedFileSelection({
+class _SelectedFileContent extends StatelessWidget {
+  const _SelectedFileContent({
     required this.file,
     required this.onChangeFile,
     required this.onRemoveFile,
@@ -409,93 +486,76 @@ class _SelectedFileSelection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final isImage = _isImageExtension(file.extension);
+    final bytes = file.bytes;
+    final size = bytes == null ? null : formatReportFileSize(bytes.length);
+    final kind = isImage ? l10n.image : l10n.pdf;
 
     return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Container(
-          width: 52,
-          height: 52,
-          decoration: BoxDecoration(
-            color: const Color(0xFFEAF4FF),
-            borderRadius: BorderRadius.circular(AppRadius.md),
-          ),
-          child: Icon(
-            _isImageExtension(file.extension)
-                ? Icons.image_outlined
-                : Icons.picture_as_pdf_outlined,
-            color: AppColors.blue,
-          ),
+        Row(
+          children: [
+            AppIconTile(
+              key: ValueKey(
+                isImage ? 'selected-file-icon-image' : 'selected-file-icon-pdf',
+              ),
+              icon: isImage
+                  ? Icons.image_outlined
+                  : Icons.picture_as_pdf_outlined,
+              size: 48,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  BidiNameText(
+                    file.name,
+                    key: const ValueKey('selected-report-file-name'),
+                    maxLines: 2,
+                    style: AppTextStyles.itemTitle,
+                  ),
+                  Text(
+                    size == null
+                        ? kind
+                        : '$kind · ${bidiValueUnit(size.value, size.unit)}',
+                    key: const ValueKey('selected-report-file-meta'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyles.caption,
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
         const SizedBox(height: AppSpacing.md),
-        Text(
-          file.name,
-          key: const ValueKey('selected-report-file-name'),
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.titleSmall?.copyWith(
-            color: AppColors.textPrimary,
-            fontWeight: FontWeight.w900,
-          ),
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        Wrap(
-          spacing: AppSpacing.sm,
-          alignment: WrapAlignment.center,
+        Row(
           children: [
-            TextButton.icon(
-              key: const ValueKey('change-report-file-button'),
-              onPressed: onChangeFile,
-              icon: const Icon(Icons.swap_horiz_rounded),
-              label: Text(l10n.changeFile),
+            Expanded(
+              child: AppButton(
+                key: const ValueKey('change-report-file-button'),
+                label: l10n.changeFile,
+                icon: Icons.swap_horiz_rounded,
+                variant: AppButtonVariant.secondary,
+                dense: true,
+                onPressed: onChangeFile,
+              ),
             ),
-            TextButton.icon(
+            const SizedBox(width: AppSpacing.sm),
+            AppButton(
               key: const ValueKey('remove-report-file-button'),
+              label: l10n.removeFile,
+              semanticLabel: l10n.removeFile,
+              icon: Icons.delete_outline_rounded,
+              variant: AppButtonVariant.destructiveIcon,
+              dense: true,
               onPressed: onRemoveFile,
-              icon: const Icon(Icons.close_rounded),
-              label: Text(l10n.removeFile),
             ),
           ],
         ),
       ],
-    );
-  }
-}
-
-class _FileTypeIndicator extends StatelessWidget {
-  const _FileTypeIndicator({required this.icon, required this.label});
-
-  final IconData icon;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: 44,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: const Color(0xFFEAF4FF),
-        borderRadius: BorderRadius.circular(AppRadius.md),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(icon, size: 16, color: AppColors.blue),
-          const SizedBox(width: AppSpacing.xs),
-          Flexible(
-            child: Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: AppColors.blue,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-          ),
-        ],
-      ),
     );
   }
 }
@@ -512,56 +572,34 @@ class _ReportTypeSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final options = _reportTypeOptions(l10n);
 
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _RequiredLabel(label: l10n.reportType),
-        const SizedBox(height: 2),
-        Text(
-          l10n.chooseClosestReportType,
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-            color: AppColors.textSecondary,
-            fontWeight: FontWeight.w600,
-          ),
+        _FieldHeader(
+          label: l10n.reportType,
+          required: true,
+          helper: l10n.chooseClosestReportType,
         ),
-        const SizedBox(height: AppSpacing.sm),
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(AppSpacing.sm),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(AppRadius.lg),
-            border: Border.all(color: const Color(0xFFE8F0F8)),
-            boxShadow: AppShadows.card,
-          ),
-          child: Wrap(
-            spacing: AppSpacing.sm,
-            runSpacing: AppSpacing.sm,
-            children: [
-              for (final option in options)
-                ChoiceChip(
-                  key: ValueKey('report-type-${option.value}'),
-                  label: Text(option.label),
-                  selected: selectedType == option.value,
-                  onSelected: (_) => onSelected(option.value),
-                  selectedColor: AppColors.blue.withValues(alpha: 0.16),
-                  backgroundColor: AppColors.surface,
-                  side: BorderSide(
-                    color: selectedType == option.value
-                        ? AppColors.blue
-                        : const Color(0xFFD7E2EE),
-                  ),
-                  labelStyle: Theme.of(context).textTheme.labelMedium?.copyWith(
-                    color: selectedType == option.value
-                        ? AppColors.blue
-                        : AppColors.textPrimary,
-                    fontWeight: FontWeight.w800,
-                  ),
+        Wrap(
+          spacing: AppSpacing.sm,
+          runSpacing: AppSpacing.sm,
+          children: [
+            for (final option in _reportTypeOptions(l10n))
+              AppChoiceChip(
+                key: ValueKey('report-type-${option.value}'),
+                label: option.label,
+                selected: selectedType == option.value,
+                showCheck: true,
+                leading: AppIconTile(
+                  icon: reportPanelIdentity(option.value).icon,
+                  color: reportPanelIdentity(option.value).color,
+                  tint: reportPanelIdentity(option.value).tint,
+                  size: 30,
                 ),
-            ],
-          ),
+                onSelected: () => onSelected(option.value),
+              ),
+          ],
         ),
       ],
     );
@@ -581,59 +619,67 @@ class _ReportDateSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final selectedDate = reportDate;
+    final radius = BorderRadius.circular(AppRadius.md);
 
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _RequiredLabel(label: l10n.reportDate),
-        const SizedBox(height: 2),
-        Text(
-          l10n.reportDateHelper,
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-            color: AppColors.textSecondary,
-            fontWeight: FontWeight.w600,
-          ),
+        _FieldHeader(
+          label: l10n.reportDate,
+          required: true,
+          helper: l10n.reportDateHelper,
         ),
-        const SizedBox(height: AppSpacing.sm),
         Material(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(AppRadius.lg),
+          color: AppColors.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: radius,
+            side: const BorderSide(color: AppColors.border),
+          ),
           child: InkWell(
             key: const ValueKey('report-date-field'),
             onTap: onSelectDate,
-            borderRadius: BorderRadius.circular(AppRadius.lg),
-            child: Container(
-              height: 56,
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(AppRadius.lg),
-                border: Border.all(color: const Color(0xFFE2EAF4)),
-                boxShadow: AppShadows.card,
+            borderRadius: radius,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                minHeight: AppButton.defaultHeight,
               ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      selectedDate == null
-                          ? l10n.selectDate
-                          : intl.DateFormat.yMMMd(
-                              l10n.localeName,
-                            ).format(selectedDate),
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: selectedDate == null
-                            ? AppColors.textSecondary
-                            : AppColors.textPrimary,
-                        fontWeight: FontWeight.w700,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.md,
+                  vertical: 12,
+                ),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.calendar_month_outlined,
+                      size: 20,
+                      color: AppColors.brand,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        selectedDate == null
+                            ? l10n.selectDate
+                            : bidiIsolate(
+                                formatReportDay(selectedDate, l10n.localeName),
+                              ),
+                        key: const ValueKey('report-date-value'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyles.body.copyWith(
+                          color: selectedDate == null
+                              ? AppColors.textTertiary
+                              : AppColors.ink,
+                        ),
                       ),
                     ),
-                  ),
-                  const Icon(
-                    Icons.calendar_today_outlined,
-                    color: AppColors.textSecondary,
-                    size: 18,
-                  ),
-                ],
+                    const Icon(
+                      Icons.expand_more_rounded,
+                      size: 20,
+                      color: AppColors.textTertiary,
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -659,232 +705,56 @@ class _ReportNameSection extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
 
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _OptionalLabel(label: l10n.reportName),
-        const SizedBox(height: AppSpacing.sm),
-        Container(
-          padding: const EdgeInsets.all(AppSpacing.sm),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(AppRadius.lg),
-            border: Border.all(color: const Color(0xFFE8F0F8)),
-            boxShadow: AppShadows.card,
-          ),
-          child: TextField(
-            key: const ValueKey('report-name-field'),
-            controller: controller,
-            maxLength: 100,
-            onChanged: (_) => onChanged(),
-            textInputAction: TextInputAction.done,
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: AppColors.textPrimary,
-              fontWeight: FontWeight.w700,
-            ),
-            decoration: InputDecoration(
-              hintText: l10n.reportNameHint,
-              errorText: errorText,
-              hintStyle: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: const Color(0xFF9AAEC2),
-                fontWeight: FontWeight.w600,
-              ),
-              filled: true,
-              fillColor: const Color(0xFFFBFDFF),
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.md,
-                vertical: AppSpacing.md,
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(AppRadius.md),
-                borderSide: const BorderSide(color: Color(0xFFE2EAF4)),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(AppRadius.md),
-                borderSide: const BorderSide(color: AppColors.sky, width: 1.2),
-              ),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(AppRadius.md),
-                borderSide: const BorderSide(color: Color(0xFFE2EAF4)),
-              ),
-            ),
-          ),
-        ),
-        Text(
-          l10n.reportPdfPageGuidance,
-          style: const TextStyle(color: AppColors.textSecondary, fontSize: 12),
+        _FieldHeader(label: l10n.reportName, required: false),
+        AppTextField(
+          key: const ValueKey('report-name-field'),
+          controller: controller,
+          hint: l10n.reportNameHint,
+          maxLength: _reportNameMaxLength,
+          errorText: errorText,
+          textInputAction: TextInputAction.done,
+          onChanged: (_) => onChanged(),
         ),
       ],
     );
   }
 }
 
-class _PrivacyNote extends StatelessWidget {
-  const _PrivacyNote();
+const _reportNameMaxLength = 100;
 
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Icon(
-          Icons.shield_outlined,
-          color: AppColors.textSecondary,
-          size: 14,
-        ),
-        const SizedBox(width: AppSpacing.sm),
-        Expanded(
-          child: Text(
-            l10n.reportUploadPrivacyNote,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: AppColors.textSecondary,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _UploadSubmitButton extends StatelessWidget {
-  const _UploadSubmitButton({
-    required this.isSubmitting,
-    required this.onPressed,
-  });
-
-  final bool isSubmitting;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-
-    return SizedBox(
-      height: 56,
-      width: double.infinity,
-      child: FilledButton.icon(
-        key: const ValueKey('submit-upload-report-button'),
-        onPressed: isSubmitting ? null : onPressed,
-        style: FilledButton.styleFrom(
-          backgroundColor: AppColors.blue,
-          foregroundColor: Colors.white,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppRadius.md),
-          ),
-        ),
-        icon: isSubmitting
-            ? const SizedBox(
-                width: 18,
-                height: 18,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: Colors.white,
-                ),
-              )
-            : const Icon(Icons.upload_rounded, size: 20),
-        label: Text(
-          l10n.uploadReportButton,
-          style: const TextStyle(fontWeight: FontWeight.w900),
-        ),
-      ),
-    );
-  }
-}
-
-class _OptionalLabel extends StatelessWidget {
-  const _OptionalLabel({required this.label});
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-
-    return Row(
-      children: [
-        Flexible(
-          child: Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.titleSmall?.copyWith(
-              color: AppColors.textPrimary,
-              fontWeight: FontWeight.w900,
-            ),
-          ),
-        ),
-        const SizedBox(width: AppSpacing.xs),
-        Text(
-          l10n.optionalLabel,
-          style: Theme.of(context).textTheme.labelSmall?.copyWith(
-            color: AppColors.textSecondary,
-            fontWeight: FontWeight.w900,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _RequiredLabel extends StatelessWidget {
-  const _RequiredLabel({required this.label});
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-
-    return Row(
-      children: [
-        Flexible(
-          child: Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.titleSmall?.copyWith(
-              color: AppColors.textPrimary,
-              fontWeight: FontWeight.w900,
-            ),
-          ),
-        ),
-        const SizedBox(width: AppSpacing.xs),
-        Text(
-          l10n.requiredLabel,
-          style: Theme.of(context).textTheme.labelSmall?.copyWith(
-            color: const Color(0xFFE91E63),
-            fontWeight: FontWeight.w900,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
+/// Dashed outline drawn over the file card.
 class _DashedBorderPainter extends CustomPainter {
   const _DashedBorderPainter({required this.color, required this.radius});
 
   final Color color;
   final double radius;
 
+  static const double _dash = 6;
+  static const double _gap = 5;
+  static const double _stroke = 1.4;
+
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
       ..color = color
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1;
+      ..strokeWidth = _stroke;
+    final inset = _stroke / 2;
     final path = Path()
       ..addRRect(
-        RRect.fromRectAndRadius(Offset.zero & size, Radius.circular(radius)),
+        RRect.fromRectAndRadius(
+          (Offset.zero & size).deflate(inset),
+          Radius.circular(radius - inset),
+        ),
       );
 
     for (final metric in path.computeMetrics()) {
       double distance = 0;
       while (distance < metric.length) {
-        canvas.drawPath(metric.extractPath(distance, distance + 5), paint);
-        distance += 10;
+        canvas.drawPath(metric.extractPath(distance, distance + _dash), paint);
+        distance += _dash + _gap;
       }
     }
   }

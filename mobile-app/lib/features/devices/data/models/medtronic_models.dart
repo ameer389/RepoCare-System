@@ -81,13 +81,17 @@ class MedtronicAuthorization {
   // Null when the URL is missing or malformed (see [_safeUrlText]).
   static MedtronicAuthorization? fromJson(Map<String, dynamic> json) {
     final raw = _string(json['authorizationUrl']);
-    final url = raw != null && _safeUrlText.hasMatch(raw) && !_encodedAuthority(raw)
+    final url =
+        raw != null && _safeUrlText.hasMatch(raw) && !_encodedAuthority(raw)
         ? Uri.tryParse(raw)
         : null;
     if (url == null) {
       return null;
     }
-    return MedtronicAuthorization(url: url, expiresAt: _instant(json['expiresAt']));
+    return MedtronicAuthorization(
+      url: url,
+      expiresAt: _instant(json['expiresAt']),
+    );
   }
 
   final Uri url;
@@ -185,7 +189,9 @@ class GlucoseReading {
     final recordedAt = _instant(json['recordedAt']);
     final value = _number(json['value']);
     final unit = json['unit'];
-    if (recordedAt == null || value == null || (unit != null && unit != 'mg/dL')) {
+    if (recordedAt == null ||
+        value == null ||
+        (unit != null && unit != 'mg/dL')) {
       return null;
     }
     return GlucoseReading(
@@ -396,4 +402,5 @@ double? _number(Object? value) {
   return null;
 }
 
-int? _int(Object? value) => value is num && value.isFinite ? value.toInt() : null;
+int? _int(Object? value) =>
+    value is num && value.isFinite ? value.toInt() : null;

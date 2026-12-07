@@ -1,22 +1,28 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart' as intl;
 
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_radius.dart';
-import '../../../../core/theme/app_shadows.dart';
+import '../../../../core/theme/app_gradients.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/widgets/app_card.dart';
+import '../../../../core/widgets/app_icon_tile.dart';
+import '../../../../core/widgets/bidi_text.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../../dashboard/presentation/widgets/dashboard_formatting.dart';
 import '../../data/models/get_devices_response.dart';
 import '../../domain/device_source.dart';
 import 'device_status_chip.dart';
 
-// One health data source on the Devices screen. Sync and battery details are
-// shown only when the backend returned them for a linked device. Without
-// onTap the card is a static summary (used at the top of detail screens).
+/// One health data source on the Devices list: who it is, whether it is
+/// connected and when it last synced, in one glance. Connected sources get a
+/// soft green wash along their start edge.
+///
+/// Sync and battery details are shown only when the backend returned them.
 class DeviceSourceCard extends StatelessWidget {
   const DeviceSourceCard({
     required this.source,
     required this.status,
+    required this.now,
     this.onTap,
     this.device,
     this.lastSyncedAt,
@@ -27,173 +33,186 @@ class DeviceSourceCard extends StatelessWidget {
   final DeviceSourceStatus status;
   final DeviceModel? device;
   final VoidCallback? onTap;
-  // Last sync of a provider without a device record (Google Health).
+
+  /// Last sync of a provider without a device record (Google Health,
+  /// Medtronic).
   final DateTime? lastSyncedAt;
+
+  /// Reference time of the relative "last synced" text.
+  final DateTime now;
+
+  /// Widest the status pill may grow before its label is cut.
+  static const double chipMaxWidth = 120;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final textTheme = Theme.of(context).textTheme;
-    final colors = deviceSourceColors(source);
-    final details = _details(l10n);
+    final identity = deviceSourceIdentity(source);
+    final connected = deviceStatusIsConnected(status);
+    final battery = device?.batteryLevel;
 
-    return Container(
+    return AppCard(
       key: ValueKey('device-source-${source.name}'),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        boxShadow: AppShadows.card,
-      ),
-      child: Material(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(AppRadius.lg),
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.md),
-            child: Row(
+      onTap: onTap,
+      gradient: connected
+          ? AppGradients.startEdgeTint(AppColors.normalTint)
+          : null,
+      borderColor: connected ? AppColors.normalTintBorder : null,
+      padding: const EdgeInsetsDirectional.fromSTEB(14, 14, 10, 14),
+      child: Row(
+        children: [
+          AppIconTile(
+            icon: identity.icon,
+            color: identity.color,
+            tint: identity.tint,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Container(
-                  width: 56,
-                  height: 56,
-                  decoration: BoxDecoration(
-                    color: colors.background,
-                    borderRadius: BorderRadius.circular(AppRadius.md),
-                  ),
-                  child: Icon(
-                    deviceSourceIcon(source),
-                    color: colors.accent,
-                    size: 28,
+                BidiNameText(
+                  deviceSourceTitle(source, l10n),
+                  style: AppTextStyles.cardTitle.copyWith(
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        deviceSourceTitle(source, l10n),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: textTheme.titleMedium?.copyWith(
-                          color: AppColors.textPrimary,
-                          fontWeight: FontWeight.w900,
-                          height: 1.05,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        deviceSourceSubtitle(source, l10n),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: textTheme.bodySmall?.copyWith(
-                          color: colors.accent,
-                          fontWeight: FontWeight.w800,
-                          height: 1.1,
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.sm),
-                      Text(
-                        deviceSourceDescription(source, l10n),
-                        style: textTheme.bodyMedium?.copyWith(
-                          color: AppColors.textSecondary,
-                          fontWeight: FontWeight.w600,
-                          height: 1.3,
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.sm),
-                      Wrap(
-                        spacing: AppSpacing.sm,
-                        runSpacing: AppSpacing.xs,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          DeviceStatusChip(status: status),
-                          for (final detail in details)
-                            Text(
-                              detail,
-                              style: textTheme.bodySmall?.copyWith(
-                                color: AppColors.textSecondary,
-                                fontWeight: FontWeight.w700,
-                                height: 1.1,
-                              ),
-                            ),
-                        ],
-                      ),
-                    ],
+                Text(
+                  deviceSourceSubtitle(source, l10n),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyles.caption.copyWith(
+                    color: AppColors.textTertiary,
                   ),
                 ),
-                if (onTap != null) ...[
-                  const SizedBox(width: AppSpacing.xs),
-                  const Padding(
-                    padding: EdgeInsets.only(top: AppSpacing.md),
-                    child: Icon(
-                      Icons.chevron_right_rounded,
-                      color: AppColors.textSecondary,
-                    ),
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  deviceStatusSentence(
+                    source: source,
+                    status: status,
+                    lastSync: deviceLastSync(device, lastSyncedAt),
+                    now: now,
+                    l10n: l10n,
                   ),
+                  key: ValueKey('device-status-line-${source.name}'),
+                  style: AppTextStyles.bodySmall.copyWith(
+                    color: connected
+                        ? AppColors.normalText
+                        : AppColors.textSecondary,
+                  ),
+                ),
+                if (battery != null) ...[
+                  const SizedBox(height: 2),
+                  DeviceBatteryLevel(level: battery),
                 ],
               ],
             ),
           ),
-        ),
+          const SizedBox(width: AppSpacing.sm),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: chipMaxWidth),
+            child: DeviceStatusChip(status: status),
+          ),
+          if (onTap != null) ...[
+            const SizedBox(width: 2),
+            const Icon(
+              Icons.chevron_right_rounded,
+              size: 22,
+              color: AppColors.textTertiary,
+            ),
+          ],
+        ],
       ),
     );
   }
+}
 
-  List<String> _details(AppLocalizations l10n) {
-    final linkedDevice = device;
-    if (linkedDevice == null) {
-      final syncedAt = lastSyncedAt;
-      return [
-        if (syncedAt != null)
-          l10n.deviceLastSynced(
-            intl.DateFormat.yMMMd(
-              l10n.localeName,
-            ).add_jm().format(syncedAt.toLocal()),
+/// Battery level as an icon and an LTR-isolated percentage ("76%"), read as
+/// the full sentence ("Battery 76%") by screen readers.
+class DeviceBatteryLevel extends StatelessWidget {
+  const DeviceBatteryLevel({required this.level, super.key});
+
+  final int level;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Semantics(
+      label: l10n.deviceBatteryLevel(level),
+      excludeSemantics: true,
+      child: Row(
+        key: const ValueKey('device-battery'),
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(
+            Icons.battery_std_rounded,
+            size: 14,
+            color: AppColors.textSecondary,
           ),
-      ];
-    }
-
-    final lastSync = DateTime.tryParse(linkedDevice.lastSyncAt ?? '');
-    final battery = linkedDevice.batteryLevel;
-
-    return [
-      if (lastSync != null)
-        l10n.deviceLastSynced(
-          intl.DateFormat.yMMMd(
-            l10n.localeName,
-          ).add_jm().format(lastSync.toLocal()),
-        ),
-      if (battery != null) l10n.deviceBatteryLevel(battery),
-    ];
+          const SizedBox(width: 4),
+          BidiValueUnit(
+            value: '$level',
+            unit: '%',
+            valueStyle: AppTextStyles.caption,
+          ),
+        ],
+      ),
+    );
   }
 }
 
-// Source colors reuse the accents of the existing reading cards.
-({Color background, Color accent}) deviceSourceColors(DeviceSource source) {
-  return switch (source) {
-    DeviceSource.googleHealth => (
-      background: AppColors.sky.withValues(alpha: 0.12),
-      accent: AppColors.blue,
-    ),
-    DeviceSource.repoCareBand => (
-      background: AppColors.teal.withValues(alpha: 0.12),
-      accent: AppColors.teal,
-    ),
-    DeviceSource.medtronic => (
-      background: const Color(0xFF7C4DFF).withValues(alpha: 0.1),
-      accent: const Color(0xFF7C4DFF),
-    ),
+/// The source's last sync: the device record's when there is one, otherwise
+/// the provider's.
+DateTime? deviceLastSync(DeviceModel? device, DateTime? providerLastSync) {
+  final recorded = DateTime.tryParse(device?.lastSyncAt ?? '');
+  return recorded ?? providerLastSync;
+}
+
+/// One plain sentence under a source's name: when it last synced, what to do
+/// next, or what it provides.
+String deviceStatusSentence({
+  required DeviceSource source,
+  required DeviceSourceStatus status,
+  required DateTime? lastSync,
+  required DateTime now,
+  required AppLocalizations l10n,
+}) {
+  return switch (status) {
+    DeviceSourceStatus.connected ||
+    DeviceSourceStatus.synced ||
+    DeviceSourceStatus.lowBattery =>
+      lastSync == null
+          ? l10n.deviceStatusLineNotSynced
+          : l10n.deviceStatusLineConnected(
+              bidiIsolate(dashboardRelativeTime(lastSync.toLocal(), now, l10n)),
+            ),
+    DeviceSourceStatus.reconnectRequired => l10n.deviceStatusLineReconnect,
+    DeviceSourceStatus.disconnected => l10n.deviceStatusLineDisconnected,
+    _ => deviceSourceProvides(source, l10n),
   };
 }
 
-IconData deviceSourceIcon(DeviceSource source) {
+/// Visual identity of a source: icon and colours of its tile.
+({IconData icon, Color color, Color tint}) deviceSourceIdentity(
+  DeviceSource source,
+) {
   return switch (source) {
-    DeviceSource.googleHealth => Icons.monitor_heart_outlined,
-    DeviceSource.repoCareBand => Icons.watch_outlined,
-    DeviceSource.medtronic => Icons.water_drop_outlined,
+    DeviceSource.googleHealth => (
+      icon: Icons.monitor_heart_outlined,
+      color: AppColors.brand,
+      tint: AppColors.brandTint,
+    ),
+    DeviceSource.repoCareBand => (
+      icon: Icons.watch_outlined,
+      color: AppColors.normal,
+      tint: AppColors.normalTint,
+    ),
+    DeviceSource.medtronic => (
+      icon: Icons.water_drop_outlined,
+      color: AppColors.fluctuating,
+      tint: AppColors.fluctuatingTint,
+    ),
   };
 }
 
@@ -218,5 +237,14 @@ String deviceSourceDescription(DeviceSource source, AppLocalizations l10n) {
     DeviceSource.googleHealth => l10n.googleHealthDescription,
     DeviceSource.repoCareBand => l10n.repoCareBandDescription,
     DeviceSource.medtronic => l10n.medtronicDescription,
+  };
+}
+
+/// What a source provides, in a few words.
+String deviceSourceProvides(DeviceSource source, AppLocalizations l10n) {
+  return switch (source) {
+    DeviceSource.googleHealth => l10n.deviceProvidesGoogleHealth,
+    DeviceSource.repoCareBand => l10n.deviceProvidesRepoCareBand,
+    DeviceSource.medtronic => l10n.deviceProvidesMedtronic,
   };
 }

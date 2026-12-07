@@ -13,15 +13,18 @@ final googleHealthRemoteDatasourceProvider =
     });
 
 final googleHealthRepositoryProvider = Provider<GoogleHealthRepository>((ref) {
-  return GoogleHealthRepository(ref.watch(googleHealthRemoteDatasourceProvider));
+  return GoogleHealthRepository(
+    ref.watch(googleHealthRemoteDatasourceProvider),
+  );
 });
 
 // Opens Google's consent page in the system browser (Chrome / Safari), never
 // an in-app WebView. Overridable in tests.
-final googleHealthBrowserLauncherProvider = Provider<Future<bool> Function(Uri)>(
-  (ref) =>
-      (uri) => launchUrl(uri, mode: LaunchMode.externalApplication),
-);
+final googleHealthBrowserLauncherProvider =
+    Provider<Future<bool> Function(Uri)>(
+      (ref) =>
+          (uri) => launchUrl(uri, mode: LaunchMode.externalApplication),
+    );
 
 // Overridable clock so date windows are deterministic in tests.
 final googleHealthClockProvider = Provider<DateTime Function()>(

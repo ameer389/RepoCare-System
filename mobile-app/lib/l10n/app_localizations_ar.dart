@@ -15,7 +15,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get backTooltip => 'رجوع';
 
   @override
-  String get repoCareBrand => 'repoCare';
+  String get repoCareBrand => 'RepoCare';
 
   @override
   String get smartHealthcare => 'رعاية صحية ذكية';
@@ -44,7 +44,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get splashDisclaimer =>
-      'يوفر repoCare معلومات تعليمية، وليس تشخيصًا طبيًا. استشر الطبيب دائمًا.';
+      'يوفر RepoCare معلومات تعليمية، وليس تشخيصًا طبيًا. استشر الطبيب دائمًا.';
 
   @override
   String get heartRate => 'معدل نبض القلب';
@@ -233,9 +233,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get goalUnderstandMedicalReports => 'فهم التقارير الطبية';
 
   @override
-  String get goalAddOther => '+ أخرى';
-
-  @override
   String get addConditionHint => 'أضف حالتك الصحية';
 
   @override
@@ -342,7 +339,33 @@ class AppLocalizationsAr extends AppLocalizations {
   String get authErrorDefault => 'حدث خطأ. حاول مرة أخرى';
 
   @override
-  String get passwordResetEmailSent => 'تم إرسال رابط إعادة تعيين كلمة المرور';
+  String get forgotPasswordTitle => 'إعادة تعيين كلمة المرور';
+
+  @override
+  String get forgotPasswordSubtitle => 'سنرسل رابط إعادة التعيين إلى بريدك.';
+
+  @override
+  String get forgotPasswordSend => 'أرسل الرابط';
+
+  @override
+  String get forgotPasswordSuccessTitle => 'تحقق من بريدك';
+
+  @override
+  String forgotPasswordSuccessBody(String email) {
+    return 'أرسلنا رابط إعادة التعيين إلى $email';
+  }
+
+  @override
+  String get done => 'تم';
+
+  @override
+  String get privacyPolicy => 'سياسة الخصوصية';
+
+  @override
+  String get privacyPolicyUnavailable => 'تعذّر فتح سياسة الخصوصية';
+
+  @override
+  String get emailAddressCopied => 'تم نسخ البريد الإلكتروني';
 
   @override
   String get showPasswordTooltip => 'إظهار كلمة المرور';
@@ -485,7 +508,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get editProfileInfoNote =>
-      'تساعد هذه المعلومات repoCare على فهم تقاريرك ضمن سياقك الصحي. ويتم حفظها في حسابك فقط.';
+      'تساعد هذه المعلومات RepoCare على فهم تقاريرك ضمن سياقك الصحي. ويتم حفظها في حسابك فقط.';
 
   @override
   String get noChronicConditionsAdded => 'لم تتم إضافة حالات مزمنة';
@@ -525,6 +548,12 @@ class AppLocalizationsAr extends AppLocalizations {
   String get languageArabic => 'العربية';
 
   @override
+  String get languageSystem => 'تلقائي';
+
+  @override
+  String get languageSystemHint => 'حسب لغة الجهاز';
+
+  @override
   String get signOut => 'تسجيل الخروج';
 
   @override
@@ -537,6 +566,15 @@ class AppLocalizationsAr extends AppLocalizations {
   String yearsOld(int age) {
     return '$age سنة';
   }
+
+  @override
+  String get profileNone => 'لا يوجد';
+
+  @override
+  String get profileLanguageHint => 'يغيّر لغة التطبيق بالكامل';
+
+  @override
+  String get editProfileEmailLocked => 'لا يمكن تغيير البريد الإلكتروني';
 
   @override
   String get goodMorning => 'صباح الخير';
@@ -586,7 +624,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get choosePdfOrImage => 'اختر ملف PDF أو صورة';
 
   @override
-  String get supportedReportFileTypes => 'PDF، JPG، JPEG، PNG';
+  String get supportedReportFileTypes => 'PDF · JPG · JPEG · PNG';
 
   @override
   String get pdf => 'PDF';
@@ -598,7 +636,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get uploadMedicalReportToSeeHere => 'ارفع تقريرًا طبيًا ليظهر هنا.';
 
   @override
-  String get askRepoCare => 'اسأل repoCare';
+  String get askRepoCare => 'اسأل RepoCare';
 
   @override
   String get mealAnalysis => 'تحليل الوجبة';
@@ -682,6 +720,9 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get reportNameHint => 'مثال: التقرير السنوي للمختبر';
+
+  @override
+  String get chooseFile => 'اختر ملفًا';
 
   @override
   String get changeFile => 'تغيير الملف';
@@ -909,7 +950,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get unableToLoadAlerts => 'تعذّر تحميل التنبيهات';
 
   @override
-  String get dismiss => 'تجاهل';
+  String get dismiss => 'إخفاء';
 
   @override
   String get medium => 'متوسط';
@@ -933,11 +974,11 @@ class AppLocalizationsAr extends AppLocalizations {
   String get alertActions => 'إجراءات التنبيه';
 
   @override
-  String get dismissAlertQuestion => 'تجاهل التنبيه؟';
+  String get dismissAlertQuestion => 'إخفاء التنبيه؟';
 
   @override
   String get dismissAlertConfirmation =>
-      'لن يظهر هذا التنبيه في قائمة التنبيهات بعد تجاهله.';
+      'لن يظهر هذا التنبيه في قائمة التنبيهات بعد إخفائه.';
 
   @override
   String get unableToUpdateAlert => 'تعذّر تحديث التنبيه. حاول مرة أخرى.';
@@ -962,34 +1003,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get trendViewTrends => 'عرض الاتجاهات';
 
   @override
-  String get trendExplore => 'استكشاف';
-
-  @override
-  String get trendLab => 'التحاليل';
-
-  @override
-  String get trendSensor => 'المستشعرات';
-
-  @override
-  String get trendHealthScore => 'التقييم الصحي';
-
-  @override
-  String get trendIncreasing => 'متزايد';
-
-  @override
-  String get trendDecreasing => 'متناقص';
-
-  @override
   String get trendStable => 'مستقر';
 
   @override
   String get trendFluctuating => 'متذبذب';
-
-  @override
-  String get trendDirectionUnavailable => 'الاتجاه غير محدد';
-
-  @override
-  String get trendDataPoints => 'قراءات';
 
   @override
   String get trendNoTrendsYet => 'لا توجد اتجاهات بعد';
@@ -1005,43 +1022,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get trendNoLongerAvailable => 'لم يعد هذا الاتجاه متاحًا';
 
   @override
-  String get trendChartUnavailable => 'الرسم البياني غير متاح لهذه القراءات';
-
-  @override
   String get trendTapChartPoint => 'المس نقطة لعرض تاريخها وقيمتها.';
 
   @override
-  String get trendHistory => 'سجل القراءات';
-
-  @override
-  String get trendReportFlag => 'تصنيف التقرير';
-
-  @override
-  String get trendQuality => 'جودة القراءة';
-
-  @override
-  String get trendSourceId => 'معرّف المصدر';
-
-  @override
-  String get trendQualityValid => 'صالحة';
-
-  @override
-  String get trendQualitySuspect => 'مشتبه بها';
-
-  @override
-  String get trendQualityUnknown => 'غير معروفة';
+  String get trendHistory => 'السجل';
 
   @override
   String get heartHealthScore => 'النتيجة الصحية';
-
-  @override
-  String heartScoreSemantic(int score) {
-    return 'النتيجة الصحية: $score من 100';
-  }
-
-  @override
-  String get heartScoreScope =>
-      'درجة تقديرية تستند إلى العوامل المتاحة لمؤشر كتلة الجسم ودهون الدم وسكر الدم.';
 
   @override
   String get heartScoreDisclaimer =>
@@ -1051,13 +1038,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get heartScoreViewDetails => 'عرض التفاصيل';
 
   @override
-  String get heartScoreUnavailable => 'الدرجة غير متاحة';
-
-  @override
   String get heartScoreBreakdown => 'تفصيل الدرجة';
-
-  @override
-  String get heartScoreOverallStatus => 'الحالة العامة';
 
   @override
   String get heartStatusGood => 'لا توجد مؤشرات تستدعي الانتباه';
@@ -1081,12 +1062,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get heartScoreGlucose => 'سكر الدم';
 
   @override
-  String get heartScoreUsed => 'مستخدم';
-
-  @override
-  String heartScorePoints(String points) {
-    return 'النقاط: $points';
-  }
+  String get heartScoreUsed => 'محتسب';
 
   @override
   String get heartScoreComponentUnavailable => 'غير متاح';
@@ -1115,31 +1091,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get heartScoreReasonUnknown => 'هذا العامل غير متاح للدرجة.';
 
   @override
-  String get heartScoreSource => 'المصدر';
-
-  @override
-  String get heartScoreSourceProfile => 'الملف الشخصي';
-
-  @override
-  String get heartScoreSourceReport => 'تقرير طبي';
-
-  @override
   String get heartScoreAttentionItems => 'نتائج تستدعي الانتباه';
-
-  @override
-  String get heartScoreProfileAttention =>
-      'ترتبط مؤشرات الانتباه ببيانات مؤشر كتلة الجسم في الملف الشخصي.';
 
   @override
   String get heartScoreReportAttention => 'نتائج التقرير التي تستدعي الانتباه';
 
   @override
   String get heartScoreEvidenceUnavailable => 'تفاصيل المؤشرات غير متاحة';
-
-  @override
-  String heartScoreResultCount(int count) {
-    return 'عدد النتائج: $count';
-  }
 
   @override
   String get heartScoreLatestSummary => 'الملخص الأخير';
@@ -1163,6 +1121,51 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get devicesInformationalNotice =>
       'قراءات الأجهزة لأغراض معلوماتية ولا تغني عن الاستشارة الطبية.';
+
+  @override
+  String get devicesSubtitle =>
+      'اربط مصادر بياناتك الصحية لتظهر قراءاتها في RepoCare';
+
+  @override
+  String devicesConnectedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count مصدر متصل',
+      many: '$count مصدرًا متصلًا',
+      few: '$count مصادر متصلة',
+      two: 'مصدران متصلان',
+      one: 'مصدر واحد متصل',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String deviceStatusLineConnected(String time) {
+    return 'متصل · آخر مزامنة $time';
+  }
+
+  @override
+  String get deviceStatusLineNotSynced => 'متصل · لم تتم المزامنة بعد';
+
+  @override
+  String get deviceStatusLineReconnect => 'يحتاج إعادة ربط';
+
+  @override
+  String get deviceStatusLineDisconnected =>
+      'منقطع · أعد الربط لاستئناف المزامنة';
+
+  @override
+  String get deviceProvidesGoogleHealth => 'النبض، النوم، الخطوات…';
+
+  @override
+  String get deviceProvidesRepoCareBand => 'النبض، الأكسجين، الحرارة';
+
+  @override
+  String get deviceProvidesMedtronic => 'قراءات الجلوكوز';
+
+  @override
+  String get deviceBandComingSoonLine => 'الإقران متاح في تحديث قادم';
 
   @override
   String get unableToLoadDevices => 'تعذر تحميل حالة الأجهزة.';
@@ -1629,11 +1632,25 @@ class AppLocalizationsAr extends AppLocalizations {
   String get chatHistory => 'سجل المحادثات';
 
   @override
-  String get chatHistorySubtitle => 'محادثاتك السابقة مع repoCare';
+  String get chatHistorySubtitle => 'محادثاتك السابقة مع RepoCare';
 
   @override
-  String chatConversationCount(String count) {
-    return '$count محادثات';
+  String chatConversationCount(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString محادثة',
+      many: '$countString محادثة',
+      few: '$countString محادثات',
+      two: 'محادثتان',
+      one: 'محادثة واحدة',
+      zero: 'لا توجد محادثات',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -1659,7 +1676,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get chatSend => 'إرسال';
 
   @override
-  String get chatTyping => 'يعد repoCare رداً...';
+  String get chatTyping => 'يعد RepoCare رداً...';
 
   @override
   String get chatPlaceholder => 'اسأل عن بياناتك الصحية...';
@@ -1680,16 +1697,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get chatSources => 'مصادر من بياناتك';
 
   @override
-  String get chatSuggested => 'أسئلة مقترحة';
+  String get chatSuggested => 'جرّب أن تسأل';
 
   @override
   String get chatSuggestionReport => 'اشرح لي آخر تقرير';
 
   @override
   String get chatSuggestionScore => 'ماذا تعني نتيجتي الصحية؟';
-
-  @override
-  String get chatSuggestionHemoglobin => 'ما هو الهيموغلوبين؟';
 
   @override
   String get chatCharacters => 'الأحرف';
@@ -1712,7 +1726,7 @@ class AppLocalizationsAr extends AppLocalizations {
       'بلغت هذه المحادثة الحد الأقصى. ابدأ محادثة جديدة.';
 
   @override
-  String get chatGenerationError => 'تعذر على repoCare إنشاء رد. حاول مجدداً.';
+  String get chatGenerationError => 'تعذر على RepoCare إنشاء رد. حاول مجدداً.';
 
   @override
   String get chatTimeout =>
@@ -1730,17 +1744,117 @@ class AppLocalizationsAr extends AppLocalizations {
       'معلومات تعليمية فقط. استشر طبيباً للحصول على نصيحة طبية.';
 
   @override
-  String chatInsightQuestion(String biomarker, String insight) {
-    return 'اشرح لي بشكل أوسع المعلومة التالية عن $biomarker الموجودة في تقريري الطبي: $insight';
+  String chatBiomarkerHighQuestion(String biomarker) {
+    return 'ماذا تعني نتيجة $biomarker المرتفعة في تقريري؟';
   }
 
   @override
-  String chatBiomarkerQuestion(String biomarker) {
-    return 'اشرح لي $biomarker الموجود في تقريري الطبي بشكل أوسع.';
+  String chatBiomarkerLowQuestion(String biomarker) {
+    return 'ماذا تعني نتيجة $biomarker المنخفضة في تقريري؟';
+  }
+
+  @override
+  String chatBiomarkerResultQuestion(String biomarker) {
+    return 'ماذا تعني نتيجة $biomarker في تقريري؟';
   }
 
   @override
   String get chatReportQuestion => 'اشرح لي نتائج هذا التقرير الطبي بشكل أوسع.';
+
+  @override
+  String chatGreeting(String name) {
+    return 'أهلًا $name،\nكيف يمكنني مساعدتك اليوم؟';
+  }
+
+  @override
+  String get chatGreetingNoName => 'أهلًا بك،\nكيف يمكنني مساعدتك اليوم؟';
+
+  @override
+  String get chatCapabilityReports => 'تقاريرك';
+
+  @override
+  String get chatCapabilityReadings => 'قراءاتك';
+
+  @override
+  String get chatCapabilitySources => 'مصادر موثوقة';
+
+  @override
+  String get chatSuggestionMeal => 'ما رأيك في وجبتي الأخيرة؟';
+
+  @override
+  String get chatSuggestionHeartRate => 'كيف كانت قراءات نبضي؟';
+
+  @override
+  String chatReportName(String name) {
+    return 'تقرير $name';
+  }
+
+  @override
+  String get chatHintReportGeneric => 'تقاريرك المرفوعة';
+
+  @override
+  String chatHintScore(int score) {
+    final intl.NumberFormat scoreNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String scoreString = scoreNumberFormat.format(score);
+
+    return 'صحة القلب · $scoreString من 100';
+  }
+
+  @override
+  String get chatHintScoreGeneric => 'صحة القلب';
+
+  @override
+  String chatHintMeal(int calories) {
+    final intl.NumberFormat caloriesNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String caloriesString = caloriesNumberFormat.format(calories);
+
+    return 'آخر وجبة ≈ $caloriesString سعرة';
+  }
+
+  @override
+  String get chatHintMealGeneric => 'من تحليلات وجباتك';
+
+  @override
+  String get chatHintHeartRate => 'من قراءات سوارك';
+
+  @override
+  String chatContextBasedOn(String label) {
+    return 'يستند إلى $label';
+  }
+
+  @override
+  String chatContextBasedOnReport(String name) {
+    return 'يستند إلى تقرير $name';
+  }
+
+  @override
+  String get chatContextReportGeneric => 'يستند إلى تقريرك';
+
+  @override
+  String get chatCopyReply => 'نسخ الرد';
+
+  @override
+  String get chatReplyCopied => 'تم نسخ الرد';
+
+  @override
+  String get chatFollowUpSimpler => 'اشرح ذلك بشكل أبسط';
+
+  @override
+  String get chatFollowUpDoctor => 'ماذا أسأل طبيبي عن هذا؟';
+
+  @override
+  String get chatHistoryToday => 'اليوم';
+
+  @override
+  String get chatHistoryYesterday => 'أمس';
+
+  @override
+  String get chatHistoryPrevious7Days => 'آخر 7 أيام';
+
+  @override
+  String get chatStartChat => 'ابدأ محادثة';
 
   @override
   String get medtronicReconnect => 'إعادة ربط Medtronic';
@@ -1819,7 +1933,7 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String medtronicAgeMinutes(int minutes) {
+  String relativeMinutesAgo(int minutes) {
     String _temp0 = intl.Intl.pluralLogic(
       minutes,
       locale: localeName,
@@ -1834,7 +1948,7 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String medtronicAgeHours(int hours) {
+  String relativeHoursAgo(int hours) {
     String _temp0 = intl.Intl.pluralLogic(
       hours,
       locale: localeName,
@@ -2144,7 +2258,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get mealAnalyze => 'تحليل الوجبة';
 
   @override
-  String get mealAnalyzing => 'جارٍ تحليل وجبتك...';
+  String get mealAnalyzing => 'نحلل وجبتك…';
 
   @override
   String get mealComplete => 'اكتمل التحليل';
@@ -2156,7 +2270,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get mealFailedHint => 'تعذر تحليل هذه الصورة. يمكنك تجربة صورة جديدة.';
 
   @override
-  String get mealCalories => 'السعرات الحرارية المقدرة';
+  String get mealCalories => 'السعرات المقدّرة';
 
   @override
   String get mealUnavailable => 'غير متاح';
@@ -2174,7 +2288,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get mealFoodNote => 'تحديد الأطعمة تقريبي.';
 
   @override
-  String get mealNutrition => 'نظرة repoCare الغذائية';
+  String get mealNutrition => 'نظرة RepoCare الغذائية';
 
   @override
   String get mealNoSummary => 'لا تتوفر نظرة غذائية.';
@@ -2358,6 +2472,507 @@ class AppLocalizationsAr extends AppLocalizations {
   String get bodyTemperatureDashboard => 'حرارة المعصم';
 
   @override
+  String get scoreOutOf100 => 'من 100';
+
+  @override
+  String get designSystemDev => 'نظام التصميم (للمطوّرين)';
+
+  @override
+  String get dashboardHeroTitle => 'صحة قلبك';
+
+  @override
+  String dashboardHeroFactorCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count عامل',
+      many: '$count عاملًا',
+      few: '$count عوامل',
+      two: 'عاملان',
+      one: 'عامل واحد',
+      zero: 'لا توجد عوامل',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String dashboardHeroAskLowest(String factor) {
+    return '$factor هو الأكثر تأثيرًا على نتيجتك. هل تريد أن تفهم السبب؟';
+  }
+
+  @override
+  String get dashboardHeroAskGeneral => 'هل تريد أن تفهم نتيجتك الصحية؟';
+
+  @override
+  String dashboardHeroQuestionLowest(String factor) {
+    return 'اشرح لي لماذا يُعد $factor الأكثر تأثيرًا على نتيجتي الصحية.';
+  }
+
+  @override
+  String get dashboardHeroQuestionGeneral =>
+      'اشرح لي نتيجتي الصحية والعوامل المؤثرة فيها.';
+
+  @override
+  String get dashboardAttentionTitle => 'من تقاريرك · يحتاج انتباهك';
+
+  @override
+  String get dashboardAttentionAll => 'الكل';
+
+  @override
+  String get dashboardWhatDoesItMean => 'ماذا تعني؟';
+
+  @override
+  String get dashboardAllInRange => 'جميع نتائج آخر تقرير ضمن النطاق المرجعي';
+
+  @override
+  String get dashboardUploadTitle => 'ارفع تقريرًا';
+
+  @override
+  String get dashboardUploadSubtitle => 'PDF أو صورة';
+
+  @override
+  String get dashboardMealTitle => 'صوّر وجبتك';
+
+  @override
+  String get dashboardMealSubtitle => 'حلّل وجبتك بصورة';
+
+  @override
+  String dashboardMealLastCalories(String kcal) {
+    return 'آخر وجبة ≈ $kcal سعرة';
+  }
+
+  @override
+  String get reportDonutResults => 'نتائج';
+
+  @override
+  String reportResultsSummarySemantics(
+    int total,
+    int normal,
+    int high,
+    int low,
+  ) {
+    return 'عدد النتائج $total: طبيعي $normal، مرتفع $high، منخفض $low';
+  }
+
+  @override
+  String reportTabOutOfRange(int count) {
+    return 'خارج النطاق · $count';
+  }
+
+  @override
+  String reportTabNormal(int count) {
+    return 'طبيعي · $count';
+  }
+
+  @override
+  String reportTabAll(int count) {
+    return 'الكل · $count';
+  }
+
+  @override
+  String get reportWithinRange => 'ضمن النطاق';
+
+  @override
+  String get reportOtherResults => 'نتائج أخرى';
+
+  @override
+  String get reportNoOutOfRangeResults => 'لا توجد نتائج خارج النطاق.';
+
+  @override
+  String get reportNoNormalResults => 'لا توجد نتائج ضمن النطاق.';
+
+  @override
+  String get reportAskAboutReport => 'اسأل عن التقرير';
+
+  @override
+  String get reportAskAboutResult => 'اسأل عن هذه النتيجة';
+
+  @override
+  String get reportHideExplanation => 'إخفاء الشرح';
+
+  @override
+  String get reportWhatDoesItMean => 'ماذا تعني النتيجة؟';
+
+  @override
+  String get reportsSubtitle => 'تقاريرك المخبرية في مكان واحد';
+
+  @override
+  String get reportsFilterAll => 'الكل';
+
+  @override
+  String get reportsNoDate => 'بدون تاريخ';
+
+  @override
+  String get trendsExplainer =>
+      'تتبّع كيف تتغير نتائج تحاليلك وقراءات سوارك مع كل تقرير وقراءة جديدة';
+
+  @override
+  String trendsUpdatedAt(String time) {
+    return 'آخر تحديث $time';
+  }
+
+  @override
+  String trendsTabLab(int count) {
+    return 'التحاليل · $count';
+  }
+
+  @override
+  String trendsTabWearable(int count) {
+    return 'السوار · $count';
+  }
+
+  @override
+  String get trendsBiggestChange => 'أبرز تغيّر';
+
+  @override
+  String trendsAskQuestion(String name) {
+    return 'ماذا يعني اتجاه $name؟';
+  }
+
+  @override
+  String get trendsFromWearable => 'من السوار';
+
+  @override
+  String get trendsLast7Days => 'آخر 7 أيام';
+
+  @override
+  String get trendsFromLab => 'من التحاليل';
+
+  @override
+  String trendsMarkerCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count مؤشر',
+      many: '$count مؤشرًا',
+      few: '$count مؤشرات',
+      two: 'مؤشران',
+      one: 'مؤشر واحد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String trendsShowMore(int count) {
+    return 'عرض $count أخرى';
+  }
+
+  @override
+  String get trendsNotEnoughNote =>
+      '«قراءات غير كافية» يعني أن القراءات ما زالت قليلة أو تواريخها غير واضحة. كل تقرير جديد ترفعه يوضّح الاتجاه أكثر.';
+
+  @override
+  String trendReadingCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count قراءة',
+      many: '$count قراءة',
+      few: '$count قراءات',
+      two: 'قراءتان',
+      one: 'قراءة واحدة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get trendTwoReadingsNote => 'قراءتان · نحتاج قراءة ثالثة';
+
+  @override
+  String get trendRising => 'يرتفع';
+
+  @override
+  String get trendFalling => 'ينخفض';
+
+  @override
+  String get trendUpAndDown => 'يتغير صعودًا ونزولًا';
+
+  @override
+  String get trendUpAndDownShort => 'متقلب';
+
+  @override
+  String get trendNotEnoughReadings => 'قراءات غير كافية';
+
+  @override
+  String trendChangeFromTo(String first, String last, String period) {
+    return 'من $first إلى $last خلال $period';
+  }
+
+  @override
+  String trendChangeSameDay(String first, String last) {
+    return 'من $first إلى $last في اليوم نفسه';
+  }
+
+  @override
+  String trendOneReading(String value) {
+    return 'قراءة واحدة حتى الآن: $value';
+  }
+
+  @override
+  String trendPeriodDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count يوم',
+      many: '$count يومًا',
+      few: '$count أيام',
+      two: 'يومين',
+      one: 'يوم',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String trendPeriodWeeks(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count أسبوع',
+      many: '$count أسبوعًا',
+      few: '$count أسابيع',
+      two: 'أسبوعين',
+      one: 'أسبوع',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String trendPeriodMonths(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count شهر',
+      many: '$count شهرًا',
+      few: '$count أشهر',
+      two: 'شهرين',
+      one: 'شهر',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String trendPeriodYears(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count سنة',
+      many: '$count سنة',
+      few: '$count سنوات',
+      two: 'سنتين',
+      one: 'سنة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get trendLegendNoFlag => 'بدون تصنيف';
+
+  @override
+  String get trendSourceReport => 'من تقرير تحاليل';
+
+  @override
+  String get heartScoreHistoryTitle => 'تطور النتيجة';
+
+  @override
+  String heartScoreContributes(String points) {
+    return 'هذا العامل يساهم بـ $points من 100';
+  }
+
+  @override
+  String heartScoreUnavailableNeed(String what) {
+    return 'غير متاح — نحتاج $what لحسابه';
+  }
+
+  @override
+  String get heartScoreNeedProfile => 'طولك ووزنك في ملفك الشخصي';
+
+  @override
+  String get heartScoreNeedLipidsTest => 'تحليل دهون الدم';
+
+  @override
+  String get heartScoreNeedGlucoseTest => 'تحليل سكر الدم';
+
+  @override
+  String heartScoreFromReport(String date) {
+    return 'من تقرير · $date';
+  }
+
+  @override
+  String get heartScoreFromReportNoDate => 'من تقرير';
+
+  @override
+  String get heartScoreFromProfile => 'من ملفك الشخصي';
+
+  @override
+  String heartScoreAttentionResults(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count نتيجة تستدعي الانتباه',
+      many: '$count نتيجة تستدعي الانتباه',
+      few: '$count نتائج تستدعي الانتباه',
+      two: 'نتيجتان تستدعيان الانتباه',
+      one: 'نتيجة واحدة تستدعي الانتباه',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get heartScoreCantCalculate => 'لا يمكن حساب الدرجة بعد';
+
+  @override
+  String heartScoreMissing(String missing) {
+    return 'ينقصها: $missing';
+  }
+
+  @override
+  String get heartScoreListSeparator => '، ';
+
+  @override
+  String get heartScoreUploadAction => 'ارفع تقريرًا';
+
+  @override
+  String get heartScoreCompleteProfileAction => 'إكمال الملف';
+
+  @override
+  String alertsUnreadCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count تنبيه غير مقروء',
+      many: '$count تنبيهًا غير مقروء',
+      few: '$count تنبيهات غير مقروءة',
+      two: 'تنبيهان غير مقروءين',
+      one: 'تنبيه واحد غير مقروء',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get alertsEmptyMessage => 'سنخبرك عندما يظهر ما يستحق انتباهك.';
+
+  @override
+  String get alertSeverityHigh => 'مهم';
+
+  @override
+  String get alertSeverityLow => 'للعلم';
+
+  @override
+  String get alertAbnormalTitle => 'نتائج تحتاج انتباهك';
+
+  @override
+  String get alertAbnormalMessage => 'بعض نتائج تقريرك خارج النطاق المرجعي.';
+
+  @override
+  String get alertReportFailedTitle => 'تعذّرت معالجة التقرير';
+
+  @override
+  String get alertReportFailedMessage =>
+      'حاول رفع التقرير مرة أخرى بصورة أوضح.';
+
+  @override
+  String get alertUnsupportedTitle => 'نوع تقرير غير مدعوم';
+
+  @override
+  String get alertUnsupportedMessage =>
+      'لم نتعرف على تحاليل مدعومة في هذا التقرير.';
+
+  @override
+  String get alertProfileTitle => 'أكمل ملفك الصحي';
+
+  @override
+  String get alertProfileMessage =>
+      'بعض البيانات تساعدنا على حساب نتيجتك بدقة.';
+
+  @override
+  String get alertBatteryTitle => 'بطارية الجهاز منخفضة';
+
+  @override
+  String get alertBatteryMessage => 'اشحن جهازك لتستمر القراءات.';
+
+  @override
+  String get alertNoReadingsTitle => 'لم تصل قراءات جديدة';
+
+  @override
+  String get alertNoReadingsMessage => 'تأكد من اتصال جهازك.';
+
+  @override
+  String get alertMealTitle => 'ملاحظة على وجبتك';
+
+  @override
+  String get alertMealMessage => 'وجبتك مرتبطة بنتائج في تقاريرك.';
+
+  @override
+  String get alertGenericTitle => 'تنبيه جديد';
+
+  @override
+  String get alertActionViewMeal => 'عرض الوجبة';
+
+  @override
+  String get mealFromGallery => 'من المعرض';
+
+  @override
+  String get mealAnalyzingHint => 'قد يستغرق ذلك بضع ثوانٍ.';
+
+  @override
+  String get mealUnnamed => 'وجبة';
+
+  @override
+  String get mealDetailsTitle => 'تفاصيل الوجبة';
+
+  @override
+  String get mealKcal => 'سعرة';
+
+  @override
+  String get mealCaloriesUnavailable => 'تعذّر تقدير السعرات';
+
+  @override
+  String mealFoodCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count طعام',
+      many: '$count طعامًا',
+      few: '$count أطعمة',
+      two: 'طعامان',
+      one: 'طعام واحد',
+      zero: 'لا أطعمة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mealLinkedToReports => 'مرتبطة بتقاريرك';
+
+  @override
+  String get mealNotRecognized => 'لم يتم التعرف';
+
+  @override
+  String get mealLinkedNotesTitle => 'مرتبطة بنتائج تقاريرك';
+
+  @override
+  String get mealLinkedExplain => 'لهذا تظهر الوجبة بعلامة «مرتبطة بتقاريرك».';
+
+  @override
+  String mealNoteFallback(String biomarker) {
+    return 'هذه الوجبة مرتبطة بنتيجة $biomarker في تقريرك.';
+  }
+
+  @override
+  String mealNoteSourceLine(String source) {
+    return 'المصدر: $source';
+  }
+
+  @override
+  String get mealAskAbout => 'اسأل عن هذه الوجبة';
+
+  @override
+  String get mealAskQuestion => 'ما رأيك في هذه الوجبة؟';
+
+  @override
+  String get mealTryAgain => 'حاول مرة أخرى';
+
+  @override
   String get deviceDataStress => 'تقدير التوتر';
 
   @override
@@ -2406,6 +3021,9 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get bandBatteryCharging => 'قيد الشحن';
+
+  @override
+  String get bandLiveReadings => 'القراءات المباشرة';
 
   @override
   String get bandMetricHeartRate => 'معدل النبض';
@@ -2485,8 +3103,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get bandStressDisclaimer => 'تقدير فسيولوجي تجريبي، وليس تشخيصًا.';
 
   @override
-  String bandStressLastResult(String level, int score) {
-    return 'آخر نتيجة: $level ($score / 100)';
+  String bandStressLastResult(String level, String score) {
+    return 'آخر نتيجة: $level ($score)';
   }
 
   @override

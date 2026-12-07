@@ -20,7 +20,8 @@ import '../medtronic_fakes.dart';
 
 // A Firebase-shaped ID token for [uid] (unsigned: the client only decodes it).
 String jwtFor(String uid, {String? userId}) {
-  String part(Object json) => base64Url.encode(utf8.encode(jsonEncode(json))).replaceAll('=', '');
+  String part(Object json) =>
+      base64Url.encode(utf8.encode(jsonEncode(json))).replaceAll('=', '');
   return '${part({'alg': 'RS256'})}.${part({'sub': uid, 'user_id': userId ?? uid})}.signature';
 }
 
@@ -29,7 +30,10 @@ void main() {
     late _Server server;
     setUp(() => server = _Server());
 
-    Future<MedtronicErrorKind?> statusWith(String? token, {String uid = 'uid-a'}) async {
+    Future<MedtronicErrorKind?> statusWith(
+      String? token, {
+      String uid = 'uid-a',
+    }) async {
       final datasource = _datasource(server, _FixedToken(token));
       try {
         await datasource.getStatus(uid);
@@ -41,13 +45,22 @@ void main() {
 
     test('a token for the expected account is sent, with the header', () async {
       expect(await statusWith(jwtFor('uid-a')), isNull);
-      expect(server.requests.single.headers[medtronicExpectedUidHeader], 'uid-a');
+      expect(
+        server.requests.single.headers[medtronicExpectedUidHeader],
+        'uid-a',
+      );
     });
 
-    test("another account's token is refused before anything is sent", () async {
-      expect(await statusWith(jwtFor('uid-b')), MedtronicErrorKind.accountMismatch);
-      expect(server.requests, isEmpty);
-    });
+    test(
+      "another account's token is refused before anything is sent",
+      () async {
+        expect(
+          await statusWith(jwtFor('uid-b')),
+          MedtronicErrorKind.accountMismatch,
+        );
+        expect(server.requests, isEmpty);
+      },
+    );
 
     test('a missing, malformed or inconsistent token is refused', () async {
       for (final token in [
@@ -58,23 +71,38 @@ void main() {
         jwtFor('uid-a', userId: 'uid-b'),
         '${base64Url.encode(utf8.encode('{}'))}.${base64Url.encode(utf8.encode('[]'))}.s',
       ]) {
-        expect(await statusWith(token), MedtronicErrorKind.accountMismatch, reason: '$token');
+        expect(
+          await statusWith(token),
+          MedtronicErrorKind.accountMismatch,
+          reason: '$token',
+        );
       }
       expect(server.requests, isEmpty);
     });
 
-    test('a Medtronic request without an expected account is refused', () async {
-      final client = _client(server, _FixedToken(jwtFor('uid-a')));
-      await expectLater(
-        client.dio.get<Map<String, dynamic>>('/devices/medtronic/status'),
-        throwsA(isA<DioException>().having((e) => e.error, 'error', isA<MedtronicAccountMismatchError>())),
-      );
-      expect(server.requests, isEmpty);
-    });
+    test(
+      'a Medtronic request without an expected account is refused',
+      () async {
+        final client = _client(server, _FixedToken(jwtFor('uid-a')));
+        await expectLater(
+          client.dio.get<Map<String, dynamic>>('/devices/medtronic/status'),
+          throwsA(
+            isA<DioException>().having(
+              (e) => e.error,
+              'error',
+              isA<MedtronicAccountMismatchError>(),
+            ),
+          ),
+        );
+        expect(server.requests, isEmpty);
+      },
+    );
 
     test('other API requests are untouched', () async {
       final client = _client(server, _FixedToken(null));
-      await client.dio.get<Map<String, dynamic>>('/devices/google-health/status');
+      await client.dio.get<Map<String, dynamic>>(
+        '/devices/google-health/status',
+      );
       expect(server.requests.single.path, '/devices/google-health/status');
     });
 
@@ -86,7 +114,10 @@ void main() {
       await datasource.getLatestGlucose('uid-a');
       await datasource.getGlucoseHistory('uid-a', GlucosePeriod.hours3);
       expect(server.requests, hasLength(5));
-      expect(server.requests.map((r) => r.headers[medtronicExpectedUidHeader]), everyElement('uid-a'));
+      expect(
+        server.requests.map((r) => r.headers[medtronicExpectedUidHeader]),
+        everyElement('uid-a'),
+      );
     });
   });
 
@@ -126,11 +157,17 @@ void main() {
       await c.read(authStateChangesProvider.future);
       c.listen(a, (_, _) {});
       await c.read(a.future);
-      expect(c.read(a).requireValue.status.status, MedtronicConnectionStatus.connected);
+      expect(
+        c.read(a).requireValue.status.status,
+        MedtronicConnectionStatus.connected,
+      );
       server.requests.clear();
     });
 
-    Future<void> act(Future<void> Function(MedtronicController controller) action, {required bool announce}) async {
+    Future<void> act(
+      Future<void> Function(MedtronicController controller) action, {
+      required bool announce,
+    }) async {
       // The next token fetched is user-b's; Firebase announces the switch
       // (authStateChanges) only when [announce] is true, as it may lag.
       token.switchOnNextFetch('user-b', () {
@@ -158,24 +195,33 @@ void main() {
       });
 
       test('connect never reaches the server ($when)', () async {
-        await act((controller) => controller.connect('patient@example.com'), announce: announce);
+        await act(
+          (controller) => controller.connect('patient@example.com'),
+          announce: announce,
+        );
         expect(server.requests, isEmpty);
         expect(opened, isEmpty);
       });
 
-      test('reads are refused too and user-a state is not overwritten ($when)', () async {
-        final before = c.read(a).requireValue;
-        await act((controller) => controller.selectPeriod(GlucosePeriod.hours3), announce: announce);
-        expect(server.requests, isEmpty);
-        if (announce) {
-          // Dropped entirely: the account changed.
-          expect(c.read(a).requireValue.history, same(before.history));
-        } else {
-          // Same account still announced: the failure is shown, no data from B.
-          expect(c.read(a).requireValue.history, isNull);
-          expect(c.read(a).requireValue.historyFailed, isTrue);
-        }
-      });
+      test(
+        'reads are refused too and user-a state is not overwritten ($when)',
+        () async {
+          final before = c.read(a).requireValue;
+          await act(
+            (controller) => controller.selectPeriod(GlucosePeriod.hours3),
+            announce: announce,
+          );
+          expect(server.requests, isEmpty);
+          if (announce) {
+            // Dropped entirely: the account changed.
+            expect(c.read(a).requireValue.history, same(before.history));
+          } else {
+            // Same account still announced: the failure is shown, no data from B.
+            expect(c.read(a).requireValue.history, isNull);
+            expect(c.read(a).requireValue.historyFailed, isTrue);
+          }
+        },
+      );
     }
 
     test('an unannounced switch tells the user the account changed', () async {
@@ -186,14 +232,26 @@ void main() {
 
       await act((controller) => controller.disconnect(), announce: false);
       expect(c.read(a).requireValue.notice, MedtronicNotice.accountChanged);
-      expect(c.read(a).requireValue.status.status, MedtronicConnectionStatus.connected);
+      expect(
+        c.read(a).requireValue.status.status,
+        MedtronicConnectionStatus.connected,
+      );
     });
 
-    test('without a switch the same actions go through, bound to user-a', () async {
-      await c.read(a.notifier).sync();
-      expect(server.requests.map((r) => r.path), contains('/devices/medtronic/sync'));
-      expect(server.requests.map((r) => r.headers[medtronicExpectedUidHeader]), everyElement('user-a'));
-    });
+    test(
+      'without a switch the same actions go through, bound to user-a',
+      () async {
+        await c.read(a.notifier).sync();
+        expect(
+          server.requests.map((r) => r.path),
+          contains('/devices/medtronic/sync'),
+        );
+        expect(
+          server.requests.map((r) => r.headers[medtronicExpectedUidHeader]),
+          everyElement('user-a'),
+        );
+      },
+    );
   });
 }
 
@@ -236,7 +294,10 @@ class _SwitchingToken extends AuthInterceptor {
   }
 
   @override
-  Future<void> onRequest(RequestOptions options, RequestInterceptorHandler handler) async {
+  Future<void> onRequest(
+    RequestOptions options,
+    RequestInterceptorHandler handler,
+  ) async {
     // The account changes while the token is fetched (getIdToken is async).
     if (_next case final next?) {
       uid = next;
@@ -256,7 +317,8 @@ class _Server implements HttpClientAdapter {
   final bool connected;
   final List<RequestOptions> requests = [];
 
-  Iterable<RequestOptions> get mutations => requests.where((r) => r.method != 'GET');
+  Iterable<RequestOptions> get mutations =>
+      requests.where((r) => r.method != 'GET');
 
   @override
   Future<ResponseBody> fetch(
@@ -266,11 +328,14 @@ class _Server implements HttpClientAdapter {
   ) async {
     requests.add(options);
     final Map<String, dynamic> data = switch (options.path) {
-      '/devices/medtronic/status' => {'status': connected ? 'CONNECTED' : 'NOT_CONNECTED'},
+      '/devices/medtronic/status' => {
+        'status': connected ? 'CONNECTED' : 'NOT_CONNECTED',
+      },
       '/devices/medtronic/connection' => {'status': 'DISCONNECTED'},
       '/devices/medtronic/sync' => {'result': 'NO_NEW_DATA'},
       '/devices/medtronic/connect' => {
-        'authorizationUrl': 'https://carelink-login.minimed.eu/authorize?state=s',
+        'authorizationUrl':
+            'https://carelink-login.minimed.eu/authorize?state=s',
       },
       '/devices/medtronic/glucose/latest' => {'reading': null, 'stale': true},
       '/devices/medtronic/glucose' => {

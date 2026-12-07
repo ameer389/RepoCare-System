@@ -6,21 +6,24 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/lifecycle/route_lifecycle_listener.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/widgets/app_error_state.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../alerts/presentation/providers/alerts_providers.dart';
 import '../../../authentication/presentation/providers/auth_providers.dart';
+import '../../../meal_analysis/presentation/providers/meal_providers.dart';
 import '../../../reports/presentation/providers/reports_providers.dart';
 import '../../../trends/data/models/trends_response.dart';
 import '../../../trends/presentation/providers/trends_providers.dart';
 import '../controllers/dashboard_controller.dart';
 import '../providers/dashboard_providers.dart';
+import '../providers/dashboard_report_details_provider.dart';
+import '../widgets/dashboard_attention_section.dart';
 import '../widgets/dashboard_bottom_navigation.dart';
-import '../widgets/dashboard_header.dart';
-import '../widgets/dashboard_trends_preview.dart';
-import '../widgets/health_score_card.dart';
-import '../widgets/latest_readings_section.dart';
-import '../widgets/latest_report_section.dart';
-import '../widgets/quick_actions_section.dart';
+import '../widgets/dashboard_home_header.dart';
+import '../widgets/dashboard_loading_skeleton.dart';
+import '../widgets/dashboard_quick_actions.dart';
+import '../widgets/dashboard_readings_card.dart';
+import '../widgets/dashboard_score_hero.dart';
 
 // Composes dashboard state into loading, error, and content branches.
 class DashboardPage extends ConsumerWidget {
@@ -59,19 +62,32 @@ class DashboardPage extends ConsumerWidget {
                         trendsState: trendsState,
                       )
                     : dashboardState.hasError
-                    ? _DashboardError(
-                        message: l10n.unableToLoadDashboard,
-                        onRetry: () => ref
-                            .read(dashboardControllerProvider.notifier)
-                            .retry(),
+                    // Full-page error only when the health summary failed
+                    // and nothing is cached.
+                    ? Center(
+                        child: SingleChildScrollView(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.screenPadding,
+                          ),
+                          child: AppErrorState(
+                            key: const ValueKey('dashboard-error'),
+                            title: l10n.unableToLoadDashboard,
+                            icon: Icons.cloud_off_rounded,
+                            onRetry: () => ref
+                                .read(dashboardControllerProvider.notifier)
+                                .retry(),
+                          ),
+                        ),
                       )
-                    : const _DashboardLoading(),
+                    : const DashboardLoadingSkeleton(),
               ),
             ),
             PositionedDirectional(
-              start: AppSpacing.lg,
-              end: AppSpacing.lg,
-              bottom: MediaQuery.paddingOf(context).bottom + AppSpacing.md,
+              start: AppSpacing.navHorizontalInset,
+              end: AppSpacing.navHorizontalInset,
+              bottom:
+                  MediaQuery.paddingOf(context).bottom +
+                  AppSpacing.navBottomInset,
               child: const DashboardBottomNavigation(),
             ),
           ],
@@ -94,47 +110,55 @@ class _DashboardContent extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final summary = state.healthSummary;
+
     return RefreshIndicator(
       onRefresh: () => _refreshDashboardData(ref),
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(
+        padding: EdgeInsets.fromLTRB(
+          AppSpacing.screenPadding,
           AppSpacing.md,
-          AppSpacing.md,
-          AppSpacing.md,
-          120,
+          AppSpacing.screenPadding,
+          DashboardBottomNavigation.scrollClearance(context),
         ),
         children: [
           // Sections receive prepared state and avoid direct API access.
-          DashboardHeader(displayName: displayName),
-          const SizedBox(height: AppSpacing.lg),
-          HealthScoreCard(summary: state.healthSummary),
-          const SizedBox(height: AppSpacing.lg),
-          LatestReadingsSection(
+          DashboardHomeHeader(
+            key: const ValueKey('dashboard-header'),
+            displayName: displayName,
+          ),
+          const SizedBox(height: AppSpacing.sectionGap),
+          DashboardScoreHero(summary: summary),
+          const SizedBox(height: AppSpacing.sectionGap),
+          DashboardReadingsCard(
+            summary: summary,
             readings: state.latestReadings,
-            hasError: state.latestReadingsFailed,
+            readingsFailed: state.latestReadingsFailed,
+            heartRateTrend: _heartRateTrend(trendsState),
             onRetry: () => ref
                 .read(dashboardControllerProvider.notifier)
                 .retryLatestReadings(),
           ),
-          const SizedBox(height: AppSpacing.lg),
-          const QuickActionsSection(),
-          const SizedBox(height: AppSpacing.lg),
-          DashboardTrendsPreview(
-            state: trendsState,
-            onRetry: () {
-              final userId = ref.read(trendsUserIdProvider);
-              if (userId != null) {
-                unawaited(
-                  ref.read(trendsControllerProvider(userId).notifier).refresh(),
-                );
-              }
-            },
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          const LatestReportSection(),
+          const SizedBox(height: AppSpacing.sectionGap),
+          DashboardAttentionSection(summary: summary),
+          const SizedBox(height: AppSpacing.sectionGap),
+          const DashboardQuickActions(),
         ],
       ),
     );
+  }
+
+  /// Heart-rate daily values from the Trends API (never synthesized). Empty
+  /// while trends load, fail, or have no heart-rate trend.
+  static List<double> _heartRateTrend(AsyncValue<GetTrendsResponse>? state) {
+    final response = state == null || state.hasError ? null : state.value;
+    final trend = response?.sensorTrends
+        .where((t) => t.code == dashboardHeartRateTrendCode)
+        .firstOrNull;
+    return [
+      for (final point in trend?.points ?? const <TrendPoint>[])
+        if (point.value.isFinite) point.value,
+    ];
   }
 }
 
@@ -144,6 +168,10 @@ void _refreshDashboard(WidgetRef ref) {
 
 Future<void> _refreshDashboardData(WidgetRef ref) async {
   final trendsUserId = ref.read(trendsUserIdProvider);
+  final mealUserId = ref.read(mealUserIdProvider);
+  // Section-only sources reload in the background and fail independently.
+  ref.invalidate(dashboardReportBiomarkersProvider);
+  if (mealUserId != null) ref.invalidate(mealHistoryProvider(mealUserId));
   await Future.wait([
     ref.read(dashboardControllerProvider.notifier).refresh(),
     ref.read(reportsControllerProvider.notifier).refresh(),
@@ -151,57 +179,4 @@ Future<void> _refreshDashboardData(WidgetRef ref) async {
     if (trendsUserId != null)
       ref.read(trendsControllerProvider(trendsUserId).notifier).refresh(),
   ]);
-}
-
-class _DashboardLoading extends StatelessWidget {
-  const _DashboardLoading();
-
-  @override
-  Widget build(BuildContext context) {
-    return const Center(child: CircularProgressIndicator());
-  }
-}
-
-// Full-page error is reserved for primary health summary failure.
-class _DashboardError extends StatelessWidget {
-  const _DashboardError({required this.message, required this.onRetry});
-
-  final String message;
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.lg),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(
-              Icons.cloud_off_rounded,
-              color: AppColors.textSecondary,
-              size: 48,
-            ),
-            const SizedBox(height: AppSpacing.md),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                color: AppColors.textPrimary,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            FilledButton.icon(
-              onPressed: onRetry,
-              icon: const Icon(Icons.refresh_rounded),
-              label: Text(l10n.retry),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }

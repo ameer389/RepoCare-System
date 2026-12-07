@@ -19,7 +19,8 @@ final medtronicRemoteDatasourceProvider = Provider<MedtronicRemoteDatasource>((
   // Its own client, so the account binding applies to Medtronic requests only
   // and the shared client is left untouched. Same base URL, timeouts and
   // Firebase AuthInterceptor; the binding runs after the token is attached.
-  final client = DioClient()..dio.interceptors.add(MedtronicAccountBindingInterceptor());
+  final client = DioClient()
+    ..dio.interceptors.add(MedtronicAccountBindingInterceptor());
   return MedtronicRemoteDatasource(client);
 });
 
@@ -37,7 +38,9 @@ final medtronicBrowserLauncherProvider = Provider<Future<bool> Function(Uri)>(
     final customTab = await supportsLaunchMode(LaunchMode.inAppBrowserView);
     return launchUrl(
       uri,
-      mode: customTab ? LaunchMode.inAppBrowserView : LaunchMode.externalApplication,
+      mode: customTab
+          ? LaunchMode.inAppBrowserView
+          : LaunchMode.externalApplication,
     );
   },
 );
@@ -46,12 +49,15 @@ final medtronicBrowserLauncherProvider = Provider<Future<bool> Function(Uri)>(
 // closing the Custom Tab RepoCare opened (MainActivity, Android). Returns false
 // where it is unavailable or refused (other platforms, background launch
 // limits): the user then closes the tab to come back. Overridable in tests.
-const _appForegroundChannel = MethodChannel('com.repocare.mobile/app_foreground');
+const _appForegroundChannel = MethodChannel(
+  'com.repocare.mobile/app_foreground',
+);
 
 final medtronicReturnToAppProvider = Provider<Future<bool> Function()>(
   (ref) => () async {
     try {
-      return await _appForegroundChannel.invokeMethod<bool>('returnToApp') ?? false;
+      return await _appForegroundChannel.invokeMethod<bool>('returnToApp') ??
+          false;
     } on PlatformException {
       return false;
     } on MissingPluginException {

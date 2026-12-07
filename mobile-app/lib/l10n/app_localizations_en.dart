@@ -15,7 +15,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get backTooltip => 'Back';
 
   @override
-  String get repoCareBrand => 'repoCare';
+  String get repoCareBrand => 'RepoCare';
 
   @override
   String get smartHealthcare => 'Smart healthcare';
@@ -44,7 +44,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get splashDisclaimer =>
-      'repoCare provides educational information, not medical diagnosis. Always consult a clinician.';
+      'RepoCare provides educational information, not medical diagnosis. Always consult a clinician.';
 
   @override
   String get heartRate => 'Heart rate';
@@ -233,9 +233,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get goalUnderstandMedicalReports => 'Understand Medical Reports';
 
   @override
-  String get goalAddOther => '+ Other';
-
-  @override
   String get addConditionHint => 'Add your condition';
 
   @override
@@ -342,7 +339,33 @@ class AppLocalizationsEn extends AppLocalizations {
   String get authErrorDefault => 'Something went wrong. Please try again.';
 
   @override
-  String get passwordResetEmailSent => 'Password reset email sent.';
+  String get forgotPasswordTitle => 'Reset your password';
+
+  @override
+  String get forgotPasswordSubtitle => 'We\'ll email you a reset link.';
+
+  @override
+  String get forgotPasswordSend => 'Send link';
+
+  @override
+  String get forgotPasswordSuccessTitle => 'Check your email';
+
+  @override
+  String forgotPasswordSuccessBody(String email) {
+    return 'We sent a reset link to $email';
+  }
+
+  @override
+  String get done => 'Done';
+
+  @override
+  String get privacyPolicy => 'Privacy policy';
+
+  @override
+  String get privacyPolicyUnavailable => 'Unable to open the privacy policy';
+
+  @override
+  String get emailAddressCopied => 'Email address copied';
 
   @override
   String get showPasswordTooltip => 'Show password';
@@ -488,7 +511,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get editProfileInfoNote =>
-      'This information helps repoCare read your reports in context. It is stored on your account only.';
+      'This information helps RepoCare read your reports in context. It is stored on your account only.';
 
   @override
   String get noChronicConditionsAdded => 'No chronic conditions added';
@@ -528,6 +551,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get languageArabic => 'العربية';
 
   @override
+  String get languageSystem => 'Auto';
+
+  @override
+  String get languageSystemHint => 'Follows your device';
+
+  @override
   String get signOut => 'Sign out';
 
   @override
@@ -540,6 +569,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String yearsOld(int age) {
     return '$age years old';
   }
+
+  @override
+  String get profileNone => 'None';
+
+  @override
+  String get profileLanguageHint => 'Changes the whole app language';
+
+  @override
+  String get editProfileEmailLocked => 'Your email can\'t be changed here';
 
   @override
   String get goodMorning => 'Good morning';
@@ -589,7 +627,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get choosePdfOrImage => 'Choose PDF or image';
 
   @override
-  String get supportedReportFileTypes => 'PDF, JPG, JPEG, PNG';
+  String get supportedReportFileTypes => 'PDF · JPG · JPEG · PNG';
 
   @override
   String get pdf => 'PDF';
@@ -602,7 +640,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Upload a medical report to see it here.';
 
   @override
-  String get askRepoCare => 'Ask repoCare';
+  String get askRepoCare => 'Ask RepoCare';
 
   @override
   String get mealAnalysis => 'Meal analysis';
@@ -686,6 +724,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get reportNameHint => 'e.g. Annual Lab Report';
+
+  @override
+  String get chooseFile => 'Choose a file';
 
   @override
   String get changeFile => 'Change file';
@@ -968,34 +1009,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get trendViewTrends => 'View Trends';
 
   @override
-  String get trendExplore => 'Explore';
-
-  @override
-  String get trendLab => 'Lab';
-
-  @override
-  String get trendSensor => 'Sensor';
-
-  @override
-  String get trendHealthScore => 'Health Score';
-
-  @override
-  String get trendIncreasing => 'Increasing';
-
-  @override
-  String get trendDecreasing => 'Decreasing';
-
-  @override
   String get trendStable => 'Stable';
 
   @override
   String get trendFluctuating => 'Fluctuating';
-
-  @override
-  String get trendDirectionUnavailable => 'Direction unavailable';
-
-  @override
-  String get trendDataPoints => 'data points';
 
   @override
   String get trendNoTrendsYet => 'No trends yet';
@@ -1011,43 +1028,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get trendNoLongerAvailable => 'Trend no longer available';
 
   @override
-  String get trendChartUnavailable => 'Chart unavailable for these points';
-
-  @override
   String get trendTapChartPoint => 'Tap a point to see its date and value.';
 
   @override
-  String get trendHistory => 'Point history';
-
-  @override
-  String get trendReportFlag => 'Report flag';
-
-  @override
-  String get trendQuality => 'Reading quality';
-
-  @override
-  String get trendSourceId => 'Source ID';
-
-  @override
-  String get trendQualityValid => 'Valid';
-
-  @override
-  String get trendQualitySuspect => 'Suspect';
-
-  @override
-  String get trendQualityUnknown => 'Unknown';
+  String get trendHistory => 'History';
 
   @override
   String get heartHealthScore => 'Health Score';
-
-  @override
-  String heartScoreSemantic(int score) {
-    return 'Health Score: $score out of 100';
-  }
-
-  @override
-  String get heartScoreScope =>
-      'Estimated from available BMI, blood lipid, and glucose factors.';
 
   @override
   String get heartScoreDisclaimer =>
@@ -1057,13 +1044,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get heartScoreViewDetails => 'View Details';
 
   @override
-  String get heartScoreUnavailable => 'Score unavailable';
-
-  @override
   String get heartScoreBreakdown => 'Score breakdown';
-
-  @override
-  String get heartScoreOverallStatus => 'Overall status';
 
   @override
   String get heartStatusGood => 'No attention flagged';
@@ -1087,12 +1068,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get heartScoreGlucose => 'Blood Glucose';
 
   @override
-  String get heartScoreUsed => 'Used';
-
-  @override
-  String heartScorePoints(String points) {
-    return 'Points: $points';
-  }
+  String get heartScoreUsed => 'Included';
 
   @override
   String get heartScoreComponentUnavailable => 'Unavailable';
@@ -1121,31 +1097,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'This factor is unavailable for the score.';
 
   @override
-  String get heartScoreSource => 'Source';
-
-  @override
-  String get heartScoreSourceProfile => 'Profile';
-
-  @override
-  String get heartScoreSourceReport => 'Medical report';
-
-  @override
   String get heartScoreAttentionItems => 'Items needing attention';
-
-  @override
-  String get heartScoreProfileAttention =>
-      'Attention evidence is associated with BMI profile data.';
 
   @override
   String get heartScoreReportAttention => 'Report results needing attention';
 
   @override
   String get heartScoreEvidenceUnavailable => 'Evidence details unavailable';
-
-  @override
-  String heartScoreResultCount(int count) {
-    return 'Results: $count';
-  }
 
   @override
   String get heartScoreLatestSummary => 'Latest summary';
@@ -1169,6 +1127,48 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get devicesInformationalNotice =>
       'Device readings are informational and do not replace medical advice.';
+
+  @override
+  String get devicesSubtitle =>
+      'Connect your health data sources so their readings appear in RepoCare';
+
+  @override
+  String devicesConnectedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count connected',
+      one: '1 connected',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String deviceStatusLineConnected(String time) {
+    return 'Connected · last synced $time';
+  }
+
+  @override
+  String get deviceStatusLineNotSynced => 'Connected · not synced yet';
+
+  @override
+  String get deviceStatusLineReconnect => 'Needs reconnecting';
+
+  @override
+  String get deviceStatusLineDisconnected =>
+      'Disconnected · reconnect to sync again';
+
+  @override
+  String get deviceProvidesGoogleHealth => 'Heart rate, sleep, steps…';
+
+  @override
+  String get deviceProvidesRepoCareBand => 'Heart rate, SpO₂, temperature';
+
+  @override
+  String get deviceProvidesMedtronic => 'Glucose readings';
+
+  @override
+  String get deviceBandComingSoonLine => 'Pairing arrives in a future update';
 
   @override
   String get unableToLoadDevices => 'Unable to load device status.';
@@ -1628,17 +1628,28 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatSubtitle => 'Your health data and trusted medical knowledge';
 
   @override
-  String get chatNew => 'New Chat';
+  String get chatNew => 'New chat';
 
   @override
-  String get chatHistory => 'Chat History';
+  String get chatHistory => 'Chat history';
 
   @override
-  String get chatHistorySubtitle => 'Your previous conversations with repoCare';
+  String get chatHistorySubtitle => 'Your previous conversations with RepoCare';
 
   @override
-  String chatConversationCount(String count) {
-    return '$count conversations';
+  String chatConversationCount(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString conversations',
+      one: '1 conversation',
+      zero: 'No conversations',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -1664,7 +1675,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatSend => 'Send';
 
   @override
-  String get chatTyping => 'repoCare is preparing a response...';
+  String get chatTyping => 'RepoCare is preparing a response...';
 
   @override
   String get chatPlaceholder => 'Ask about your health data...';
@@ -1685,16 +1696,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatSources => 'Sources from your data';
 
   @override
-  String get chatSuggested => 'Suggested';
+  String get chatSuggested => 'Try asking';
 
   @override
   String get chatSuggestionReport => 'Explain my latest report';
 
   @override
   String get chatSuggestionScore => 'What does my Health Score mean?';
-
-  @override
-  String get chatSuggestionHemoglobin => 'What is hemoglobin?';
 
   @override
   String get chatCharacters => 'Characters';
@@ -1716,7 +1724,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get chatGenerationError =>
-      'repoCare could not generate a response. Please try again.';
+      'RepoCare could not generate a response. Please try again.';
 
   @override
   String get chatTimeout =>
@@ -1735,18 +1743,118 @@ class AppLocalizationsEn extends AppLocalizations {
       'Educational information only. For medical advice, consult a clinician.';
 
   @override
-  String chatInsightQuestion(String biomarker, String insight) {
-    return 'Please explain the following information about $biomarker from my medical report in more detail: $insight';
+  String chatBiomarkerHighQuestion(String biomarker) {
+    return 'What does my high $biomarker result mean?';
   }
 
   @override
-  String chatBiomarkerQuestion(String biomarker) {
-    return 'Please explain $biomarker in my medical report in more detail.';
+  String chatBiomarkerLowQuestion(String biomarker) {
+    return 'What does my low $biomarker result mean?';
+  }
+
+  @override
+  String chatBiomarkerResultQuestion(String biomarker) {
+    return 'What does my $biomarker result mean?';
   }
 
   @override
   String get chatReportQuestion =>
       'Please explain the insights in this medical report in more detail.';
+
+  @override
+  String chatGreeting(String name) {
+    return 'Hi $name,\nhow can I help you today?';
+  }
+
+  @override
+  String get chatGreetingNoName => 'Hi there,\nhow can I help you today?';
+
+  @override
+  String get chatCapabilityReports => 'Your reports';
+
+  @override
+  String get chatCapabilityReadings => 'Your readings';
+
+  @override
+  String get chatCapabilitySources => 'Trusted sources';
+
+  @override
+  String get chatSuggestionMeal => 'What do you think of my last meal?';
+
+  @override
+  String get chatSuggestionHeartRate => 'How have my heart rate readings been?';
+
+  @override
+  String chatReportName(String name) {
+    return 'Report $name';
+  }
+
+  @override
+  String get chatHintReportGeneric => 'Your uploaded reports';
+
+  @override
+  String chatHintScore(int score) {
+    final intl.NumberFormat scoreNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String scoreString = scoreNumberFormat.format(score);
+
+    return 'Heart health · $scoreString of 100';
+  }
+
+  @override
+  String get chatHintScoreGeneric => 'Heart health';
+
+  @override
+  String chatHintMeal(int calories) {
+    final intl.NumberFormat caloriesNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String caloriesString = caloriesNumberFormat.format(calories);
+
+    return 'Last meal ≈ $caloriesString kcal';
+  }
+
+  @override
+  String get chatHintMealGeneric => 'From your meal analyses';
+
+  @override
+  String get chatHintHeartRate => 'From your wearable readings';
+
+  @override
+  String chatContextBasedOn(String label) {
+    return 'Based on $label';
+  }
+
+  @override
+  String chatContextBasedOnReport(String name) {
+    return 'Based on report $name';
+  }
+
+  @override
+  String get chatContextReportGeneric => 'Based on your report';
+
+  @override
+  String get chatCopyReply => 'Copy reply';
+
+  @override
+  String get chatReplyCopied => 'Reply copied';
+
+  @override
+  String get chatFollowUpSimpler => 'Explain it more simply';
+
+  @override
+  String get chatFollowUpDoctor => 'What should I ask my doctor?';
+
+  @override
+  String get chatHistoryToday => 'Today';
+
+  @override
+  String get chatHistoryYesterday => 'Yesterday';
+
+  @override
+  String get chatHistoryPrevious7Days => 'Previous 7 days';
+
+  @override
+  String get chatStartChat => 'Start a chat';
 
   @override
   String get medtronicReconnect => 'Reconnect Medtronic';
@@ -1827,7 +1935,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String medtronicAgeMinutes(int minutes) {
+  String relativeMinutesAgo(int minutes) {
     String _temp0 = intl.Intl.pluralLogic(
       minutes,
       locale: localeName,
@@ -1839,7 +1947,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String medtronicAgeHours(int hours) {
+  String relativeHoursAgo(int hours) {
     String _temp0 = intl.Intl.pluralLogic(
       hours,
       locale: localeName,
@@ -2101,7 +2209,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get whatYourResultMayMean => 'What your result may mean';
 
   @override
-  String get mealExample => 'EXAMPLE';
+  String get mealExample => 'Example';
 
   @override
   String get mealPhotoTip =>
@@ -2147,7 +2255,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mealAnalyze => 'Analyze meal';
 
   @override
-  String get mealAnalyzing => 'Analyzing your meal...';
+  String get mealAnalyzing => 'Analyzing your meal…';
 
   @override
   String get mealComplete => 'Analysis complete';
@@ -2178,7 +2286,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mealFoodNote => 'Food identification is approximate.';
 
   @override
-  String get mealNutrition => 'repoCare Nutrition Overview';
+  String get mealNutrition => 'RepoCare\'s nutrition take';
 
   @override
   String get mealNoSummary => 'No nutrition overview is available.';
@@ -2372,6 +2480,483 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bodyTemperatureDashboard => 'Wrist temperature';
 
   @override
+  String get scoreOutOf100 => 'of 100';
+
+  @override
+  String get designSystemDev => 'Design System (dev)';
+
+  @override
+  String get dashboardHeroTitle => 'Heart health';
+
+  @override
+  String dashboardHeroFactorCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count factors',
+      one: '1 factor',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String dashboardHeroAskLowest(String factor) {
+    return '$factor is affecting your score the most. Want to understand why?';
+  }
+
+  @override
+  String get dashboardHeroAskGeneral =>
+      'Want to understand your heart health score?';
+
+  @override
+  String dashboardHeroQuestionLowest(String factor) {
+    return 'Please explain why $factor is affecting my health score the most.';
+  }
+
+  @override
+  String get dashboardHeroQuestionGeneral =>
+      'Please explain my health score and the factors behind it.';
+
+  @override
+  String get dashboardAttentionTitle => 'From your reports · needs attention';
+
+  @override
+  String get dashboardAttentionAll => 'All';
+
+  @override
+  String get dashboardWhatDoesItMean => 'What does it mean?';
+
+  @override
+  String get dashboardAllInRange =>
+      'All results in your latest report are within range';
+
+  @override
+  String get dashboardUploadTitle => 'Upload a report';
+
+  @override
+  String get dashboardUploadSubtitle => 'PDF or photo';
+
+  @override
+  String get dashboardMealTitle => 'Snap your meal';
+
+  @override
+  String get dashboardMealSubtitle => 'Analyze a meal photo';
+
+  @override
+  String dashboardMealLastCalories(String kcal) {
+    return 'Last meal ≈ $kcal kcal';
+  }
+
+  @override
+  String get reportDonutResults => 'results';
+
+  @override
+  String reportResultsSummarySemantics(
+    int total,
+    int normal,
+    int high,
+    int low,
+  ) {
+    return '$total results: $normal normal, $high high, $low low';
+  }
+
+  @override
+  String reportTabOutOfRange(int count) {
+    return 'Out of range · $count';
+  }
+
+  @override
+  String reportTabNormal(int count) {
+    return 'Normal · $count';
+  }
+
+  @override
+  String reportTabAll(int count) {
+    return 'All · $count';
+  }
+
+  @override
+  String get reportWithinRange => 'Within range';
+
+  @override
+  String get reportOtherResults => 'Other results';
+
+  @override
+  String get reportNoOutOfRangeResults => 'No results are out of range.';
+
+  @override
+  String get reportNoNormalResults => 'No results are within range.';
+
+  @override
+  String get reportAskAboutReport => 'Ask about this report';
+
+  @override
+  String get reportAskAboutResult => 'Ask about this result';
+
+  @override
+  String get reportHideExplanation => 'Hide';
+
+  @override
+  String get reportWhatDoesItMean => 'What does it mean?';
+
+  @override
+  String get reportsSubtitle => 'All your lab reports in one place';
+
+  @override
+  String get reportsFilterAll => 'All';
+
+  @override
+  String get reportsNoDate => 'No date';
+
+  @override
+  String get trendsExplainer =>
+      'See how your lab results and wearable readings change with each new report and reading.';
+
+  @override
+  String trendsUpdatedAt(String time) {
+    return 'Updated $time';
+  }
+
+  @override
+  String trendsTabLab(int count) {
+    return 'Lab tests · $count';
+  }
+
+  @override
+  String trendsTabWearable(int count) {
+    return 'Wearable · $count';
+  }
+
+  @override
+  String get trendsBiggestChange => 'Biggest change';
+
+  @override
+  String trendsAskQuestion(String name) {
+    return 'What does my $name trend mean?';
+  }
+
+  @override
+  String get trendsFromWearable => 'From your wearable';
+
+  @override
+  String get trendsLast7Days => 'Last 7 days';
+
+  @override
+  String get trendsFromLab => 'From your lab tests';
+
+  @override
+  String trendsMarkerCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count markers',
+      one: '1 marker',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String trendsShowMore(int count) {
+    return 'Show $count more';
+  }
+
+  @override
+  String get trendsNotEnoughNote =>
+      '“Not enough readings” means there are still too few readings, or their dates aren\'t clear. Each new report you upload makes the direction clearer.';
+
+  @override
+  String trendReadingCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count readings',
+      one: '1 reading',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get trendTwoReadingsNote => '2 readings · one more needed';
+
+  @override
+  String get trendRising => 'Rising';
+
+  @override
+  String get trendFalling => 'Falling';
+
+  @override
+  String get trendUpAndDown => 'Up and down';
+
+  @override
+  String get trendUpAndDownShort => 'Up and down';
+
+  @override
+  String get trendNotEnoughReadings => 'Not enough readings';
+
+  @override
+  String trendChangeFromTo(String first, String last, String period) {
+    return 'From $first to $last over $period';
+  }
+
+  @override
+  String trendChangeSameDay(String first, String last) {
+    return 'From $first to $last on the same day';
+  }
+
+  @override
+  String trendOneReading(String value) {
+    return 'One reading so far: $value';
+  }
+
+  @override
+  String trendPeriodDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days',
+      one: '1 day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String trendPeriodWeeks(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count weeks',
+      one: '1 week',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String trendPeriodMonths(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count months',
+      one: '1 month',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String trendPeriodYears(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count years',
+      one: '1 year',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get trendLegendNoFlag => 'No flag';
+
+  @override
+  String get trendSourceReport => 'From a lab report';
+
+  @override
+  String get heartScoreHistoryTitle => 'Score over time';
+
+  @override
+  String heartScoreContributes(String points) {
+    return 'This factor contributes $points out of 100';
+  }
+
+  @override
+  String heartScoreUnavailableNeed(String what) {
+    return 'Unavailable — we need $what to calculate it';
+  }
+
+  @override
+  String get heartScoreNeedProfile => 'your height and weight in your profile';
+
+  @override
+  String get heartScoreNeedLipidsTest => 'a blood lipids test';
+
+  @override
+  String get heartScoreNeedGlucoseTest => 'a blood glucose test';
+
+  @override
+  String heartScoreFromReport(String date) {
+    return 'From a report · $date';
+  }
+
+  @override
+  String get heartScoreFromReportNoDate => 'From a report';
+
+  @override
+  String get heartScoreFromProfile => 'From your profile';
+
+  @override
+  String heartScoreAttentionResults(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count results need attention',
+      one: '1 result needs attention',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get heartScoreCantCalculate => 'Your score can\'t be calculated yet';
+
+  @override
+  String heartScoreMissing(String missing) {
+    return 'Missing: $missing';
+  }
+
+  @override
+  String get heartScoreListSeparator => ', ';
+
+  @override
+  String get heartScoreUploadAction => 'Upload a report';
+
+  @override
+  String get heartScoreCompleteProfileAction => 'Complete profile';
+
+  @override
+  String alertsUnreadCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count unread alerts',
+      one: '1 unread alert',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get alertsEmptyMessage =>
+      'We\'ll let you know when something needs your attention.';
+
+  @override
+  String get alertSeverityHigh => 'Important';
+
+  @override
+  String get alertSeverityLow => 'Info';
+
+  @override
+  String get alertAbnormalTitle => 'Results need your attention';
+
+  @override
+  String get alertAbnormalMessage =>
+      'Some results in your report are outside the reference range.';
+
+  @override
+  String get alertReportFailedTitle => 'Report couldn\'t be processed';
+
+  @override
+  String get alertReportFailedMessage =>
+      'Try uploading the report again with a clearer file.';
+
+  @override
+  String get alertUnsupportedTitle => 'Unsupported report type';
+
+  @override
+  String get alertUnsupportedMessage =>
+      'We couldn\'t find supported tests in this report.';
+
+  @override
+  String get alertProfileTitle => 'Complete your health profile';
+
+  @override
+  String get alertProfileMessage =>
+      'Some details help us calculate your score accurately.';
+
+  @override
+  String get alertBatteryTitle => 'Device battery is low';
+
+  @override
+  String get alertBatteryMessage =>
+      'Charge your device to keep readings coming.';
+
+  @override
+  String get alertNoReadingsTitle => 'No new readings';
+
+  @override
+  String get alertNoReadingsMessage => 'Check that your device is connected.';
+
+  @override
+  String get alertMealTitle => 'A note about your meal';
+
+  @override
+  String get alertMealMessage =>
+      'Your meal relates to results in your reports.';
+
+  @override
+  String get alertGenericTitle => 'New alert';
+
+  @override
+  String get alertActionViewMeal => 'View meal';
+
+  @override
+  String get mealFromGallery => 'From gallery';
+
+  @override
+  String get mealAnalyzingHint => 'This may take a few seconds.';
+
+  @override
+  String get mealUnnamed => 'Meal';
+
+  @override
+  String get mealDetailsTitle => 'Meal details';
+
+  @override
+  String get mealKcal => 'kcal';
+
+  @override
+  String get mealCaloriesUnavailable => 'Couldn\'t estimate calories';
+
+  @override
+  String mealFoodCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count foods',
+      one: '1 food',
+      zero: 'No foods',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mealLinkedToReports => 'Linked to your reports';
+
+  @override
+  String get mealNotRecognized => 'Not recognized';
+
+  @override
+  String get mealLinkedNotesTitle => 'Linked to your report results';
+
+  @override
+  String get mealLinkedExplain =>
+      'That\'s why this meal is marked “Linked to your reports”.';
+
+  @override
+  String mealNoteFallback(String biomarker) {
+    return 'This meal relates to your $biomarker result.';
+  }
+
+  @override
+  String mealNoteSourceLine(String source) {
+    return 'Source: $source';
+  }
+
+  @override
+  String get mealAskAbout => 'Ask about this meal';
+
+  @override
+  String get mealAskQuestion => 'What do you think of this meal?';
+
+  @override
+  String get mealTryAgain => 'Try again';
+
+  @override
   String get deviceDataStress => 'Stress Estimate';
 
   @override
@@ -2420,6 +3005,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get bandBatteryCharging => 'Charging';
+
+  @override
+  String get bandLiveReadings => 'Live readings';
 
   @override
   String get bandMetricHeartRate => 'Heart Rate';
@@ -2501,8 +3089,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'Experimental physiological estimate, not a diagnosis.';
 
   @override
-  String bandStressLastResult(String level, int score) {
-    return 'Last result: $level ($score / 100)';
+  String bandStressLastResult(String level, String score) {
+    return 'Last result: $level ($score)';
   }
 
   @override

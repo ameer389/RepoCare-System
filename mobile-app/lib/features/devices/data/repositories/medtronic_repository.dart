@@ -8,12 +8,14 @@ class MedtronicRepository {
 
   final MedtronicRemoteDatasource _remoteDatasource;
 
-  Future<MedtronicStatus> getStatus(String uid) => _remoteDatasource.getStatus(uid);
+  Future<MedtronicStatus> getStatus(String uid) =>
+      _remoteDatasource.getStatus(uid);
 
   Future<MedtronicAuthorization> connect(String uid, String careLinkUsername) =>
       _remoteDatasource.connect(uid, careLinkUsername);
 
-  Future<MedtronicStatus> disconnect(String uid) => _remoteDatasource.disconnect(uid);
+  Future<MedtronicStatus> disconnect(String uid) =>
+      _remoteDatasource.disconnect(uid);
 
   Future<MedtronicSyncResult> sync(String uid) => _remoteDatasource.sync(uid);
 

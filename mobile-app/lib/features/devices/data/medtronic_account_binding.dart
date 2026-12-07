@@ -36,7 +36,10 @@ class MedtronicAccountBindingInterceptor extends Interceptor {
     }
     final expected = options.headers[medtronicExpectedUidHeader];
     final actual = _tokenUid(options.headers['Authorization']);
-    if (expected is! String || expected.isEmpty || actual == null || actual != expected) {
+    if (expected is! String ||
+        expected.isEmpty ||
+        actual == null ||
+        actual != expected) {
       handler.reject(
         DioException(
           requestOptions: options,
@@ -51,7 +54,8 @@ class MedtronicAccountBindingInterceptor extends Interceptor {
 
   static bool _isMedtronic(RequestOptions options) {
     final path = options.uri.path;
-    return path.contains('$medtronicBasePath/') || path.endsWith(medtronicBasePath);
+    return path.contains('$medtronicBasePath/') ||
+        path.endsWith(medtronicBasePath);
   }
 
   // The Firebase uid inside a "Bearer <JWT>" header, or null. Firebase ID

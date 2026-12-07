@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mobile/core/widgets/app_metric_tile.dart';
+import 'package:mobile/core/widgets/bidi_text.dart';
 import 'package:mobile/features/devices/data/models/get_devices_response.dart';
 import 'package:mobile/features/devices/data/repocare_band/repocare_band_packet_encoder.dart';
 import 'package:mobile/features/devices/data/repocare_band/repocare_band_protocol.dart';
@@ -73,15 +75,14 @@ void main() {
     );
     await _settle(tester);
 
-    expect(_textIn('band-metric-heartRate', '79'), findsOneWidget);
-    expect(_textIn('band-metric-heartRate', 'BPM'), findsOneWidget);
+    expect(_metric('band-metric-heartRate', '79', 'BPM'), findsOneWidget);
     expect(_textIn('band-metric-heartRate', 'High confidence'), findsOneWidget);
-    expect(_textIn('band-metric-spo2', '99'), findsOneWidget);
+    expect(_metric('band-metric-spo2', '99', '%'), findsOneWidget);
     expect(
       _textIn('band-metric-spo2', 'Uncalibrated prototype estimate'),
       findsOneWidget,
     );
-    expect(_textIn('band-metric-temperature', '29.0'), findsOneWidget);
+    expect(_metric('band-metric-temperature', '29.0', '°C'), findsOneWidget);
     expect(_textIn('band-metric-temperature', 'Stabilizing'), findsOneWidget);
     expect(
       _textIn(
@@ -116,8 +117,8 @@ void main() {
     await _settle(tester);
 
     for (final key in ['heartRate', 'spo2', 'temperature', 'stress']) {
-      expect(_textIn('band-metric-$key', '—'), findsOneWidget, reason: key);
-      expect(_textIn('band-metric-$key', '0'), findsNothing, reason: key);
+      expect(_metric('band-metric-$key', '—'), findsOneWidget, reason: key);
+      expect(_metric('band-metric-$key', '0'), findsNothing, reason: key);
     }
     expect(
       _textIn(
@@ -151,8 +152,8 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(_textIn('band-metric-heartRate', '79'), findsNothing);
-    expect(_textIn('band-metric-heartRate', '—'), findsOneWidget);
+    expect(_metric('band-metric-heartRate', '79', 'BPM'), findsNothing);
+    expect(_metric('band-metric-heartRate', '—'), findsOneWidget);
     expect(_textIn('band-battery', 'Battery 84%'), findsOneWidget);
     expect(find.text('Power Off'), findsNothing);
 
@@ -166,7 +167,7 @@ void main() {
     transport.session.emitMeasurement(validPacket(sequence: 2, hr: 81));
     await _settle(tester);
     expect(_textIn('band-status', 'Connected'), findsOneWidget);
-    expect(_textIn('band-metric-heartRate', '81'), findsOneWidget);
+    expect(_metric('band-metric-heartRate', '81', 'BPM'), findsOneWidget);
   });
 
   testWidgets('battery unavailable and charging states', (tester) async {
@@ -247,10 +248,52 @@ void main() {
     }
     await _settle(tester);
 
-    expect(_textIn('band-metric-stress', 'Low'), findsOneWidget);
-    expect(_textIn('band-metric-stress', '33 / 100'), findsOneWidget);
+    expect(_metric('band-metric-stress', 'Low'), findsOneWidget);
+    expect(
+      _textIn('band-metric-stress', bidiLtrRun('33 / 100')),
+      findsOneWidget,
+    );
     expect(
       _textIn('band-metric-stress', 'Compared with your personal baseline'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('Arabic keeps the stress score as one left-to-right run', (
+    tester,
+  ) async {
+    await _setSurface(tester);
+    final store = MemoryStressBaselineStore();
+    await store.save(
+      'uid-a',
+      StressBaseline(
+        rmssd: 45,
+        hr: 64,
+        hrSamples: 100,
+        durationSec: 120,
+        at: DateTime.utc(2026, 11, 26),
+      ),
+    );
+    final transport = FakeBandTransport();
+    await tester.pumpWidget(
+      _app(transport, baselineStore: store, locale: const Locale('ar')),
+    );
+    await _connect(tester);
+    for (var s = 0; s <= 65; s++) {
+      transport.session.emitMeasurement(
+        validPacket(
+          sequence: s + 1,
+          hr: 64,
+          sessionSec: s,
+          rmssd: s >= 60 ? 45 : null,
+        ),
+      );
+    }
+    await _settle(tester);
+
+    // Isolated "33 / 100": never reordered to "100 / 33" inside RTL text.
+    expect(
+      _textIn('band-metric-stress', bidiLtrRun('33 / 100')),
       findsOneWidget,
     );
   });
@@ -356,6 +399,14 @@ FilledButton _primaryAction(WidgetTester tester) => tester.widget<FilledButton>(
 
 Finder _textIn(String key, String text) =>
     find.descendant(of: find.byKey(ValueKey(key)), matching: find.text(text));
+
+// The value (and unit) a metric tile shows; "—" is unavailable, never 0.
+Finder _metric(String key, String value, [String? unit]) => find.descendant(
+  of: find.byKey(ValueKey(key)),
+  matching: find.byWidgetPredicate(
+    (w) => w is AppMetricTile && w.value == value && w.unit == unit,
+  ),
+);
 
 Future<void> _settle(WidgetTester tester) async {
   for (var i = 0; i < 6; i++) {

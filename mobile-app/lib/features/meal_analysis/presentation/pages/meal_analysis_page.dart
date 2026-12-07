@@ -9,15 +9,30 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../../../core/routing/app_router.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/app_status_chip.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../data/models/meal_analysis.dart';
 import '../providers/meal_providers.dart';
 import '../services/meal_image_validation.dart';
-import '../widgets/meal_widgets.dart';
+import '../widgets/meal_analyzing_card.dart';
+import '../widgets/meal_capture_card.dart';
+import '../widgets/meal_optional_fields_card.dart';
+import '../widgets/meal_photo.dart';
+import '../widgets/meal_results.dart';
+import '../widgets/meal_shell.dart';
+import '../widgets/recent_meals_section.dart';
 
 class MealAnalysisPage extends ConsumerStatefulWidget {
-  const MealAnalysisPage({super.key});
+  const MealAnalysisPage({this.now, super.key});
+
+  /// Clock for the recent-meals sections (tests); defaults to the current
+  /// time.
+  final DateTime? now;
+
   @override
   ConsumerState<MealAnalysisPage> createState() => _MealAnalysisPageState();
 }
@@ -109,23 +124,41 @@ class _MealAnalysisPageState extends ConsumerState<MealAnalysisPage> {
   Future<void> _change() async {
     final source = await showModalBottomSheet<ImageSource>(
       context: context,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.xl)),
+      ),
       builder: (context) {
         final l10n = AppLocalizations.of(context);
         return SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              ListTile(
-                leading: const Icon(Icons.camera_alt_outlined),
-                title: Text(l10n.mealTakePhoto),
-                onTap: () => Navigator.pop(context, ImageSource.camera),
-              ),
-              ListTile(
-                leading: const Icon(Icons.photo_library_outlined),
-                title: Text(l10n.mealChooseLibrary),
-                onTap: () => Navigator.pop(context, ImageSource.gallery),
-              ),
-            ],
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ListTile(
+                  key: const ValueKey('meal-change-camera'),
+                  leading: const Icon(
+                    Icons.photo_camera_outlined,
+                    color: AppColors.brand,
+                  ),
+                  title: Text(l10n.mealTakePhoto, style: AppTextStyles.body),
+                  onTap: () => Navigator.pop(context, ImageSource.camera),
+                ),
+                ListTile(
+                  key: const ValueKey('meal-change-gallery'),
+                  leading: const Icon(
+                    Icons.photo_library_outlined,
+                    color: AppColors.brand,
+                  ),
+                  title: Text(
+                    l10n.mealChooseLibrary,
+                    style: AppTextStyles.body,
+                  ),
+                  onTap: () => Navigator.pop(context, ImageSource.gallery),
+                ),
+              ],
+            ),
           ),
         );
       },
@@ -188,165 +221,113 @@ class _MealAnalysisPageState extends ConsumerState<MealAnalysisPage> {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _reset();
       });
-      return MealShell(
-        children: [
-          Text(uid == null ? l10n.mealLoginRequired : l10n.mealRecent),
-        ],
-      );
+      return MealShell(title: l10n.mealAnalysis, children: const []);
     }
     final history = uid == null ? null : ref.watch(mealHistoryProvider(uid));
-    return MealShell(
-      children: [
-        if (_result != null) ...[
-          MealResults(meal: _result!, photo: _photo),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: _reset,
-                  icon: const Icon(Icons.camera_alt_outlined),
-                  label: Text(l10n.mealNew),
-                ),
+    final now = widget.now ?? DateTime.now();
+    const gap = SizedBox(height: AppSpacing.sectionGap);
+    final photo = _photo;
+
+    final List<Widget> children;
+    if (_result != null) {
+      children = [
+        MealResults(meal: _result!, photo: photo, onRetry: _reset),
+        gap,
+        Row(
+          children: [
+            Expanded(
+              child: AppButton(
+                key: const ValueKey('meal-new-button'),
+                label: l10n.mealNew,
+                icon: Icons.photo_camera_outlined,
+                variant: AppButtonVariant.secondary,
+                onPressed: _reset,
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: FilledButton(
-                  onPressed: () {
-                    _reset();
-                    context.go(AppRoutes.meals);
-                  },
-                  child: Text(l10n.mealDone),
-                ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: AppButton(
+                key: const ValueKey('meal-done-button'),
+                label: l10n.mealDone,
+                onPressed: () {
+                  _reset();
+                  context.go(AppRoutes.meals);
+                },
               ),
-            ],
-          ),
-        ] else if (_photo != null) ...[
-          MealPhoto(file: _photo, onChange: _submitting ? null : _change),
-          const SizedBox(height: 12),
-          Text(
-            l10n.mealPhotoReady,
-            style: const TextStyle(color: AppColors.teal),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          Container(
-            padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(20),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(l10n.mealNameOptional),
-                TextField(
-                  controller: _name,
-                  maxLength: 200,
-                  enabled: !_submitting,
-                  decoration: InputDecoration(
-                    hintText: l10n.mealNameHint,
-                    counterText: '',
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Text(l10n.mealNotesOptional),
-                TextField(
-                  controller: _notes,
-                  maxLength: 2000,
-                  maxLines: 3,
-                  enabled: !_submitting,
-                  decoration: InputDecoration(
-                    hintText: l10n.mealNotesHint,
-                    counterText: '',
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          if (_submitting) ...[
-            const Center(child: CircularProgressIndicator()),
-            const SizedBox(height: 8),
-            Center(child: Text(l10n.mealAnalyzing)),
-            const SizedBox(height: 12),
           ],
-          if (_error != null) _errorView(_error!),
-          if (_uncertain) ...[
-            Text(
-              l10n.mealRecent,
-              style: const TextStyle(fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 8),
-            _history(history, l10n),
-            const SizedBox(height: 12),
-          ],
-          MealPrimaryButton(
-            label: l10n.mealAnalyze,
-            onPressed: _submitting ? null : _analyze,
-            icon: Icons.auto_awesome,
+        ),
+      ];
+    } else if (photo != null && _submitting) {
+      children = [MealAnalyzingCard(file: photo)];
+    } else if (photo != null) {
+      children = [
+        MealPhoto(file: photo, onChange: _change),
+        const SizedBox(height: 10),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: AppStatusChip(
+            key: const ValueKey('meal-photo-ready'),
+            tone: AppStatusTone.normal,
+            label: l10n.mealPhotoReady,
+            icon: Icons.check_circle_outline_rounded,
           ),
-        ] else ...[
-          const MealPhoto(example: true),
-          const SizedBox(height: 18),
-          MealPrimaryButton(
-            label: l10n.mealTakePhoto,
-            onPressed: () => _pick(ImageSource.camera),
-            icon: Icons.camera_alt_outlined,
+        ),
+        gap,
+        MealOptionalFieldsCard(name: _name, notes: _notes),
+        if (_error != null) _errorView(_error!),
+        if (_uncertain) ...[
+          gap,
+          RecentMealsSection(
+            history: history,
+            now: now,
+            onRetry: _retryHistory,
           ),
-          const SizedBox(height: 12),
-          SizedBox(
-            height: 58,
-            child: OutlinedButton.icon(
-              onPressed: () => _pick(ImageSource.gallery),
-              icon: const Icon(Icons.photo_library_outlined),
-              label: Text(l10n.mealChooseLibrary),
-            ),
-          ),
-          if (_error != null) _errorView(_error!),
-          const SizedBox(height: AppSpacing.lg),
-          Text(
-            l10n.mealRecent,
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 12),
-          _history(history, l10n),
         ],
-      ],
-    );
+        gap,
+        AppButton(
+          key: const ValueKey('meal-analyze-button'),
+          label: l10n.mealAnalyze,
+          icon: Icons.auto_awesome,
+          useGradient: true,
+          onPressed: _analyze,
+        ),
+      ];
+    } else {
+      children = [
+        MealCaptureCard(
+          onCamera: () => _pick(ImageSource.camera),
+          onGallery: () => _pick(ImageSource.gallery),
+        ),
+        if (_error != null) _errorView(_error!),
+        const SizedBox(height: AppSpacing.lg),
+        RecentMealsSection(history: history, now: now, onRetry: _retryHistory),
+        gap,
+        Text(
+          l10n.mealDisclaimer,
+          key: const ValueKey('meal-disclaimer'),
+          textAlign: TextAlign.center,
+          style: AppTextStyles.caption.copyWith(color: AppColors.textTertiary),
+        ),
+      ];
+    }
+
+    return MealShell(title: l10n.mealAnalysis, children: children);
+  }
+
+  void _retryHistory() {
+    final uid = _sessionUid;
+    if (uid != null) ref.invalidate(mealHistoryProvider(uid));
   }
 
   Widget _errorView(String message) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 12),
-    child: Text(message, style: const TextStyle(color: AppColors.error)),
+    padding: const EdgeInsets.only(top: 12),
+    child: Text(
+      message,
+      key: const ValueKey('meal-error'),
+      style: AppTextStyles.bodySmall.copyWith(color: AppColors.highText),
+    ),
   );
-
-  Widget _history(
-    AsyncValue<List<MealAnalysis>>? history,
-    AppLocalizations l10n,
-  ) {
-    if (history == null) return Text(l10n.mealLoginRequired);
-    return history.when(
-      loading: () => const Center(child: CircularProgressIndicator()),
-      error: (_, _) => Column(
-        children: [
-          Text(l10n.mealHistoryError),
-          TextButton(
-            onPressed: () => ref.invalidate(mealHistoryProvider(_sessionUid!)),
-            child: Text(l10n.retry),
-          ),
-        ],
-      ),
-      data: (meals) => meals.isEmpty
-          ? Column(
-              children: [
-                Text(l10n.mealNoHistory),
-                Text(l10n.mealNoHistoryHint),
-              ],
-            )
-          : Column(
-              children: [for (final meal in meals) RecentMealCard(meal: meal)],
-            ),
-    );
-  }
 }
 
 bool _hasImageFieldError(Object? body) {

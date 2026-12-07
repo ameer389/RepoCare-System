@@ -96,7 +96,9 @@ class FakeGoogleHealthRepository implements GoogleHealthRepository {
       statusJson = after;
     }
     return syncResult ??
-        const GoogleHealthSyncResult(result: GoogleHealthSyncResultKind.success);
+        const GoogleHealthSyncResult(
+          result: GoogleHealthSyncResultKind.success,
+        );
   }
 
   @override

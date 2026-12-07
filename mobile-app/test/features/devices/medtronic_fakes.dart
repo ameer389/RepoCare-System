@@ -78,7 +78,10 @@ class FakeMedtronicRepository implements MedtronicRepository {
   }
 
   @override
-  Future<MedtronicAuthorization> connect(String uid, String careLinkUsername) async {
+  Future<MedtronicAuthorization> connect(
+    String uid,
+    String careLinkUsername,
+  ) async {
     callUids.add(uid);
     calls.add('connect');
     usernames.add(careLinkUsername);
@@ -127,7 +130,10 @@ class FakeMedtronicRepository implements MedtronicRepository {
   }
 
   @override
-  Future<GlucoseHistory> getGlucoseHistory(String uid, GlucosePeriod period) async {
+  Future<GlucoseHistory> getGlucoseHistory(
+    String uid,
+    GlucosePeriod period,
+  ) async {
     callUids.add(uid);
     calls.add('history:${period.apiValue}');
     await historyGates[period]?.future;
@@ -138,11 +144,15 @@ class FakeMedtronicRepository implements MedtronicRepository {
   }
 }
 
-MedtronicStatus medtronicConnectedStatus({DateTime? lastSyncAt, String? lastSyncResult}) {
+MedtronicStatus medtronicConnectedStatus({
+  DateTime? lastSyncAt,
+  String? lastSyncResult,
+}) {
   return MedtronicStatus(
     status: MedtronicConnectionStatus.connected,
     connectedAt: medtronicTestNow.subtract(const Duration(days: 3)),
-    lastSyncAt: lastSyncAt ?? medtronicTestNow.subtract(const Duration(minutes: 4)),
+    lastSyncAt:
+        lastSyncAt ?? medtronicTestNow.subtract(const Duration(minutes: 4)),
     lastSyncResult: lastSyncResult ?? 'SUCCESS',
   );
 }
@@ -257,7 +267,9 @@ List<Override> medtronicOverrides(
     authStateChangesProvider.overrideWith(
       (ref) => auth ?? Stream<User?>.value(FakeUser('user-a')),
     ),
-    medtronicClockProvider.overrideWith((ref) => clock ?? () => medtronicTestNow),
+    medtronicClockProvider.overrideWith(
+      (ref) => clock ?? () => medtronicTestNow,
+    ),
     medtronicBrowserLauncherProvider.overrideWith(
       (ref) => launcher ?? (_) async => true,
     ),

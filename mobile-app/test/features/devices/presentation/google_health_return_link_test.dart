@@ -109,10 +109,12 @@ Widget _app(GoRouter router, FakeGoogleHealthRepository repository) {
     overrides: [
       googleHealthRepositoryProvider.overrideWith((ref) => repository),
       googleHealthBrowserLauncherProvider.overrideWith(
-        (ref) => (uri) async => true,
+        (ref) =>
+            (uri) async => true,
       ),
       googleHealthClockProvider.overrideWith(
-        (ref) => () => DateTime(2026, 11, 12, 14),
+        (ref) =>
+            () => DateTime(2026, 11, 12, 14),
       ),
       devicesRepositoryProvider.overrideWith((ref) => const _NoDevices()),
       profileOptionalDetailsBadgeProvider.overrideWith(
