@@ -4768,7 +4768,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get glucoseComparePeriods => 'الفترات';
 
   @override
-  String get glucoseCompareModeAutomatic => 'الأحدث والسابقة لها';
+  String get glucoseCompareModeAutomatic => 'الأحدث مقابل السابقة';
 
   @override
   String get glucoseCompareModeCustom => 'اختيار التواريخ';

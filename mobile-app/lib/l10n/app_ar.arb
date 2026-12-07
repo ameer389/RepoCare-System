@@ -1344,7 +1344,7 @@
   "glucoseCompareActionBody": "قارن فترتين متساويتين من 7 أو 14 أو 30 يومًا من المصدر نفسه.",
   "glucoseCompareLength": "المدة",
   "glucoseComparePeriods": "الفترات",
-  "glucoseCompareModeAutomatic": "الأحدث والسابقة لها",
+  "glucoseCompareModeAutomatic": "الأحدث مقابل السابقة",
   "glucoseCompareModeCustom": "اختيار التواريخ",
   "glucoseCompareSource": "المصدر",
   "glucoseCompareSourceNumbered": "{source} {number}",

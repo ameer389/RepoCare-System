@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'dart:ui' show Tristate;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -806,4 +807,39 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.text('التغييرات = أ ناقص ب.'), findsOneWidget);
   });
+
+  for (final (locale, labels) in const [
+    ('en', ['Latest vs previous', 'Choose dates']),
+    ('ar', ['الأحدث مقابل السابقة', 'اختيار التواريخ']),
+  ]) {
+    for (final textScale in const [1.0, 1.3]) {
+      testWidgets('both comparison options fit a narrow phone in full '
+          '($locale, text x$textScale)', (tester) async {
+        await _pump(
+          tester,
+          glucose: _csvOnly(
+            comparison: (request) => syntheticPeriodComparisonJson(),
+          ),
+          initial: AppRoutes.devicesGlucoseInsightsCompare,
+          locale: Locale(locale),
+          textScale: textScale,
+          size: const Size(320, 2400),
+        );
+        expect(tester.takeException(), isNull);
+
+        for (final (key, label) in [
+          ('glucose-compare-mode-auto', labels[0]),
+          ('glucose-compare-mode-custom', labels[1]),
+        ]) {
+          final text = find.descendant(
+            of: find.byKey(ValueKey(key)),
+            matching: find.text(label),
+          );
+          expect(text, findsOneWidget);
+          final paragraph = tester.renderObject<RenderParagraph>(text);
+          expect(paragraph.didExceedMaxLines, isFalse, reason: label);
+        }
+      });
+    }
+  }
 }

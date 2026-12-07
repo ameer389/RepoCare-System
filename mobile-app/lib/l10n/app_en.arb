@@ -1602,7 +1602,7 @@
   "glucoseCompareActionBody": "Compare two equal periods of 7, 14 or 30 days from the same source.",
   "glucoseCompareLength": "Length",
   "glucoseComparePeriods": "Periods",
-  "glucoseCompareModeAutomatic": "Latest and the one before",
+  "glucoseCompareModeAutomatic": "Latest vs previous",
   "glucoseCompareModeCustom": "Choose dates",
   "glucoseCompareSource": "Source",
   "glucoseCompareSourceNumbered": "{source} {number}",

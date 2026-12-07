@@ -4769,7 +4769,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get glucoseComparePeriods => 'Periods';
 
   @override
-  String get glucoseCompareModeAutomatic => 'Latest and the one before';
+  String get glucoseCompareModeAutomatic => 'Latest vs previous';
 
   @override
   String get glucoseCompareModeCustom => 'Choose dates';

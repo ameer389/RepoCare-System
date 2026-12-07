@@ -224,17 +224,27 @@ class _Controls extends ConsumerWidget {
           const SizedBox(height: AppSpacing.md),
           Text(l10n.glucoseComparePeriods, style: _label),
           const SizedBox(height: AppSpacing.sm),
-          AppSegmentedTabs(
-            labels: [
-              l10n.glucoseCompareModeAutomatic,
-              l10n.glucoseCompareModeCustom,
+          // Chips (as for the source below) size to their label and wrap,
+          // so both options stay readable in full on narrow phones.
+          Wrap(
+            spacing: AppSpacing.sm,
+            runSpacing: AppSpacing.sm,
+            children: [
+              AppChoiceChip(
+                key: const ValueKey('glucose-compare-mode-auto'),
+                label: l10n.glucoseCompareModeAutomatic,
+                selected: !selection.custom,
+                dense: true,
+                onSelected: () => controller.setCustom(false, today),
+              ),
+              AppChoiceChip(
+                key: const ValueKey('glucose-compare-mode-custom'),
+                label: l10n.glucoseCompareModeCustom,
+                selected: selection.custom,
+                dense: true,
+                onSelected: () => controller.setCustom(true, today),
+              ),
             ],
-            segmentKeys: const [
-              ValueKey('glucose-compare-mode-auto'),
-              ValueKey('glucose-compare-mode-custom'),
-            ],
-            selectedIndex: selection.custom ? 1 : 0,
-            onChanged: (index) => controller.setCustom(index == 1, today),
           ),
           if (selection.custom) ...[dateRow(true), dateRow(false)],
           if (withData.isNotEmpty) ...[

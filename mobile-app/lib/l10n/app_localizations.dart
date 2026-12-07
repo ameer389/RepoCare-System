@@ -7910,7 +7910,7 @@ abstract class AppLocalizations {
   /// No description provided for @glucoseCompareModeAutomatic.
   ///
   /// In en, this message translates to:
-  /// **'Latest and the one before'**
+  /// **'Latest vs previous'**
   String get glucoseCompareModeAutomatic;
 
   /// No description provided for @glucoseCompareModeCustom.
