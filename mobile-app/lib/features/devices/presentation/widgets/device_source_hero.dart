@@ -82,12 +82,7 @@ class DeviceSourceHero extends StatelessWidget {
             runSpacing: AppSpacing.xs,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              DeviceStatusChip(
-                status: status,
-                comingSoon:
-                    source == DeviceSource.repoCareBand &&
-                    repoCareBandComingSoon(status),
-              ),
+              DeviceStatusChip(status: status),
               if (lastSync != null)
                 Text(
                   l10n.deviceLastSynced(

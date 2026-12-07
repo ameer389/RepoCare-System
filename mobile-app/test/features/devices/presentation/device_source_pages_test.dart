@@ -179,10 +179,8 @@ void main() {
     expect(buttonEnabled(tester, 'device-primary-action'), isTrue);
   });
 
-  testWidgets('RepoCare Band reads "Coming soon" on purpose: hero pill, '
-      'disabled Pair with a "Coming soon" pill and the explanation', (
-    tester,
-  ) async {
+  testWidgets('RepoCare Band: hero says not connected, V1 data types with '
+      'stress and an enabled sticky Connect Band', (tester) async {
     await _setSurface(tester);
 
     await tester.pumpWidget(
@@ -193,31 +191,27 @@ void main() {
     expect(
       inHero(
         'repoCareBand',
-        find.byKey(const ValueKey('device-status-comingSoon')),
+        find.byKey(const ValueKey('device-status-notConnected')),
       ),
       findsOneWidget,
     );
-    for (final type in ['heartRate', 'spo2', 'wristTemperature']) {
-      expect(find.byKey(ValueKey('device-data-$type')), findsOneWidget);
+    for (final type in ['heartRate', 'spo2', 'wristTemperature', 'stress']) {
+      final pill = find.byKey(ValueKey('device-data-$type'));
+      expect(pill, findsOneWidget);
+      expect(tester.widget<AppChoiceChip>(pill).onSelected, isNull);
     }
     expect(find.byKey(const ValueKey('device-data-steps')), findsNothing);
     expect(find.byKey(const ValueKey('device-step-2')), findsOneWidget);
 
-    expect(find.text('Pair RepoCare Band'), findsOneWidget);
-    expect(buttonEnabled(tester, 'device-primary-action'), isFalse);
-    final hint = find.byKey(const ValueKey('device-action-hint'));
+    // BLE connection is implemented: Connect Band is enabled.
+    expect(find.text('Connect Band'), findsOneWidget);
+    expect(buttonEnabled(tester, 'device-primary-action'), isTrue);
+    expect(find.text('Coming soon'), findsNothing);
     expect(
-      find.descendant(of: hint, matching: find.text('Coming soon')),
-      findsOneWidget,
-    );
-    expect(
-      find.descendant(
-        of: hint,
-        matching: find.text(
-          'Connecting this source will be available in an upcoming update.',
-        ),
+      find.text(
+        'Connecting this source will be available in an upcoming update.',
       ),
-      findsOneWidget,
+      findsNothing,
     );
     // No fake pairing UI and no last sync without a band record.
     expect(find.byKey(const ValueKey('device-hero-last-sync')), findsNothing);
@@ -225,7 +219,7 @@ void main() {
   });
 
   testWidgets('RepoCare Band with a backend record shows its status, last '
-      'sync and battery; pairing stays disabled', (tester) async {
+      'sync and battery; Connect Band stays available', (tester) async {
     await _setSurface(tester);
 
     await tester.pumpWidget(
@@ -254,7 +248,7 @@ void main() {
     expect(find.byKey(const ValueKey('device-hero-last-sync')), findsOneWidget);
     expect(find.textContaining('Last synced'), findsOneWidget);
     expect(inHero('repoCareBand', findRendered('76%')), findsOneWidget);
-    expect(buttonEnabled(tester, 'device-primary-action'), isFalse);
+    expect(buttonEnabled(tester, 'device-primary-action'), isTrue);
   });
 
   testWidgets('Google Health is never shown as connected from other records', (
@@ -316,7 +310,7 @@ void main() {
     expect(find.byKey(AppStatusChip.busyIndicatorKey), findsOneWidget);
     expect(
       find.byKey(const ValueKey('device-status-comingSoon')),
-      findsOneWidget,
+      findsNothing,
     );
 
     completer.complete(const GetDevicesResponse());
@@ -325,7 +319,7 @@ void main() {
     expect(
       inHero(
         'repoCareBand',
-        find.byKey(const ValueKey('device-status-comingSoon')),
+        find.byKey(const ValueKey('device-status-notConnected')),
       ),
       findsOneWidget,
     );
@@ -357,7 +351,7 @@ void main() {
     await _setSurface(tester);
     const expectations = <(Widget, String)>[
       (GoogleHealthPage(), 'ربط Google Health'),
-      (RepoCareBandPage(), 'إقران سوار RepoCare'),
+      (RepoCareBandPage(), 'توصيل السوار'),
       (MedtronicPage(), 'ربط حساب Medtronic'),
     ];
 
@@ -380,11 +374,8 @@ void main() {
         find.descendant(of: step, matching: find.byType(Text)).last,
       );
       expect(number.dx, greaterThan(text.dx));
-      // The band: "Coming soon" on the hero and next to the disabled action.
-      expect(
-        find.text('قريبًا'),
-        findsNWidgets(page is RepoCareBandPage ? 2 : 0),
-      );
+      // No source reads "Coming soon": the band connects over Bluetooth.
+      expect(find.text('قريبًا'), findsNothing);
     }
   });
 

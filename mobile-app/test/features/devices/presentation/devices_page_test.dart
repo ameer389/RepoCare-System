@@ -34,7 +34,7 @@ void main() {
       tester.getTopLeft(card(source)).dy;
 
   testWidgets('header, plain status sentences and chips when nothing is '
-      'connected; the band reads "Coming soon"', (tester) async {
+      'connected, the band included', (tester) async {
     await _setDevicesSurface(tester);
 
     await tester.pumpWidget(_devicesApp(_FakeDevicesRepository(const [])));
@@ -73,19 +73,20 @@ void main() {
       inCard('medtronic', find.text('Glucose monitoring')),
       findsOneWidget,
     );
+    // The band connects over Bluetooth now: a plain "Not connected" source.
     expect(
       inCard(
         'repoCareBand',
-        find.byKey(const ValueKey('device-status-comingSoon')),
+        find.byKey(const ValueKey('device-status-notConnected')),
       ),
       findsOneWidget,
     );
-    expect(inCard('repoCareBand', find.text('Coming soon')), findsOneWidget);
     expect(
-      inCard('repoCareBand', find.text('Pairing arrives in a future update')),
+      inCard('repoCareBand', find.text('Heart rate, SpO₂, temperature')),
       findsOneWidget,
     );
-    expect(find.text('Not connected'), findsNWidgets(2));
+    expect(find.text('Coming soon'), findsNothing);
+    expect(find.text('Not connected'), findsNWidgets(3));
     expect(find.textContaining('last synced'), findsNothing);
     expect(find.byKey(const ValueKey('device-battery')), findsNothing);
 
@@ -265,7 +266,7 @@ void main() {
 
     expect(repository.callCount, 2);
     expect(error, findsNothing);
-    expect(find.text('Coming soon'), findsOneWidget);
+    expect(inCard('repoCareBand', find.text('Not connected')), findsOneWidget);
   });
 
   testWidgets('Arabic error state fits a narrow phone without overflow', (
@@ -366,7 +367,8 @@ void main() {
     );
     expect(find.text('مصدران متصلان'), findsOneWidget);
     expect(find.text('سوار RepoCare'), findsOneWidget);
-    expect(find.text('قريبًا'), findsOneWidget);
+    expect(find.text('قريبًا'), findsNothing);
+    expect(inCard('repoCareBand', find.text('غير متصل')), findsOneWidget);
     expect(find.text('متصل'), findsNWidgets(2));
     expect(
       inCard('medtronic', find.textContaining('متصل · آخر مزامنة')),

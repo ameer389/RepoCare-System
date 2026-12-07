@@ -49,8 +49,6 @@ class DeviceSourceCard extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final identity = deviceSourceIdentity(source);
     final connected = deviceStatusIsConnected(status);
-    final comingSoon =
-        source == DeviceSource.repoCareBand && repoCareBandComingSoon(status);
     final battery = device?.batteryLevel;
 
     return AppCard(
@@ -114,7 +112,7 @@ class DeviceSourceCard extends StatelessWidget {
           const SizedBox(width: AppSpacing.sm),
           ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: chipMaxWidth),
-            child: DeviceStatusChip(status: status, comingSoon: comingSoon),
+            child: DeviceStatusChip(status: status),
           ),
           if (onTap != null) ...[
             const SizedBox(width: 2),
@@ -180,9 +178,6 @@ String deviceStatusSentence({
   required DateTime now,
   required AppLocalizations l10n,
 }) {
-  if (source == DeviceSource.repoCareBand && repoCareBandComingSoon(status)) {
-    return l10n.deviceBandComingSoonLine;
-  }
   return switch (status) {
     DeviceSourceStatus.connected ||
     DeviceSourceStatus.synced ||

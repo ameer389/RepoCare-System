@@ -142,9 +142,9 @@ class DeviceSourceDetailsScaffold extends ConsumerWidget {
 }
 
 /// The screen's one primary action, pinned above the navigation, with the
-/// hint and the outcome of the last attempt under it. A source whose
-/// connection is not available yet (the RepoCare Band) shows a "Coming soon"
-/// pill next to the explanation, so the disabled action reads as deliberate.
+/// hint and the outcome of the last attempt under it. If the RepoCare Band's
+/// action is ever disabled while nothing is loading, a "Coming soon" pill
+/// sits next to the explanation, so the disabled action reads as deliberate.
 class _ActionBar extends StatelessWidget {
   const _ActionBar({
     required this.source,

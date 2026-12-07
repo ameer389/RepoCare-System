@@ -408,7 +408,7 @@
   "googleHealthDescription": "Sync supported health data from your Fitbit account.",
   "repoCareBandTitle": "RepoCare Band",
   "repoCareBandSubtitle": "Bluetooth",
-  "repoCareBandDescription": "Pair the RepoCare wearable to record heart rate, SpO₂, and temperature.",
+  "repoCareBandDescription": "Connect the RepoCare wearable to see heart rate, an SpO₂ estimate, wrist skin temperature and a stress estimate.",
   "medtronicTitle": "Medtronic",
   "medtronicSubtitle": "Glucose monitoring",
   "medtronicDescription": "Link your Medtronic account to view glucose readings.",
@@ -449,9 +449,9 @@
   "googleHealthStep3": "RepoCare syncs only the data you choose to share.",
   "googleHealthConnect": "Connect Google Health",
   "repoCareBandStep1": "Charge the band and turn on Bluetooth on your phone.",
-  "repoCareBandStep2": "Pair the band with RepoCare.",
-  "repoCareBandStep3": "Wear the band to record your readings.",
-  "repoCareBandPair": "Pair RepoCare Band",
+  "repoCareBandStep2": "Tap Connect Band and allow Bluetooth access. No pairing in Settings is needed.",
+  "repoCareBandStep3": "For heart rate and SpO₂, rest a fingertip lightly on the sensor and keep still.",
+  "repoCareBandPair": "Connect Band",
   "medtronicStep1": "Sign in to your Medtronic account.",
   "medtronicStep2": "Allow RepoCare to read your glucose data.",
   "medtronicStep3": "Your glucose readings appear in RepoCare.",
@@ -998,5 +998,187 @@
   "@mealNoteSourceLine": {"placeholders": {"source": {"type": "String"}}},
   "mealAskAbout": "Ask about this meal",
   "mealAskQuestion": "What do you think of this meal?",
-  "mealTryAgain": "Try again"
+  "mealTryAgain": "Try again",
+  "deviceDataStress": "Stress Estimate",
+  "bandPhaseDisconnected": "Disconnected",
+  "bandPhaseScanning": "Searching for RepoCare Band…",
+  "bandPhaseConnecting": "Connecting…",
+  "bandPhaseConnected": "Connected",
+  "bandPhaseReconnecting": "Reconnecting… ({attempt} of {total})",
+  "@bandPhaseReconnecting": {
+    "placeholders": {
+      "attempt": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "bandPhaseSleeping": "Sleeping",
+  "bandPhaseWaking": "Waking…",
+  "bandPhaseSleepPending": "Going to sleep…",
+  "bandPhaseNoData": "Connected – no data",
+  "bandActionSleep": "Sleep Band",
+  "bandActionWake": "Wake Band",
+  "bandActionDisconnect": "Disconnect",
+  "bandActionCancel": "Cancel",
+  "bandBatteryUnavailable": "Battery unavailable",
+  "bandBatteryCharging": "Charging",
+  "bandLiveReadings": "Live readings",
+  "bandMetricHeartRate": "Heart Rate",
+  "bandMetricSpo2": "SpO₂ Estimate",
+  "bandMetricSkinTemp": "Wrist Skin Temperature",
+  "bandMetricStress": "Stress Estimate",
+  "bandUnitBpm": "BPM",
+  "bandConfidenceHigh": "High confidence",
+  "bandConfidenceMedium": "Medium confidence",
+  "bandConfidenceLow": "Low confidence",
+  "bandSpo2Note": "Uncalibrated prototype estimate",
+  "bandTempStabilizing": "Stabilizing",
+  "bandTempReady": "Ready",
+  "bandTempDeviceHeat": "Device warming",
+  "bandTempNote": "Skin surface temperature, not core body temperature.",
+  "bandValueUnavailable": "Unavailable",
+  "bandReasonNoContact": "Rest a fingertip lightly on the sensor",
+  "bandReasonSettling": "Settling…",
+  "bandReasonMeasuring": "Measuring…",
+  "bandReasonSensorMissing": "Pulse sensor not detected",
+  "bandReasonMotion": "Keep still",
+  "bandStressLow": "Low",
+  "bandStressModerate": "Moderate",
+  "bandStressHigh": "High",
+  "bandStressScore": "{score} / 100",
+  "@bandStressScore": {
+    "placeholders": {
+      "score": {
+        "type": "int"
+      }
+    }
+  },
+  "bandStressBaselineNote": "Compared with your personal baseline",
+  "bandStressDisclaimer": "Experimental physiological estimate, not a diagnosis.",
+  "bandStressLastResult": "Last result: {level} ({score})",
+  "@bandStressLastResult": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      },
+      "score": {
+        "type": "String"
+      }
+    }
+  },
+  "bandStressMsgSensorMissing": "Pulse sensor not detected",
+  "bandStressMsgMovement": "Movement detected – keep still",
+  "bandStressMsgNotCalibrated": "Not calibrated yet – rest a fingertip on the sensor and sit still for 2 minutes",
+  "bandStressMsgPlaceFinger": "Rest a fingertip on the sensor and keep still for a 60 s check",
+  "bandStressMsgCalibrating": "Calibrating – sit still, {seconds} s left",
+  "@bandStressMsgCalibrating": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "bandStressMsgWaitingHr": "Calibrating – waiting for valid heart rate",
+  "bandStressMsgWaitingWindow": "Calibrating – waiting for a clean 2-minute window",
+  "bandStressMsgCalibrationSaved": "Baseline saved – keep still {seconds} s more",
+  "@bandStressMsgCalibrationSaved": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "bandStressMsgMeasuring": "Measuring – keep still, {seconds} s left",
+  "@bandStressMsgMeasuring": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "bandStressMsgWaitingBeats": "Waiting for clean beats",
+  "bandStressMsgStable": "Stable result",
+  "bandStressMsgPreliminary": "Preliminary – keep still for a stable result",
+  "bandStressMsgSleeping": "Band is sleeping",
+  "bandStressMsgDisconnected": "Band not connected",
+  "bandSignalGood": "Good signal",
+  "bandSignalFair": "Fair signal",
+  "bandSignalWeak": "Weak signal",
+  "bandSignalNone": "No signal",
+  "bandStill": "Still",
+  "bandMoving": "Moving",
+  "bandUpdatedNow": "Updated now",
+  "bandUpdatedAgo": "Updated {seconds} s ago",
+  "@bandUpdatedAgo": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "bandFingertipHint": "Use light, steady fingertip contact. Do not press the sensor hard.",
+  "bandSleepingHint": "The band is in standby. Measurements are paused and Bluetooth stays connected.",
+  "bandWakingHint": "Restarting sensors. Readings settle again before they appear.",
+  "bandSessionProgress": "Measurement session {seconds} s",
+  "@bandSessionProgress": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "bandSavedReadings": "{count} readings saved to RepoCare",
+  "@bandSavedReadings": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bandSavingFailed": "Some readings could not be saved. They are not retried.",
+  "bandRegistering": "Linking the band to your account…",
+  "bandRegistrationFailed": "Could not link the band to your account. Readings are not saved yet.",
+  "bandDemoNotice": "Demo band (emulator). Values are simulated and never saved.",
+  "bandDemoSimulateLoss": "Simulate signal loss",
+  "bandDemoSimulatedTag": "Simulated",
+  "bandIssueBluetoothUnsupported": "Bluetooth is not available on this device.",
+  "bandIssueBluetoothOff": "Bluetooth is off. Turn it on and try again.",
+  "bandIssuePermissionDenied": "Bluetooth permission was denied. Allow “Nearby devices” for RepoCare in Settings, then try again.",
+  "bandIssueLocationOff": "Turn on Location services to scan for the band (required on this Android version).",
+  "bandIssueDeviceNotFound": "RepoCare Band was not found. Make sure it is charged and nearby.",
+  "bandIssueConnectionFailed": "Could not connect to the band. Try again.",
+  "bandIssueConnectionLost": "Connection to the band was lost.",
+  "bandIssueProtocolUnsupported": "This band sends an unsupported data format. Update the band firmware or the app.",
+  "bandIssueMissingCharacteristics": "This device does not provide the RepoCare Band service.",
+  "bandIssueCommandFailed": "The command could not be sent. Try again.",
+  "bandIssueCommandNotConfirmed": "The band did not confirm the command. Check the connection and try again.",
+  "bandIssueCommandRejected": "The band did not accept the command.",
+  "bandIssueWakeNoData": "The band woke up but has not sent measurements yet.",
+  "bandTechnicalDetails": "Technical details",
+  "bandTechPpgState": "PPG state",
+  "bandTechSignalQuality": "Signal quality",
+  "bandTechHrConfidence": "HR confidence",
+  "bandTechRhythm": "Rhythm check (autocorrelation)",
+  "bandTechPrv": "PRV (RMSSD)",
+  "bandTechPrvWindow": "PRV window",
+  "bandTechCoverage": "Beat coverage",
+  "bandTechRejected": "Rejected beats",
+  "bandTechSession": "Session time",
+  "bandTechSpo2Ratio": "SpO₂ ratio (R)",
+  "bandTechPerfusion": "Perfusion index",
+  "bandTechMotion": "Motion RMS",
+  "bandTechTempState": "Temperature state",
+  "bandTechBatteryVoltage": "Battery voltage",
+  "bandTechUptime": "Uptime",
+  "bandTechBootId": "Boot ID",
+  "bandTechSequence": "Packet sequence",
+  "bandTechMissed": "Missed packets",
+  "bandTechPacketVersion": "Packet version",
+  "bandTechBaseline": "Stress baseline",
+  "bandTechBaselineNone": "Not calibrated",
+  "bandTechBaselineNotSaved": "Kept for this connection only (could not be saved)",
+  "bandRecalibrate": "Recalibrate stress baseline"
 }

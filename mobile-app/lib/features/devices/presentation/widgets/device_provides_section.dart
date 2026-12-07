@@ -130,6 +130,7 @@ String deviceDataTypeLabel(DeviceDataType type, AppLocalizations l10n) {
     DeviceDataType.heartRateVariability => l10n.deviceDataHeartRateVariability,
     DeviceDataType.spo2 => l10n.spo2,
     DeviceDataType.wristTemperature => l10n.deviceDataWristTemperature,
+    DeviceDataType.stress => l10n.deviceDataStress,
     DeviceDataType.glucose => l10n.glucose,
   };
 }
@@ -142,19 +143,21 @@ IconData deviceDataTypeIcon(DeviceDataType type) {
     DeviceDataType.heartRateVariability => Icons.monitor_heart_outlined,
     DeviceDataType.spo2 => Icons.air_rounded,
     DeviceDataType.wristTemperature => Icons.thermostat_rounded,
+    DeviceDataType.stress => Icons.self_improvement_rounded,
     DeviceDataType.glucose => Icons.water_drop_outlined,
   };
 }
 
 /// Vital colours: heart in red, oxygen in violet, temperature in amber,
-/// activity in green, sleep in brand blue, glucose in the Medtronic violet.
+/// activity and stress in green, sleep in brand blue, glucose in the
+/// Medtronic violet.
 Color deviceDataTypeColor(DeviceDataType type) {
   return switch (type) {
     DeviceDataType.heartRate ||
     DeviceDataType.heartRateVariability => AppColors.heartRate,
     DeviceDataType.spo2 => AppColors.spo2,
     DeviceDataType.wristTemperature => AppColors.temperature,
-    DeviceDataType.steps => AppColors.normal,
+    DeviceDataType.steps || DeviceDataType.stress => AppColors.normal,
     DeviceDataType.sleep => AppColors.brand,
     DeviceDataType.glucose => AppColors.fluctuating,
   };

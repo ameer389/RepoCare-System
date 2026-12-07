@@ -6,6 +6,8 @@
 	<string>Take a meal photo for nutrition analysis.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Choose a meal photo for nutrition analysis.</string>
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>Connect to your RepoCare Band to show heart rate, SpO₂ estimate, wrist skin temperature and battery.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>

@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RepoCare Band V1</title>
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <h1>RepoCare Band</h1>
+      <span class="tag">V1 prototype · non-medical</span>
+    </div>
+    <div class="conn">
+      <span id="connPill" class="pill" data-state="disconnected">Disconnected</span>
+      <span id="batteryPill" class="pill battery" title="Estimated from LiPo battery voltage - not a precise fuel gauge" hidden>Battery —</span>
+      <button id="sleepBtn" type="button" class="btn" hidden>Sleep Band</button>
+      <button id="connectBtn" type="button" class="btn primary">Connect</button>
+    </div>
+  </header>
+
+  <p id="unsupported" class="banner warn" hidden>
+    This browser does not support Web Bluetooth. Use Chrome or Edge on desktop/Android,
+    opened from <code>http://localhost</code>.
+  </p>
+  <p id="errorBanner" class="banner error" hidden></p>
+
+  <main>
+    <section class="status-row" aria-label="Device status">
+      <div class="status-tile">
+        <span class="label">Fingertip PPG</span>
+        <span id="contactState" class="status-value">—</span>
+        <div class="meter" aria-hidden="true"><div id="qualityBar" class="meter-fill"></div></div>
+        <span id="contactReason" class="hint">Connect the band to begin</span>
+      </div>
+      <div class="status-tile">
+        <span class="label">Motion (IMU)</span>
+        <span id="motionState" class="status-value">—</span>
+        <span id="motionHint" class="hint">Motion pauses fingertip measurements</span>
+      </div>
+      <div class="status-tile">
+        <span class="label">Last update</span>
+        <span id="lastUpdate" class="status-value">—</span>
+        <span id="lastUpdateHint" class="hint">No data yet</span>
+      </div>
+    </section>
+
+    <h2 class="section-title">Fingertip session <span class="section-note">HR · SpO2 · PRV · Stress — only while a fingertip is on the sensor</span></h2>
+    <section class="grid">
+      <article class="card" id="card-hr">
+        <header><span class="metric-name">Heart Rate</span><span id="hrConfidence" class="badge muted">—</span></header>
+        <div class="value"><span id="hrValue">—</span><span class="unit">BPM</span></div>
+        <p id="hrNote" class="hint">Unavailable</p>
+      </article>
+
+      <article class="card" id="card-spo2">
+        <header><span class="metric-name">SpO2 Estimate</span><span class="badge muted">uncalibrated</span></header>
+        <div class="value"><span id="spo2Value">—</span><span class="unit">%</span></div>
+        <p id="spo2Note" class="hint">Unavailable</p>
+      </article>
+
+      <article class="card wide" id="card-stress">
+        <header>
+          <span class="metric-name">Stress Estimate <span class="section-note">experimental · relative to your baseline</span></span>
+          <span id="stressBadge" class="badge" data-state="UNAVAILABLE">Unavailable</span>
+        </header>
+        <div class="value">
+          <span id="stressLevel">—</span><span id="stressScore" class="unit"></span>
+        </div>
+        <div class="progress" aria-hidden="true">
+          <div id="stressProgress" class="progress-fill"></div>
+          <span class="tick" style="left:50%" title="60 s minimum"></span>
+        </div>
+        <p id="stressNote" class="hint">Place fingertip on the sensor, rest your hand and keep still</p>
+        <dl class="facts">
+          <div><dt>Clean still time</dt><dd id="sessionTime">0 s</dd></div>
+          <div><dt>PRV (RMSSD)</dt><dd id="prvValue">—</dd></div>
+          <div><dt>Valid-beat coverage</dt><dd id="prvCoverage">—</dd></div>
+          <div><dt>Rejected beats</dt><dd id="prvRejected">—</dd></div>
+          <div><dt>Personal baseline</dt><dd id="baselineInfo">Not calibrated</dd></div>
+          <div><dt>Last stress check</dt><dd id="lastStress">—</dd></div>
+        </dl>
+        <button id="recalibrateBtn" type="button" class="btn small">Recalibrate</button>
+        <!-- TEMPORARY: stress pipeline diagnostics for hardware debugging -->
+        <details class="pipeline-debug" open>
+          <summary>Stress pipeline debug (temporary)</summary>
+          <dl class="facts">
+            <div><dt>Received RMSSD</dt><dd id="sdRmssd">—</dd></div>
+            <div><dt>prvFinal / prvHeld</dt><dd id="sdFlags">—</dd></div>
+            <div><dt>Motion</dt><dd id="sdMotion">—</dd></div>
+            <div><dt>Current HR</dt><dd id="sdHr">—</dd></div>
+            <div><dt>Phase</dt><dd id="sdPhase">—</dd></div>
+            <div><dt>Phase elapsed / band session</dt><dd id="sdElapsed">—</dd></div>
+            <div><dt>HR samples (this phase)</dt><dd id="sdHrN">—</dd></div>
+            <div><dt>Baseline stored / persisted</dt><dd id="sdBaseline">—</dd></div>
+          </dl>
+        </details>
+      </article>
+    </section>
+
+    <h2 class="section-title">Continuous <span class="section-note">Wrist</span></h2>
+    <section class="grid">
+      <article class="card wide" id="card-temp">
+        <header>
+          <span class="metric-name">Wrist Skin Temperature</span>
+          <span id="tempBadge" class="badge muted">—</span>
+        </header>
+        <div class="value"><span id="tempValue">—</span><span class="unit">°C</span></div>
+        <p id="tempNote" class="hint">Skin surface, not core body temperature</p>
+      </article>
+    </section>
+
+    <details class="debug">
+      <summary>Diagnostics &amp; raw packets (hardware tuning / integration)</summary>
+      <dl class="facts" id="diagFacts">
+        <div><dt>IR DC (contact tuning)</dt><dd id="dIrDc">—</dd></div>
+        <div><dt>Perfusion index</dt><dd id="dPi">—</dd></div>
+        <div><dt>SpO2 R (median)</dt><dd id="dR">—</dd></div>
+        <div><dt>Red/IR correlation</dt><dd id="dCorr">—</dd></div>
+        <div><dt>SpO2 clean beats / curve</dt><dd id="dBeats">—</dd></div>
+        <div><dt>Motion RMS</dt><dd id="dMotion">—</dd></div>
+        <div><dt>Uptime / boot id</dt><dd id="dBoot">—</dd></div>
+        <div><dt>IBIs received</dt><dd id="dIbis">—</dd></div>
+        <div><dt>HR rhythm (autocorrelation)</dt><dd id="dRhythm">—</dd></div>
+        <div><dt>PRV window</dt><dd id="dPrvWindow">—</dd></div>
+      </dl>
+      <pre id="rawPacket">—</pre>
+      <pre id="decodedPacket">—</pre>
+    </details>
+  </main>
+
+  <footer class="disclaimer">
+    Non-medical wellness prototype. Readings are estimates and are not validated for diagnosis or treatment.
+    SpO2 Estimate uses an uncalibrated curve. Stress Estimate is an experimental, non-validated heuristic
+    relative to your own resting calibration.
+    Skin temperature is measured at the wrist surface.
+  </footer>
+</body>
+</html>

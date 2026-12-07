@@ -2333,7 +2333,7 @@ abstract class AppLocalizations {
   /// No description provided for @repoCareBandDescription.
   ///
   /// In en, this message translates to:
-  /// **'Pair the RepoCare wearable to record heart rate, SpO₂, and temperature.'**
+  /// **'Connect the RepoCare wearable to see heart rate, an SpO₂ estimate, wrist skin temperature and a stress estimate.'**
   String get repoCareBandDescription;
 
   /// No description provided for @medtronicTitle.
@@ -2495,19 +2495,19 @@ abstract class AppLocalizations {
   /// No description provided for @repoCareBandStep2.
   ///
   /// In en, this message translates to:
-  /// **'Pair the band with RepoCare.'**
+  /// **'Tap Connect Band and allow Bluetooth access. No pairing in Settings is needed.'**
   String get repoCareBandStep2;
 
   /// No description provided for @repoCareBandStep3.
   ///
   /// In en, this message translates to:
-  /// **'Wear the band to record your readings.'**
+  /// **'For heart rate and SpO₂, rest a fingertip lightly on the sensor and keep still.'**
   String get repoCareBandStep3;
 
   /// No description provided for @repoCareBandPair.
   ///
   /// In en, this message translates to:
-  /// **'Pair RepoCare Band'**
+  /// **'Connect Band'**
   String get repoCareBandPair;
 
   /// No description provided for @medtronicStep1.
@@ -5190,6 +5190,684 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Try again'**
   String get mealTryAgain;
+
+  /// No description provided for @deviceDataStress.
+  ///
+  /// In en, this message translates to:
+  /// **'Stress Estimate'**
+  String get deviceDataStress;
+
+  /// No description provided for @bandPhaseDisconnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnected'**
+  String get bandPhaseDisconnected;
+
+  /// No description provided for @bandPhaseScanning.
+  ///
+  /// In en, this message translates to:
+  /// **'Searching for RepoCare Band…'**
+  String get bandPhaseScanning;
+
+  /// No description provided for @bandPhaseConnecting.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting…'**
+  String get bandPhaseConnecting;
+
+  /// No description provided for @bandPhaseConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected'**
+  String get bandPhaseConnected;
+
+  /// No description provided for @bandPhaseReconnecting.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconnecting… ({attempt} of {total})'**
+  String bandPhaseReconnecting(int attempt, int total);
+
+  /// No description provided for @bandPhaseSleeping.
+  ///
+  /// In en, this message translates to:
+  /// **'Sleeping'**
+  String get bandPhaseSleeping;
+
+  /// No description provided for @bandPhaseWaking.
+  ///
+  /// In en, this message translates to:
+  /// **'Waking…'**
+  String get bandPhaseWaking;
+
+  /// No description provided for @bandPhaseSleepPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Going to sleep…'**
+  String get bandPhaseSleepPending;
+
+  /// No description provided for @bandPhaseNoData.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected – no data'**
+  String get bandPhaseNoData;
+
+  /// No description provided for @bandActionSleep.
+  ///
+  /// In en, this message translates to:
+  /// **'Sleep Band'**
+  String get bandActionSleep;
+
+  /// No description provided for @bandActionWake.
+  ///
+  /// In en, this message translates to:
+  /// **'Wake Band'**
+  String get bandActionWake;
+
+  /// No description provided for @bandActionDisconnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnect'**
+  String get bandActionDisconnect;
+
+  /// No description provided for @bandActionCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get bandActionCancel;
+
+  /// No description provided for @bandBatteryUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Battery unavailable'**
+  String get bandBatteryUnavailable;
+
+  /// No description provided for @bandBatteryCharging.
+  ///
+  /// In en, this message translates to:
+  /// **'Charging'**
+  String get bandBatteryCharging;
+
+  /// No description provided for @bandLiveReadings.
+  ///
+  /// In en, this message translates to:
+  /// **'Live readings'**
+  String get bandLiveReadings;
+
+  /// No description provided for @bandMetricHeartRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Heart Rate'**
+  String get bandMetricHeartRate;
+
+  /// No description provided for @bandMetricSpo2.
+  ///
+  /// In en, this message translates to:
+  /// **'SpO₂ Estimate'**
+  String get bandMetricSpo2;
+
+  /// No description provided for @bandMetricSkinTemp.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrist Skin Temperature'**
+  String get bandMetricSkinTemp;
+
+  /// No description provided for @bandMetricStress.
+  ///
+  /// In en, this message translates to:
+  /// **'Stress Estimate'**
+  String get bandMetricStress;
+
+  /// No description provided for @bandUnitBpm.
+  ///
+  /// In en, this message translates to:
+  /// **'BPM'**
+  String get bandUnitBpm;
+
+  /// No description provided for @bandConfidenceHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'High confidence'**
+  String get bandConfidenceHigh;
+
+  /// No description provided for @bandConfidenceMedium.
+  ///
+  /// In en, this message translates to:
+  /// **'Medium confidence'**
+  String get bandConfidenceMedium;
+
+  /// No description provided for @bandConfidenceLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Low confidence'**
+  String get bandConfidenceLow;
+
+  /// No description provided for @bandSpo2Note.
+  ///
+  /// In en, this message translates to:
+  /// **'Uncalibrated prototype estimate'**
+  String get bandSpo2Note;
+
+  /// No description provided for @bandTempStabilizing.
+  ///
+  /// In en, this message translates to:
+  /// **'Stabilizing'**
+  String get bandTempStabilizing;
+
+  /// No description provided for @bandTempReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready'**
+  String get bandTempReady;
+
+  /// No description provided for @bandTempDeviceHeat.
+  ///
+  /// In en, this message translates to:
+  /// **'Device warming'**
+  String get bandTempDeviceHeat;
+
+  /// No description provided for @bandTempNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Skin surface temperature, not core body temperature.'**
+  String get bandTempNote;
+
+  /// No description provided for @bandValueUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Unavailable'**
+  String get bandValueUnavailable;
+
+  /// No description provided for @bandReasonNoContact.
+  ///
+  /// In en, this message translates to:
+  /// **'Rest a fingertip lightly on the sensor'**
+  String get bandReasonNoContact;
+
+  /// No description provided for @bandReasonSettling.
+  ///
+  /// In en, this message translates to:
+  /// **'Settling…'**
+  String get bandReasonSettling;
+
+  /// No description provided for @bandReasonMeasuring.
+  ///
+  /// In en, this message translates to:
+  /// **'Measuring…'**
+  String get bandReasonMeasuring;
+
+  /// No description provided for @bandReasonSensorMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Pulse sensor not detected'**
+  String get bandReasonSensorMissing;
+
+  /// No description provided for @bandReasonMotion.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep still'**
+  String get bandReasonMotion;
+
+  /// No description provided for @bandStressLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Low'**
+  String get bandStressLow;
+
+  /// No description provided for @bandStressModerate.
+  ///
+  /// In en, this message translates to:
+  /// **'Moderate'**
+  String get bandStressModerate;
+
+  /// No description provided for @bandStressHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'High'**
+  String get bandStressHigh;
+
+  /// No description provided for @bandStressScore.
+  ///
+  /// In en, this message translates to:
+  /// **'{score} / 100'**
+  String bandStressScore(int score);
+
+  /// No description provided for @bandStressBaselineNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Compared with your personal baseline'**
+  String get bandStressBaselineNote;
+
+  /// No description provided for @bandStressDisclaimer.
+  ///
+  /// In en, this message translates to:
+  /// **'Experimental physiological estimate, not a diagnosis.'**
+  String get bandStressDisclaimer;
+
+  /// No description provided for @bandStressLastResult.
+  ///
+  /// In en, this message translates to:
+  /// **'Last result: {level} ({score})'**
+  String bandStressLastResult(String level, String score);
+
+  /// No description provided for @bandStressMsgSensorMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Pulse sensor not detected'**
+  String get bandStressMsgSensorMissing;
+
+  /// No description provided for @bandStressMsgMovement.
+  ///
+  /// In en, this message translates to:
+  /// **'Movement detected – keep still'**
+  String get bandStressMsgMovement;
+
+  /// No description provided for @bandStressMsgNotCalibrated.
+  ///
+  /// In en, this message translates to:
+  /// **'Not calibrated yet – rest a fingertip on the sensor and sit still for 2 minutes'**
+  String get bandStressMsgNotCalibrated;
+
+  /// No description provided for @bandStressMsgPlaceFinger.
+  ///
+  /// In en, this message translates to:
+  /// **'Rest a fingertip on the sensor and keep still for a 60 s check'**
+  String get bandStressMsgPlaceFinger;
+
+  /// No description provided for @bandStressMsgCalibrating.
+  ///
+  /// In en, this message translates to:
+  /// **'Calibrating – sit still, {seconds} s left'**
+  String bandStressMsgCalibrating(int seconds);
+
+  /// No description provided for @bandStressMsgWaitingHr.
+  ///
+  /// In en, this message translates to:
+  /// **'Calibrating – waiting for valid heart rate'**
+  String get bandStressMsgWaitingHr;
+
+  /// No description provided for @bandStressMsgWaitingWindow.
+  ///
+  /// In en, this message translates to:
+  /// **'Calibrating – waiting for a clean 2-minute window'**
+  String get bandStressMsgWaitingWindow;
+
+  /// No description provided for @bandStressMsgCalibrationSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Baseline saved – keep still {seconds} s more'**
+  String bandStressMsgCalibrationSaved(int seconds);
+
+  /// No description provided for @bandStressMsgMeasuring.
+  ///
+  /// In en, this message translates to:
+  /// **'Measuring – keep still, {seconds} s left'**
+  String bandStressMsgMeasuring(int seconds);
+
+  /// No description provided for @bandStressMsgWaitingBeats.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for clean beats'**
+  String get bandStressMsgWaitingBeats;
+
+  /// No description provided for @bandStressMsgStable.
+  ///
+  /// In en, this message translates to:
+  /// **'Stable result'**
+  String get bandStressMsgStable;
+
+  /// No description provided for @bandStressMsgPreliminary.
+  ///
+  /// In en, this message translates to:
+  /// **'Preliminary – keep still for a stable result'**
+  String get bandStressMsgPreliminary;
+
+  /// No description provided for @bandStressMsgSleeping.
+  ///
+  /// In en, this message translates to:
+  /// **'Band is sleeping'**
+  String get bandStressMsgSleeping;
+
+  /// No description provided for @bandStressMsgDisconnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Band not connected'**
+  String get bandStressMsgDisconnected;
+
+  /// No description provided for @bandSignalGood.
+  ///
+  /// In en, this message translates to:
+  /// **'Good signal'**
+  String get bandSignalGood;
+
+  /// No description provided for @bandSignalFair.
+  ///
+  /// In en, this message translates to:
+  /// **'Fair signal'**
+  String get bandSignalFair;
+
+  /// No description provided for @bandSignalWeak.
+  ///
+  /// In en, this message translates to:
+  /// **'Weak signal'**
+  String get bandSignalWeak;
+
+  /// No description provided for @bandSignalNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No signal'**
+  String get bandSignalNone;
+
+  /// No description provided for @bandStill.
+  ///
+  /// In en, this message translates to:
+  /// **'Still'**
+  String get bandStill;
+
+  /// No description provided for @bandMoving.
+  ///
+  /// In en, this message translates to:
+  /// **'Moving'**
+  String get bandMoving;
+
+  /// No description provided for @bandUpdatedNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Updated now'**
+  String get bandUpdatedNow;
+
+  /// No description provided for @bandUpdatedAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'Updated {seconds} s ago'**
+  String bandUpdatedAgo(int seconds);
+
+  /// No description provided for @bandFingertipHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Use light, steady fingertip contact. Do not press the sensor hard.'**
+  String get bandFingertipHint;
+
+  /// No description provided for @bandSleepingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The band is in standby. Measurements are paused and Bluetooth stays connected.'**
+  String get bandSleepingHint;
+
+  /// No description provided for @bandWakingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Restarting sensors. Readings settle again before they appear.'**
+  String get bandWakingHint;
+
+  /// No description provided for @bandSessionProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Measurement session {seconds} s'**
+  String bandSessionProgress(int seconds);
+
+  /// No description provided for @bandSavedReadings.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} readings saved to RepoCare'**
+  String bandSavedReadings(int count);
+
+  /// No description provided for @bandSavingFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Some readings could not be saved. They are not retried.'**
+  String get bandSavingFailed;
+
+  /// No description provided for @bandRegistering.
+  ///
+  /// In en, this message translates to:
+  /// **'Linking the band to your account…'**
+  String get bandRegistering;
+
+  /// No description provided for @bandRegistrationFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not link the band to your account. Readings are not saved yet.'**
+  String get bandRegistrationFailed;
+
+  /// No description provided for @bandDemoNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Demo band (emulator). Values are simulated and never saved.'**
+  String get bandDemoNotice;
+
+  /// No description provided for @bandDemoSimulateLoss.
+  ///
+  /// In en, this message translates to:
+  /// **'Simulate signal loss'**
+  String get bandDemoSimulateLoss;
+
+  /// No description provided for @bandDemoSimulatedTag.
+  ///
+  /// In en, this message translates to:
+  /// **'Simulated'**
+  String get bandDemoSimulatedTag;
+
+  /// No description provided for @bandIssueBluetoothUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'Bluetooth is not available on this device.'**
+  String get bandIssueBluetoothUnsupported;
+
+  /// No description provided for @bandIssueBluetoothOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Bluetooth is off. Turn it on and try again.'**
+  String get bandIssueBluetoothOff;
+
+  /// No description provided for @bandIssuePermissionDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Bluetooth permission was denied. Allow “Nearby devices” for RepoCare in Settings, then try again.'**
+  String get bandIssuePermissionDenied;
+
+  /// No description provided for @bandIssueLocationOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on Location services to scan for the band (required on this Android version).'**
+  String get bandIssueLocationOff;
+
+  /// No description provided for @bandIssueDeviceNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'RepoCare Band was not found. Make sure it is charged and nearby.'**
+  String get bandIssueDeviceNotFound;
+
+  /// No description provided for @bandIssueConnectionFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not connect to the band. Try again.'**
+  String get bandIssueConnectionFailed;
+
+  /// No description provided for @bandIssueConnectionLost.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection to the band was lost.'**
+  String get bandIssueConnectionLost;
+
+  /// No description provided for @bandIssueProtocolUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'This band sends an unsupported data format. Update the band firmware or the app.'**
+  String get bandIssueProtocolUnsupported;
+
+  /// No description provided for @bandIssueMissingCharacteristics.
+  ///
+  /// In en, this message translates to:
+  /// **'This device does not provide the RepoCare Band service.'**
+  String get bandIssueMissingCharacteristics;
+
+  /// No description provided for @bandIssueCommandFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The command could not be sent. Try again.'**
+  String get bandIssueCommandFailed;
+
+  /// No description provided for @bandIssueCommandNotConfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'The band did not confirm the command. Check the connection and try again.'**
+  String get bandIssueCommandNotConfirmed;
+
+  /// No description provided for @bandIssueCommandRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'The band did not accept the command.'**
+  String get bandIssueCommandRejected;
+
+  /// No description provided for @bandIssueWakeNoData.
+  ///
+  /// In en, this message translates to:
+  /// **'The band woke up but has not sent measurements yet.'**
+  String get bandIssueWakeNoData;
+
+  /// No description provided for @bandTechnicalDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Technical details'**
+  String get bandTechnicalDetails;
+
+  /// No description provided for @bandTechPpgState.
+  ///
+  /// In en, this message translates to:
+  /// **'PPG state'**
+  String get bandTechPpgState;
+
+  /// No description provided for @bandTechSignalQuality.
+  ///
+  /// In en, this message translates to:
+  /// **'Signal quality'**
+  String get bandTechSignalQuality;
+
+  /// No description provided for @bandTechHrConfidence.
+  ///
+  /// In en, this message translates to:
+  /// **'HR confidence'**
+  String get bandTechHrConfidence;
+
+  /// No description provided for @bandTechRhythm.
+  ///
+  /// In en, this message translates to:
+  /// **'Rhythm check (autocorrelation)'**
+  String get bandTechRhythm;
+
+  /// No description provided for @bandTechPrv.
+  ///
+  /// In en, this message translates to:
+  /// **'PRV (RMSSD)'**
+  String get bandTechPrv;
+
+  /// No description provided for @bandTechPrvWindow.
+  ///
+  /// In en, this message translates to:
+  /// **'PRV window'**
+  String get bandTechPrvWindow;
+
+  /// No description provided for @bandTechCoverage.
+  ///
+  /// In en, this message translates to:
+  /// **'Beat coverage'**
+  String get bandTechCoverage;
+
+  /// No description provided for @bandTechRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Rejected beats'**
+  String get bandTechRejected;
+
+  /// No description provided for @bandTechSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Session time'**
+  String get bandTechSession;
+
+  /// No description provided for @bandTechSpo2Ratio.
+  ///
+  /// In en, this message translates to:
+  /// **'SpO₂ ratio (R)'**
+  String get bandTechSpo2Ratio;
+
+  /// No description provided for @bandTechPerfusion.
+  ///
+  /// In en, this message translates to:
+  /// **'Perfusion index'**
+  String get bandTechPerfusion;
+
+  /// No description provided for @bandTechMotion.
+  ///
+  /// In en, this message translates to:
+  /// **'Motion RMS'**
+  String get bandTechMotion;
+
+  /// No description provided for @bandTechTempState.
+  ///
+  /// In en, this message translates to:
+  /// **'Temperature state'**
+  String get bandTechTempState;
+
+  /// No description provided for @bandTechBatteryVoltage.
+  ///
+  /// In en, this message translates to:
+  /// **'Battery voltage'**
+  String get bandTechBatteryVoltage;
+
+  /// No description provided for @bandTechUptime.
+  ///
+  /// In en, this message translates to:
+  /// **'Uptime'**
+  String get bandTechUptime;
+
+  /// No description provided for @bandTechBootId.
+  ///
+  /// In en, this message translates to:
+  /// **'Boot ID'**
+  String get bandTechBootId;
+
+  /// No description provided for @bandTechSequence.
+  ///
+  /// In en, this message translates to:
+  /// **'Packet sequence'**
+  String get bandTechSequence;
+
+  /// No description provided for @bandTechMissed.
+  ///
+  /// In en, this message translates to:
+  /// **'Missed packets'**
+  String get bandTechMissed;
+
+  /// No description provided for @bandTechPacketVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Packet version'**
+  String get bandTechPacketVersion;
+
+  /// No description provided for @bandTechBaseline.
+  ///
+  /// In en, this message translates to:
+  /// **'Stress baseline'**
+  String get bandTechBaseline;
+
+  /// No description provided for @bandTechBaselineNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Not calibrated'**
+  String get bandTechBaselineNone;
+
+  /// No description provided for @bandTechBaselineNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Kept for this connection only (could not be saved)'**
+  String get bandTechBaselineNotSaved;
+
+  /// No description provided for @bandRecalibrate.
+  ///
+  /// In en, this message translates to:
+  /// **'Recalibrate stress baseline'**
+  String get bandRecalibrate;
 }
 
 class _AppLocalizationsDelegate

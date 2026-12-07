@@ -7,6 +7,22 @@ The current prototype is the BLE-capable RepoCare Band:
 - ProtoCentral AS6221 for wrist `bodyTemperature`;
 - DRV2605L and a 3V vibration motor for haptic capability.
 
+## Layout
+
+```text
+hardware/
+├── repocare-band/        RepoCare Band V1 firmware, Web Bluetooth dashboard and wire protocol
+│   ├── PROTOCOL.md       BLE wire format (source of truth for UUIDs and packet layouts)
+│   ├── firmware/         Arduino sketch (RepoCareBand/) and host unit tests (test/)
+│   └── dashboard/        Web Bluetooth dashboard, reference decoder and stress estimator
+├── protocols/            App/backend integration contracts (REPOCARE_BAND_BLE_PROTOCOL.md)
+├── ble/                  BLE transport notes
+├── arduino/              Arduino / XIAO notes
+└── raspberry-pi/         Optional gateway notes
+```
+
+Build, flash and test instructions: [repocare-band/README.md](repocare-band/README.md).
+
 Primary data flow:
 
 ```text

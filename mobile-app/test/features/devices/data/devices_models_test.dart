@@ -75,10 +75,12 @@ void main() {
       DeviceDataType.heartRateVariability,
       DeviceDataType.spo2,
     ]);
+    // RepoCare Band V1: no steps; stress is the experimental estimate.
     expect(DeviceSource.repoCareBand.dataTypes, [
       DeviceDataType.heartRate,
       DeviceDataType.spo2,
       DeviceDataType.wristTemperature,
+      DeviceDataType.stress,
     ]);
     expect(DeviceSource.medtronic.dataTypes, [DeviceDataType.glucose]);
   });

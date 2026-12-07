@@ -8,8 +8,9 @@ import '../../domain/device_source.dart';
 /// `device-status-<status>`): connected → green, checking → busy blue,
 /// needs attention → amber, could not be loaded → red, the rest neutral.
 ///
-/// With [comingSoon] (the RepoCare Band before pairing exists) the pill
-/// reads "Coming soon" in the neutral tone (key `device-status-comingSoon`).
+/// With [comingSoon] (a source whose connection is not available yet) the
+/// pill reads "Coming soon" in the neutral tone (key
+/// `device-status-comingSoon`).
 class DeviceStatusChip extends StatelessWidget {
   const DeviceStatusChip({
     required this.status,
@@ -48,12 +49,6 @@ bool deviceStatusIsConnected(DeviceSourceStatus status) {
   return status == DeviceSourceStatus.connected ||
       status == DeviceSourceStatus.synced ||
       status == DeviceSourceStatus.lowBattery;
-}
-
-/// The RepoCare Band reads "Coming soon" until the backend reports a band
-/// record: pairing is not available yet.
-bool repoCareBandComingSoon(DeviceSourceStatus status) {
-  return status == DeviceSourceStatus.notConnected;
 }
 
 AppStatusTone deviceStatusTone(DeviceSourceStatus status) {
