@@ -142,18 +142,37 @@ class AttachedReportIntentRoutingTests {
 
     @Test
     void rejectedSemanticOutputCannotBecomeAnOverview() {
+        // E4, never stricter than OFF: the rejected output leaves exactly the intent-OFF route, never an overview.
         when(intent.generateText(anyString(), anyString())).thenReturn("not-json");
-        assertThat(send("فهمني تحاليلي")).isEqualTo("أي نتيجة أو موضوع صحي تقصد؟");
-        verifyNoInteractions(personal, generation, embedding, mayo);
+        var on = route(retrieval, request("فهمني تحاليلي"));
+        assertThat(on).isEqualTo(route(offRetrieval(), request("فهمني تحاليلي")));
+        if (on instanceof RetrievalResult result)
+            assertThat(result.questionDecision().purpose()).isNotEqualTo("FULL_REPORT_SUMMARY");
+        verify(intent).generateText(anyString(), anyString());
+        verifyNoInteractions(generation);
     }
 
     @Test
     void semanticSummaryCannotSelectAnUnattachedResourceOrEraseSpecificIdentities() {
-        assertThatThrownBy(() -> retrieval.retrieve(new RetrievalRequest(owner, "فهمني تحاليلي", null, null)))
-                .isInstanceOf(IntentClarificationRequiredException.class);
-        assertThatThrownBy(() -> retrieval.retrieve(request("What about AST?")))
-                .isInstanceOf(IntentClarificationRequiredException.class);
-        verifyNoInteractions(personal, generation, embedding, mayo);
+        // The accepted summary reading is dropped (no attached report; specific AST identity): the OFF route answers.
+        var general = new RetrievalRequest(owner, "فهمني تحاليلي", null, null);
+        assertThat(route(retrieval, general)).isEqualTo(route(offRetrieval(), general));
+        assertThat(route(retrieval, request("What about AST?"))).isEqualTo(route(offRetrieval(), request("What about AST?")));
+        verify(personal, never()).retrieveLatestMedicalReport(owner);
+        verifyNoInteractions(generation);
+    }
+
+    private HybridRetrievalManager offRetrieval() {
+        return new HybridRetrievalManager(personal, embedding, mayo, new QueryEmbeddingInputFormatter(),
+                new MayoEvidenceSelector(), SelectiveIntentUnderstandingService.disabled());
+    }
+
+    private static Object route(HybridRetrievalManager manager, RetrievalRequest request) {
+        try {
+            return manager.retrieve(request);
+        } catch (RuntimeException failure) {
+            return failure.getClass();
+        }
     }
 
     @ParameterizedTest

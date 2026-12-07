@@ -182,16 +182,18 @@ class PersonalFactRoutingTests {
     }
 
     @Test
-    void essentialSpecimenAmbiguityAndClassifierFailureStillRequireClarification() {
+    void specimenAmbiguityWithAClassifierFailureTakesTheIntentOffRoute() {
+        // E4, never stricter than OFF: a failed interpretation is not a clarification; the deterministic route answers.
         assertThat(MedicalQuestionProfile.analyze("What does high creatinine mean?").materiallyAmbiguous())
                 .isTrue();
+        stubMayo();
         when(classifier.generateText(anyString(), anyString())).thenReturn("not valid JSON");
+        var off = manager(false).retrieve(request("What does high creatinine mean?", null, null));
 
-        assertThatThrownBy(() -> manager(true).retrieve(request("What does high creatinine mean?", null, null)))
-                .isInstanceOf(IntentClarificationRequiredException.class);
+        assertThat(manager(true).retrieve(request("What does high creatinine mean?", null, null))).isEqualTo(off);
 
         verify(classifier).generateText(anyString(), anyString());
-        verifyNoInteractions(personal, embedding, repository);
+        verifyNoInteractions(personal);
     }
 
     @ParameterizedTest

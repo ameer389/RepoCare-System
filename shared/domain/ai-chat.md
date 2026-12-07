@@ -499,7 +499,8 @@ bound, not an exact number, and is never misstated anywhere in chat:
 Report and own-result questions are routed deterministically in English, Arabic MSA and Saudi/Gulf dialect
 (Arabic is normalized as for the urgent checks). Urgent and medication-decision questions are answered first
 (see Safety Behavior). The optional semantic intent classifier (`REPOCARE_AI_INTENT_ENABLED`, default false)
-never widens these routes or the reports they may read.
+never widens these routes or the reports they may read, and it is never stricter than the deterministic routes: see
+Intent understanding (optional) under Follow-ups and Conversation Memory.
 
 Vocabulary:
 
@@ -650,8 +651,10 @@ Rules:
 # Follow-ups and Conversation Memory
 
 A follow-up uses the previous turn of the **same** chat session. Every step is deterministic (English, Arabic MSA
-and Saudi/Gulf dialect, Arabic normalized as for the urgent checks); no model call decides it, and no repair call
-is ever made.
+and Saudi/Gulf dialect, Arabic normalized as for the urgent checks); no repair call is ever made. Only when the
+optional intent understanding is on (off by default) may one bounded model call read a follow-up the rules below are
+not confident about; the backend validates that reading and executes it through the same rules (see Intent
+understanding (optional) below).
 
 ## Stored turn scope
 
@@ -690,8 +693,9 @@ S. **Safety follow-up (E3).** When the previous turn's stored `safetyResponse` i
    run again on that USER message. The previous assistant text is never read. A message with its own biomarker,
    health topic, report, panel or source wording ("what is cholesterol?" after a decline) is a new question and is
    routed normally. A new urgent or medication question is answered by the first check.
-R. **Rephrase (E3).** A request to give the previous answer again in another style. Intent understanding will supply
-   it later; until then a small deterministic fallback recognizes it when the whole message (normalized as for the
+R. **Rephrase (E3).** A request to give the previous answer again in another style. With intent understanding on, the
+   model may also recognize it in other words (E4, Intent understanding below); a small deterministic fallback, always
+   applied first, recognizes it when the whole message (normalized as for the
    urgent checks, punctuation removed) is one of these, optionally with a few polite or filler words (can you, please,
    ok, so; طيب، يعني، ممكن، ابي، لو سمحت، لي، شوي) and a reference word (it, that, this, attached ـها / ـه):
    - `SIMPLER`: explain it more simply / simply / in simple(r) words or terms; simpler, more simply, a simpler version;
@@ -775,7 +779,8 @@ R. **Rephrase (E3).** A request to give the previous answer again in another sty
    للهيموغلوبين؟", "طيب والكرياتينين؟") keeps the previous source scope with the new code: the same attached report
    when the previous turn had one, otherwise the normal "my <biomarker>" route. After a fact, summary or result list
    it is a fact question; after an interpretation it is an interpretation.
-3. **Own biomarker after a report.** A personal question naming its own biomarker (my / عندي / حقي or a fact
+3. **Own biomarker after a report.** A personal question naming its own biomarker (my / عندي / حقي / حقتي / حقنا /
+   حقتنا or a fact
    question such as "What is my hemoglobin?", "كم الهيموغلوبين عندي؟", "Is my hemoglobin low?") in a `GENERAL`
    message right after a turn scoped to a report (an attached `MEDICAL_REPORT` / `REPORT_INSIGHT` report, or the
    report a latest-report summary used) is answered from that report when, after the ownership check, it holds a
@@ -822,6 +827,67 @@ themselves (وظائف، وزن، وش، ولادة) therefore keep their meanin
 The provider always sees the user's own words as the current question. Carried biomarkers reach retrieval only
 through fixed English templates built from the catalog topic names (for example "Explain whether my creatinine
 result is high."), never from history text; the existing fixed follow-up phrases keep their earlier resolution.
+
+**Possessives.** حقي، حقتي (feminine), حقنا and حقتنا (plural) after a biomarker are personal wording like my / عندي
+("طيب والدهون الثلاثية حقتي؟" is the user's own triglycerides). حقنا is matched as a whole word only, so حقنات
+(injections) is not personal.
+
+## Intent understanding (optional, E4)
+
+Off by default (`repocare.ai.intent-understanding.enabled=false`, `REPOCARE_AI_INTENT_ENABLED`). Principle:
+deterministic first, model second, backend executes. The model never chooses a `contextId`, and never sees report
+data, assistant text, values, ranges, report names or identifiers.
+
+**Never stricter than OFF.** Intent ON may only add understanding. Every rejected, timed-out, busy or failed
+interpretation (the retrieval-level classification and the follow-up reading alike) leaves exactly the route the same
+message takes with intent OFF; it never produces a clarification by itself. A clarification with intent ON is allowed
+only when the OFF route would also ask for one, or when the model reports essential ambiguity
+(`essentialAmbiguity=true`, `requiresClarification=true`, no retrieval flags) and the OFF route has no subject of its
+own (no biomarker, health topic or personal source). An accepted interpretation whose route ends in a clarification
+(for example a biomarker the local identity check does not confirm) is dropped and the OFF route answers. The
+backend's serum-or-urine creatinine ambiguity no longer forces a clarification with intent ON: creatinine questions
+are resolved as with intent OFF.
+
+**Deadline.** Each intent call (follow-up reading and retrieval-level classification) runs on a small bounded pool
+(four threads, a queue of sixteen) with a 4-second wall-clock deadline that bounds the whole provider call, including
+any client retry. A timeout, a full queue or a provider failure is a rejected interpretation (the OFF route).
+
+**Follow-up reading.** At most one intent call per message: when the follow-up reading is requested, the
+retrieval-level classification is skipped for that message. The reading is requested only when all of these hold:
+
+- intent understanding is on, and the previous USER turn has a stored `scope`;
+- no urgent or medication answer, no rule S answer, no deterministic rephrase (rule R) and no topic-gate decline
+  answered the message; the message is not a report-insight request;
+- the request attaches no report, or the same report the previous turn was about;
+- the deterministic resolution is no follow-up, `CONTEXT_ONLY`, or a rule 4 carry reached only through a reference
+  word inside a longer message ("dumb it down please", "wait, is that bad?"), not through follow-up words alone;
+- the message has no confident subject of its own: at most 200 characters; no latest-report, panel, source, meal,
+  organ or condition wording, no report name, no unknown capitalized test name, no ambiguous biomarker name, no
+  health topic without a known biomarker, and no "what is X" definition of its own subject; a known biomarker (one to
+  four codes) is allowed only in a message of at most eight words that does not start as a question of its own.
+
+Input (the only data sent): the allowlisted canonical code list; the schema; the previous turn as the backend
+validated it (`contextType`: `GENERAL`, `MEDICAL_REPORT` for a report scope, or a projection source; its
+`canonicalCodes`, `purpose`, `responseStyle`, whether an assistant answer exists, and the stored safety category);
+the previous USER question and the current one, minimized as for the classifier (identifiers, e-mail addresses and
+numbers redacted, delimiter tags neutralized, the previous question capped at 300 characters). A typed report name
+and report-insight button text are never forwarded (the previous question is then empty).
+
+Output: exactly `{"followUpKind": NONE | CARRY | NEW_BIOMARKER | REPHRASE, "responseStyle": null | SIMPLER | SHORTER |
+MORE_DETAIL, "canonicalBiomarkers": [codes]}`; no free-text field. Validation rejects (reason logged as an enum):
+invalid JSON, a missing or extra key, a wrong field type, an unknown kind, style or code, a style on anything but
+REPHRASE or none on REPHRASE, codes on anything but NEW_BIOMARKER, NEW_BIOMARKER codes the message itself does not
+name (lexicon match, no ambiguous name), REPHRASE without an answer whose route can be generated again, CARRY without
+a reusable scope (biomarkers, a report summary of a report, or a projection source), and NEW_BIOMARKER after a fixed
+safety or decline answer or after a turn that was not an answer.
+
+Execution: REPHRASE runs rule R with the proposed style; CARRY runs rule 4 with the previous scope; NEW_BIOMARKER runs
+rule 2 with the proposed codes; NONE keeps the deterministic resolution. Ownership checks, templates and stored scope
+are exactly those of the deterministic rules. When the deterministic resolution was a reference-word carry, only
+REPHRASE may replace it. After a fixed safety or decline answer, CARRY and REPHRASE get that same answer again (rule S)
+and NEW_BIOMARKER is rejected. A reading the rules cannot execute (no reusable scope, nothing to rephrase) is
+rejected. One log line per reading: `AI chat follow-up intent: outcome= kind= style= reason= route= latencyMs=`,
+enums and latency only.
 
 ## Conversation context for the model
 
@@ -1503,6 +1569,9 @@ docs/AI_CHAT_RAG_IMPLEMENTATION.md
 
 | Date | Decision | Reason |
 |------|----------|--------|
+| 2026-12-07 | Intent understanding with the conversation (E4): when intent understanding is on, a follow-up the deterministic rules are not confident about gets one bounded reading (`followUpKind` NONE / CARRY / NEW_BIOMARKER / REPHRASE, `responseStyle`, `canonicalBiomarkers`; no free text) from the validated previous-turn summary and the two questions, minimized. The backend validates it and executes through the existing rules (R, 4, 2); only REPHRASE may replace a reference-word carry; after a safety answer CARRY and REPHRASE repeat it (rule S). At most one intent call per message (the retrieval-level call is skipped after a follow-up reading); both calls have a 4-second wall-clock deadline on a bounded pool. | Phase A: six of ten common follow-ups outside the fixed vocabulary ("I didn't get that, can you put it in plain words?", "too long", "مو فاهم، عيدها بكلام أسهل", "طويلة مرة", "ممكن توضحها أكثر بأمثلة؟") lost the previous subject, and the classifier's schema could not express a rephrase. The 30-second client timeout with two attempts was too slow for a chat turn. |
+| 2026-12-07 | Never stricter than OFF (E4): intent ON may only add understanding. A rejected, timed-out, busy or failed interpretation takes exactly the intent-OFF route and never produces a clarification by itself; a model clarification is used only for essential ambiguity when the OFF route has no subject; an accepted interpretation that ends in a clarification is dropped for the OFF route; creatinine (serum or urine) ambiguity no longer forces a clarification with intent ON. Verified for the 47 probe questions (malformed, hostile, timed-out and busy readings route exactly as OFF). | Phase A: with intent ON, every rejected interpretation became "Which result or health topic are you referring to?" and creatinine questions (probe A8, A9, C2) were always a clarification although intent OFF answers them, so ON was stricter than OFF and the two could not be compared fairly. |
+| 2026-12-07 | Possessives حقتي، حقنا، حقتنا (E4) are personal wording like حقي and عندي; حقنا only as a whole word (حقنات is not personal). | "طيب والدهون الثلاثية حقتي؟" after a general question gave general education instead of the user's own value. |
 | 2026-12-07 | REPHRASE follow-ups (E3): "explain it more simply", "in short", "اشرحها بشكل أبسط", "باختصار", "وضح أكثر" give the previous answer again as `SIMPLER`, `SHORTER` or `MORE_DETAIL`. The previous turn's validated scope is reused (reportId re-checked for ownership), the source data is prepared again, no `conversationContext` is sent, and the answer follows the current message's language. The turn keeps its route in `purpose` and adds `responseStyle`. A deterministic fallback of about ten English and ten Arabic/Gulf whole-message patterns recognizes the request until intent understanding supplies it through the same entry point (`FollowUpScopeResolver.rephrase`). | Phase A probe: "explain it more simply" was carried at full length (the answer grew), and "in short", "simpler please", "باختصار", "اختصر", "بسطها لي" lost their subject and were answered as a new subject-less question; ELI5 got the unknown-term message. Keeping `purpose` (not a new purpose value) leaves the existing follow-up rules that read it working after a rephrase. |
 | 2026-12-07 | Safety follow-up rule (E3, rule S): after an urgent, medication-decision, "can't diagnose" fallback or off-topic decline answer, a follow-up without its own subject ("why?", "ليش؟", "explain more", "وضح أكثر", "طيب وش أسوي؟") gets the same fixed response again, localized, with no provider call. The category is stored on the turn (`safetyResponse`) and never read back from assistant text. A message with its own health subject is a new question; the urgent and medication checks on the current message still run first. | Phase A probe: these follow-ups reached the model as general questions with the urgent or decline text in `conversationContext`, so the model could expand on an emergency, a dose question or an off-topic subject. |
 | 2026-12-07 | Compact report summary (E3b): a full report summary asked again `SHORTER` or `SIMPLER` keeps the summary line, every result outside the range, every unclassified or bounded row and the footer exactly as before, and replaces the within-range list and the missing list with one count line each plus "Ask “explain more” to see every result." `SHORTER` is backend-built with no provider call; `SIMPLER` keeps the styled explanation; `MORE_DETAIL` keeps the full list. | Live probe G6: "in short" after "Explain this report." returned the identical 1,030-character backend-built list, because the result list does not depend on the requested style. |

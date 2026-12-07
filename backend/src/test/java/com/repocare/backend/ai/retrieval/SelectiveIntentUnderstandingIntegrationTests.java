@@ -303,27 +303,22 @@ class SelectiveIntentUnderstandingIntegrationTests {
     }
 
     @Test
-    void contradictoryDistinctMeasurementsWithoutComparisonAreRejected() {
+    void contradictoryDistinctMeasurementsWithoutComparisonAreRejectedToTheIntentOffRoute() {
         when(ai.generateText(anyString(), anyString())).thenReturn(json(
                 "DEFINITION", "[\"NEUT_ABS\",\"NEUT_PCT\"]", "null", false, true, false,
                 false, false, false, "null"));
 
-        assertThatThrownBy(() -> manager().retrieve(request(
-                "Tell me about absolute neutrophil count and neutrophil percentage")))
-                .isInstanceOf(IntentClarificationRequiredException.class);
-        verify(embedding, never()).embed(anyString());
+        assertRejectedToTheOffRoute("Tell me about absolute neutrophil count and neutrophil percentage");
     }
 
     @Test
-    void unknownBiomarkerIsRejectedBeforeAnyRetrieval() {
+    void unknownBiomarkerIsRejectedToTheIntentOffRoute() {
         when(ai.generateText(anyString(), anyString())).thenReturn(json(
                 "DEFINITION", "[\"MADE_UP_TEST\"]", "null", false, true, false,
                 false, false, false, "\"made up test\""));
 
-        assertThatThrownBy(() -> manager().retrieve(request("Explain this unfamiliar laboratory marker")))
-                .isInstanceOf(IntentClarificationRequiredException.class);
-        verify(embedding, never()).embed(anyString());
-        verify(personal, never()).retrieveHealthSummary(any());
+        assertRejectedToTheOffRoute("Explain this unfamiliar laboratory marker");
+        verify(embedding, never()).embed(org.mockito.ArgumentMatchers.contains("made up test"));
     }
 
     @Test
@@ -332,31 +327,23 @@ class SelectiveIntentUnderstandingIntegrationTests {
                 "PERSONAL_FACT", "[]", "\"laboratory result\"", true, false, false,
                 false, false, false, "null").replace("}", ",\"reportId\":\"other-user-report\"}"));
 
-        assertThatThrownBy(() -> manager().retrieve(request("Explain my unfamiliar lab result")))
-                .isInstanceOf(IntentClarificationRequiredException.class);
-        verify(embedding, never()).embed(anyString());
+        assertRejectedToTheOffRoute("Explain my unfamiliar lab result");
         verify(personal, never()).retrieveMedicalReport(any(), anyString());
     }
 
     @Test
-    void explicitPersonalQuestionCannotBecomeMayoOnlyWhenClassifierFails() {
+    void explicitPersonalQuestionKeepsItsIntentOffRouteWhenClassifierFails() {
         when(ai.generateText(anyString(), anyString())).thenThrow(new AiProviderException(
                 AiProviderException.Reason.TEMPORARY_FAILURE, "synthetic timeout"));
 
-        assertThatThrownBy(() -> manager().retrieve(request("Explain my unfamiliar lab result")))
-                .isInstanceOf(IntentClarificationRequiredException.class);
-        verify(ai, times(1)).generateText(anyString(), anyString());
-        verify(embedding, never()).embed(anyString());
+        assertRejectedToTheOffRoute("Explain my unfamiliar lab result");
     }
 
     @Test
     void malformedOutputCannotTriggerASecondClassificationCall() {
         when(ai.generateText(anyString(), anyString())).thenReturn("not-json");
 
-        assertThatThrownBy(() -> manager().retrieve(request("Explain an unfamiliar laboratory result")))
-                .isInstanceOf(IntentClarificationRequiredException.class);
-        verify(ai, times(1)).generateText(anyString(), anyString());
-        verify(embedding, never()).embed(anyString());
+        assertRejectedToTheOffRoute("Explain an unfamiliar laboratory result");
     }
 
     @Test
@@ -380,6 +367,25 @@ class SelectiveIntentUnderstandingIntegrationTests {
         assertThat(input.getAllValues()).containsExactlyElementsOf(java.util.Arrays.stream(expected)
                 .map(value -> "task: question answering | query: " + value).toList());
         verify(repository, times(expected.length)).findNearest(VECTOR, 12);
+    }
+
+    /**
+     * E4, never stricter than OFF: one intent call, then exactly the route (result or exception) the same request
+     * takes with intent understanding off; a rejected interpretation never becomes a clarification by itself.
+     */
+    private void assertRejectedToTheOffRoute(String question) {
+        var off = route(new HybridRetrievalManager(personal, embedding, repository, new QueryEmbeddingInputFormatter(),
+                new MayoEvidenceSelector(), SelectiveIntentUnderstandingService.disabled()), question);
+        assertThat(route(manager(), question)).isEqualTo(off).isNotEqualTo(IntentClarificationRequiredException.class);
+        verify(ai, times(1)).generateText(anyString(), anyString());
+    }
+
+    private Object route(HybridRetrievalManager manager, String question) {
+        try {
+            return manager.retrieve(request(question));
+        } catch (RuntimeException failure) {
+            return failure.getClass();
+        }
     }
 
     private HybridRetrievalManager manager() {

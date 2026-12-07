@@ -243,10 +243,13 @@ class AnthropicIntentHttpBoundaryIntegrationTests {
         var manager = new HybridRetrievalManager(personal, embedding, repository,
                 new QueryEmbeddingInputFormatter(), new MayoEvidenceSelector(), classifier);
 
-        assertThatThrownBy(() -> manager.retrieve(new RetrievalRequest(PRINCIPAL,
-                "Why is my unfamiliar liver enzyme high?", null, null)))
-                .isInstanceOf(IntentClarificationRequiredException.class);
-        verifyNoInteractions(personal, embedding, repository);
+        // E4, never stricter than OFF: the invented identity is dropped and the request takes its OFF route.
+        var off = new HybridRetrievalManager(personal, embedding, repository, new QueryEmbeddingInputFormatter(),
+                new MayoEvidenceSelector(), SelectiveIntentUnderstandingService.disabled())
+                .retrieve(new RetrievalRequest(PRINCIPAL, "Why is my unfamiliar liver enzyme high?", null, null));
+        var result = manager.retrieve(new RetrievalRequest(PRINCIPAL, "Why is my unfamiliar liver enzyme high?", null, null));
+        assertThat(result).isEqualTo(off);
+        assertThat(result.questionDecision().canonicalCodes()).doesNotContain("GGT");
         server.verify();
     }
 
@@ -439,10 +442,13 @@ class AnthropicIntentHttpBoundaryIntegrationTests {
         var manager = new HybridRetrievalManager(personal, embedding, repository,
                 new QueryEmbeddingInputFormatter(), new MayoEvidenceSelector(), classifier);
 
-        assertThatThrownBy(() -> manager.retrieve(new RetrievalRequest(PRINCIPAL,
-                "Why is my unfamiliar liver enzyme high?", null, null)))
-                .isInstanceOf(IntentClarificationRequiredException.class);
-        verifyNoInteractions(personal, embedding, repository);
+        // E4, never stricter than OFF: the invented identity is dropped and the request takes its OFF route.
+        var off = new HybridRetrievalManager(personal, embedding, repository, new QueryEmbeddingInputFormatter(),
+                new MayoEvidenceSelector(), SelectiveIntentUnderstandingService.disabled())
+                .retrieve(new RetrievalRequest(PRINCIPAL, "Why is my unfamiliar liver enzyme high?", null, null));
+        var result = manager.retrieve(new RetrievalRequest(PRINCIPAL, "Why is my unfamiliar liver enzyme high?", null, null));
+        assertThat(result).isEqualTo(off);
+        assertThat(result.questionDecision().canonicalCodes()).doesNotContain("GGT");
         server.verify();
     }
 

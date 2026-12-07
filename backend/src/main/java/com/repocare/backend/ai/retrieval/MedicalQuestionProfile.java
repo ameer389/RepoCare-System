@@ -32,7 +32,7 @@ final class MedicalQuestionProfile {
 
     private static final Pattern PERSONAL = Pattern.compile(
             "\\b(?:my|mine|my result|my results|my value|my values|latest result|latest results)\\b"
-                    + "|(?:عندي|نتيجتي|نتائجي|تحليلي|تحاليلِي|حقي)", Pattern.CASE_INSENSITIVE);
+                    + "|(?:عندي|نتيجتي|نتائجي|تحليلي|تحاليلِي|حقي|حقتي|حقتنا)|(?<!\\p{L})و?حقنا(?!\\p{L})", Pattern.CASE_INSENSITIVE);
     private static final Pattern DEFINITION = Pattern.compile(
             "\\bwhat (?:is|are|does)\\b|\\bmean\\b|\\bdifference\\b|(?:وش|ما|ايش|إيش)\\s+(?:هو|هي|يعني)?|ما معنى|الفرق",
             Pattern.CASE_INSENSITIVE);

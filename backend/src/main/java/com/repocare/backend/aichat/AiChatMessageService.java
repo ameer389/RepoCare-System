@@ -32,6 +32,7 @@ import com.repocare.backend.ai.context.NoCompletedMedicalReportException;
 import com.repocare.backend.ai.context.PersonalContextStatus;
 import com.repocare.backend.ai.history.ConversationHistoryService;
 import com.repocare.backend.ai.retrieval.RetrievalManager;
+import com.repocare.backend.ai.retrieval.FollowUpIntent;
 import com.repocare.backend.ai.retrieval.FollowUpScopeResolver;
 import com.repocare.backend.ai.retrieval.RequestedPanelNotFoundException;
 import com.repocare.backend.ai.retrieval.IntentClarificationRequiredException;
@@ -157,18 +158,30 @@ public class AiChatMessageService {
             // Ambiguous or unlisted questions take the normal guarded pipeline. The gate sees the current message only.
             var topic = topics.classify(question, resolution.retrievalQuestion(), validated.contextType());
             boolean health = topic == ChatTopicClassifier.Topic.HEALTH || rephraseAsk;
+            // Follow-ups reuse the previous USER turn's stored scope; a new topic never does.
+            var followUp = repeated == null && health
+                    ? followUps.resolve(question, validated.contextType(), validated.contextId(), previous)
+                    : new FollowUpScopeResolver.FollowUp(FollowUpScopeResolver.Kind.NONE, question, null, null,
+                        null, null, List.of(), false);
+            // E4: a follow-up the resolver is not confident about may be read by intent understanding (off by default).
+            // A rejected or failed reading leaves exactly the route the message takes with intent understanding off.
+            var intentTurn = repeated == null && !rephraseAsk && topic != ChatTopicClassifier.Topic.NON_HEALTH
+                    ? followUpIntent(principal, question, validated, insight, previous, followUp, ownedSession.messages(),
+                        history)
+                    : FollowUpIntentTurn.none(followUp);
+            followUp = intentTurn.followUp();
+            if (intentTurn.understood()) health = true;
+            // At most one intent call per message: after the follow-up call, retrieval routes deterministically.
+            boolean semanticIntent = !intentTurn.result().attempted();
             if (repeated != null) {
                 answer = repeated;
+            } else if (intentTurn.safetyAnswer() != null) {
+                answer = intentTurn.safetyAnswer();
             } else if (topic == ChatTopicClassifier.Topic.NON_HEALTH && !rephraseAsk) {
                 var language = deterministicAnswerLanguage(question, history);
                 LOGGER.info("AI chat non-health decline: source=GATE answerLanguage={}", language);
                 answer = fixedSafetyAnswer(FollowUpScopeResolver.SafetyResponse.NON_HEALTH, language);
             } else {
-                // Follow-ups reuse the previous USER turn's stored scope; a new topic never does.
-                var followUp = health ? followUps.resolve(question, validated.contextType(), validated.contextId(),
-                        previous)
-                        : new FollowUpScopeResolver.FollowUp(FollowUpScopeResolver.Kind.NONE, question, null, null,
-                            null, null, List.of(), false);
                 String contextType = validated.contextType();
                 String contextId = validated.contextId();
                 String inherited = null;
@@ -228,7 +241,7 @@ public class AiChatMessageService {
                 // E3: the previous answer again in the requested style, from the same (re-verified) scope and source
                 // data; every branch below is skipped.
                 if (followUp.kind() == FollowUpScopeResolver.Kind.REPHRASE) {
-                    answer = rephraseAnswer(principal, followUp, effective, previous, history, question);
+                    answer = rephraseAnswer(principal, followUp, effective, previous, history, question, semanticIntent);
                     if (followUp.rephraseAvailable()
                             && !FollowUpScopeResolver.PURPOSE_REPHRASE_PROMPT.equals(answer.purpose()))
                         rephraseStyle = followUp.responseStyle().name();
@@ -261,7 +274,7 @@ public class AiChatMessageService {
                             var pendingRoute = resolver.resolve(pending, history);
                             base = pendingRoute.requiresClarification()
                                     ? new Answer(clarification(question, history), List.of(), CLARIFICATION, List.of(), NO_SOURCE)
-                                    : retrievedAnswer(effective, history, retrievalManager.retrieve(new RetrievalRequest(principal,
+                                    : retrievedAnswer(effective, history, retrieve(semanticIntent, new RetrievalRequest(principal,
                                             pendingRoute.retrievalQuestion(), MEDICAL_REPORT, reportId)), pendingRoute, false, health, symptom);
                         }
                         answer = namedReport.get().matches() > 1
@@ -278,7 +291,7 @@ public class AiChatMessageService {
                 // Q9: "is my liver ok?" / "do I have anemia?" are answered from the user's own results, deterministically;
                 // a panel named as a follow-up ("CBC" after another report's summary) is the newest report with that panel.
                 if (answer == null && health && general(contextType) && followUp.kind() == FollowUpScopeResolver.Kind.NONE) {
-                    answer = organOrConditionAnswer(principal, question, history);
+                    answer = organOrConditionAnswer(principal, question, history, semanticIntent);
                     String panel = answer == null && previous != null
                             ? ResponseContextPreparationService.panelOnlyRequest(question) : null;
                     if (panel != null) {
@@ -372,7 +385,7 @@ public class AiChatMessageService {
                 } else if (routed.requiresClarification()) {
                     answer = new Answer(clarification(question, history), List.of(), CLARIFICATION, List.of(), NO_SOURCE);
                 } else {
-                    RetrievalResult retrieval = retrievalManager.retrieve(new RetrievalRequest(principal,
+                    RetrievalResult retrieval = retrieve(semanticIntent, new RetrievalRequest(principal,
                             routed.retrievalQuestion(), effective.contextType(), effective.contextId()));
                     String missing = insight ? null : missingFromAttachedReport(effective, retrieval);
                     if (missing == null) {
@@ -391,7 +404,7 @@ public class AiChatMessageService {
                         var date = other.get().payload() instanceof com.repocare.backend.ai.context.MedicalReportContext report
                                 ? report.reportDate() : null;
                         Answer fromOther = retrievedAnswer(new RetrievalRequest(principal, effective.question(), MEDICAL_REPORT,
-                                otherId), history, retrievalManager.retrieve(new RetrievalRequest(principal,
+                                otherId), history, retrieve(semanticIntent, new RetrievalRequest(principal,
                                 routed.retrievalQuestion(), MEDICAL_REPORT, otherId)), routed, customResolution, health, symptom);
                         var leadLanguage = new ResponseLanguageResolver().resolve(question, history).answerLanguage();
                         answer = CLARIFICATION.equals(fromOther.purpose()) ? fromOther
@@ -491,7 +504,7 @@ public class AiChatMessageService {
      */
     private Answer rephraseAnswer(AuthenticatedFirebasePrincipal principal, FollowUpScopeResolver.FollowUp followUp,
             RetrievalRequest effective, FollowUpScopeResolver.PreviousTurn previous, List<ConversationHistoryMessage> history,
-            String question) {
+            String question, boolean semanticIntent) {
         var language = deterministicAnswerLanguage(question, history);
         boolean summaryReport = followUp.reportSummary() && MEDICAL_REPORT.equals(effective.contextType())
                 && effective.contextId() != null;
@@ -509,13 +522,14 @@ public class AiChatMessageService {
                     principal, true, false);
         }
         // Without biomarkers or a personal source, the question is general education: no report data.
-        RetrievalRequest request = followUp.canonicalCodes().isEmpty() && !PROJECTION_CONTEXTS.contains(effective.contextType())
+        RetrievalRequest request = followUp.canonicalCodes().isEmpty()
+                && (effective.contextType() == null || !PROJECTION_CONTEXTS.contains(effective.contextType()))
                 ? new RetrievalRequest(principal, effective.question(), GENERAL, null) : effective;
         boolean symptom = symptoms.detect(request.question());
         if (preparation.isReportSummaryRequest(request))
             return preparedAnswer(restyled(preparation.prepareReport(request, history), restyle), principal, true, symptom);
         var resolution = new ConversationQuestionResolver.Resolution(request.question(), followUp.resolvedTopic(), false);
-        return retrievedAnswer(request, history, retrievalManager.retrieve(request), resolution,
+        return retrievedAnswer(request, history, retrieve(semanticIntent, request), resolution,
                 followUp.resolvedTopic() != null, true, symptom, restyle);
     }
 
@@ -655,7 +669,7 @@ public class AiChatMessageService {
     }
 
     private Answer organOrConditionAnswer(AuthenticatedFirebasePrincipal principal, String question,
-            List<ConversationHistoryMessage> history) {
+            List<ConversationHistoryMessage> history, boolean semanticIntent) {
         var organ = OrganHealthQuestions.organPanel(question);
         boolean condition = organ.isEmpty() && OrganHealthQuestions.conditionTypeQuestion(question);
         if (organ.isEmpty() && !condition) return null;
@@ -672,7 +686,7 @@ public class AiChatMessageService {
                     List.copyOf(prepared.localReferences().values()), "FULL_REPORT_SUMMARY", List.of(), MEDICAL_REPORT);
         }
         var request = new RetrievalRequest(principal, arabic ? "كم الهيموغلوبين عندي؟" : "What is my hemoglobin?", GENERAL, null);
-        var prepared = preparation.prepare(request, history, retrievalManager.retrieve(request));
+        var prepared = preparation.prepare(request, history, retrieve(semanticIntent, request));
         var context = prepared.context();
         LOGGER.info("AI chat condition-type question: answerLanguage={} measurements={}", language, context.measurements().size());
         if (!context.coverage().complete() || context.measurements().isEmpty())
@@ -727,16 +741,138 @@ public class AiChatMessageService {
      */
     private Answer repeatedSafetyAnswer(String question, FollowUpScopeResolver.PreviousTurn previous,
             List<ConversationHistoryMessage> history) {
-        if (previous == null || previous.scope() == null) return null;
+        var category = previousSafetyCategory(previous);
+        if (category.isEmpty() || !FollowUpScopeResolver.withoutOwnSubject(question)) return null;
+        var language = deterministicAnswerLanguage(question, history);
+        LOGGER.info("AI chat safety follow-up: category={} answerLanguage={}", category.get(), language);
+        return fixedSafetyAnswer(category.get(), language);
+    }
+
+    /** E3: the fixed safety or decline category the previous turn was answered with, from stored state only. */
+    private java.util.Optional<FollowUpScopeResolver.SafetyResponse> previousSafetyCategory(
+            FollowUpScopeResolver.PreviousTurn previous) {
+        if (previous == null || previous.scope() == null) return java.util.Optional.empty();
         var category = FollowUpScopeResolver.SafetyResponse.parse(previous.scope().safetyResponse());
         if (category.isEmpty() && "NON_HEALTH".equals(previous.scope().purpose()))
             category = java.util.Optional.of(FollowUpScopeResolver.SafetyResponse.NON_HEALTH);
         if (category.isEmpty() && "SAFETY".equals(previous.scope().purpose()) && previous.userContent() != null)
             category = safetyCategory(previous.userContent());
-        if (category.isEmpty() || !FollowUpScopeResolver.withoutOwnSubject(question)) return null;
-        var language = deterministicAnswerLanguage(question, history);
-        LOGGER.info("AI chat safety follow-up: category={} answerLanguage={}", category.get(), language);
-        return fixedSafetyAnswer(category.get(), language);
+        return category;
+    }
+
+    /** E4: the follow-up route after the optional intent reading; safetyAnswer set for a rule-S answer. */
+    private record FollowUpIntentTurn(FollowUpScopeResolver.FollowUp followUp, FollowUpIntent.Result result,
+            Answer safetyAnswer, boolean understood) {
+        static FollowUpIntentTurn none(FollowUpScopeResolver.FollowUp followUp) {
+            return new FollowUpIntentTurn(followUp, FollowUpIntent.Result.notAttempted(), null, false);
+        }
+    }
+
+    /**
+     * E4: when intent understanding is on and the deterministic resolver is not confident about a follow-up (no
+     * follow-up, CONTEXT_ONLY, or a CARRY reached through a reference word only), one bounded call reads how the message
+     * relates to the previous turn. The backend validates the reading and executes it through the existing follow-up
+     * routes; only REPHRASE may replace a deterministic CARRY. After a fixed safety answer, CARRY and REPHRASE get that
+     * answer again (rule S) and NEW_BIOMARKER is rejected. Every rejected, timed-out, busy or failed reading leaves the
+     * deterministic follow-up, so the message takes exactly its intent-OFF route. Nothing here runs when intent
+     * understanding is off.
+     */
+    private FollowUpIntentTurn followUpIntent(AuthenticatedFirebasePrincipal principal, String question,
+            RetrievalRequest validated, boolean insight, FollowUpScopeResolver.PreviousTurn previous,
+            FollowUpScopeResolver.FollowUp deterministic, List<ChatMessageDocument> messages,
+            List<ConversationHistoryMessage> history) {
+        var none = FollowUpIntentTurn.none(deterministic);
+        // Deterministic checks first: with intent understanding off nothing below touches retrieval or storage.
+        if (insight || previous == null || previous.scope() == null) return none;
+        var kind = deterministic.kind();
+        boolean referenceCarry = kind == FollowUpScopeResolver.Kind.CARRY
+                && FollowUpScopeResolver.carryByReferenceOnly(question);
+        if (kind != FollowUpScopeResolver.Kind.NONE && kind != FollowUpScopeResolver.Kind.CONTEXT_ONLY && !referenceCarry)
+            return none;
+        // An attachment counts only when it is the report the previous turn was about.
+        if (!general(validated.contextType()) && !(MEDICAL_REPORT.equals(validated.contextType())
+                && validated.contextId() != null && validated.contextId().equals(previous.scope().contextId())))
+            return none;
+        // The message must have no confident subject of its own (the routes below handle those deterministically).
+        if (!FollowUpScopeResolver.intentCandidate(question) || MealChatAnswers.isMealQuestion(question)
+                || OrganHealthQuestions.organPanel(question).isPresent() || OrganHealthQuestions.conditionTypeQuestion(question)
+                || ResponseContextPreparationService.panelOnlyRequest(question) != null)
+            return none;
+        if (!retrievalManager.intentEnabled() || preparation.reportNamedBy(principal, question).isPresent()) return none;
+        var safetyCategory = previousSafetyCategory(previous);
+        var result = retrievalManager.interpretFollowUp(new FollowUpIntent.Request(question,
+                intentPreviousQuestion(messages), FollowUpScopeResolver.intentSummary(previous, safetyCategory.orElse(null))));
+        if (result == null || !result.attempted()) return none;
+        var chosen = deterministic;
+        Answer safetyAnswer = null;
+        String route = "DETERMINISTIC";
+        var rejection = result.rejection();
+        if (result.accepted() && result.kind() != FollowUpIntent.Kind.NONE) {
+            boolean safetyTurn = safetyCategory.isPresent();
+            if (result.kind() != FollowUpIntent.Kind.REPHRASE && referenceCarry) {
+                // Only REPHRASE may replace the deterministic CARRY; the reading adds nothing.
+            } else if (safetyTurn && result.kind() != FollowUpIntent.Kind.NEW_BIOMARKER) {
+                safetyAnswer = fixedSafetyAnswer(safetyCategory.get(), deterministicAnswerLanguage(question, history));
+                route = "SAFETY";
+            } else if (safetyTurn) {
+                rejection = FollowUpIntent.Rejection.SAFETY_PREVIOUS_TURN;
+            } else {
+                var proposed = switch (result.kind()) {
+                    case REPHRASE -> FollowUpScopeResolver.rephrase(question, validated.contextType(),
+                            validated.contextId(), previous, result.responseStyle());
+                    case CARRY -> FollowUpScopeResolver.carry(question, validated.contextType(), validated.contextId(),
+                            previous);
+                    default -> FollowUpScopeResolver.newBiomarker(question, validated.contextType(),
+                            validated.contextId(), previous, result.canonicalCodes());
+                };
+                var expected = switch (result.kind()) {
+                    case REPHRASE -> FollowUpScopeResolver.Kind.REPHRASE;
+                    case CARRY -> FollowUpScopeResolver.Kind.CARRY;
+                    default -> FollowUpScopeResolver.Kind.NEW_BIOMARKER;
+                };
+                boolean usable = proposed.kind() == expected
+                        && (expected != FollowUpScopeResolver.Kind.REPHRASE || proposed.rephraseAvailable());
+                if (usable) {
+                    chosen = proposed;
+                    route = expected.name();
+                } else {
+                    rejection = expected == FollowUpScopeResolver.Kind.REPHRASE
+                            ? FollowUpIntent.Rejection.NOTHING_TO_REPHRASE : FollowUpIntent.Rejection.NO_REUSABLE_SCOPE;
+                }
+            }
+        }
+        boolean accepted = result.accepted() && rejection == FollowUpIntent.Rejection.NONE;
+        LOGGER.info("AI chat follow-up intent: outcome={} kind={} style={} reason={} route={} latencyMs={}",
+                accepted ? FollowUpIntent.Outcome.ACCEPTED : FollowUpIntent.Outcome.REJECTED,
+                accepted ? result.kind() : "NONE", accepted && result.responseStyle() != null ? result.responseStyle() : "NONE",
+                rejection, route, result.latencyMs());
+        return new FollowUpIntentTurn(chosen, result, safetyAnswer, !"DETERMINISTIC".equals(route));
+    }
+
+    /**
+     * E4: the previous USER message for intent understanding, or null when it must not be forwarded: a typed report
+     * name (or a message that may have been one) and report-insight button text.
+     */
+    private static String intentPreviousQuestion(List<ChatMessageDocument> messages) {
+        if (messages == null) return null;
+        for (int i = messages.size() - 1; i >= 0; i--) {
+            var message = messages.get(i);
+            if (message == null || !"USER".equals(message.role()) || message.content() == null || message.content().isBlank())
+                continue;
+            var scope = message.scope();
+            if (scope != null && (scope.reportNameTurn() || "REPORT_INSIGHT".equals(scope.contextType())))
+                return null;
+            if ((scope == null || scope.nameLookup() == null)
+                    && ResponseContextPreparationService.reportNameShaped(message.content()))
+                return null;
+            return message.content();
+        }
+        return null;
+    }
+
+    /** E4: retrieval without the retrieval-level intent call once the follow-up intent call was made. */
+    private RetrievalResult retrieve(boolean semanticIntent, RetrievalRequest request) {
+        return semanticIntent ? retrievalManager.retrieve(request) : retrievalManager.retrieve(request, false);
     }
 
     /**

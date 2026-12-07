@@ -72,7 +72,7 @@ public final class ChatTermQuestions {
     /** Words that make the subject personal or a value/range question, not a term question. */
     private static final Pattern NOT_A_TERM = Pattern.compile(
             "\\b(?:my|mine|level|levels|value|values|result|results|number|normal|range|ranges|reference|high|low)\\b"
-                    + "|(?<!\\p{L})(?:عندي|حقي|نتيجتي|نتيجه|نتيجتك|قيمه|القيمه|مستوي|المستوي|مستواي|طبيعي|الطبيعي|المعدل"
+                    + "|(?<!\\p{L})(?:عندي|حقي|حقتي|حقتنا|حقنا|نتيجتي|نتيجه|نتيجتك|قيمه|القيمه|مستوي|المستوي|مستواي|طبيعي|الطبيعي|المعدل"
                     + "|عن|مرتفع|منخفض|ارتفاع|انخفاض|نسبه)(?!\\p{L})");
 
     /** The test-name subject of a term question (normalized), or empty when the question is not one. */
@@ -149,7 +149,7 @@ public final class ChatTermQuestions {
             + "chart graph overview status condition insight insights detail details advice tip tips plan file page "
             + "screen "
             // Arabic (normalized: ة→ه, ى→ي, alef forms folded)
-            + "و ال طيب طب اوكي اوك يعني بس ماذا عن وش ايش شو ما هو هي هل كم في من علي علي الي لي لك عندي عندك حقي حقك "
+            + "و ال طيب طب اوكي اوك يعني بس ماذا عن وش ايش شو ما هو هي هل كم في من علي علي الي لي لك عندي عندك حقي حقك حقتي حقتنا حقنا "
             + "حق نتيجه نتيجتي نتايج نتايجي نتائج نتائجي تحليل تحاليل فحص فحوصات التقرير تقرير تقريري قيمه القيمه مستوي "
             + "مستواي اشرح اشرحلي وضح معني معناه ايه اي نعم لا شكرا هلا مرحبا هه ههه هههه ههههه اها اوه وشو ماهو ماهي "
             + "ذا هذا هذي هذه ذلك مثل كذا اللي واش وين متي ليش ليه كيف شلون زين تمام طبيعي مرتفع منخفض يا اخوي اخي "
@@ -185,7 +185,7 @@ public final class ChatTermQuestions {
 
     /** Words that make a short message a question about its subject ("what about X", "ماذا عن X", "my X"). */
     private static final Set<String> ASK = Set.of("what", "whats", "about", "how", "my", "mean", "means", "is", "and",
-            "ماذا", "عن", "وش", "ايش", "شو", "ما", "حقي", "عندي", "نتيجه", "نتيجتي", "تحليل", "فحص", "كم", "هل", "و",
+            "ماذا", "عن", "وش", "ايش", "شو", "ما", "حقي", "حقتي", "حقتنا", "حقنا", "عندي", "نتيجه", "نتيجتي", "تحليل", "فحص", "كم", "هل", "و",
             "وعن", "وحق", "وعندي");
 
     private static boolean stopword(String token) {

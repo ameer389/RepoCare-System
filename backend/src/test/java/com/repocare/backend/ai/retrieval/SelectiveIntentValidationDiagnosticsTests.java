@@ -136,26 +136,31 @@ class SelectiveIntentValidationDiagnosticsTests {
     }
 
     @Test
-    void validAmbiguousQuestionIsAcceptedAsClarification() {
+    void modelClarificationIsRejectedWhenTheIntentOffRouteHasASubject() {
+        // E4, never stricter than OFF: OFF answers the creatinine question, so the model may not turn it into a
+        // clarification; the rejected interpretation leaves the OFF route.
         stub(valid("CLINICAL_INTERPRETATION", "[\"CREATININE\"]", false, false,
                 false, false, true, true));
-        var result = classify("What does a high creatinine mean?", false, RetrievalMode.MAYO_ONLY);
-        assertThat(result.accepted()).isTrue();
-        assertThat(result.requiresClarification()).isTrue();
+        assertRejected("What does a high creatinine mean?", false, RetrievalMode.MAYO_ONLY,
+                SelectiveIntentUnderstandingService.ValidationStage.SEMANTIC_VALIDATION,
+                SelectiveIntentUnderstandingService.RejectionReason.CLARIFICATION_NOT_ALLOWED);
+        assertThat(classify("What does a high creatinine mean?", false, RetrievalMode.MAYO_ONLY)
+                .requiresClarification()).isFalse();
     }
 
     @Test
-    void backendPreservesMaterialCreatinineAmbiguityWhenModelMissesIt() {
+    void backendCreatinineAmbiguityNoLongerForcesAClarification() {
+        // E4 (B): serum or urine creatinine is resolved as with intent OFF; no clarification OFF would not give.
         stub(valid("CLINICAL_INTERPRETATION", "[\"CREATININE\"]", false, true,
                 false, false, false, false));
 
         var result = classify("What does a high creatinine mean?", false, RetrievalMode.MAYO_ONLY);
 
         assertThat(result.accepted()).isTrue();
-        assertThat(result.requiresClarification()).isTrue();
+        assertThat(result.requiresClarification()).isFalse();
         assertThat(result.profile().topicIds()).containsExactly("CREATININE");
         assertThat(LiveIntentOnlyEvaluator.finalPlan(result, RetrievalMode.MAYO_ONLY, false).label())
-                .isEqualTo("CLARIFICATION");
+                .isNotEqualTo("CLARIFICATION");
     }
 
     @Test
@@ -185,10 +190,11 @@ class SelectiveIntentValidationDiagnosticsTests {
 
     @Test
     void validClarificationStillSuppressesAllRetrieval() {
-        stub(valid("GENERAL_MEDICAL", "[\"AST\"]", false, false,
+        // Essential ambiguity and no subject on the OFF route: the only case a model clarification is used.
+        stub(valid("GENERAL_MEDICAL", "[]", false, false,
                 false, false, true, true));
 
-        var result = classify("Could you clarify which aspect of AST you mean?", false, RetrievalMode.NONE);
+        var result = classify("Can you explain what this means for me?", false, RetrievalMode.NONE);
 
         assertThat(result.accepted()).isTrue();
         assertThat(result.requiresClarification()).isTrue();

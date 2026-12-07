@@ -156,7 +156,7 @@ public final class FollowUpScopeResolver {
             // Arabic (normalized)
             + "و طيب يعني وش ايش شو ما ماذا هل هذا هذي هذه ذا ذي ذلك هذاك هو هي ليش ليه لماذا لما كذا "
             + "معناه معناها معني زين زينه طبيعي طبيعيه مرتفع مرتفعه منخفض منخفضه عالي عاليه واطي واطيه "
-            + "خطير خطيره خطر سليم سليمه تمام كويس كويسه عادي عندي حقي حقه لي اشرح اشرحلي وضح وضحلي فسر "
+            + "خطير خطيره خطر سليم سليمه تمام كويس كويسه عادي عندي حقي حقه حقتي حقنا حقتنا لي اشرح اشرحلي وضح وضحلي فسر "
             + "اكثر زياده السبب سبب الاسباب اسباب كيف شلون مشكله فيه في فيها يا اقلق المفروض شي شيء "
             + "النتيجه نتيجه نتيجتي القيمه الرقم المستوي مستواي التحليل تحليل التقرير تقرير النتايج نتايج "
             + "نتايجي عن من علي الي كم بس اوكي يدل تدل ممكن تشرح توضح مو مب ولا او اذا كان صح اكيد عندك")
@@ -274,15 +274,7 @@ public final class FollowUpScopeResolver {
                 return new FollowUp(Kind.REPORT_BIOMARKER, question, null, null, MEDICAL_REPORT, scope.contextId(),
                         List.copyOf(own.codes()), false);
             }
-            List<String> codes = List.copyOf(own.codes());
-            boolean personal = personal(scope, previous, question);
-            String template = !personal ? "What is " + subject(codes) + "?"
-                    : "PERSONAL_INTERPRETATION".equals(scope.purpose()) ? "Explain my " + subject(codes) + plural(codes, " result.", " results.")
-                    : "What is my " + subject(codes) + "?";
-            if (!roundTrips(template, codes)) return FollowUp.none(question);
-            boolean report = general && reportScope(scope);
-            return new FollowUp(Kind.NEW_BIOMARKER, question, template, topic(codes),
-                    report ? MEDICAL_REPORT : null, report ? scope.contextId() : null, codes, false);
+            return newBiomarkerFrom(question, general, scope, previous, List.copyOf(own.codes()));
         }
         // Own report, panel or source wording selects its own scope; so does a test name the lexicon does not know,
         // written in capitals or with a digit ("what about HGM?", "MVC?"), which the caller resolves (Q7b).
@@ -293,6 +285,26 @@ public final class FollowUpScopeResolver {
         boolean shaped = onlyFollowUpWords || (tokens.size() <= 8 && REFERENCE.matcher(text).find()
                 && !DUMMY_IT.matcher(text).find() && !ChatTopicClassifier.healthVocabulary(question));
         if (!shaped) return FollowUp.none(question);
+        return carryFrom(question, general, requestContextId, scope, previous);
+    }
+
+    /** "and my X?": the previous source scope with the new biomarkers (a fixed template naming them). */
+    private static FollowUp newBiomarkerFrom(String question, boolean general, TurnScope scope, PreviousTurn previous,
+            List<String> codes) {
+        boolean personal = personal(scope, previous, question);
+        String template = !personal ? "What is " + subject(codes) + "?"
+                : "PERSONAL_INTERPRETATION".equals(scope.purpose()) ? "Explain my " + subject(codes) + plural(codes, " result.", " results.")
+                : "What is my " + subject(codes) + "?";
+        if (!roundTrips(template, codes)) return FollowUp.none(question);
+        boolean report = general && reportScope(scope);
+        return new FollowUp(Kind.NEW_BIOMARKER, question, template, topic(codes),
+                report ? MEDICAL_REPORT : null, report ? scope.contextId() : null, codes, false);
+    }
+
+    /** A follow-up with no subject of its own: the previous biomarkers, report summary or source again. */
+    private static FollowUp carryFrom(String question, boolean general, String requestContextId, TurnScope scope,
+            PreviousTurn previous) {
+        String text = EmergencySignalDetector.normalize(question);
         // An attached request about another report (or a new attachment) routes on its own.
         if (!general && (requestContextId == null || !requestContextId.equals(scope.contextId()))) return FollowUp.none(question);
         List<String> codes = scope.canonicalCodes();
@@ -314,6 +326,91 @@ public final class FollowUpScopeResolver {
             return new FollowUp(Kind.CARRY, question, null, null, general ? scope.sourceType() : null, null, List.of(), false);
         }
         return contextOnly(question);
+    }
+
+    // ---- E4: entry points for a validated intent reading ------------------------------------------------------
+
+    /** The previous turn's validated scope; a did-you-mean turn's unconfirmed code is never carried. */
+    private static TurnScope scopeFor(PreviousTurn previous) {
+        TurnScope scope = sanitize(previous.scope(), previous.userContent());
+        if (PURPOSE_DID_YOU_MEAN.equals(scope.purpose()))
+            scope = new TurnScope(scope.contextType(), scope.contextId(), List.of(), scope.sourceType(), scope.purpose());
+        return scope;
+    }
+
+    /**
+     * E4: CARRY proposed by intent understanding for a message the resolver did not read as follow-up shaped: the same
+     * route the deterministic CARRY takes (templates from the carried codes, report summary or projection source).
+     * Anything else (no reusable scope) is CONTEXT_ONLY or NONE, which the caller treats as a rejected reading.
+     */
+    public static FollowUp carry(String question, String requestContextType, String requestContextId, PreviousTurn previous) {
+        if (question == null || question.isBlank() || previous == null) return FollowUp.none(question);
+        boolean general = requestContextType == null || GENERAL.equals(requestContextType);
+        return carryFrom(question, general, requestContextId, scopeFor(previous), previous);
+    }
+
+    /**
+     * E4: NEW_BIOMARKER proposed by intent understanding: the "and my X?" route with the proposed codes, which the
+     * message itself must name (the lexicon finds them). NONE otherwise.
+     */
+    public static FollowUp newBiomarker(String question, String requestContextType, String requestContextId,
+            PreviousTurn previous, List<String> codes) {
+        if (question == null || question.isBlank() || previous == null || codes == null || codes.isEmpty()
+                || codes.size() > MAX_CODES) return FollowUp.none(question);
+        var own = ChatBiomarkerLexicon.match(question);
+        if (own.ambiguous() || !own.codes().containsAll(codes)) return FollowUp.none(question);
+        TurnScope scope = scopeFor(previous);
+        boolean general = requestContextType == null || GENERAL.equals(requestContextType);
+        if (!general && (requestContextId == null || !requestContextId.equals(scope.contextId()))) return FollowUp.none(question);
+        return newBiomarkerFrom(question, general, scope, previous, List.copyOf(new java.util.LinkedHashSet<>(codes)));
+    }
+
+    /**
+     * E4: a CARRY the resolver reached only through a reference word inside a longer message ("dumb it down please",
+     * "wait, is that bad?"), not through follow-up words alone. Intent understanding may turn only such a CARRY into
+     * a REPHRASE.
+     */
+    public static boolean carryByReferenceOnly(String question) {
+        String text = EmergencySignalDetector.normalize(question == null ? "" : question);
+        return !text.isBlank() && !Arrays.stream(text.split(" ")).allMatch(FollowUpScopeResolver::followUpWord);
+    }
+
+    /**
+     * E4 activation, message part: a short message without a confident subject of its own. Report, panel, latest,
+     * source or unknown-test wording, an ambiguous name, a health topic without a known biomarker, and a "what is X"
+     * question are their own subject. A known biomarker is allowed only in a message of at most eight words that does
+     * not start as a question of its own ("what is my X?", "وش يعني ارتفاع X عندي؟"); the model may read it as
+     * NEW_BIOMARKER, and the codes must still be named by the message.
+     */
+    public static boolean intentCandidate(String question) {
+        if (question == null || question.isBlank() || question.length() > 200) return false;
+        String text = EmergencySignalDetector.normalize(question);
+        List<String> tokens = text.isBlank() ? List.of() : Arrays.asList(text.split(" "));
+        if (tokens.isEmpty()) return false;
+        var own = ChatBiomarkerLexicon.match(question);
+        var profile = MedicalQuestionProfile.analyze(question);
+        if (own.ambiguous() || profile.latestReportWording() || profile.namesPanel() || profile.personalSource() != null
+                || SOURCE_WORDS.matcher(text).find() || ChatTermQuestions.unknownTerms(question).strong()) return false;
+        // "What is diabetes?" names its own subject; "what is that?" refers to the previous turn.
+        if (own.codes().isEmpty()) return profile.topicIds().isEmpty()
+                && ChatTermQuestions.definitionSubject(question).filter(s -> !REFERENCE.matcher(s).find()).isEmpty();
+        return own.codes().size() <= MAX_CODES && tokens.size() <= 8 && !QUESTION_START.matcher(text).find()
+                && ChatTermQuestions.definitionCode(question).isEmpty();
+    }
+
+    /**
+     * E4: the previous turn as sent to intent understanding: allowlisted context (a report scope is MEDICAL_REPORT,
+     * a projection source its type, otherwise GENERAL), validated codes, purpose, style, whether an answer exists and
+     * the safety category the caller derived from stored state. Never the contextId, a report name or assistant text.
+     */
+    public static FollowUpIntent.PreviousTurnSummary intentSummary(PreviousTurn previous, SafetyResponse safety) {
+        TurnScope scope = scopeFor(previous);
+        String context = reportScope(scope) ? MEDICAL_REPORT
+                : PURPOSE_SOURCE_PROJECTION.equals(scope.purpose()) && PROJECTION_SOURCES.contains(scope.sourceType())
+                    ? scope.sourceType() : GENERAL;
+        boolean answered = previous.assistantContent() != null && !previous.assistantContent().isBlank();
+        return new FollowUpIntent.PreviousTurnSummary(context, scope.canonicalCodes(), scope.purpose(),
+                scope.responseStyle(), answered, safety == null ? null : safety.name());
     }
 
     /** Routes whose answer can be generated again from the same scope in another style. */

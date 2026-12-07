@@ -15,7 +15,7 @@ public class ConversationQuestionResolver {
             topic("urine creatinine", "urine creatinine", "creatinine urine", "كرياتينين البول"),
             topic("creatinine clearance", "creatinine clearance", "تصفية الكرياتينين"));
     private static final Pattern PERSONAL = Pattern.compile(
-            "\\b(?:my|mine|my result|that value)\\b|(?:نتيجتي|حقي|عندي)", Pattern.CASE_INSENSITIVE);
+            "\\b(?:my|mine|my result|that value)\\b|(?:نتيجتي|حقي|حقتي|حقتنا|عندي)|(?<!\\p{L})و?حقنا(?!\\p{L})", Pattern.CASE_INSENSITIVE);
     private static final Pattern FOLLOW_UP = Pattern.compile(
             "(?:what about (?:mine|that)|is (?:mine|my result) (?:high|low)|what does that mean"
                     + "|is that (?:dangerous|serious)|was that value (?:high|low)"

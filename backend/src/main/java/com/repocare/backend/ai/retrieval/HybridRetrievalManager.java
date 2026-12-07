@@ -134,6 +134,25 @@ public class HybridRetrievalManager implements RetrievalManager {
 
     @Override
     public RetrievalResult retrieve(RetrievalRequest request) {
+        return retrieve(request, true);
+    }
+
+    @Override
+    public boolean intentEnabled() {
+        return intentUnderstanding.enabled();
+    }
+
+    @Override
+    public FollowUpIntent.Result interpretFollowUp(FollowUpIntent.Request request) {
+        return intentUnderstanding.understandFollowUp(request);
+    }
+
+    /**
+     * semanticIntent=false: the follow-up intent call was already made for this message, so this retrieval routes
+     * deterministically (at most one intent call per message).
+     */
+    @Override
+    public RetrievalResult retrieve(RetrievalRequest request, boolean semanticIntent) {
         if (request == null) {
             throw new IllegalArgumentException("Retrieval request is required.");
         }
@@ -157,9 +176,25 @@ public class HybridRetrievalManager implements RetrievalManager {
                             : personalRetrieval.retrieveMedicalReport(request.principal(), request.contextId())),
                     List.of(), ResponseQuestionDecision.from(summary));
         }
-        var semantic = intentUnderstanding.understand(request.question(), deterministicProfile,
-                deterministicPlan.contextDependency(), deterministicPlan.mode(), attachedReport);
+        var semantic = semanticIntent ? intentUnderstanding.understand(request.question(), deterministicProfile,
+                deterministicPlan.contextDependency(), deterministicPlan.mode(), attachedReport)
+                : SelectiveIntentUnderstandingService.Outcome.bypassed(deterministicProfile);
+        // Only an accepted model clarification for essential ambiguity, where the OFF route has no subject, gets here.
         if (semantic.requiresClarification()) throw new IntentClarificationRequiredException();
+        if (!semantic.accepted()) return route(request, question, deterministicProfile, deterministicPlan, personalHint, semantic);
+        try {
+            return route(request, question, deterministicProfile, deterministicPlan, personalHint, semantic);
+        } catch (IntentClarificationRequiredException stricterThanOff) {
+            // E4, never stricter than OFF: an accepted interpretation that ends in a clarification (for example a code
+            // the local identity check does not confirm) is dropped and the message takes its OFF route, which may
+            // still ask for clarification on its own.
+            return route(request, question, deterministicProfile, deterministicPlan, personalHint,
+                    SelectiveIntentUnderstandingService.Outcome.bypassed(deterministicProfile));
+        }
+    }
+
+    private RetrievalResult route(RetrievalRequest request, String question, MedicalQuestionProfile deterministicProfile,
+            DeterministicPlan deterministicPlan, String personalHint, SelectiveIntentUnderstandingService.Outcome semantic) {
         MedicalQuestionProfile profile = semantic.profile();
         boolean personal = semantic.accepted() ? semantic.personalRequested() : deterministicPlan.personal();
         boolean mayo = semantic.accepted() ? semantic.mayoRequested() : deterministicPlan.mayo();

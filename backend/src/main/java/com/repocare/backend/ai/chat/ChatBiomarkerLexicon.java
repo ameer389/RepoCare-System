@@ -51,7 +51,7 @@ public final class ChatBiomarkerLexicon {
 
     public static boolean personalWording(String question) {
         String text = normalize(question);
-        return Pattern.compile("\\b(?:my|mine)\\b|عندي|نتيجتي|نتائجي|تحليلي|حقي").matcher(text).find()
+        return Pattern.compile("\\b(?:my|mine)\\b|عندي|نتيجتي|نتائجي|تحليلي|حقي|حقتي|حقتنا|(?<!\\p{L})و?حقنا(?!\\p{L})").matcher(text).find()
                 || (!match(question).codes().isEmpty() && text.matches("^(?:كم|وش نتيجة|وش نسبة|عطني|اعطني).*"));
     }
 
