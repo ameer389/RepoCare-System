@@ -8,7 +8,6 @@ import com.repocare.backend.glucose.ingest.GlucoseIngestionService;
 import com.repocare.backend.sensor.googlehealth.GoogleHealthTokenCipher;
 import java.security.SecureRandom;
 import java.time.Clock;
-import java.util.random.RandomGenerator;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
@@ -68,7 +67,7 @@ class NightscoutConfiguration {
             ProviderConnectionRepository connections, BoundedCalls nightscoutBoundedCalls,
             NightscoutProperties properties) {
         NightscoutSyncScheduler scheduler = new NightscoutSyncScheduler(syncService, connections,
-                nightscoutBoundedCalls, properties, Clock.systemUTC(), RandomGenerator.getDefault());
+                nightscoutBoundedCalls, properties, Clock.systemUTC(), new java.util.Random());
         if (properties.scheduler().enabled()) {
             scheduler.start();
         }
