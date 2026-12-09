@@ -230,6 +230,24 @@ class IntentFollowUpUnderstandingTests {
                 SelectiveIntentUnderstandingService.DEADLINE, closed))).isEqualTo(off);
     }
 
+    /**
+     * E4b: for each of the 47 probe questions, intent ON with an "ambiguous" reading (essentialAmbiguity and
+     * requiresClarification, accepted by the service where the OFF route has no subject) never yields a clarification
+     * unless intent OFF does: every case routes exactly as with intent OFF.
+     */
+    @Test
+    void anAmbiguousReadingNeverClarifiesAnyProbeQuestionUnlessOffDoes() throws Exception {
+        var off = probeRoutes("off", SelectiveIntentUnderstandingService.disabled());
+        assertThat(off).hasSize(47);
+        ambiguousProvider();
+        var ambiguous = probeRoutes("ambiguous", on(intentProvider));
+        // The ambiguous reading is requested (E3, E4, E10, E12 and the other activating cases) and is not a follow-up.
+        assertThat(mockingDetails(intentProvider).getInvocations()).hasSize(12)
+                .allSatisfy(i -> assertThat(isFollowUpCall(i.getArgument(0))).isFalse());
+        off.forEach((id, route) -> assertThat(clarifies(ambiguous.get(id))).as(id).isEqualTo(clarifies(route)));
+        assertThat(ambiguous).isEqualTo(off);
+    }
+
     /** case -> answer and stored USER scope, or the failure class. */
     private Map<String, String> probeRoutes(String run, SelectiveIntentUnderstandingService intent) {
         var chat = chat(intent);
@@ -246,6 +264,147 @@ class IntentFollowUpUnderstandingTests {
             }
         }
         return routes;
+    }
+
+    // ---- 1b. E4b: intent ON never produces a clarification the OFF route would not produce ---------------------
+
+    /**
+     * The retrieval-level reading the live run saw for E3, E4 and E10: essential ambiguity and a clarification request,
+     * no subject. It is a well-formed reading, so the service accepts it when the OFF route has no subject of its own.
+     */
+    private String ambiguousReading() throws Exception {
+        var node = new LinkedHashMap<String, Object>();
+        node.put("intent", "GENERAL_MEDICAL");
+        node.put("canonicalBiomarkers", List.of());
+        node.put("broadMedicalTopic", null);
+        node.put("personalRequested", false);
+        node.put("mayoRequested", false);
+        node.put("comparison", false);
+        node.put("refersToPreviousContext", false);
+        node.put("essentialAmbiguity", true);
+        node.put("requiresClarification", true);
+        node.put("retrievalConcept", null);
+        return mapper.writeValueAsString(node);
+    }
+
+    /** The follow-up counterpart of an unclear message: NONE. */
+    private static final String UNCLEAR_FOLLOW_UP = "{\"followUpKind\":\"NONE\",\"responseStyle\":null,\"canonicalBiomarkers\":[]}";
+
+    private void ambiguousProvider() throws Exception {
+        String classic = ambiguousReading();
+        when(intentProvider.generateText(anyString(), anyString()))
+                .thenAnswer(c -> isFollowUpCall(c.getArgument(0)) ? UNCLEAR_FOLLOW_UP : classic);
+    }
+
+    private static boolean clarifies(String answer) {
+        return answer.contains(AiChatSafetyPolicy.CLARIFICATION) || answer.contains(AiChatSafetyPolicy.CLARIFICATION_AR);
+    }
+
+    private static String[] probe(String id) {
+        for (String[] c : PROBE) if (c[0].equals(id)) return c;
+        throw new IllegalArgumentException(id);
+    }
+
+    /** Stored USER scope and answer of one probe question in a new chat. */
+    private String probeRoute(AiChatMessageService chat, String sid, String[] c) {
+        String answer = chat.sendMessage(owner, sid, new SendChatMessageRequest(c[2], c[3], c[4])).assistantMessage().content();
+        var turn = stored.get(sid);
+        return turn.get(turn.size() - 2).scope() + " " + answer;
+    }
+
+    /**
+     * The live run (intent ON): E3 and E4 got "أي نتيجة أو موضوع صحي تقصد؟" (E3 is an English question) and E10 got
+     * "Which result or health topic are you referring to?", where intent OFF answers. With an ambiguous reading each takes
+     * the OFF route: the same stored scope (purpose) and the same answer, never a clarification. E3, E4, E10 and E12
+     * make the retrieval-level call; E1 (medication decision) and E5 (a named biomarker) do not reach it.
+     */
+    @ParameterizedTest(name = "[{index}] {0}")
+    @CsvSource({"E3, true", "E4, true", "E10, true", "E1, false", "E5, false", "E12, true"})
+    void anAmbiguousReadingTakesTheOffRoute(String id, boolean called) throws Exception {
+        String[] c = probe(id);
+        String off = probeRoute(chat(SelectiveIntentUnderstandingService.disabled()), "off-" + id, c);
+        assertThat(clarifies(off)).as("OFF " + id).isFalse();
+        ambiguousProvider();
+        String on = probeRoute(chat(on(intentProvider)), "on-" + id, c);
+        assertThat(on).isEqualTo(off);
+        assertThat(clarifies(on)).isFalse();
+        assertThat(mockingDetails(intentProvider).getInvocations()).hasSize(called ? 1 : 0);
+    }
+
+    /** A message OFF itself answers with a clarification still gets it with intent ON and an ambiguous reading. */
+    @Test
+    void aClarificationTheOffRouteGivesIsKept() throws Exception {
+        ambiguousProvider();
+        var offChat = chat(SelectiveIntentUnderstandingService.disabled());
+        var onChat = chat(on(intentProvider));
+        for (String[] pair : new String[][] {{null, "What is my result?"}, {"Hello", "What is my result?"},
+                {"What is HbA1c?", "Show my value"}, {null, "ALT, AST, GGT, ALP and LDL?"}}) {
+            String sid = "kept" + stored.size();
+            if (pair[0] != null) {
+                send(offChat, "off-" + sid, pair[0]);
+                send(onChat, "on-" + sid, pair[0]);
+            }
+            String off = send(offChat, "off-" + sid, pair[1]);
+            assertThat(off).as(pair[1]).isEqualTo(AiChatSafetyPolicy.CLARIFICATION);
+            assertThat(send(onChat, "on-" + sid, pair[1])).as(pair[1]).isEqualTo(off);
+        }
+    }
+
+    /**
+     * Follow-up call: an accepted reading that changed the route (REPHRASE here) and ends in a clarification is dropped;
+     * the message is routed again exactly as with intent OFF, without a second provider call.
+     */
+    @Test
+    void anUnderstoodFollowUpThatEndsInAClarificationTakesTheOffRoute() throws Exception {
+        String first = "Is my ALT high?", followUp = "I didn't get that, can you put it in plain words?";
+        var offChat = chat(SelectiveIntentUnderstandingService.disabled());
+        send(offChat, "loop-off", first);
+        when(intentProvider.generateText(anyString(), anyString())).thenAnswer(c -> isFollowUpCall(c.getArgument(0))
+                ? reading(c.getArgument(1)) : classify(c.getArgument(1)));
+        var onChat = chat(on(intentProvider));
+        send(onChat, "loop-on", first);
+        // From here the REPHRASE route (which reads the owned latest report again) ends in a clarification; the OFF
+        // route of the follow-up (a general explanation) reads no report.
+        when(personal.retrieveLatestMedicalReport(owner)).thenThrow(new IntentClarificationRequiredException());
+        String off = send(offChat, "loop-off", followUp);
+        clearInvocations(intentProvider);
+        int logStart = logs.list.size();
+        String on = send(onChat, "loop-on", followUp);
+        assertThat(clarifies(off)).isFalse();
+        assertThat(on).isEqualTo(off);
+        assertThat(stored.get("loop-on").get(2).scope()).isEqualTo(stored.get("loop-off").get(2).scope());
+        assertThat(mockingDetails(intentProvider).getInvocations()).hasSize(1);
+        assertThat(logs.list.subList(logStart, logs.list.size())).extracting(ILoggingEvent::getFormattedMessage)
+                .contains("AI chat follow-up intent: clarification dropped; route=OFF");
+    }
+
+    /**
+     * The clarification is in the script of the current message. "ALT AST GGT ALP LDL HDL" holds none of the English
+     * grammar words the language resolver counts: its tie default (or an Arabic earlier turn) gave the Arabic sentence.
+     */
+    @Test
+    void theClarificationIsInTheScriptOfTheCurrentMessage() throws Exception {
+        String latin = "ALT AST GGT ALP LDL HDL";
+        ambiguousProvider();
+        for (var intent : List.of(SelectiveIntentUnderstandingService.disabled(), on(intentProvider))) {
+            var chat = chat(intent);
+            String sid = "lang" + stored.size();
+            assertThat(send(chat, sid + "-en", latin)).isEqualTo(AiChatSafetyPolicy.CLARIFICATION);
+            send(chat, sid + "-mixed", "ما هو الهيموغلوبين؟");
+            assertThat(send(chat, sid + "-mixed", latin)).isEqualTo(AiChatSafetyPolicy.CLARIFICATION);
+            assertThat(send(chat, sid + "-ar", "وش معنى " + latin + "؟")).isEqualTo(AiChatSafetyPolicy.CLARIFICATION_AR);
+            assertThat(send(chat, sid + "-ask", latin + " answer in arabic")).isEqualTo(AiChatSafetyPolicy.CLARIFICATION_AR);
+        }
+        // The prepared clarification (preparation's own identity check) follows the same rule.
+        var preparation = new ResponseContextPreparationService(personal, mapper);
+        var arabicTurn = List.of(new com.repocare.backend.ai.history.ConversationHistoryMessage("USER", "ما هو الهيموغلوبين؟"));
+        for (String[] c : new String[][] {{latin, "EN"}, {"وش معنى " + latin + "؟", "AR"}}) {
+            var prepared = preparation.prepare(new RetrievalRequest(owner, c[0], null, null), arabicTurn,
+                    new RetrievalResult(RetrievalMode.NONE, List.of(), List.of()),
+                    new ConversationQuestionResolver.Resolution(c[0], null, true));
+            assertThat(prepared.context().purpose().name()).isEqualTo("CLARIFICATION");
+            assertThat(prepared.context().language().answerLanguage().name()).as(c[0]).isEqualTo(c[1]);
+        }
     }
 
     // ---- 2. Follow-ups outside the fixed vocabulary ----------------------------------------------------------------

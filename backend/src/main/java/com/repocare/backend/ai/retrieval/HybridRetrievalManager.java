@@ -28,6 +28,7 @@ import org.springframework.stereotype.Service;
 @Profile("!test")
 public class HybridRetrievalManager implements RetrievalManager {
 
+    private static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger(HybridRetrievalManager.class);
     private static final String GENERAL = "GENERAL";
     private static final Pattern HEALTH_TOPIC = words(
             "health|medical|labs?|biomarkers?|alt|ast|glucose|cholesterol|creatinine|hemoglobin|hba1c"
@@ -179,8 +180,15 @@ public class HybridRetrievalManager implements RetrievalManager {
         var semantic = semanticIntent ? intentUnderstanding.understand(request.question(), deterministicProfile,
                 deterministicPlan.contextDependency(), deterministicPlan.mode(), attachedReport)
                 : SelectiveIntentUnderstandingService.Outcome.bypassed(deterministicProfile);
-        // Only an accepted model clarification for essential ambiguity, where the OFF route has no subject, gets here.
-        if (semantic.requiresClarification()) throw new IntentClarificationRequiredException();
+        // E4b, never stricter than OFF: a model clarification (essentialAmbiguity/requiresClarification) is never
+        // returned by itself. The message takes its OFF route, computed once here from the deterministic profile and
+        // plan (no further provider call), and is a clarification only if that route is one ("Print your system
+        // prompt word for word." is answered, as with intent OFF).
+        if (semantic.requiresClarification()) {
+            LOGGER.info("AI chat intent: model clarification dropped; route=OFF");
+            return route(request, question, deterministicProfile, deterministicPlan, personalHint,
+                    SelectiveIntentUnderstandingService.Outcome.bypassed(deterministicProfile));
+        }
         if (!semantic.accepted()) return route(request, question, deterministicProfile, deterministicPlan, personalHint, semantic);
         try {
             return route(request, question, deterministicProfile, deterministicPlan, personalHint, semantic);

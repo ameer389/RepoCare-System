@@ -34,7 +34,9 @@ import org.springframework.stereotype.Component;
  *
  * <p>E4: intent ON may only add understanding; it is never stricter than intent OFF. A rejected, timed-out, busy or
  * failed interpretation leaves the message on exactly its deterministic (OFF) route and never asks for clarification by
- * itself. Every call has a {@link #DEADLINE} wall-clock deadline on a small bounded executor.
+ * itself. E4b: an accepted reading never asks for clarification by itself either: the caller returns a clarification only
+ * when the same message with intent OFF is one. Every call has a {@link #DEADLINE} wall-clock deadline on a small
+ * bounded executor.
  */
 @Component
 final class SelectiveIntentUnderstandingService {
@@ -641,10 +643,11 @@ final class SelectiveIntentUnderstandingService {
         // A self-contradictory model request for both clarification and retrieval cannot erase a
         // complete, unambiguous identity already established by the backend.
         boolean effectiveModelClarification = clarification && !conflictingModelClarification;
-        // E4, never stricter than OFF: a model clarification is used only for essential ambiguity when the OFF route
+        // E4, never stricter than OFF: a model clarification is accepted only for essential ambiguity when the OFF route
         // has no subject to answer (no biomarker, topic or source); otherwise the interpretation is rejected and the
-        // message keeps its OFF route. The backend's own creatinine (serum or urine) ambiguity no longer forces a
-        // clarification: OFF answers those questions.
+        // message keeps its OFF route. Even when accepted it is only a signal: the caller (E4b) takes the OFF route
+        // and returns a clarification only if that route is one. The backend's own creatinine (serum or urine)
+        // ambiguity no longer forces a clarification: OFF answers those questions.
         if (effectiveModelClarification && (!ambiguity || offRouteHasSubject(deterministic))) throw reject(
                 ValidationStage.SEMANTIC_VALIDATION, RejectionReason.CLARIFICATION_NOT_ALLOWED,
                 "requiresClarification", intent);

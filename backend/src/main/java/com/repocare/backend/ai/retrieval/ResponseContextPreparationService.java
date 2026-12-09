@@ -485,7 +485,9 @@ public final class ResponseContextPreparationService {
     }
 
     private PreparedResponse clarification(RetrievalRequest request, List<ConversationHistoryMessage> history) {
-        return finish(new ResponseContext(Purpose.CLARIFICATION, languages.resolve(request.question(), history),
+        // E4b: the clarification is in the script of the current message (a Latin-only question is never answered
+        // in Arabic by the resolver's tie default).
+        return finish(new ResponseContext(Purpose.CLARIFICATION, languages.resolvePreferringScript(request.question(), history),
                 new Question("", List.of(), null, "GENERAL", false), List.of(), List.of(), List.of(),
                 new Coverage("QUESTION", 0, 0, false, "AMBIGUOUS_QUESTION"), guidance(Purpose.CLARIFICATION)), Map.of());
     }
