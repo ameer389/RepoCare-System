@@ -35,7 +35,12 @@ public final class PreparedAnswerFormatter {
             return facts(c) + "\n" + choose(c, "بعض النتائج المطلوبة غير موجودة في هذا التقرير: ",
                     "Some of the requested results are not in this report: ") + missing + ".";
         }
-        return choose(c, "النتيجة المطلوبة غير متوفرة في هذا التقرير.", "The requested result is unavailable in this report.");
+        // E4c: this fixed sentence follows the script of the current message ("help" with a report attached was
+        // answered in Arabic by the resolver's tie default).
+        var script = new com.repocare.backend.ai.response.ResponseLanguageResolver()
+                .preferScript(c.language(), c.question().minimizedCurrentQuestion()).answerLanguage();
+        return script == AnswerLanguage.AR ? "النتيجة المطلوبة غير متوفرة في هذا التقرير."
+                : "The requested result is unavailable in this report.";
     }
     public static final String MEDICAL_FALLBACK_AR = "يمكنني تقديم معلومات صحية عامة، لكن لا يمكنني تشخيص الحالات أو وصف العلاج أو التوصية بتغييرات في الأدوية أو جرعات الإنسولين. استشر مختصًا صحيًا مؤهلًا لاتخاذ قرارات تخص حالتك.";
 

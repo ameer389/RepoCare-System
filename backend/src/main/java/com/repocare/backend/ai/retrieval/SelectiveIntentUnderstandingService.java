@@ -392,13 +392,13 @@ final class SelectiveIntentUnderstandingService {
     private static final Set<String> SUMMARY_PURPOSES = Set.of("STORED_FACT", "PERSONAL_INTERPRETATION",
             "MULTI_RESULT_REQUEST", "FULL_REPORT_SUMMARY", "GENERAL_EXPLANATION", "SOURCE_PROJECTION", "CLARIFICATION",
             "NOT_FOUND", "NO_REPORT", "SAFETY", "NON_HEALTH", "DID_YOU_MEAN", "UNKNOWN_TERM", "REPHRASE_PROMPT",
-            "SOURCE_UNAVAILABLE");
+            "SOURCE_UNAVAILABLE", "HELP_GUIDE");
     /** E3 routes whose answer can be generated again in another style. */
     private static final Set<String> REPHRASABLE = Set.of("STORED_FACT", "PERSONAL_INTERPRETATION",
             "MULTI_RESULT_REQUEST", "FULL_REPORT_SUMMARY", "GENERAL_EXPLANATION", "SOURCE_PROJECTION");
-    /** Replies that are not an answer about a subject: nothing to continue from. */
+    /** Replies that are not an answer about a subject: nothing to continue from (E4c: nor the help guide). */
     private static final Set<String> NOT_AN_ANSWER = Set.of("CLARIFICATION", "DID_YOU_MEAN", "UNKNOWN_TERM",
-            "REPHRASE_PROMPT", "SAFETY", "NON_HEALTH", "SOURCE_UNAVAILABLE");
+            "REPHRASE_PROMPT", "SAFETY", "NON_HEALTH", "SOURCE_UNAVAILABLE", "HELP_GUIDE");
     private static final Pattern PROMPT_TAG = Pattern.compile("(?i)</?\\s*(?:previous_)?question\\s*>");
     private static final String FOLLOW_UP_SYSTEM_PROMPT = """
             You classify how one short message in a health chat relates to the previous turn. Return exactly one JSON

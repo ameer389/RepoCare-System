@@ -57,6 +57,11 @@ public final class FollowUpScopeResolver {
     public static final String PURPOSE_DID_YOU_MEAN = "DID_YOU_MEAN";
     /** E3: purpose stored on the "which answer should I explain differently?" reply (no answer to rephrase). */
     public static final String PURPOSE_REPHRASE_PROMPT = "REPHRASE_PROMPT";
+    /**
+     * E4c: purpose stored on the fixed help guide. It is not an answer about a subject: nothing is carried or rephrased
+     * from it; only "explain it" ("طيب اشرحه") after a guide about an attached report becomes that report's summary.
+     */
+    public static final String PURPOSE_HELP_GUIDE = "HELP_GUIDE";
 
     /**
      * E3: the fixed safety or decline text a turn was answered with. Stored on the turn (safetyResponse) so a follow-up
@@ -237,6 +242,15 @@ public final class FollowUpScopeResolver {
                         null, null, general ? MEDICAL_REPORT : null, general ? scope.contextId() : null, List.of(code), false);
             }
             scope = new TurnScope(scope.contextType(), scope.contextId(), List.of(), scope.sourceType(), scope.purpose());
+        }
+        if (PURPOSE_HELP_GUIDE.equals(scope.purpose())) {
+            // E4c: "طيب اشرحه" / "explain it" after the guide about an attached report: that report's summary (the
+            // existing route; the caller re-runs the ownership check). Anything else after a guide routes on its own.
+            if (reportScope(scope) && (general || scope.contextId().equals(requestContextId))
+                    && com.repocare.backend.ai.chat.HelpRequests.explainAfterGuide(question))
+                return new FollowUp(Kind.CARRY, question, null, null, general ? MEDICAL_REPORT : null,
+                        general ? scope.contextId() : null, List.of(), true);
+            return FollowUp.none(question);
         }
         var own = ChatBiomarkerLexicon.match(question);
         var profile = MedicalQuestionProfile.analyze(question);

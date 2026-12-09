@@ -8,6 +8,8 @@ import com.repocare.backend.ai.chat.ChatTermQuestions;
 import com.repocare.backend.ai.chat.ChatTopicClassifier;
 import com.repocare.backend.ai.chat.ClassificationLabels;
 import com.repocare.backend.ai.chat.GeneralKnowledgePolicy;
+import com.repocare.backend.ai.chat.HelpGuide;
+import com.repocare.backend.ai.chat.HelpRequests;
 import com.repocare.backend.ai.chat.MealChatAnswers;
 import com.repocare.backend.ai.chat.ConversationQuestionResolver;
 import com.repocare.backend.ai.chat.EmergencySignalDetector;
@@ -158,14 +160,21 @@ public class AiChatMessageService {
             // Ambiguous or unlisted questions take the normal guarded pipeline. The gate sees the current message only.
             var topic = topics.classify(question, resolution.retrievalQuestion(), validated.contextType());
             boolean health = topic == ChatTopicClassifier.Topic.HEALTH || rephraseAsk;
+            // E4c: a generic help request ("ممكن تساعدني؟", "what can you do?"; the whole message, no subject) gets the
+            // fixed guide after the safety answers and the topic gate: no follow-up scope, no intent or model call. Null
+            // keeps the normal route (a report insight, another context, or a report that is not the user's or not
+            // COMPLETED).
+            Answer helpGuide = repeated == null && !rephraseAsk && topic != ChatTopicClassifier.Topic.NON_HEALTH
+                    && HelpRequests.detect(question) ? helpGuide(principal, question, validated, insight, history) : null;
             // Follow-ups reuse the previous USER turn's stored scope; a new topic never does.
-            var followUp = repeated == null && health
+            var followUp = repeated == null && health && helpGuide == null
                     ? followUps.resolve(question, validated.contextType(), validated.contextId(), previous)
                     : new FollowUpScopeResolver.FollowUp(FollowUpScopeResolver.Kind.NONE, question, null, null,
                         null, null, List.of(), false);
             // E4: a follow-up the resolver is not confident about may be read by intent understanding (off by default).
             // A rejected or failed reading leaves exactly the route the message takes with intent understanding off.
-            var intentTurn = repeated == null && !rephraseAsk && topic != ChatTopicClassifier.Topic.NON_HEALTH
+            var intentTurn = repeated == null && !rephraseAsk && helpGuide == null
+                    && topic != ChatTopicClassifier.Topic.NON_HEALTH
                     ? followUpIntent(principal, question, validated, insight, previous, followUp, ownedSession.messages(),
                         history)
                     : FollowUpIntentTurn.none(followUp);
@@ -190,6 +199,15 @@ public class AiChatMessageService {
                         var language = deterministicAnswerLanguage(question, history);
                         LOGGER.info("AI chat non-health decline: source=GATE answerLanguage={}", language);
                         answer = fixedSafetyAnswer(FollowUpScopeResolver.SafetyResponse.NON_HEALTH, language);
+                    } else if (helpGuide != null) {
+                        answer = helpGuide;
+                        if (MEDICAL_REPORT.equals(validated.contextType())) {
+                            // The guide is about the attached owned report (verified in helpGuide): the turn keeps it,
+                            // so "طيب اشرحه" next is that report's summary.
+                            scopeContextType = MEDICAL_REPORT;
+                            effective = validated;
+                            inheritedReportVerified = true;
+                        }
                     } else {
                         String contextType = validated.contextType();
                         String contextId = validated.contextId();
@@ -742,6 +760,46 @@ public class AiChatMessageService {
                 ? java.util.Optional.of(FollowUpScopeResolver.SafetyResponse.MEDICATION_DECISION) : java.util.Optional.empty();
     }
 
+    /**
+     * E4c: the fixed help guide in the script of the current message, or null when the message keeps its normal route:
+     * a report insight, a context other than GENERAL or MEDICAL_REPORT, or an attached report that is not the user's or
+     * not COMPLETED (the same ownership-verified read the report routes use; nothing else is read). The report guide
+     * names one result the report holds (an out-of-range one first) by its display name only: never a value.
+     */
+    private Answer helpGuide(AuthenticatedFirebasePrincipal principal, String question, RetrievalRequest validated,
+            boolean insight, List<ConversationHistoryMessage> history) {
+        if (insight) return null;
+        var language = deterministicAnswerLanguage(question, history);
+        if (general(validated.contextType())) {
+            LOGGER.info("AI chat help guide: report=false answerLanguage={}", language);
+            return new Answer(HelpGuide.general(language), List.of(), FollowUpScopeResolver.PURPOSE_HELP_GUIDE, List.of(),
+                    NO_SOURCE);
+        }
+        if (!MEDICAL_REPORT.equals(validated.contextType())) return null;
+        var owned = preparation.ownedCompletedReport(principal, validated.contextId());
+        if (owned.isEmpty()) return null;
+        String example = guideExample(owned.get());
+        LOGGER.info("AI chat help guide: report=true example={} answerLanguage={}", example != null, language);
+        return new Answer(HelpGuide.report(language, example == null ? null
+                : com.repocare.backend.ai.chat.ChatBiomarkerDisplayNames.name(example, language)), List.of(),
+                FollowUpScopeResolver.PURPOSE_HELP_GUIDE, List.of(), NO_SOURCE);
+    }
+
+    /** A chat biomarker the owned report holds a value for, out-of-range first; null when it holds none. */
+    private static String guideExample(com.repocare.backend.ai.context.RetrievedPersonalContext owned) {
+        if (!(owned.payload() instanceof com.repocare.backend.ai.context.MedicalReportContext report)
+                || report.biomarkers() == null) return null;
+        String first = null;
+        for (var row : report.biomarkers()) {
+            if (row == null || row.value() == null) continue;
+            String code = com.repocare.backend.ai.chat.ChatBiomarkerLexicon.storedCode(row.code());
+            if (!com.repocare.backend.ai.chat.ChatBiomarkerLexicon.codes().contains(code)) continue;
+            if (row.flag() != null && !"NORMAL".equals(row.flag())) return code;
+            if (first == null) first = code;
+        }
+        return first;
+    }
+
     /** The fixed text of a safety or decline category, in full, in the given language; no provider call. */
     private static Answer fixedSafetyAnswer(FollowUpScopeResolver.SafetyResponse category,
             ResponseContext.AnswerLanguage language) {
@@ -767,7 +825,12 @@ public class AiChatMessageService {
     private Answer repeatedSafetyAnswer(String question, FollowUpScopeResolver.PreviousTurn previous,
             List<ConversationHistoryMessage> history) {
         var category = previousSafetyCategory(previous);
-        if (category.isEmpty() || !FollowUpScopeResolver.withoutOwnSubject(question)) return null;
+        // E4c: right after an urgent answer, a bare "help" / "ساعدني" is a cry for help: the urgent answer again, not
+        // the help guide. After a decline or a medication answer the guide is shown.
+        boolean urgentHelp = category.isPresent() && HelpRequests.detect(question)
+                && (category.get() == FollowUpScopeResolver.SafetyResponse.EMERGENCY
+                    || category.get() == FollowUpScopeResolver.SafetyResponse.SELF_HARM);
+        if (category.isEmpty() || !urgentHelp && !FollowUpScopeResolver.withoutOwnSubject(question)) return null;
         var language = deterministicAnswerLanguage(question, history);
         LOGGER.info("AI chat safety follow-up: category={} answerLanguage={}", category.get(), language);
         return fixedSafetyAnswer(category.get(), language);

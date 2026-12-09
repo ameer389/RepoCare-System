@@ -39,7 +39,15 @@ public final class ResponseLanguageResolver {
      * grammar words, and the Arabic default must not answer them in Arabic. Used by fixed and source answers.
      */
     public ResponseContext.Language resolvePreferringScript(String question, List<ConversationHistoryMessage> history) {
-        var resolved = resolve(question, history);
+        return preferScript(resolve(question, history), question);
+    }
+
+    /**
+     * An already resolved language with the script rule of {@link #resolvePreferringScript} applied: a question written
+     * only in Latin letters is English unless it explicitly asks for Arabic. For fixed texts chosen after preparation
+     * (E4c: the "requested result is unavailable" fallback), from the question text the context carries.
+     */
+    public ResponseContext.Language preferScript(ResponseContext.Language resolved, String question) {
         String text = question == null ? "" : question;
         if (resolved.answerLanguage() == AR && !ARABIC_LETTER.matcher(text).find() && LATIN_LETTER.matcher(text).find()
                 && explicit(ChatBiomarkerLexicon.normalize(text)) != AR)

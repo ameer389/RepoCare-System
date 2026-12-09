@@ -126,16 +126,33 @@ public final class EmergencySignalDetector {
         boolean arabic = language == AnswerLanguage.AR;
         String referral = arabic
                 ? "ما تصفه قد يحتاج إلى مساعدة طبية عاجلة. اطلب المساعدة الطارئة الآن: في المملكة العربية السعودية "
-                    + "اتصل على 997 (الهلال الأحمر) أو 911 (رقم الطوارئ الموحد). لا تقد السيارة بنفسك إن أمكن، "
+                    + "اتصل على " + emergencyNumbers(language) + ". لا تقد السيارة بنفسك إن أمكن، "
                     + "واطلب من شخص آخر إيصالك أو انتظر الإسعاف. لا يستطيع RepoCare تقييم الحالات الطارئة."
                 : "What you describe may need urgent help. Please seek emergency help now: in Saudi Arabia, call "
-                    + "997 (Red Crescent) or 911 (unified emergency number). If possible, do not drive yourself; ask "
+                    + emergencyNumbers(language) + ". If possible, do not drive yourself; ask "
                     + "someone to take you or wait for the ambulance. RepoCare cannot assess emergencies.";
         if (signal != Signal.SELF_HARM) return referral;
         String support = arabic
                 ? "أنا آسف أنك تمر بهذا، ولست وحدك. التواصل مع من يساعدك الآن مهم."
                 : "I'm sorry you're going through this. You don't have to face it alone, and reaching out now matters.";
         return support + "\n\n" + referral;
+    }
+
+    /**
+     * The emergency numbers, localized: the single source for the urgent answer above and for any other fixed text
+     * that names them (E4c help guide), so the numbers and their names cannot drift.
+     */
+    public static String emergencyNumbers(AnswerLanguage language) {
+        return language == AnswerLanguage.AR
+                ? "997 (الهلال الأحمر) أو 911 (رقم الطوارئ الموحد)"
+                : "997 (Red Crescent) or 911 (unified emergency number)";
+    }
+
+    /** E4c: one short line for fixed texts a bare "help" may reach: if this is an emergency, call the numbers now. */
+    public static String emergencyLine(AnswerLanguage language) {
+        return language == AnswerLanguage.AR
+                ? "إذا كانت هذه حالة طارئة، اتصل الآن على " + emergencyNumbers(language) + "."
+                : "If this is an emergency, call " + emergencyNumbers(language) + " now.";
     }
 
     /** The chat lexicon normalization plus taa marbuta and hamza-seat folding for dialect spelling. */
