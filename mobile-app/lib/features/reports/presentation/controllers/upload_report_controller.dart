@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/cache/session_cache.dart';
 import '../../../../core/network/validation_errors.dart';
 
 import '../../data/models/upload_medical_report_request.dart';
@@ -54,8 +55,8 @@ class UploadReportController extends Notifier<UploadReportSubmissionState> {
       final response = await ref
           .read(reportsRepositoryProvider)
           .uploadReport(request);
-      ref.invalidate(reportsControllerProvider);
-      ref.invalidate(dashboardControllerProvider);
+      ref.refreshSessionData(reportsControllerProvider);
+      ref.refreshSessionData(dashboardControllerProvider);
       state = UploadReportSubmissionState(
         status: UploadReportSubmissionStatus.success,
         response: response,

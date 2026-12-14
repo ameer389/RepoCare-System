@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/cache/session_cache.dart';
 import '../../data/models/trends_response.dart';
 import '../providers/trends_providers.dart';
 
@@ -9,6 +10,7 @@ class TrendsController extends AsyncNotifier<GetTrendsResponse> {
 
   @override
   Future<GetTrendsResponse> build() async {
+    ref.cacheFor(screenCacheDuration);
     final userId = ref.watch(trendsUserIdProvider);
     if (userId == null || userId != _userId) {
       throw StateError('Authentication required');

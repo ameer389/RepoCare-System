@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../../../core/lifecycle/route_lifecycle_listener.dart';
 import '../../../../core/routing/app_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
@@ -312,9 +313,16 @@ class _MealAnalysisPageState extends ConsumerState<MealAnalysisPage> {
       ];
     }
 
-    return MealShell(title: l10n.mealAnalysis, children: children);
+    return RouteLifecycleListener(
+      // Reopened with cached meals: show them and refresh in the background.
+      onInitialVisible: history?.hasValue == true ? _retryHistory : null,
+      onVisibleAgain: _retryHistory,
+      onResumed: _retryHistory,
+      child: MealShell(title: l10n.mealAnalysis, children: children),
+    );
   }
 
+  // Reloads the recent meals; ones already shown stay while it loads.
   void _retryHistory() {
     final uid = _sessionUid;
     if (uid != null) ref.invalidate(mealHistoryProvider(uid));

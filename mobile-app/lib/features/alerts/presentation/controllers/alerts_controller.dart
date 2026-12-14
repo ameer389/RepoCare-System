@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/cache/session_cache.dart';
 import '../../data/models/alert_response.dart';
 import '../../data/models/update_alert_status_request.dart';
 import '../../../dashboard/presentation/providers/dashboard_providers.dart';
@@ -31,12 +32,14 @@ class AlertsState {
   }
 }
 
-class AlertsController extends AsyncNotifier<AlertsState> {
+class AlertsController extends AsyncNotifier<AlertsState>
+    implements SessionDataController {
   bool _getAlertsInFlight = false;
   int _mutationRevision = 0;
 
   @override
   Future<AlertsState> build() async {
+    ref.keepAliveForSession();
     _getAlertsInFlight = true;
     try {
       return await _loadAlerts();
@@ -49,6 +52,7 @@ class AlertsController extends AsyncNotifier<AlertsState> {
 
   Future<void> refetch() => refresh();
 
+  @override
   Future<void> refresh({bool showLoading = false}) async {
     final current = _currentState;
     if (_getAlertsInFlight || (current?.mutatingAlertIds.isNotEmpty ?? false)) {
@@ -128,7 +132,7 @@ class AlertsController extends AsyncNotifier<AlertsState> {
                 .map((alert) => alert.alertId == alertId ? updated : alert)
                 .toList(growable: false);
       state = AsyncData(latest.copyWith(alerts: nextAlerts));
-      ref.invalidate(dashboardControllerProvider);
+      ref.refreshSessionData(dashboardControllerProvider);
       return AlertMutationResult.success;
     } catch (_) {
       return AlertMutationResult.failure;

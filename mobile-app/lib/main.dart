@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:go_router/go_router.dart';
 
+import 'core/cache/user_data_reset.dart';
 import 'core/locale/app_language_refresh.dart';
 import 'core/locale/app_locale_controller.dart';
 import 'core/routing/app_router.dart';
@@ -16,7 +17,6 @@ import 'core/theme/app_theme.dart';
 import 'features/alerts/presentation/providers/health_push_providers.dart';
 import 'features/alerts/presentation/services/push_messaging_client.dart';
 import 'features/authentication/presentation/providers/auth_providers.dart';
-import 'features/dashboard/presentation/providers/dashboard_providers.dart';
 import 'l10n/app_localizations.dart';
 
 Future<void> main() async {
@@ -119,7 +119,11 @@ class _RepoCareAppState extends ConsumerState<RepoCareApp>
       if (previous?.hasValue == true &&
           next.hasValue &&
           previous!.requireValue?.uid != next.requireValue?.uid) {
-        ref.invalidate(dashboardControllerProvider);
+        // Another account (or none): no cached data of the previous one
+        // may stay in memory.
+        ref
+            .read(userDataResetProvider)
+            .reset(signedIn: next.requireValue != null);
       }
     });
     final localePreference = ref.watch(appLocaleControllerProvider);

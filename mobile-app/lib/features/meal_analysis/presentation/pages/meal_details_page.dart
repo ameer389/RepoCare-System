@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/lifecycle/route_lifecycle_listener.dart';
 import '../../../../core/routing/app_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
@@ -112,55 +113,65 @@ class _MealDetailsPageState extends ConsumerState<MealDetailsPage> {
         ],
       );
     }
-    final detail = ref.watch(mealDetailsProvider((uid, widget.mealId)));
-    return MealShell(
-      title: mealDetailsTitle(detail.asData?.value, l10n),
-      children: [
-        detail.when(
-          loading: () => const _MealDetailsSkeleton(),
-          error: (error, _) => AppErrorState(
-            key: const ValueKey('meal-details-error'),
-            title:
-                error is DioException &&
-                    (error.response?.statusCode == 404 ||
-                        error.response?.statusCode == 403)
-                ? l10n.mealNotFound
-                : l10n.mealUploadError,
-            retryKey: const ValueKey('meal-details-retry'),
-            onRetry: () =>
-                ref.invalidate(mealDetailsProvider((uid, widget.mealId))),
-          ),
-          data: (meal) => Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              MealResults(
-                meal: meal,
-                onRetry: () => context.go(AppRoutes.meals),
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              if (_deleteError != null) ...[
-                Text(
-                  _deleteError!,
-                  key: const ValueKey('meal-delete-error'),
-                  textAlign: TextAlign.center,
-                  style: AppTextStyles.bodySmall.copyWith(
-                    color: AppColors.highText,
-                  ),
+    final provider = mealDetailsProvider((uid, widget.mealId));
+    final detail = ref.watch(provider);
+    void refresh() => ref.invalidate(provider);
+    final error = detail.error;
+    final notFound =
+        error is DioException &&
+        (error.response?.statusCode == 404 ||
+            error.response?.statusCode == 403);
+    return RouteLifecycleListener(
+      // Reopened with a cached meal: show it and refresh in the background.
+      onInitialVisible: detail.hasValue ? refresh : null,
+      onVisibleAgain: refresh,
+      onResumed: refresh,
+      child: MealShell(
+        title: mealDetailsTitle(detail.asData?.value, l10n),
+        children: [
+          detail.when(
+            // A failed background refresh keeps the meal shown, unless the
+            // meal is gone (deleted).
+            skipError: !notFound,
+            loading: () => const _MealDetailsSkeleton(),
+            error: (_, _) => AppErrorState(
+              key: const ValueKey('meal-details-error'),
+              title: notFound ? l10n.mealNotFound : l10n.mealUploadError,
+              retryKey: const ValueKey('meal-details-retry'),
+              onRetry: refresh,
+            ),
+            data: (meal) => Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                MealResults(
+                  meal: meal,
+                  onRetry: () => context.go(AppRoutes.meals),
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: AppSpacing.lg),
+                if (_deleteError != null) ...[
+                  Text(
+                    _deleteError!,
+                    key: const ValueKey('meal-delete-error'),
+                    textAlign: TextAlign.center,
+                    style: AppTextStyles.bodySmall.copyWith(
+                      color: AppColors.highText,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                ],
+                AppButton(
+                  key: const ValueKey('meal-delete-button'),
+                  label: l10n.mealDelete,
+                  icon: Icons.delete_outline_rounded,
+                  variant: AppButtonVariant.destructiveSoft,
+                  isLoading: _deleting,
+                  onPressed: () => _delete(uid),
+                ),
               ],
-              AppButton(
-                key: const ValueKey('meal-delete-button'),
-                label: l10n.mealDelete,
-                icon: Icons.delete_outline_rounded,
-                variant: AppButtonVariant.destructiveSoft,
-                isLoading: _deleting,
-                onPressed: () => _delete(uid),
-              ),
-            ],
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

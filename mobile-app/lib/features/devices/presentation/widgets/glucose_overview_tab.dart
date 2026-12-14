@@ -331,10 +331,12 @@ class GlucoseHighlights extends ConsumerWidget {
     final analytics = ref.watch(glucoseAnalyticsControllerProvider);
     final trends = analytics.asData?.value;
     final pattern = trends?.data?.patterns.firstOrNull;
-    final change = comparison?.asData?.value;
+    // A recompute (or a failed one) keeps the change already shown.
+    final change = comparison?.value;
     final showChange = change != null && change.compared && _notable(change);
     final loading =
-        (comparison?.isLoading ?? zone == null) ||
+        (comparison == null ||
+            (comparison.isLoading && !comparison.hasValue)) ||
         analytics.isLoading ||
         (trends?.loading ?? false);
 

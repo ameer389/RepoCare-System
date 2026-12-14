@@ -47,6 +47,10 @@ class TrendsPage extends ConsumerWidget {
     final data = response.asData?.value;
 
     return RouteLifecycleListener(
+      // Reopened with cached trends: show them and refresh in the background.
+      onInitialVisible: data != null
+          ? () => unawaited(ref.read(provider.notifier).refresh())
+          : null,
       onVisibleAgain: () => unawaited(ref.read(provider.notifier).refresh()),
       onResumed: () => unawaited(ref.read(provider.notifier).refresh()),
       child: Scaffold(

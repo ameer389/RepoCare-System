@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/cache/session_cache.dart';
 import '../../data/models/health_summary_model.dart';
 import '../../data/models/latest_sensor_readings_response.dart';
 import '../providers/dashboard_providers.dart';
@@ -18,12 +19,14 @@ class DashboardState {
 }
 
 // Coordinates dashboard loading without owning medical calculations.
-class DashboardController extends AsyncNotifier<DashboardState> {
+class DashboardController extends AsyncNotifier<DashboardState>
+    implements SessionDataController {
   bool _refreshInFlight = false;
   bool _latestReadingsInFlight = false;
 
   @override
   Future<DashboardState> build() async {
+    ref.keepAliveForSession();
     _refreshInFlight = true;
     try {
       return await _loadDashboard();
@@ -34,6 +37,7 @@ class DashboardController extends AsyncNotifier<DashboardState> {
 
   Future<void> retry() => refresh(showLoading: !state.hasValue);
 
+  @override
   Future<void> refresh({bool showLoading = false}) async {
     if (_refreshInFlight || _latestReadingsInFlight) {
       return;

@@ -59,7 +59,8 @@ class GlucoseComparisonPage extends ConsumerWidget {
       );
     } else if (zone.hasError) {
       body = _Failure(onRetry: () => ref.invalidate(glucoseSourcesProvider));
-    } else if (result == null || result.isLoading) {
+    } else if (result == null || (result.isLoading && !result.hasValue)) {
+      // Skeleton only for a first load: a recompute keeps the result shown.
       body = const MealCard(
         key: ValueKey('glucose-compare-loading'),
         child: Column(
@@ -75,7 +76,7 @@ class GlucoseComparisonPage extends ConsumerWidget {
           ],
         ),
       );
-    } else if (result.hasError) {
+    } else if (result.hasError && !result.hasValue) {
       body = _Failure(
         error: result.error,
         onRetry: () => ref.invalidate(glucoseComparisonProvider(request!)),

@@ -16,7 +16,9 @@ final dashboardRepositoryProvider = Provider<DashboardRepository>((ref) {
   return DashboardRepository(ref.watch(dashboardRemoteDatasourceProvider));
 });
 
+// Kept for the whole session (see DashboardController.build), dropped on
+// sign-out.
 final dashboardControllerProvider =
-    AsyncNotifierProvider<DashboardController, DashboardState>(
+    AsyncNotifierProvider.autoDispose<DashboardController, DashboardState>(
       DashboardController.new,
     );

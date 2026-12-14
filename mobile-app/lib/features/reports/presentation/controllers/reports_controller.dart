@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/cache/session_cache.dart';
 import '../../data/models/get_medical_reports_response.dart';
 import '../providers/reports_providers.dart';
 
@@ -11,11 +12,13 @@ class ReportsState {
   bool get isEmpty => reports.isEmpty;
 }
 
-class ReportsController extends AsyncNotifier<ReportsState> {
+class ReportsController extends AsyncNotifier<ReportsState>
+    implements SessionDataController {
   bool _refreshInFlight = false;
 
   @override
   Future<ReportsState> build() async {
+    ref.keepAliveForSession();
     _refreshInFlight = true;
     try {
       return await _loadReports();
@@ -28,6 +31,7 @@ class ReportsController extends AsyncNotifier<ReportsState> {
 
   Future<void> refetch() => refresh();
 
+  @override
   Future<void> refresh({bool showLoading = false}) async {
     if (_refreshInFlight) {
       return;
