@@ -3035,7 +3035,7 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get glucoseInsightsTitle => 'رؤى الجلوكوز';
+  String get glucoseInsightsTitle => 'السكر';
 
   @override
   String get glucoseInsightsSubtitle => 'Nightscout';
@@ -3053,7 +3053,7 @@ class AppLocalizationsAr extends AppLocalizations {
       'قراءات الجلوكوز لأغراض معلوماتية فقط. لا تعتمد عليها في تحديد جرعات الإنسولين أو العلاج.';
 
   @override
-  String get glucoseInsightsNotAvailable => 'رؤى الجلوكوز غير متاحة حاليًا.';
+  String get glucoseInsightsNotAvailable => 'ميزة السكر غير متاحة حاليًا.';
 
   @override
   String get nightscoutConnectTitle => 'اربط موقع Nightscout الخاص بك';
@@ -3127,7 +3127,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get nightscoutErrorTemporarilyUnavailable =>
-      'رؤى الجلوكوز غير متاحة مؤقتًا. يرجى المحاولة لاحقًا.';
+      'ميزة السكر غير متاحة مؤقتًا. يرجى المحاولة لاحقًا.';
 
   @override
   String get nightscoutErrorValidation =>
@@ -3694,7 +3694,7 @@ class AppLocalizationsAr extends AppLocalizations {
       'إجماليات الإنسولين غير مكتملة: يعرض الملف الإنسولين القاعدي والتلقائي كإجماليات يومية فقط، ولا تُستورد.';
 
   @override
-  String get careLinkViewInsights => 'عرض رؤى الجلوكوز';
+  String get careLinkViewInsights => 'عرض السكر';
 
   @override
   String get careLinkTimeZoneMismatchTitle => 'منطقة زمنية مختلفة';
@@ -4288,7 +4288,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get mealsPromptsSettingNote =>
-      'تظهر فقط داخل رؤى الجلوكوز أثناء استخدامك للتطبيق.';
+      'تظهر فقط في شاشة السكر أثناء استخدامك للتطبيق.';
 
   @override
   String get mealsHistoryFailed => 'تعذّر تحميل سجل وجباتك.';
@@ -5081,4 +5081,18 @@ class AppLocalizationsAr extends AppLocalizations {
   ) {
     return 'الوقت ضمن النطاق يوميًا من $start إلى $end؛ $missing أيام بلا قراءات';
   }
+
+  @override
+  String get dashboardDailyAverage => 'متوسط يومي';
+
+  @override
+  String dashboardSleepEnded(String time) {
+    return 'انتهى $time';
+  }
+
+  @override
+  String get dashboardSleepDuration => 'مدة النوم';
+
+  @override
+  String get dashboardNoRecentReadings => 'لا توجد قراءات حديثة بعد';
 }

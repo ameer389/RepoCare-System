@@ -14,6 +14,7 @@ import '../../../meal_analysis/presentation/providers/meal_providers.dart';
 import '../../../reports/presentation/providers/reports_providers.dart';
 import '../../../trends/data/models/trends_response.dart';
 import '../../../trends/presentation/providers/trends_providers.dart';
+import '../../domain/dashboard_vitals.dart';
 import '../controllers/dashboard_controller.dart';
 import '../providers/dashboard_providers.dart';
 import '../providers/dashboard_report_details_provider.dart';
@@ -33,6 +34,9 @@ class DashboardPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final dashboardState = ref.watch(dashboardControllerProvider);
+    final dashboard = dashboardState.isLoading
+        ? null
+        : dashboardState.asData?.value;
     final trendsUserId = ref.watch(trendsUserIdProvider);
     final trendsState = trendsUserId == null
         ? null
@@ -55,10 +59,10 @@ class DashboardPage extends ConsumerWidget {
           children: [
             Positioned.fill(
               child: SafeArea(
-                child: dashboardState.hasValue
+                child: dashboard != null
                     ? _DashboardContent(
                         displayName: displayName,
-                        state: dashboardState.requireValue,
+                        state: dashboard,
                         trendsState: trendsState,
                       )
                     : dashboardState.hasError
@@ -111,6 +115,11 @@ class _DashboardContent extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final summary = state.healthSummary;
+    // Optional sources: nothing extra is shown while they load or fail.
+    final externalState = ref.watch(dashboardHealthSourcesProvider);
+    final external = externalState.isLoading
+        ? DashboardExternalReadings.none
+        : externalState.asData?.value ?? DashboardExternalReadings.none;
 
     return RefreshIndicator(
       onRefresh: () => _refreshDashboardData(ref),
@@ -134,6 +143,7 @@ class _DashboardContent extends ConsumerWidget {
             summary: summary,
             readings: state.latestReadings,
             readingsFailed: state.latestReadingsFailed,
+            external: external,
             heartRateTrend: _heartRateTrend(trendsState),
             onRetry: () => ref
                 .read(dashboardControllerProvider.notifier)
@@ -174,6 +184,7 @@ Future<void> _refreshDashboardData(WidgetRef ref) async {
   if (mealUserId != null) ref.invalidate(mealHistoryProvider(mealUserId));
   await Future.wait([
     ref.read(dashboardControllerProvider.notifier).refresh(),
+    ref.read(dashboardHealthSourcesProvider.notifier).refresh(),
     ref.read(reportsControllerProvider.notifier).refresh(),
     ref.read(alertsControllerProvider.notifier).refresh(),
     if (trendsUserId != null)

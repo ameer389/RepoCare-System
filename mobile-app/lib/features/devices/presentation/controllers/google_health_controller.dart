@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../dashboard/presentation/providers/dashboard_providers.dart';
 import '../../data/google_health_exception.dart';
 import '../../data/models/google_health_models.dart';
 import '../../domain/google_health_metrics.dart';
@@ -213,7 +214,10 @@ class GoogleHealthController extends AsyncNotifier<GoogleHealthState> {
       ),
     );
     try {
+      final disconnectRef = ref;
       await ref.read(googleHealthRepositoryProvider).disconnect();
+      if (!disconnectRef.mounted) return;
+      ref.invalidate(dashboardHealthSourcesProvider);
       await _reload(notice: GoogleHealthConnectionNotice.disconnected);
     } on GoogleHealthException catch (error) {
       state = AsyncData(

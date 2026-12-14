@@ -3026,7 +3026,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get glucoseInsightsTitle => 'Glucose Insights';
+  String get glucoseInsightsTitle => 'Glucose';
 
   @override
   String get glucoseInsightsSubtitle => 'Nightscout';
@@ -3044,8 +3044,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Glucose readings are for information only. Do not use them to decide insulin doses or treatment.';
 
   @override
-  String get glucoseInsightsNotAvailable =>
-      'Glucose Insights is not available yet.';
+  String get glucoseInsightsNotAvailable => 'Glucose is not available yet.';
 
   @override
   String get nightscoutConnectTitle => 'Connect your Nightscout site';
@@ -3119,7 +3118,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get nightscoutErrorTemporarilyUnavailable =>
-      'Glucose Insights is temporarily unavailable. Please try again later.';
+      'Glucose is temporarily unavailable. Please try again later.';
 
   @override
   String get nightscoutErrorValidation =>
@@ -3686,7 +3685,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Insulin totals are incomplete: the export lists basal and automatic insulin only as daily totals, which are not imported.';
 
   @override
-  String get careLinkViewInsights => 'View Glucose Insights';
+  String get careLinkViewInsights => 'View Glucose';
 
   @override
   String get careLinkTimeZoneMismatchTitle => 'Different time zone';
@@ -4285,7 +4284,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mealsPromptsSettingNote =>
-      'Shown only inside Glucose Insights while you use the app.';
+      'Shown only on the Glucose screen while you use the app.';
 
   @override
   String get mealsHistoryFailed => 'Your meal history could not be loaded.';
@@ -5084,4 +5083,18 @@ class AppLocalizationsEn extends AppLocalizations {
   ) {
     return 'Daily time in range from $start to $end; $missing days without readings';
   }
+
+  @override
+  String get dashboardDailyAverage => 'Daily average';
+
+  @override
+  String dashboardSleepEnded(String time) {
+    return 'Ended $time';
+  }
+
+  @override
+  String get dashboardSleepDuration => 'Sleep duration';
+
+  @override
+  String get dashboardNoRecentReadings => 'No recent readings yet';
 }
