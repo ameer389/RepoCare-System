@@ -336,6 +336,98 @@ void main() {
     expect(repository.deleteCallCount, 1);
     expect(scheduler.handle?.isCanceled, isTrue);
   });
+
+  test('polling pauses when the page is left and resumes when it is opened '
+      'again, from the cached state', () async {
+    final scheduler = _ManualPollingScheduler();
+    final repository = _DetailsRepository(
+      reportResults: [
+        _report(status: 'PROCESSING', biomarkers: const []),
+        _report(status: 'PROCESSING', biomarkers: const []),
+      ],
+    );
+    final container = _container(repository, scheduler: scheduler);
+    addTearDown(container.dispose);
+    final page = container.listen(
+      reportDetailsControllerProvider('rep-1'),
+      (_, _) {},
+    );
+    await container.read(reportDetailsControllerProvider('rep-1').future);
+    expect(scheduler.startCount, 1);
+
+    page.close();
+    await container.pump();
+
+    // Kept in memory, but nothing polls in the background.
+    expect(container.exists(reportDetailsControllerProvider('rep-1')), isTrue);
+    expect(scheduler.handle?.isCanceled, isTrue);
+    await scheduler.tick();
+    expect(repository.getReportCallCount, 1);
+
+    _watchDetails(container);
+    await container.pump();
+
+    expect(
+      container.read(reportDetailsControllerProvider('rep-1')).value?.report,
+      isNotNull,
+    );
+    expect(repository.getReportCallCount, 1);
+    expect(scheduler.startCount, 2);
+    expect(scheduler.handle?.isCanceled, isFalse);
+    await scheduler.tick();
+    expect(repository.getReportCallCount, 2);
+  });
+
+  test('a background refresh keeps the insight on screen, and a failed one '
+      'keeps the report', () async {
+    final repository = _DetailsRepository(
+      reportResults: [_report(), _report(), Exception('offline')],
+      insightResult: _insight(),
+    );
+    final container = _container(repository);
+    addTearDown(container.dispose);
+    _watchDetails(container);
+    await container.read(reportDetailsControllerProvider('rep-1').future);
+    await _settleInsight(container);
+    final notifier = container.read(
+      reportDetailsControllerProvider('rep-1').notifier,
+    );
+    ReportDetailsState current() =>
+        container.read(reportDetailsControllerProvider('rep-1')).requireValue;
+    expect(current().insightStatus, ReportInsightStatus.available);
+
+    await notifier.refresh();
+    expect(current().insightStatus, ReportInsightStatus.available);
+    expect(current().insight, isNotNull);
+    await _settleInsight(container);
+    expect(repository.getInsightCallCount, 2);
+
+    await notifier.refresh();
+    expect(repository.getReportCallCount, 3);
+    final state = container.read(reportDetailsControllerProvider('rep-1'));
+    expect(state.hasError, isFalse);
+    expect(state.requireValue.report.status, 'COMPLETED');
+    expect(current().insightStatus, ReportInsightStatus.available);
+  });
+
+  test('a deleted report is not kept in memory', () async {
+    final repository = _DetailsRepository(reportResults: [_report()]);
+    final container = _container(repository);
+    addTearDown(container.dispose);
+    final page = container.listen(
+      reportDetailsControllerProvider('rep-1'),
+      (_, _) {},
+    );
+    await container.read(reportDetailsControllerProvider('rep-1').future);
+
+    await container
+        .read(reportDetailsControllerProvider('rep-1').notifier)
+        .deleteReport();
+    page.close();
+    await container.pump();
+
+    expect(container.exists(reportDetailsControllerProvider('rep-1')), isFalse);
+  });
 }
 
 ProviderContainer _container(

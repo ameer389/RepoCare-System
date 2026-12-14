@@ -1,8 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../trends/presentation/providers/trends_providers.dart';
-import '../../../dashboard/presentation/providers/dashboard_providers.dart';
 
-import '../../../alerts/presentation/providers/alerts_providers.dart';
+import '../../../../core/cache/session_cache.dart';
+import '../../../../core/cache/user_data_reset.dart';
 import '../../../alerts/presentation/providers/health_push_providers.dart';
 import '../../data/models/profile_model.dart';
 import '../providers/profile_providers.dart';
@@ -18,11 +17,13 @@ class ProfileState {
 }
 
 // Coordinates profile loading and account actions for the Profile screen.
-class ProfileController extends AsyncNotifier<ProfileState> {
+class ProfileController extends AsyncNotifier<ProfileState>
+    implements SessionDataController {
   bool _refreshInFlight = false;
 
   @override
   Future<ProfileState> build() async {
+    ref.keepAliveForSession();
     _refreshInFlight = true;
     try {
       return await _loadProfile();
@@ -33,6 +34,7 @@ class ProfileController extends AsyncNotifier<ProfileState> {
 
   Future<void> retry() => refresh(showLoading: !state.hasValue);
 
+  @override
   Future<void> refresh({bool showLoading = false}) async {
     if (_refreshInFlight) {
       return;
@@ -60,9 +62,9 @@ class ProfileController extends AsyncNotifier<ProfileState> {
     try {
       await push?.prepareForSignOut();
       await ref.read(profileAuthRepositoryProvider).signOut();
-      ref.invalidate(dashboardControllerProvider);
-      ref.invalidate(alertsControllerProvider);
-      ref.invalidate(trendsControllerProvider);
+      // Drops every user cache now; the auth listener in main.dart does it
+      // again when Firebase reports the change.
+      ref.read(userDataResetProvider).reset(signedIn: false);
     } on Object {
       push?.resumeAfterFailedSignOut();
       rethrow;

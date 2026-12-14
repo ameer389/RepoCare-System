@@ -1,6 +1,7 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/cache/session_cache.dart';
 import '../../../../core/network/dio_client_provider.dart';
 import '../../data/datasources/glucose_data_remote_datasource.dart';
 import '../../data/models/glucose_comparison_models.dart';
@@ -55,10 +56,11 @@ final glucoseZoneProvider = FutureProvider<String>((ref) async {
 // One comparison result per request: the Overview highlight and the
 // comparison screen share it when they ask the same question, and a changed
 // selection is a new request (an older response never replaces it).
-// Dropped when no screen shows it, and computed again when the stored
-// sources change (an import or a sync).
+// Kept in memory for a while after no screen shows it (see cacheFor), and
+// computed again when the stored sources change (an import or a sync).
 final glucoseComparisonProvider = FutureProvider.autoDispose
     .family<GlucoseComparison, GlucoseComparisonRequest>((ref, request) async {
+      ref.cacheFor(screenCacheDuration);
       ref.watch(nightscoutUserIdProvider);
       await ref.watch(glucoseSourcesProvider.future);
       return ref.read(glucoseDataRepositoryProvider).getComparison(request);

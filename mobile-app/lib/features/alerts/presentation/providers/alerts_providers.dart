@@ -14,8 +14,10 @@ final alertsRepositoryProvider = Provider<AlertsRepository>((ref) {
   return AlertsRepository(ref.watch(alertsRemoteDatasourceProvider));
 });
 
+// Kept for the whole session (see AlertsController.build), dropped on
+// sign-out.
 final alertsControllerProvider =
-    AsyncNotifierProvider<AlertsController, AlertsState>(
+    AsyncNotifierProvider.autoDispose<AlertsController, AlertsState>(
       AlertsController.new,
       retry: (_, _) => null,
     );

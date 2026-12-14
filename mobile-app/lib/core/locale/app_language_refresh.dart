@@ -6,16 +6,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../features/alerts/presentation/providers/alerts_providers.dart';
 import '../../features/dashboard/presentation/providers/dashboard_providers.dart';
 import '../../features/dashboard/presentation/providers/dashboard_report_details_provider.dart';
+import '../../features/devices/presentation/providers/glucose_data_providers.dart';
 import '../../features/meal_analysis/presentation/providers/meal_providers.dart';
 import '../../features/reports/presentation/providers/reports_providers.dart';
 import '../../features/trends/presentation/providers/trends_providers.dart';
 
 /// Reloads the data whose text the server writes in the request language
 /// (dashboard summary, reports and report details with their insight,
-/// trends, meals, alerts), through the same paths the screens use when the
+/// trends, meals, alerts, glucose comparisons), through the same paths the screens use when the
 /// app resumes. No new requests: kept-alive controllers refresh in place
 /// (only if they were already loaded), and the per-screen providers are
-/// invalidated so the visible ones reload and the others load fresh later.
+/// invalidated so the visible ones reload and the cached ones (kept for a
+/// while after their screen closes) are dropped and load fresh later.
 class LanguageDataRefresher {
   const LanguageDataRefresher(this._ref);
 
@@ -36,7 +38,8 @@ class LanguageDataRefresher {
       ..invalidate(reportDetailsControllerProvider)
       ..invalidate(trendsControllerProvider)
       ..invalidate(mealHistoryProvider)
-      ..invalidate(mealDetailsProvider);
+      ..invalidate(mealDetailsProvider)
+      ..invalidate(glucoseComparisonProvider);
   }
 }
 

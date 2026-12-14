@@ -2,9 +2,12 @@ import 'dart:async';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show KeepAliveLink;
 
+import '../../../../core/cache/session_cache.dart';
 import '../../../alerts/presentation/providers/alerts_providers.dart';
 import '../../../dashboard/presentation/providers/dashboard_providers.dart';
+import '../../../dashboard/presentation/providers/dashboard_report_details_provider.dart';
 import '../../data/datasources/reports_remote_datasource.dart';
 import '../../data/models/get_medical_report_response.dart';
 import '../../data/models/report_insight_response.dart';
@@ -62,12 +65,34 @@ class ReportDetailsController extends AsyncNotifier<ReportDetailsState> {
   bool _terminalFreshnessInvalidated = false;
   bool _disposed = false;
 
+  /// Whether a screen shows this report. Polling runs only while one does:
+  /// the cached state stays, but nothing is fetched in the background.
+  bool _listening = true;
+
+  /// Set once the report is deleted: its details are never cached again.
+  bool _deleted = false;
+  KeepAliveLink? _cache;
+
   @override
   Future<ReportDetailsState> build() async {
     // A rebuild (e.g. Riverpod's automatic retry after a failed load) reuses
     // this notifier and runs the previous onDispose first; without this reset
     // every later state update, including the insight load, was skipped.
     _disposed = false;
+    _listening = true;
+    _cache = _deleted ? null : ref.cacheFor(screenCacheDuration);
+    ref.onCancel(() {
+      _listening = false;
+      _stopPolling();
+    });
+    ref.onResume(() {
+      _listening = true;
+      // Ref cannot be used inside a life-cycle callback: resume right after.
+      scheduleMicrotask(() {
+        final current = _currentState;
+        if (_listening && current != null) _syncPolling(current.report);
+      });
+    });
     ref.onDispose(() {
       _disposed = true;
       _stopPolling();
@@ -105,6 +130,8 @@ class ReportDetailsController extends AsyncNotifier<ReportDetailsState> {
     }
   }
 
+  /// Reloads in the background: the report and its insight stay on screen
+  /// while loading, and a failure keeps them (no error screen).
   Future<void> refresh() async {
     final current = _currentState;
     if (current == null) {
@@ -112,8 +139,12 @@ class ReportDetailsController extends AsyncNotifier<ReportDetailsState> {
       return;
     }
 
-    await _loadReport();
-    unawaited(_loadInsight());
+    try {
+      await _loadReport(keepInsight: true);
+    } catch (_) {
+      return;
+    }
+    unawaited(_loadInsight(keepCurrent: true));
   }
 
   Future<ReportActionResult> retryProcessing() async {
@@ -154,9 +185,7 @@ class ReportDetailsController extends AsyncNotifier<ReportDetailsState> {
         _syncPolling(processingReport);
       }
       _terminalFreshnessInvalidated = false;
-      ref.invalidate(reportsControllerProvider);
-      ref.invalidate(alertsControllerProvider);
-      ref.invalidate(dashboardControllerProvider);
+      _refreshSessionDependents();
       unawaited(_loadReport());
       return ReportActionResult.success;
     } catch (_) {
@@ -183,11 +212,13 @@ class ReportDetailsController extends AsyncNotifier<ReportDetailsState> {
 
     try {
       await ref.read(reportsRepositoryProvider).deleteReport(_reportId);
+      _dropCache();
       _stopPolling();
       _invalidateReportDependents();
       return ReportActionResult.success;
     } on DioException catch (error) {
       if (error.response?.statusCode == 404) {
+        _dropCache();
         _stopPolling();
         _invalidateReportDependents();
         return ReportActionResult.success;
@@ -202,7 +233,7 @@ class ReportDetailsController extends AsyncNotifier<ReportDetailsState> {
     }
   }
 
-  Future<void> _loadReport() async {
+  Future<void> _loadReport({bool keepInsight = false}) async {
     if (_reportRequestInFlight) {
       return;
     }
@@ -227,14 +258,16 @@ class ReportDetailsController extends AsyncNotifier<ReportDetailsState> {
       _invalidateForTerminalReport(report);
 
       if (report.status.toUpperCase() != 'PROCESSING') {
-        unawaited(_loadInsight());
+        unawaited(_loadInsight(keepCurrent: keepInsight));
       }
     } finally {
       _reportRequestInFlight = false;
     }
   }
 
-  Future<void> _loadInsight() async {
+  /// [keepCurrent]: a background refresh; an insight already shown stays
+  /// on screen while loading and when the request fails.
+  Future<void> _loadInsight({bool keepCurrent = false}) async {
     if (_insightRequestInFlight) {
       return;
     }
@@ -248,13 +281,19 @@ class ReportDetailsController extends AsyncNotifier<ReportDetailsState> {
       return;
     }
 
+    final keep =
+        keepCurrent &&
+        (current.insightStatus == ReportInsightStatus.available ||
+            current.insightStatus == ReportInsightStatus.unavailable);
     _insightRequestInFlight = true;
-    state = AsyncData(
-      current.copyWith(
-        insightStatus: ReportInsightStatus.loading,
-        clearInsight: true,
-      ),
-    );
+    if (!keep) {
+      state = AsyncData(
+        current.copyWith(
+          insightStatus: ReportInsightStatus.loading,
+          clearInsight: true,
+        ),
+      );
+    }
 
     try {
       final insight = await ref
@@ -275,7 +314,7 @@ class ReportDetailsController extends AsyncNotifier<ReportDetailsState> {
     } on ReportInsightUnavailableException {
       _setInsightUnavailable();
     } catch (_) {
-      if (_disposed) {
+      if (_disposed || keep) {
         return;
       }
       final latest = _currentState;
@@ -309,7 +348,7 @@ class ReportDetailsController extends AsyncNotifier<ReportDetailsState> {
   }
 
   void _syncPolling(GetMedicalReportResponse report) {
-    if (report.status.toUpperCase() != 'PROCESSING') {
+    if (!_listening || report.status.toUpperCase() != 'PROCESSING') {
       _stopPolling();
       return;
     }
@@ -332,15 +371,27 @@ class ReportDetailsController extends AsyncNotifier<ReportDetailsState> {
     }
 
     _terminalFreshnessInvalidated = true;
-    ref.invalidate(reportsControllerProvider);
-    ref.invalidate(alertsControllerProvider);
-    ref.invalidate(dashboardControllerProvider);
+    _invalidateReportDependents();
   }
 
+  // Screens built from this report's results load them again.
   void _invalidateReportDependents() {
-    ref.invalidate(reportsControllerProvider);
-    ref.invalidate(alertsControllerProvider);
-    ref.invalidate(dashboardControllerProvider);
+    _refreshSessionDependents();
+    ref.invalidate(dashboardReportBiomarkersProvider(_reportId));
+  }
+
+  // In place: the cached list, alerts and dashboard stay on screen.
+  void _refreshSessionDependents() {
+    ref.refreshSessionData(reportsControllerProvider);
+    ref.refreshSessionData(alertsControllerProvider);
+    ref.refreshSessionData(dashboardControllerProvider);
+  }
+
+  // A deleted report: dropped as soon as its screen closes.
+  void _dropCache() {
+    _deleted = true;
+    _cache?.close();
+    _cache = null;
   }
 
   void _stopPolling() {

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../l10n/app_localizations.dart';
+import '../../../../core/cache/session_cache.dart';
 import '../../../../core/network/validation_errors.dart';
 import '../../../../core/validation/profile_contract_validation.dart';
 import '../../../dashboard/presentation/providers/dashboard_providers.dart';
@@ -408,7 +409,7 @@ class ProfileEditController extends Notifier<ProfileEditState> {
       // Profile updates go through the backend API only.
       await ref.read(profileRepositoryProvider).updateProfile(request);
       await ref.read(profileControllerProvider.notifier).refresh();
-      ref.invalidate(dashboardControllerProvider);
+      ref.refreshSessionData(dashboardControllerProvider);
       state = state.copyWith(isSubmitting: false, didSubmitSuccessfully: true);
       return true;
     } on Object catch (error) {

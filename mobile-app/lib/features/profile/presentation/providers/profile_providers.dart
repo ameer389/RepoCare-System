@@ -25,19 +25,24 @@ final profileAuthRepositoryProvider = Provider<AuthRepository>((ref) {
   return ref.watch(authRepositoryProvider);
 });
 
+// Kept for the whole session (see ProfileController.build), dropped on
+// sign-out.
 final profileControllerProvider =
-    AsyncNotifierProvider<ProfileController, ProfileState>(
+    AsyncNotifierProvider.autoDispose<ProfileController, ProfileState>(
       ProfileController.new,
     );
 
-// Lightweight badge state for shared navigation surfaces.
-final profileOptionalDetailsBadgeProvider = Provider<AsyncValue<bool>>((ref) {
-  return ref
-      .watch(profileControllerProvider)
-      .whenData((state) => state.hasMissingOptionalHealthDetails);
-});
+// Lightweight badge state for shared navigation surfaces. AutoDispose so it
+// never keeps the profile in memory past sign-out.
+final profileOptionalDetailsBadgeProvider =
+    Provider.autoDispose<AsyncValue<bool>>((ref) {
+      return ref
+          .watch(profileControllerProvider)
+          .whenData((state) => state.hasMissingOptionalHealthDetails);
+    });
 
+// Edit form state: dropped when the edit screen closes.
 final profileEditControllerProvider =
-    NotifierProvider<ProfileEditController, ProfileEditState>(
+    NotifierProvider.autoDispose<ProfileEditController, ProfileEditState>(
       ProfileEditController.new,
     );

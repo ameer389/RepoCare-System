@@ -798,6 +798,42 @@ void main() {
       );
     });
   });
+
+  group('Session cache', () {
+    testWidgets('reopened: cached trends at once (no skeleton), refreshed in '
+        'the background; a failed refresh keeps them', (tester) async {
+      final repository = _Repo(_data());
+      await _pump(tester, repository.data, repository: repository);
+      expect(repository.calls, 1);
+      final router = GoRouter.of(tester.element(find.byType(TrendsPage)));
+
+      router.go(AppRoutes.dashboard);
+      await tester.pumpAndSettle();
+      expect(find.byType(TrendsPage), findsNothing);
+
+      final refresh = Completer<GetTrendsResponse>();
+      repository.next = refresh;
+      router.go(AppRoutes.trends);
+      await tester.pump();
+      // First frame (the page is still entering, so offstage).
+      expect(
+        find.byKey(const ValueKey('trends-skeleton'), skipOffstage: false),
+        findsNothing,
+      );
+      expect(
+        find.byKey(const ValueKey('trends-highlight'), skipOffstage: false),
+        findsOneWidget,
+      );
+      await tester.pump();
+      expect(repository.calls, 2);
+
+      refresh.completeError(StateError('offline'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('trends-skeleton')), findsNothing);
+      expect(find.byKey(const ValueKey('trends-error')), findsNothing);
+      expect(find.byKey(const ValueKey('trends-highlight')), findsOneWidget);
+    });
+  });
 }
 
 // ---- Fixtures ----
@@ -1025,11 +1061,19 @@ class _Repo implements TrendsRepository {
   final GetTrendsResponse data;
   final bool _failFirst;
   Completer<GetTrendsResponse>? pending;
+
+  /// When set, the next request waits for it.
+  Completer<GetTrendsResponse>? next;
   int calls = 0;
 
   @override
   Future<GetTrendsResponse> getTrends() {
     calls++;
+    final waiting = next;
+    if (waiting != null) {
+      next = null;
+      return waiting.future;
+    }
     if (_failFirst && calls == 1) {
       pending = Completer<GetTrendsResponse>();
       return pending!.future;

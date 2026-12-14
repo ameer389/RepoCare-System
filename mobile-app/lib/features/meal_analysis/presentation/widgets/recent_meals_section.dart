@@ -47,6 +47,8 @@ class RecentMealsSection extends StatelessWidget {
       );
     } else {
       body = history.when(
+        // A failed background refresh keeps the meals already shown.
+        skipError: true,
         loading: () => const _RecentMealsSkeleton(),
         error: (_, _) => AppErrorState(
           key: const ValueKey('recent-meals-error'),

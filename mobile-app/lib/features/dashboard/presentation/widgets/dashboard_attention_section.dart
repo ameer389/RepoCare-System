@@ -159,14 +159,12 @@ class _AttentionCard extends ConsumerWidget {
         ? biomarker.displayName
         : biomarker.code;
 
-    // Reference data comes from the report itself; while it loads, or if it
-    // fails, the card simply has no range bar.
+    // Reference data comes from the report itself; while it first loads, or
+    // if it fails with nothing loaded, the card simply has no range bar.
     final details = reportId.isEmpty
         ? null
         : ref.watch(dashboardReportBiomarkersProvider(reportId));
-    final reportBiomarker = details == null || details.hasError
-        ? null
-        : details.value?[biomarker.code];
+    final reportBiomarker = details?.value?[biomarker.code];
     final showRange =
         reportBiomarker != null &&
         AppRangeBarMath.canPlaceMarker(

@@ -23,8 +23,10 @@ final reportsRepositoryProvider = Provider<ReportsRepository>((ref) {
   return ReportsRepository(ref.watch(reportsRemoteDatasourceProvider));
 });
 
+// Kept for the whole session (see ReportsController.build), dropped on
+// sign-out.
 final reportsControllerProvider =
-    AsyncNotifierProvider<ReportsController, ReportsState>(
+    AsyncNotifierProvider.autoDispose<ReportsController, ReportsState>(
       ReportsController.new,
       retry: (_, _) => null,
     );
