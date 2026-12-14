@@ -25,6 +25,7 @@ class UserDataReset {
     _ref.read(userDataSessionProvider).signedOut = !signedIn;
     _ref
       ..invalidate(dashboardControllerProvider)
+      ..invalidate(dashboardHealthSourcesProvider)
       ..invalidate(reportsControllerProvider)
       ..invalidate(alertsControllerProvider)
       ..invalidate(profileControllerProvider)

@@ -27,11 +27,13 @@ class DashboardController extends AsyncNotifier<DashboardState>
   @override
   Future<DashboardState> build() async {
     ref.keepAliveForSession();
+    final loadRef = ref;
     _refreshInFlight = true;
+    _latestReadingsInFlight = false;
     try {
       return await _loadDashboard();
     } finally {
-      _refreshInFlight = false;
+      if (loadRef.mounted) _refreshInFlight = false;
     }
   }
 
@@ -49,14 +51,16 @@ class DashboardController extends AsyncNotifier<DashboardState>
     }
 
     _refreshInFlight = true;
+    final loadRef = ref;
     try {
-      state = AsyncData(await _loadDashboard());
+      final loaded = await _loadDashboard();
+      if (loadRef.mounted) state = AsyncData(loaded);
     } catch (error, stackTrace) {
-      if (current == null) {
+      if (loadRef.mounted && current == null) {
         state = AsyncError(error, stackTrace);
       }
     } finally {
-      _refreshInFlight = false;
+      if (loadRef.mounted) _refreshInFlight = false;
     }
   }
 
@@ -72,10 +76,12 @@ class DashboardController extends AsyncNotifier<DashboardState>
     }
 
     _latestReadingsInFlight = true;
+    final loadRef = ref;
     try {
       final readings = await ref
           .read(dashboardRepositoryProvider)
           .getLatestSensorReadings();
+      if (!loadRef.mounted) return;
       state = AsyncData(
         DashboardState(
           healthSummary: current.healthSummary,
@@ -83,22 +89,30 @@ class DashboardController extends AsyncNotifier<DashboardState>
         ),
       );
     } on Object {
+      if (!loadRef.mounted) return;
       // Readings failure should not block the rest of the dashboard.
       state = AsyncData(
         DashboardState(
           healthSummary: current.healthSummary,
-          latestReadings: current.latestReadings,
+          latestReadings: const [],
           latestReadingsFailed: true,
         ),
       );
     } finally {
-      _latestReadingsInFlight = false;
+      if (loadRef.mounted) _latestReadingsInFlight = false;
     }
   }
 
   Future<DashboardState> _loadDashboard() async {
+    final loadRef = ref;
     final repository = ref.read(dashboardRepositoryProvider);
     final healthSummary = await repository.getHealthSummary();
+    if (!loadRef.mounted) {
+      return DashboardState(
+        healthSummary: healthSummary,
+        latestReadings: const [],
+      );
+    }
 
     try {
       final readings = await repository.getLatestSensorReadings();

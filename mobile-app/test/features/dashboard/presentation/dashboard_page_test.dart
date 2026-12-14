@@ -23,6 +23,9 @@ import 'package:mobile/features/dashboard/data/models/latest_sensor_readings_res
 import 'package:mobile/features/dashboard/data/repositories/dashboard_repository.dart';
 import 'package:mobile/features/dashboard/presentation/pages/dashboard_page.dart';
 import 'package:mobile/features/dashboard/presentation/providers/dashboard_providers.dart';
+import 'package:mobile/features/devices/data/nightscout_exception.dart';
+import 'package:mobile/features/devices/presentation/providers/google_health_providers.dart';
+import 'package:mobile/features/devices/presentation/providers/nightscout_providers.dart';
 import 'package:mobile/features/meal_analysis/presentation/providers/meal_providers.dart';
 import 'package:mobile/features/profile/data/models/profile_model.dart';
 import 'package:mobile/features/profile/data/models/update_profile_request_model.dart';
@@ -36,6 +39,8 @@ import 'package:mobile/features/trends/data/repositories/trends_repository.dart'
 import 'package:mobile/features/trends/presentation/providers/trends_providers.dart';
 import 'package:mobile/l10n/app_localizations.dart';
 
+import '../../devices/google_health_fakes.dart';
+import '../../devices/nightscout_fakes.dart';
 import 'dashboard_test_support.dart';
 
 const _sectionKeys = [
@@ -228,6 +233,66 @@ void main() {
     expect(reports.reportCalls, 2);
   });
 
+  testWidgets('pull-to-refresh shows a glucose reading that arrived later', (
+    tester,
+  ) async {
+    await _setSurface(tester);
+    final nightscout = FakeNightscoutRepository();
+    await tester.pumpWidget(
+      _dashboardApp(_FakeDashboardRepository(), nightscout: nightscout),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('dashboard-metric-glucose')),
+      findsNothing,
+    );
+
+    // Synthetic reading, two minutes old by the real clock the card uses.
+    nightscout.statusJson = nightscoutStatus(
+      readingAt: DateTime.now()
+          .toUtc()
+          .subtract(const Duration(minutes: 2))
+          .toIso8601String(),
+      readingValue: 131,
+    );
+    await tester.drag(find.byType(ListView), const Offset(0, 500));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byKey(const ValueKey('dashboard-metric-glucose')),
+      findsOneWidget,
+    );
+    expect(find.text('Glucose'), findsOneWidget);
+    expect(nightscout.calls, ['status', 'status']);
+  });
+
+  testWidgets('Google Health and Nightscout failures keep the dashboard', (
+    tester,
+  ) async {
+    await _setSurface(tester);
+    final nightscout = FakeNightscoutRepository()
+      ..statusError = const NightscoutException(NightscoutErrorKind.network);
+    await tester.pumpWidget(
+      _dashboardApp(
+        _FakeDashboardRepository(),
+        nightscout: nightscout,
+        googleHealth: FakeGoogleHealthRepository(
+          statusJson: const {
+            'status': 'CONNECTED',
+            'metrics': [
+              {'metric': 'spo2', 'availability': 'HAS_DATA'},
+            ],
+          },
+          failingDaily: {'spo2'},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expectAllSections();
+    expect(find.byKey(const ValueKey('dashboard-metric-spo2')), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('previous account heart-rate trend is hidden immediately', (
     tester,
   ) async {
@@ -348,8 +413,17 @@ List<Override> _baseOverrides(
   DashboardRepository dashboardRepository, {
   ProfileRepository? profileRepository,
   ReportsRepository? reportsRepository,
+  FakeGoogleHealthRepository? googleHealth,
+  FakeNightscoutRepository? nightscout,
 }) {
   return [
+    // Google Health and Nightscout are not linked unless a test says so.
+    googleHealthRepositoryProvider.overrideWithValue(
+      googleHealth ?? FakeGoogleHealthRepository(),
+    ),
+    nightscoutRepositoryProvider.overrideWithValue(
+      nightscout ?? FakeNightscoutRepository(),
+    ),
     authRepositoryProvider.overrideWith((ref) => _FakeAuthRepository()),
     dashboardRepositoryProvider.overrideWith((ref) => dashboardRepository),
     reportsRepositoryProvider.overrideWith(
@@ -370,6 +444,8 @@ Widget _dashboardApp(
   TrendsRepository? trendsRepository,
   NotifierProvider<_TestUid, String>? uidProvider,
   Locale locale = const Locale('en'),
+  FakeGoogleHealthRepository? googleHealth,
+  FakeNightscoutRepository? nightscout,
 }) {
   return ProviderScope(
     overrides: [
@@ -377,6 +453,8 @@ Widget _dashboardApp(
         dashboardRepository,
         profileRepository: profileRepository,
         reportsRepository: reportsRepository,
+        googleHealth: googleHealth,
+        nightscout: nightscout,
       ),
       if (trendsRepository != null) ...[
         trendsUserIdProvider.overrideWith(

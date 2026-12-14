@@ -43,7 +43,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Glucose Insights'), findsWidgets);
+      expect(find.text('Glucose'), findsWidgets);
       expect(find.text('Not connected'), findsOneWidget);
       expect(find.text('Nightscout URL'), findsOneWidget);
       expect(find.text('Access Key'), findsOneWidget);
@@ -680,7 +680,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
-      expect(find.text('رؤى الجلوكوز'), findsWidgets);
+      expect(find.text('السكر'), findsWidgets);
       expect(find.text('حالية'), findsOneWidget);
     });
   });

@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../dashboard/presentation/providers/dashboard_providers.dart';
 import '../../data/models/nightscout_models.dart';
 import '../../data/nightscout_exception.dart';
 import '../providers/glucose_data_providers.dart';
@@ -279,6 +280,7 @@ class NightscoutController extends AsyncNotifier<NightscoutState> {
         ),
       );
       ref.invalidate(nightscoutStatusProvider);
+      ref.invalidate(dashboardHealthSourcesProvider);
       // Stored data stays visible in the shared history.
       _refreshSharedHistory();
     }

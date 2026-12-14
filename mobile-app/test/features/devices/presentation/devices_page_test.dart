@@ -371,7 +371,7 @@ void main() {
       find.byKey(const ValueKey('device-source-glucoseInsights')),
       findsOneWidget,
     );
-    expect(find.text('Glucose Insights'), findsOneWidget);
+    expect(find.text('Glucose'), findsOneWidget);
   });
 
   testWidgets('Glucose Insights card shows its own status and last sync', (

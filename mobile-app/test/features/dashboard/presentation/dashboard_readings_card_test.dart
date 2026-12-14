@@ -7,6 +7,9 @@ import 'package:mobile/core/widgets/app_sparkline.dart';
 import 'package:mobile/core/widgets/bidi_text.dart';
 import 'package:mobile/features/dashboard/data/models/health_summary_model.dart';
 import 'package:mobile/features/dashboard/data/models/latest_sensor_readings_response.dart';
+import 'package:mobile/features/dashboard/domain/dashboard_vitals.dart';
+import 'package:mobile/features/devices/data/models/google_health_models.dart';
+import 'package:mobile/features/devices/data/models/nightscout_models.dart';
 import 'package:mobile/features/dashboard/presentation/widgets/dashboard_readings_card.dart';
 
 import 'dashboard_test_support.dart';
@@ -25,6 +28,8 @@ void main() {
     bool failed = false,
     VoidCallback? onRetry,
     List<double> trend = const [],
+    DashboardExternalReadings external = DashboardExternalReadings.none,
+    DateTime Function()? clock,
   }) {
     return DashboardReadingsCard(
       summary:
@@ -39,9 +44,67 @@ void main() {
       readingsFailed: failed,
       onRetry: onRetry ?? () {},
       heartRateTrend: trend,
-      now: now,
+      external: external,
+      clock: clock ?? () => now,
     );
   }
+
+  // Synthetic Google Health + Nightscout values, all recent at [now].
+  final allExternal = DashboardExternalReadings(
+    googleHealthLinked: true,
+    nightscoutLinked: true,
+    heartRateSummaries: [
+      HealthSampleSummaryValue(
+        start: now.subtract(const Duration(hours: 2)),
+        end: now.subtract(const Duration(hours: 1)),
+        average: 66.4,
+        origin: HealthDataOrigin.wearable,
+      ),
+    ],
+    spo2Days: [
+      DailyMetricValue(
+        metric: 'spo2',
+        date: DateTime(now.year, now.month, now.day),
+        value: 96.6,
+        origin: HealthDataOrigin.wearable,
+      ),
+    ],
+    sleepSessions: [
+      HealthSessionValue(
+        sessionType: 'SLEEP',
+        startTime: now.subtract(const Duration(hours: 11, minutes: 15)),
+        endTime: now.subtract(const Duration(hours: 4)),
+        origin: HealthDataOrigin.wearable,
+      ),
+    ],
+    nightscout: NightscoutStatus.fromJson({
+      'state': 'SYNCED',
+      'latestReading': {
+        'recordedAt': now
+            .subtract(const Duration(minutes: 3))
+            .toIso8601String(),
+        'valueMgDl': 128,
+      },
+    }),
+  );
+
+  String detail(String type) =>
+      (find
+                  .byKey(ValueKey('dashboard-metric-$type-detail'))
+                  .evaluate()
+                  .single
+                  .widget
+              as Text)
+          .data!;
+
+  String source(String type) =>
+      (find
+                  .byKey(ValueKey('dashboard-metric-$type-source'))
+                  .evaluate()
+                  .single
+                  .widget
+              as Text)
+          .data!;
 
   String metric(WidgetTester tester, String type) => tester
       .widget<BidiValueUnit>(
@@ -78,14 +141,195 @@ void main() {
     );
   }
 
-  testWidgets('missing metrics show "—" without a unit', (tester) async {
+  testWidgets('missing metrics have no tile and no placeholder', (
+    tester,
+  ) async {
     await pumpDashboardSection(
       tester,
       card(values: [reading('heartRate', 75, 'bpm')]),
     );
-    expect(metric(tester, 'spo2'), bidiValueUnit('—', null));
-    expect(metric(tester, 'bodyTemperature'), bidiValueUnit('—', null));
+    expect(metric(tester, 'heartRate'), bidiValueUnit('75', 'bpm'));
+    expect(find.byKey(const ValueKey('dashboard-metric-spo2')), findsNothing);
+    expect(
+      find.byKey(const ValueKey('dashboard-metric-bodyTemperature')),
+      findsNothing,
+    );
+    expect(find.text('—'), findsNothing);
   });
+
+  testWidgets('suspect or stale band readings are not shown', (tester) async {
+    // The SpO₂ reading (2026-11-20T08:00Z) is 30 hours old at this clock.
+    await pumpDashboardSection(
+      tester,
+      DashboardReadingsCard(
+        summary: dashboardSummary(connectedDevices: [device()]),
+        readings: [
+          reading('heartRate', 75, 'bpm', quality: 'SUSPECT'),
+          reading('spo2', 98, 'percent'),
+        ],
+        readingsFailed: false,
+        onRetry: () {},
+        clock: () => now.add(const Duration(hours: 26)),
+      ),
+    );
+    expect(
+      find.byKey(const ValueKey('dashboard-metric-heartRate')),
+      findsNothing,
+    );
+    expect(find.byKey(const ValueKey('dashboard-metric-spo2')), findsNothing);
+    expect(
+      find.byKey(const ValueKey('dashboard-readings-none-recent')),
+      findsOneWidget,
+    );
+    expect(find.text('No recent readings yet'), findsOneWidget);
+  });
+
+  for (final locale in const [Locale('en'), Locale('ar')]) {
+    testWidgets('all sources: one tile per metric with its source '
+        '(${locale.languageCode})', (tester) async {
+      final ar = locale.languageCode == 'ar';
+      await pumpDashboardSection(
+        tester,
+        card(external: allExternal),
+        locale: locale,
+      );
+
+      // Band heart rate (4 h old) loses to Google Health's newer hour.
+      expect(metric(tester, 'heartRate'), bidiValueUnit('66', 'bpm'));
+      expect(source('heartRate'), 'Google Health');
+      expect(
+        detail('heartRate'),
+        ar ? 'متوسط الساعة · قبل ساعة واحدة' : 'Hourly average · 1 hour ago',
+      );
+      // A recent band SpO₂ measurement is kept over the daily average.
+      expect(metric(tester, 'spo2'), bidiValueUnit('98', '%'));
+      expect(source('spo2'), ar ? 'سوار RepoCare' : 'RepoCare Band');
+      expect(detail('spo2'), ar ? 'قبل 4 ساعات' : '4 hours ago');
+      expect(metric(tester, 'bodyTemperature'), bidiValueUnit('33.5', '°C'));
+      // Sleep: localized duration, never a bidi-isolated number.
+      expect(find.text(ar ? 'مدة النوم' : 'Sleep duration'), findsOneWidget);
+      expect(find.text(ar ? '7 س 15 د' : '7 h 15 min'), findsOneWidget);
+      expect(source('sleep'), 'Google Health');
+      expect(detail('sleep'), ar ? 'انتهى قبل 4 ساعات' : 'Ended 4 hours ago');
+      // Glucose label (never "Raw Glucose").
+      expect(metric(tester, 'glucose'), bidiValueUnit('128', 'mg/dL'));
+      expect(find.text(ar ? 'السكر' : 'Glucose'), findsOneWidget);
+      expect(source('glucose'), 'Nightscout');
+      expect(detail('glucose'), ar ? 'قبل 3 دقائق' : '3 minutes ago');
+      expect(find.textContaining('Raw'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('Google Health daily SpO2 is labelled as a daily average', (
+    tester,
+  ) async {
+    await pumpDashboardSection(
+      tester,
+      card(
+        values: const [],
+        summary: dashboardSummary(),
+        external: DashboardExternalReadings(
+          googleHealthLinked: true,
+          spo2Days: allExternal.spo2Days,
+        ),
+      ),
+    );
+    expect(metric(tester, 'spo2'), bidiValueUnit('97', '%'));
+    expect(detail('spo2'), 'Daily average · Today');
+    // Only Google Health is linked: no band sync status, no connect row.
+    expect(
+      find.byKey(const ValueKey('dashboard-readings-empty')),
+      findsNothing,
+    );
+    expect(
+      find.byKey(const ValueKey('dashboard-sync-status-off')),
+      findsNothing,
+    );
+  });
+
+  testWidgets('glucose expires on the open card without a refresh', (
+    tester,
+  ) async {
+    var time = now;
+    await pumpDashboardSection(
+      tester,
+      card(values: const [], external: allExternal, clock: () => time),
+    );
+    final glucose = find.byKey(const ValueKey('dashboard-metric-glucose'));
+    expect(glucose, findsOneWidget);
+
+    const elapsed = Duration(minutes: 12, seconds: 1);
+    time = time.add(elapsed);
+    await tester.pump(elapsed);
+    expect(glucose, findsNothing);
+    expect(
+      find.byKey(const ValueKey('dashboard-metric-sleep')),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('connected source without readings shows a short note', (
+    tester,
+  ) async {
+    await pumpDashboardSection(
+      tester,
+      card(
+        values: const [],
+        summary: dashboardSummary(),
+        external: const DashboardExternalReadings(nightscoutLinked: true),
+      ),
+    );
+    expect(
+      find.byKey(const ValueKey('dashboard-readings-empty')),
+      findsNothing,
+    );
+    expect(
+      find.byKey(const ValueKey('dashboard-readings-none-recent')),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('band failure keeps the other sources\' tiles', (tester) async {
+    await pumpDashboardSection(
+      tester,
+      card(values: const [], failed: true, external: allExternal),
+    );
+    expect(find.text('Unable to load latest readings'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('dashboard-metric-glucose')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('dashboard-readings-none-recent')),
+      findsNothing,
+    );
+  });
+
+  for (final width in const [320.0, 400.0]) {
+    testWidgets('five tiles fit a ${width.toInt()} px screen', (tester) async {
+      await pumpDashboardSection(
+        tester,
+        card(external: allExternal),
+        locale: const Locale('ar'),
+        surface: Size(width, 1400),
+      );
+      expect(tester.takeException(), isNull);
+      for (final type in const [
+        'heartRate',
+        'spo2',
+        'bodyTemperature',
+        'sleep',
+        'glucose',
+      ]) {
+        final rect = tester.getRect(
+          find.byKey(ValueKey('dashboard-metric-$type')),
+        );
+        expect(rect.left, greaterThanOrEqualTo(0));
+        expect(rect.right, lessThanOrEqualTo(width));
+      }
+    });
+  }
 
   testWidgets('disconnected source uses the neutral dot', (tester) async {
     await pumpDashboardSection(

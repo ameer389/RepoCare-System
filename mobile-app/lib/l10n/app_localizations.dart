@@ -5374,7 +5374,7 @@ abstract class AppLocalizations {
   /// No description provided for @glucoseInsightsTitle.
   ///
   /// In en, this message translates to:
-  /// **'Glucose Insights'**
+  /// **'Glucose'**
   String get glucoseInsightsTitle;
 
   /// No description provided for @glucoseInsightsSubtitle.
@@ -5404,7 +5404,7 @@ abstract class AppLocalizations {
   /// No description provided for @glucoseInsightsNotAvailable.
   ///
   /// In en, this message translates to:
-  /// **'Glucose Insights is not available yet.'**
+  /// **'Glucose is not available yet.'**
   String get glucoseInsightsNotAvailable;
 
   /// No description provided for @nightscoutConnectTitle.
@@ -5530,7 +5530,7 @@ abstract class AppLocalizations {
   /// No description provided for @nightscoutErrorTemporarilyUnavailable.
   ///
   /// In en, this message translates to:
-  /// **'Glucose Insights is temporarily unavailable. Please try again later.'**
+  /// **'Glucose is temporarily unavailable. Please try again later.'**
   String get nightscoutErrorTemporarilyUnavailable;
 
   /// No description provided for @nightscoutErrorValidation.
@@ -6364,7 +6364,7 @@ abstract class AppLocalizations {
   /// No description provided for @careLinkViewInsights.
   ///
   /// In en, this message translates to:
-  /// **'View Glucose Insights'**
+  /// **'View Glucose'**
   String get careLinkViewInsights;
 
   /// No description provided for @careLinkTimeZoneMismatchTitle.
@@ -7232,7 +7232,7 @@ abstract class AppLocalizations {
   /// No description provided for @mealsPromptsSettingNote.
   ///
   /// In en, this message translates to:
-  /// **'Shown only inside Glucose Insights while you use the app.'**
+  /// **'Shown only on the Glucose screen while you use the app.'**
   String get mealsPromptsSettingNote;
 
   /// No description provided for @mealsHistoryFailed.
@@ -8333,6 +8333,30 @@ abstract class AppLocalizations {
     String end,
     int missing,
   );
+
+  /// No description provided for @dashboardDailyAverage.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily average'**
+  String get dashboardDailyAverage;
+
+  /// No description provided for @dashboardSleepEnded.
+  ///
+  /// In en, this message translates to:
+  /// **'Ended {time}'**
+  String dashboardSleepEnded(String time);
+
+  /// No description provided for @dashboardSleepDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'Sleep duration'**
+  String get dashboardSleepDuration;
+
+  /// No description provided for @dashboardNoRecentReadings.
+  ///
+  /// In en, this message translates to:
+  /// **'No recent readings yet'**
+  String get dashboardNoRecentReadings;
 }
 
 class _AppLocalizationsDelegate
