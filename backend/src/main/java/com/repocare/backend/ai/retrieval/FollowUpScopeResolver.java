@@ -132,9 +132,12 @@ public final class FollowUpScopeResolver {
     private static final String REPORT_INSIGHT = "REPORT_INSIGHT";
     private static final Set<String> CONTEXT_TYPES = Set.of(GENERAL, MEDICAL_REPORT, REPORT_INSIGHT, "SENSOR_READING",
             "HEALTH_ALERT", "HEALTH_SUMMARY", "DEVICE", "PROFILE", "MEAL_ANALYSIS");
-    /** Sources rendered from their own projection; a follow-up without a biomarker may reuse them. */
+    /**
+     * Sources rendered from their own projection; a follow-up without a biomarker may reuse them. GOOGLE_HEALTH and
+     * CGM_GLUCOSE are answered by the chat's health-data source (the caller), never by personal-context retrieval.
+     */
     private static final Set<String> PROJECTION_SOURCES = Set.of("SENSOR_READING", "HEALTH_ALERT", "HEALTH_SUMMARY",
-            "DEVICE", "PROFILE");
+            "DEVICE", "PROFILE", "GOOGLE_HEALTH", "CGM_GLUCOSE");
     /** Purposes of turns about the user's own data. */
     private static final Set<String> PERSONAL_PURPOSES = Set.of("STORED_FACT", "PERSONAL_INTERPRETATION",
             "MULTI_RESULT_REQUEST", "FULL_REPORT_SUMMARY", "NOT_FOUND", "NO_REPORT", "SOURCE_PROJECTION");

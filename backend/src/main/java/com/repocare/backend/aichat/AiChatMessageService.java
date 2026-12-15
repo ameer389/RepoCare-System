@@ -33,6 +33,8 @@ import com.repocare.backend.ai.history.ConversationHistoryMessage;
 import com.repocare.backend.ai.context.NoCompletedMedicalReportException;
 import com.repocare.backend.ai.context.PersonalContextStatus;
 import com.repocare.backend.ai.history.ConversationHistoryService;
+import com.repocare.backend.ai.healthdata.HealthDataChatService;
+import com.repocare.backend.ai.healthdata.HealthDataTurns;
 import com.repocare.backend.ai.retrieval.RetrievalManager;
 import com.repocare.backend.ai.retrieval.FollowUpIntent;
 import com.repocare.backend.ai.retrieval.FollowUpScopeResolver;
@@ -88,6 +90,7 @@ public class AiChatMessageService {
     private final ChatTopicClassifier topics = new ChatTopicClassifier();
     private final FollowUpScopeResolver followUps = new FollowUpScopeResolver();
     private final SymptomQuestionDetector symptoms = new SymptomQuestionDetector();
+    private final HealthDataChatService healthDataChat;
 
     public AiChatMessageService(ChatSessionRepository repository, ChatSessionCapacityPolicy capacity,
             ConversationHistoryService historyService, ConversationQuestionResolver resolver,
@@ -98,13 +101,35 @@ public class AiChatMessageService {
                 provider, preparation, provider);
     }
 
-    @org.springframework.beans.factory.annotation.Autowired
     public AiChatMessageService(ChatSessionRepository repository, ChatSessionCapacityPolicy capacity,
             ConversationHistoryService historyService, ConversationQuestionResolver resolver,
             RetrievalManager retrievalManager, AiChatPromptBuilder promptBuilder,
             AiChatSafetyPolicy safety, @Qualifier("aiChatProvider") AiProvider provider,
             ResponseContextPreparationService preparation,
             @org.springframework.context.annotation.Lazy @Qualifier("aiFullReportProvider") AiProvider fullReportProvider) {
+        this(repository, capacity, historyService, resolver, retrievalManager, promptBuilder, safety, provider,
+                preparation, fullReportProvider, (HealthDataChatService) null);
+    }
+
+    /** The health-data reader is present only while at least one retrieval flag is on. */
+    @org.springframework.beans.factory.annotation.Autowired
+    public AiChatMessageService(ChatSessionRepository repository, ChatSessionCapacityPolicy capacity,
+            ConversationHistoryService historyService, ConversationQuestionResolver resolver,
+            RetrievalManager retrievalManager, AiChatPromptBuilder promptBuilder,
+            AiChatSafetyPolicy safety, @Qualifier("aiChatProvider") AiProvider provider,
+            ResponseContextPreparationService preparation,
+            @org.springframework.context.annotation.Lazy @Qualifier("aiFullReportProvider") AiProvider fullReportProvider,
+            org.springframework.beans.factory.ObjectProvider<HealthDataChatService> healthDataChat) {
+        this(repository, capacity, historyService, resolver, retrievalManager, promptBuilder, safety, provider,
+                preparation, fullReportProvider, healthDataChat.getIfAvailable());
+    }
+
+    AiChatMessageService(ChatSessionRepository repository, ChatSessionCapacityPolicy capacity,
+            ConversationHistoryService historyService, ConversationQuestionResolver resolver,
+            RetrievalManager retrievalManager, AiChatPromptBuilder promptBuilder,
+            AiChatSafetyPolicy safety, AiProvider provider, ResponseContextPreparationService preparation,
+            AiProvider fullReportProvider, HealthDataChatService healthDataChat) {
+        this.healthDataChat = healthDataChat != null && healthDataChat.enabled() ? healthDataChat : null;
         this.repository = repository;
         this.capacity = capacity;
         this.historyService = historyService;
@@ -126,15 +151,30 @@ public class AiChatMessageService {
         // REPORT_INSIGHT: contextId is the reportId. Project that owned report like MEDICAL_REPORT, and drop the
         // insight text the app pastes into the question: it is untrusted and never routes, selects or reaches a prompt.
         boolean insight = "REPORT_INSIGHT".equals(received.contextType());
-        String question = insight ? ReportInsightQuestion.scope(originalQuestion) : originalQuestion;
-        RetrievalRequest validated = insight
-                ? new RetrievalRequest(principal, question, "MEDICAL_REPORT", received.contextId()) : received;
         Instant userCreatedAt = Instant.now();
         ChatSessionDocument ownedSession = repository.findByUidAndSessionId(principal.uid(), sessionId)
                 .filter(session -> principal.uid().equals(session.uid()) && sessionId.equals(session.sessionId()))
                 .orElseThrow(() -> new ResourceNotFoundException("Chat session not found."));
         capacity.precheck(ownedSession.messages(), originalQuestion);
-        var history = withReportNamesMarked(principal, ownedSession.messages(), historyService.fromMessages(ownedSession.messages()));
+        var messages = ownedSession.messages();
+        var ordinaryMessages = HealthDataTurns.withoutHealthDataTurns(messages);
+        var history = withReportNamesMarked(principal, ordinaryMessages, historyService.fromMessages(ordinaryMessages));
+        var immediate = previousTurn(messages);
+        boolean previousHealthData = HealthDataTurns.healthDataTurn(immediate);
+        var previous = previousHealthData ? null : previousTurn(ordinaryMessages);
+        String question;
+        if (insight) {
+            question = ReportInsightQuestion.scope(originalQuestion);
+        } else if (general(received.contextType()) && HealthDataChatService.glucoseLabReply(originalQuestion, immediate)) {
+            // An explicit lab choice uses the existing report route with a fixed question, without the pending CGM text.
+            question = deterministicAnswerLanguage(originalQuestion, history) == ResponseContext.AnswerLanguage.AR
+                    ? "كم السكر في آخر تحليل؟" : "What is my glucose in my latest lab report?";
+        } else {
+            question = originalQuestion;
+        }
+        RetrievalRequest validated = insight ? new RetrievalRequest(principal, question, MEDICAL_REPORT, received.contextId())
+                : question.equals(originalQuestion) ? received
+                : new RetrievalRequest(principal, question, received.contextType(), received.contextId());
         boolean nameLookup = false;
         // The scope this turn resolves to; stored on the USER message (never returned) for the next follow-up.
         String scopeContextType = received.contextType() == null ? GENERAL : received.contextType();
@@ -147,11 +187,13 @@ public class AiChatMessageService {
         // E3: set when this turn is answered as a REPHRASE in this style; stored on the USER message.
         String rephraseStyle = null;
         if (safetyAnswer != null) {
-            answer = safetyAnswer;
+            String source = general(validated.contextType()) ? HealthDataChatService.safetyTurnSource(
+                    healthDataChat, question, previousHealthData ? immediate : null) : null;
+            answer = source == null ? safetyAnswer : safetyAnswer.withSource(source);
         } else try {
-            var previous = previousTurn(ownedSession.messages());
             // E3: after a fixed safety or decline answer, a follow-up without its own subject gets it again.
-            var repeated = repeatedSafetyAnswer(question, previous, history);
+            var repeated = repeatedSafetyAnswer(question, immediate, history);
+            if (repeated != null && previousHealthData) repeated = repeated.withSource(HealthDataTurns.source(immediate));
             // E3: a rephrase request has no topic of its own; it reuses the previous turn's (checked below).
             boolean rephraseAsk = repeated == null && RephraseRequests.detect(question).isPresent();
             var resolution = resolver.resolve(question, history);
@@ -160,22 +202,26 @@ public class AiChatMessageService {
             // Ambiguous or unlisted questions take the normal guarded pipeline. The gate sees the current message only.
             var topic = topics.classify(question, resolution.retrievalQuestion(), validated.contextType());
             boolean health = topic == ChatTopicClassifier.Topic.HEALTH || rephraseAsk;
+            var healthData = repeated == null && general(validated.contextType()) && !HelpRequests.detect(question)
+                    ? healthDataReply(validated, previousHealthData ? immediate : null, messages, history)
+                    : null;
             // E4c: a generic help request ("ممكن تساعدني؟", "what can you do?"; the whole message, no subject) gets the
             // fixed guide after the safety answers and the topic gate: no follow-up scope, no intent or model call. Null
             // keeps the normal route (a report insight, another context, or a report that is not the user's or not
             // COMPLETED).
-            Answer helpGuide = repeated == null && !rephraseAsk && topic != ChatTopicClassifier.Topic.NON_HEALTH
+            Answer helpGuide = repeated == null && healthData == null && !rephraseAsk
+                    && topic != ChatTopicClassifier.Topic.NON_HEALTH
                     && HelpRequests.detect(question) ? helpGuide(principal, question, validated, insight, history) : null;
             // Follow-ups reuse the previous USER turn's stored scope; a new topic never does.
-            var followUp = repeated == null && health && helpGuide == null
+            var followUp = repeated == null && healthData == null && health && helpGuide == null
                     ? followUps.resolve(question, validated.contextType(), validated.contextId(), previous)
                     : new FollowUpScopeResolver.FollowUp(FollowUpScopeResolver.Kind.NONE, question, null, null,
                         null, null, List.of(), false);
             // E4: a follow-up the resolver is not confident about may be read by intent understanding (off by default).
             // A rejected or failed reading leaves exactly the route the message takes with intent understanding off.
-            var intentTurn = repeated == null && !rephraseAsk && helpGuide == null
+            var intentTurn = repeated == null && !rephraseAsk && helpGuide == null && healthData == null
                     && topic != ChatTopicClassifier.Topic.NON_HEALTH
-                    ? followUpIntent(principal, question, validated, insight, previous, followUp, ownedSession.messages(),
+                    ? followUpIntent(principal, question, validated, insight, previous, followUp, ordinaryMessages,
                         history)
                     : FollowUpIntentTurn.none(followUp);
             // The deterministic follow-up and topic: the intent-OFF route of this message (E4b).
@@ -195,6 +241,12 @@ public class AiChatMessageService {
                         answer = repeated;
                     } else if (intentTurn.safetyAnswer() != null) {
                         answer = intentTurn.safetyAnswer();
+                    } else if (healthData != null) {
+                        var style = previousHealthData && healthData.dataAnswer() ? RephraseRequests.detect(question)
+                                .map(s -> new Restyle(s, deterministicAnswerLanguage(question, history),
+                                        words(immediate.assistantContent()))).orElse(null) : null;
+                        answer = healthDataAnswer(validated, history, healthData, style);
+                        if (style != null) rephraseStyle = style.style().name();
                     } else if (topic == ChatTopicClassifier.Topic.NON_HEALTH && !rephraseAsk) {
                         var language = deterministicAnswerLanguage(question, history);
                         LOGGER.info("AI chat non-health decline: source=GATE answerLanguage={}", language);
@@ -490,6 +542,35 @@ public class AiChatMessageService {
                 new ChatSessionUpdateResponse(persisted.sessionId(), persisted.title(), persisted.updatedAt()));
     }
 
+    private HealthDataChatService.Reply healthDataReply(RetrievalRequest request,
+            FollowUpScopeResolver.PreviousTurn previous, List<ChatMessageDocument> messages,
+            List<ConversationHistoryMessage> history) {
+        String question = request.question();
+        var language = deterministicAnswerLanguage(question, history);
+        if (healthDataChat != null) {
+            var priorQuestions = previous == null ? List.<String>of() : HealthDataTurns.questions(messages);
+            String pending = previous != null && HealthDataChatService.PURPOSE_GLUCOSE_SOURCE_CLARIFICATION
+                    .equals(previous.scope().purpose()) ? previous.userContent() : null;
+            var reply = healthDataChat.answer(request.principal(), question, priorQuestions, pending, language);
+            if (reply.isPresent()) return reply.get();
+            if (previous != null && HealthDataChatService.explanationFollowUp(question)) {
+                reply = healthDataChat.followUp(request.principal(), question, priorQuestions, language);
+                if (reply.isPresent()) return reply.get();
+            }
+        }
+        return previous != null && HealthDataChatService.dependsOnHealthData(question, previous)
+                ? HealthDataChatService.unavailableFollowUp(HealthDataTurns.source(previous), language) : null;
+    }
+
+    private Answer healthDataAnswer(RetrievalRequest request, List<ConversationHistoryMessage> history,
+            HealthDataChatService.Reply reply, Restyle restyle) {
+        if (!reply.dataAnswer())
+            return new Answer(reply.text(), List.of(), reply.purpose(), List.of(), reply.sourceType());
+        var asked = new RetrievalRequest(request.principal(), reply.question(), request.contextType(), request.contextId());
+        return sourceAnswer(preparation.healthDataProjection(asked, history, reply.kind(), reply.data(),
+                healthDataChat.providerAllowed()), restyle);
+    }
+
     /**
      * Sources the backend renders itself (band readings, alerts, health summary, devices, profile overview) use their
      * own minimized projection; unsupported meals get a fixed message; everything else is a prepared answer.
@@ -634,7 +715,7 @@ public class AiChatMessageService {
             projection = new SourceProjection(projection.kind(), new ResponseContext.Language(restyle.language(),
                     projection.language().mixedInput()), projection.minimizedQuestion(), projection.readings(),
                     projection.unreliableTypes(), projection.alerts(), projection.localReferences(), projection.summary(),
-                    projection.devices(), projection.profile());
+                    projection.devices(), projection.profile(), projection.healthData());
             style = new ResponseContext.RequestedStyle(restyle.style(),
                     maxWords(restyle.style(), RephraseRoute.SOURCE, restyle.previousWords()));
         }
@@ -645,18 +726,27 @@ public class AiChatMessageService {
             case HEALTH_SUMMARY -> "HEALTH_SUMMARY";
             case DEVICES -> "DEVICE";
             case PROFILE_OVERVIEW -> "PROFILE";
+            case GOOGLE_HEALTH -> HealthDataTurns.GOOGLE_HEALTH;
+            case CGM_GLUCOSE -> HealthDataTurns.CGM_GLUCOSE;
         };
         String purpose = FollowUpScopeResolver.PURPOSE_SOURCE_PROJECTION;
         if (projection.empty()) return new Answer(sourceFormatting.empty(projection), List.of(), purpose, List.of(), sourceType);
         String explanation = null;
         if (projection.minimizedQuestion() != null) {
-            String generated = provider.generateText(
-                    promptBuilder.sourceSystemPrompt(safety.systemPrompt(), projection.kind(), style != null),
-                    promptBuilder.buildSourceExplanation(projection, sourceFormatting, style).userPrompt());
-            var decision = safety.validateGeneratedResponse(generated);
+            String generated;
+            AiChatSafetyPolicy.ResponseDecision decision;
+            try {
+                generated = provider.generateText(
+                        promptBuilder.sourceSystemPrompt(safety.systemPrompt(), projection.kind(), style != null),
+                        promptBuilder.buildSourceExplanation(projection, sourceFormatting, style).userPrompt());
+                decision = safety.validateGeneratedResponse(generated);
+            } catch (AiProviderException failure) {
+                if (!HealthDataTurns.isSource(sourceType)) throw failure;
+                LOGGER.info("AI chat health-data explanation unavailable: source={} reason={}", sourceType, failure.reason());
+                return new Answer(sourceFormatting.answer(projection, null), refs, purpose, List.of(), sourceType);
+            }
             if (!decision.medicalFallback() && SourceExplanationNumbers.checked(projection.kind())
-                    && !SourceExplanationNumbers.onlyAllowed(decision.content(),
-                        SourceExplanationNumbers.allowed(projection, sourceFormatting))) {
+                    && !SourceExplanationNumbers.onlyAllowed(decision.content(), projection, sourceFormatting)) {
                 // A number the backend did not supply: keep the deterministic list, drop the explanation.
                 LOGGER.info("AI chat source answer fallback: kind=NUMERIC_VALIDATION reason=UNSUPPORTED_NUMBER rule=SOURCE_UNSUPPORTED_NUMBER source={} answerLanguage={} generatedLength={}",
                         projection.kind(), projection.language().answerLanguage(), generated == null ? 0 : generated.length());
@@ -667,8 +757,7 @@ public class AiChatMessageService {
                         generated == null ? 0 : generated.length());
                 // Same as a personal-claim hit: the explanation is dropped, the backend list (and footer) stays.
             } else {
-                var claim = PersonalClaimSafetyPolicy.forSource(projection.kind())
-                        .find(decision.content(), PersonalClaimSafetyPolicy.AnswerKind.PERSONAL);
+                var claim = PersonalClaimSafetyPolicy.findSourceExplanation(projection.kind(), decision.content());
                 if (claim.isPresent()) {
                     // A disallowed claim about the user: the deterministic list and footer stay, the text is dropped.
                     LOGGER.info("AI chat source answer fallback: kind=PERSONAL_CLAIM reason={} rule={} source={} answerLanguage={} generatedLength={}",
@@ -1411,6 +1500,7 @@ public class AiChatMessageService {
         Answer withSafety(FollowUpScopeResolver.SafetyResponse category) {
             return new Answer(content, references, purpose, codes, sourceType, category.name());
         }
+        Answer withSource(String source) { return new Answer(content, references, purpose, codes, source, safety); }
     }
 
     private void validate(AuthenticatedFirebasePrincipal principal, String sessionId, SendChatMessageRequest request) {

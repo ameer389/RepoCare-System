@@ -50,6 +50,9 @@ public final class PersonalSourceFormatter {
             // A projected summary or profile is never empty; kept for completeness.
             case HEALTH_SUMMARY -> choose(l, "لا يتوفر ملخصك الصحي حاليًا.", "Your health summary is not available right now.");
             case PROFILE_OVERVIEW -> choose(l, "لا يتوفر ملفك الصحي حاليًا.", "Your health profile is not available right now.");
+            // The backend text already says what is missing, for which dates.
+            case GOOGLE_HEALTH, CGM_GLUCOSE -> p.healthData() == null
+                    ? choose(l, "لا تتوفر هذه البيانات حاليًا.", "This data is not available right now.") : p.healthData().text();
         };
     }
 
@@ -63,6 +66,7 @@ public final class PersonalSourceFormatter {
             case HEALTH_SUMMARY -> summary(p, l);
             case DEVICES -> devices(p, l);
             case PROFILE_OVERVIEW -> profile(p, l);
+            case GOOGLE_HEALTH, CGM_GLUCOSE -> p.healthData().text();
         });
         if (explanation != null && !explanation.isBlank()) sections.add(explanation.strip());
         if (p.kind() != SourceProjection.Kind.DEVICES && p.kind() != SourceProjection.Kind.PROFILE_OVERVIEW)
@@ -73,11 +77,14 @@ public final class PersonalSourceFormatter {
     /** Replaces an explanation whose numbers could not be verified against the supplied values. */
     public static String unverifiedNote(SourceProjection p) {
         AnswerLanguage l = p.language().answerLanguage();
-        return p.kind() == SourceProjection.Kind.BAND_READINGS
-                ? choose(l, "تعذر التحقق من الشرح. قراءاتك الأخيرة معروضة أعلاه.",
-                        "The explanation could not be verified. Your latest readings are shown above.")
-                : choose(l, "تعذر التحقق من الشرح. ملخصك الصحي معروض أعلاه.",
-                        "The explanation could not be verified. Your health summary is shown above.");
+        return switch (p.kind()) {
+            case BAND_READINGS -> choose(l, "تعذر التحقق من الشرح. قراءاتك الأخيرة معروضة أعلاه.",
+                    "The explanation could not be verified. Your latest readings are shown above.");
+            case GOOGLE_HEALTH, CGM_GLUCOSE -> choose(l, "تعذر التحقق من الشرح. أرقامك معروضة أعلاه.",
+                    "The explanation could not be verified. Your numbers are shown above.");
+            default -> choose(l, "تعذر التحقق من الشرح. ملخصك الصحي معروض أعلاه.",
+                    "The explanation could not be verified. Your health summary is shown above.");
+        };
     }
 
     /** Relative time as shown to the user, for the provider's minimized reading list. */

@@ -249,8 +249,8 @@ public class AiChatPromptBuilder {
     }
     /**
      * Source explanations. The provider sees the minimized question, the answer language and a minimized projection:
-     * band values with units, relative times and backend range flags; health-summary score fields; otherwise value-free
-     * categories. Never identifiers, device names, alert texts, dates or free text.
+     * band values with units, relative times and backend range flags, health-summary score fields, health-data facts
+     * with their dates and coverage, or value-free categories. Never identifiers, device names, raw records or alert texts.
      */
     public PromptBuildResult buildSourceExplanation(SourceProjection projection, PersonalSourceFormatter formatter) {
         return buildSourceExplanation(projection, formatter, null);
@@ -291,6 +291,7 @@ public class AiChatPromptBuilder {
                 document.put("weightRecorded", p.weight());
                 document.put("healthGoalsRecorded", p.healthGoals() > 0);
             }
+            case GOOGLE_HEALTH, CGM_GLUCOSE -> document.put("facts", projection.healthData().facts());
         }
         if (style != null) document.put("responseStyle",
                 com.repocare.backend.ai.response.ResponseContextSerializer.responseStyle(style));
@@ -358,6 +359,30 @@ public class AiChatPromptBuilder {
                     backend already lists them. Explain briefly that the profile personalizes information, that age,
                     height and weight are used for the Heart Health Score, and that the profile can be updated from the
                     app's Profile page. Never state or guess profile values.
+                    """;
+            case GOOGLE_HEALTH -> """
+                    Topic: the user's Google Health data for one metric and period (facts), already listed by the backend:
+                    the source, the period with exact dates (Asia/Riyadh), values with units and how many days or nights
+                    had data. Explain what these numbers show in answer to the question, for example how the average sits
+                    between the lowest and highest values, or how it compares with an earlier period when one is supplied.
+                    The only numbers you may write are numbers in facts; never compute new ones (no new averages,
+                    differences, percentages or totals). Days without data are missing, never zero. There is no sleep
+                    score or sleep quality rating here: never give or estimate one, and never rate sleep, activity or heart
+                    rate as good, poor, healthy or unhealthy. Google Health data comes from the user's connected wearable,
+                    not from the RepoCare Band. Do not explain causes; you may say in general that sleep, activity and heart
+                    rate vary with daily routine, and suggest discussing any concern with a doctor.
+                    """;
+            case CGM_GLUCOSE -> """
+                    Topic: the user's continuous glucose monitor (CGM) summary from Nightscout or CareLink (facts), already
+                    listed by the backend: the period with exact dates, readings and coverage, data sufficiency, average
+                    glucose, time in range (70-180 mg/dL), time above and below range, GMI when shown, variability (CV) and
+                    any repeated patterns. Explain what these numbers show in answer to the question. The only numbers you
+                    may write are numbers in facts; never compute new ones. The 70-180 mg/dL range is a general consensus
+                    target, not a personal target. GMI is an estimate from CGM average glucose, not a laboratory HbA1c;
+                    when it is not shown, never estimate it. When data sufficiency is limited, say the numbers describe the
+                    available readings only. Patterns show when readings repeated, never why. CGM readings are not a
+                    laboratory glucose test. Never suggest insulin, medicine or carbohydrate amounts or changes; suggest
+                    discussing the readings with their doctor or diabetes care team.
                     """;
         };
         return existingSafetyPolicy + "\n" + common + specific + CLAIM_RULES;

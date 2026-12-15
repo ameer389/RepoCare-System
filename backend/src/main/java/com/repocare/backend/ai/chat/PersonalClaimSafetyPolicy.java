@@ -45,7 +45,14 @@ public final class PersonalClaimSafetyPolicy {
     public enum AnswerKind { PERSONAL, SYMPTOM, GENERAL_EDUCATION }
 
     /** Category of a rejected claim; safe to log (never carries response content). */
-    public enum Category { CONDITION_NAME, ORGAN_CONCLUSION, WORK_UP, TREATMENT_DOSE }
+    public enum Category { CONDITION_NAME, ORGAN_CONCLUSION, WORK_UP, TREATMENT_DOSE, UNSUPPORTED_SOURCE_CLAIM }
+
+    private static final Pattern GOOGLE_HEALTH_RATING = Pattern.compile(
+            "\\b(?:sleep score|score for (?:your )?sleep)\\b"
+            + "|\\b(?:sleep(?: quality)?|activity|heart rate|pulse) (?:is|was|looks|seems|rates|rated|classified)"
+            + "(?: as)? (?:very )?(?:good|fair|poor|healthy|unhealthy|normal|abnormal)\\b"
+            + "|(?:درجه|تقييم|تصنيف) (?:جوده )?(?:النوم|نومك)"
+            + "|(?:نومك|نبضك|نشاطك|جوده نومك) (?:كان |يبدو )?(?:جيد|ضعيف|مقبول|سيئ|صحي|طبيعي)");
 
     /**
      * A rejected claim: its category and the stable id of the rule that matched (a constant such as
@@ -525,8 +532,22 @@ public final class PersonalClaimSafetyPolicy {
                     "اكسجين", "تشبع", "حراره", "درجه الحراره", "حراره الرسغ");
             case HEALTH_SUMMARY -> Set.of("health score", "heart health score", "score", "bmi", "cholesterol",
                     "non hdl", "glucose", "blood sugar", "درجه", "درجتك", "موشر كتله الجسم", "كوليسترول", "سكر", "جلوكوز");
+            case GOOGLE_HEALTH -> Set.of("sleep", "deep sleep", "rem", "heart rate", "resting heart rate", "pulse", "hrv",
+                    "heart rate variability", "oxygen", "blood oxygen", "spo2", "steps", "activity", "calories", "نوم",
+                    "النوم", "نبض", "معدل ضربات القلب", "ضربات القلب", "تغير النبض", "اكسجين", "تشبع", "خطوات", "نشاط",
+                    "سعرات");
+            case CGM_GLUCOSE -> Set.of("glucose", "blood sugar", "sugar", "time in range", "gmi", "hba1c", "a1c",
+                    "سكر", "السكر", "جلوكوز", "الوقت في النطاق", "تراكمي");
             default -> Set.<String>of();
         });
+    }
+
+    public static Optional<Violation> findSourceExplanation(SourceProjection.Kind kind, String generated) {
+        if (kind == SourceProjection.Kind.GOOGLE_HEALTH && generated != null
+                && GOOGLE_HEALTH_RATING.matcher(normalize(generated)).find()) {
+            return hit(Category.UNSUPPORTED_SOURCE_CLAIM, "GOOGLE_HEALTH_RATING");
+        }
+        return forSource(kind).find(generated, AnswerKind.PERSONAL);
     }
 
     public static String symptomFallback(AnswerLanguage language) {

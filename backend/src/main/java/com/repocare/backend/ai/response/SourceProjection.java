@@ -10,9 +10,10 @@ import java.util.Map;
 
 /**
  * Minimized chat projection of one personal source the backend renders deterministically: band readings, health
- * alerts, the health summary, connected devices or the health profile overview. No identifiers, device names, free
- * text or raw source payloads. Only band values with their backend range flags and the health-summary score fields
- * may reach a provider, alongside the minimized question and value-free categories.
+ * alerts, the health summary, connected devices, the health profile overview, Google Health data or CGM glucose
+ * data. No identifiers, device names, free text or raw source payloads. Only band values with their backend range
+ * flags, the health-summary score fields and the backend-computed health-data facts (source, dates, values with
+ * units, coverage) may reach a provider, alongside the minimized question and value-free categories.
  *
  * @param minimizedQuestion null when the question cannot be forwarded (known identity overlaps medical meaning);
  *                          the answer then has no generated explanation
@@ -20,9 +21,9 @@ import java.util.Map;
 public record SourceProjection(Kind kind, ResponseContext.Language language, String minimizedQuestion,
         List<BandReading> readings, List<String> unreliableTypes, List<AlertItem> alerts,
         Map<String, ContextReferenceDocument> localReferences, HealthSummaryItem summary, List<DeviceItem> devices,
-        ProfileOverview profile) {
+        ProfileOverview profile, HealthData healthData) {
 
-    public enum Kind { BAND_READINGS, HEALTH_ALERTS, HEALTH_SUMMARY, DEVICES, PROFILE_OVERVIEW }
+    public enum Kind { BAND_READINGS, HEALTH_ALERTS, HEALTH_SUMMARY, DEVICES, PROFILE_OVERVIEW, GOOGLE_HEALTH, CGM_GLUCOSE }
 
     public SourceProjection {
         readings = List.copyOf(readings);
@@ -32,11 +33,38 @@ public record SourceProjection(Kind kind, ResponseContext.Language language, Str
         localReferences = Collections.unmodifiableMap(new LinkedHashMap<>(localReferences));
     }
 
+    /** Every source except Google Health and CGM glucose. */
+    public SourceProjection(Kind kind, ResponseContext.Language language, String minimizedQuestion,
+            List<BandReading> readings, List<String> unreliableTypes, List<AlertItem> alerts,
+            Map<String, ContextReferenceDocument> localReferences, HealthSummaryItem summary, List<DeviceItem> devices,
+            ProfileOverview profile) {
+        this(kind, language, minimizedQuestion, readings, unreliableTypes, alerts, localReferences, summary, devices,
+                profile, null);
+    }
+
     /** Band readings or alerts only. */
     public SourceProjection(Kind kind, ResponseContext.Language language, String minimizedQuestion,
             List<BandReading> readings, List<String> unreliableTypes, List<AlertItem> alerts,
             Map<String, ContextReferenceDocument> localReferences) {
         this(kind, language, minimizedQuestion, readings, unreliableTypes, alerts, localReferences, null, List.of(), null);
+    }
+
+    /** Google Health or CGM glucose: the backend-rendered answer, the facts a provider may see, and whether any data was found. */
+    public static SourceProjection healthData(Kind kind, ResponseContext.Language language, String minimizedQuestion,
+            HealthData healthData) {
+        return new SourceProjection(kind, language, minimizedQuestion, List.of(), List.of(), List.of(), Map.of(), null,
+                List.of(), null, healthData);
+    }
+
+    /**
+     * Google Health or CGM glucose numbers computed in the backend. text: the deterministic answer shown to the user.
+     * facts: the same lines without markup (source, exact dates, values with units, days with data), the only health
+     * data a provider may see. hasData false: nothing stored for the period, answered with the text alone.
+     */
+    public record HealthData(String text, List<String> facts, boolean hasData) {
+        public HealthData {
+            facts = List.copyOf(facts);
+        }
     }
 
     /** General-education resting/usual ranges. A deterministic label, never a diagnosis. */
@@ -99,6 +127,7 @@ public record SourceProjection(Kind kind, ResponseContext.Language language, Str
             case DEVICES -> devices.isEmpty();
             case HEALTH_SUMMARY -> summary == null;
             case PROFILE_OVERVIEW -> profile == null;
+            case GOOGLE_HEALTH, CGM_GLUCOSE -> healthData == null || !healthData.hasData();
         };
     }
 }

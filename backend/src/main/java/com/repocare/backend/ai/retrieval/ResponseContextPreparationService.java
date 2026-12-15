@@ -672,6 +672,24 @@ public final class ResponseContextPreparationService {
                 .replaceAll("(?i)\\b\\S+\\.(?:pdf|docx?|png|jpe?g)\\b", "[redacted]");
     }
 
+    /**
+     * A Google Health or CGM glucose projection: the same known-name redaction, minimize() and answer language as
+     * {@link #prepareSource}. forward false (provider processing of this data not allowed): no minimized question, so
+     * the answer is the backend text alone and nothing is sent to a provider.
+     */
+    public SourceProjection healthDataProjection(RetrievalRequest request, List<ConversationHistoryMessage> boundedHistory,
+            SourceProjection.Kind kind, SourceProjection.HealthData data, boolean forward) {
+        if (kind != SourceProjection.Kind.GOOGLE_HEALTH && kind != SourceProjection.Kind.CGM_GLUCOSE) throw malformed();
+        String minimized = null;
+        if (forward) {
+            var identity = redactKnownName(request.question(), request.principal().displayName());
+            minimized = identity.limitation() != null ? null
+                    : minimize(identity.text(), new ArrayList<>(List.of(request.principal().uid())));
+        }
+        return SourceProjection.healthData(kind, languages.resolvePreferringScript(request.question(), boundedHistory),
+                minimized, data);
+    }
+
     /** Total characters of conversationContext (all turn texts together). */
     public static final int MAX_CONVERSATION_CONTEXT_CHARACTERS = 1500;
     private static final int CONVERSATION_PAIRS = 2;

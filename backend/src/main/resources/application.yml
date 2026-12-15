@@ -53,6 +53,16 @@ repocare:
   ai:
     intent-understanding:
       enabled: ${REPOCARE_AI_INTENT_ENABLED:false}
+    # Google Health and CGM glucose as AI chat sources (numbers computed in the backend). Independent flags, off unless
+    # explicitly enabled. provider: lets the AI provider explain this data; it takes effect only against the local
+    # Firestore emulator (synthetic data) until consent and provider terms are confirmed.
+    health-data-chat:
+      google-health:
+        enabled: ${REPOCARE_AI_CHAT_GOOGLE_HEALTH_ENABLED:false}
+      glucose:
+        enabled: ${REPOCARE_AI_CHAT_GLUCOSE_ENABLED:false}
+      provider:
+        enabled: ${REPOCARE_AI_CHAT_HEALTH_DATA_PROVIDER_ENABLED:false}
     mayo:
       # CollectionIdentity name: PRODUCTION (mayoKnowledgeChunks) or VERIFIED_R2 (mayoKnowledgeChunks_r2).
       collection: ${REPOCARE_MAYO_COLLECTION:VERIFIED_R2}

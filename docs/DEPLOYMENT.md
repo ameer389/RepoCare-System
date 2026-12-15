@@ -273,6 +273,12 @@ Required whether or not Google Health is enabled. `FirestoreSensorReadingReadRep
 
 ## Rollback
 
+After enabling Google Health or CGM retrieval in AI Chat, keep the health-turn privacy filter in any rollback build.
+The backend at `d5b464e` does not recognize the `GOOGLE_HEALTH` or `CGM_GLUCOSE` markers on stored exchanges. Rolling back
+to that build can forward previously stored health questions and answers to external providers on later turns.
+Turning off the retrieval flags in a build with the filter preserves that protection for existing exchanges. If a
+rollback must use a build without the filter, keep its AI Chat endpoint out of service for affected conversations.
+
 If a deployment fails or causes a regression, use the previous successful Render deployment while the team fixes the issue locally and verifies tests before merging again.
 
 If a regression is traced to the Mayo r2 corpus, roll back to the previous collection by setting `REPOCARE_MAYO_COLLECTION=PRODUCTION` and redeploying; see [Environment Variables](#environment-variables).
